@@ -1,0 +1,260 @@
+erDiagram
+    direction LR
+    USER_ACCOUNT ||--o{ USER_ROLE : has
+    ROLE ||--o{ USER_ROLE : grants
+    SUPPLIER ||--o{ PRODUCT_OFFER : supplies
+    TRAVEL_PRODUCT ||--o{ PRODUCT_OFFER : offers
+    USER_ACCOUNT o|..o{ CUSTOMER_ORDER : places
+    CUSTOMER_ORDER ||--|{ ORDER_ITEM : contains
+    PRODUCT_OFFER o|..o{ ORDER_ITEM : snapshotted_in
+    CUSTOMER_ORDER ||--o{ ORDER_TRAVELER : includes
+    ORDER_ITEM ||--o{ ORDER_ITEM_TRAVELER : covers
+    ORDER_TRAVELER ||--o{ ORDER_ITEM_TRAVELER : assigned
+    ORDER_ITEM ||--o{ BOOKING : fulfilled_by
+    SUPPLIER ||--o{ BOOKING : confirms
+    BOOKING ||--o{ ISSUED_DOCUMENT : issues
+    INSTALLMENT_POLICY ||--o{ INSTALLMENT_PLAN : governs
+    CUSTOMER_ORDER ||..o| INSTALLMENT_PLAN : requests
+    INSTALLMENT_PLAN ||--|{ INSTALLMENT : schedules
+    INSTALLMENT_PLAN ||--o{ REVIEW_CASE : reviewed_in
+    INSTALLMENT_PLAN ||--o{ CHEQUE : secured_by
+    REVIEW_CASE ||--o{ REVIEW_DECISION : records
+    CHEQUE ||--o{ CHEQUE_DOCUMENT : evidenced_by
+    FILE_OBJECT ||..o| CHEQUE_DOCUMENT : stores
+    USER_ACCOUNT ||--o{ CHEQUE_DOCUMENT : uploads
+    USER_ACCOUNT ||--o{ REVIEW_DECISION : decides
+    CUSTOMER_ORDER ||--o{ PAYMENT_INTENT : requires
+    INSTALLMENT_PLAN o|..o{ PAYMENT_INTENT : funds
+    INSTALLMENT o|..o{ PAYMENT_INTENT : payable_by
+    PAYMENT_INTENT ||--o{ PAYMENT_TRANSACTION : attempts
+    INSTALLMENT_PLAN ||..o| DOWN_PAYMENT : requires
+    PAYMENT_INTENT o|..o| DOWN_PAYMENT : collects
+    PAYMENT_TRANSACTION o|..o| DOWN_PAYMENT : settles
+    INSTALLMENT_PLAN ||..o| ISSUANCE_AUTHORIZATION : gates
+    DOWN_PAYMENT o|..o| ISSUANCE_AUTHORIZATION : satisfies_when_required
+    ISSUANCE_AUTHORIZATION o|..o{ BOOKING : authorizes
+    USER_ACCOUNT o|..o{ AUDIT_EVENT : acts
+    CUSTOMER_ORDER ||--o{ AUDIT_EVENT : audited
+    INSTALLMENT_PLAN o|..o{ AUDIT_EVENT : audited
+
+    USER_ACCOUNT {
+        uuid user_id PK
+        string email UK
+        string mobile UK
+        string full_name
+        enum status
+        datetime created_at
+    }
+    ROLE {
+        uuid role_id PK
+        string code UK
+        string title
+        enum status
+    }
+    USER_ROLE {
+        uuid user_id PK, FK
+        uuid role_id PK, FK
+        datetime assigned_at
+        uuid assigned_by FK
+    }
+    SUPPLIER {
+        uuid supplier_id PK
+        string name
+        enum provider_type
+        enum status
+        string api_config_ref
+    }
+    TRAVEL_PRODUCT {
+        uuid product_id PK
+        enum product_type
+        string title
+        enum booking_mode
+        bool installment_enabled
+        enum status
+    }
+    PRODUCT_OFFER {
+        uuid offer_id PK
+        uuid product_id FK
+        uuid supplier_id FK
+        string external_offer_id UK
+        bigint price_minor
+        string currency
+        int capacity
+        datetime expires_at
+    }
+    CUSTOMER_ORDER {
+        uuid order_id PK
+        uuid customer_id FK
+        string order_number UK
+        enum payment_mode
+        bigint total_minor
+        string currency
+        enum status
+        json contact_snapshot
+    }
+    ORDER_ITEM {
+        uuid order_item_id PK
+        uuid order_id FK
+        uuid offer_id FK
+        string title_snapshot
+        int quantity
+        bigint unit_price_minor
+        json rules_snapshot
+    }
+    ORDER_TRAVELER {
+        uuid traveler_id PK
+        uuid order_id FK
+        string full_name
+        date birth_date
+        string identity_ref
+        string passport_ref
+    }
+    ORDER_ITEM_TRAVELER {
+        uuid order_item_id PK, FK
+        uuid traveler_id PK, FK
+        enum traveler_role
+        json fare_snapshot
+    }
+    BOOKING {
+        uuid booking_id PK
+        uuid order_item_id FK
+        uuid supplier_id FK
+        string external_booking_id UK
+        enum status
+        datetime hold_expires_at
+        datetime confirmed_at
+    }
+    ISSUED_DOCUMENT {
+        uuid document_id PK
+        uuid booking_id FK
+        enum document_type
+        string storage_key
+        enum status
+        datetime issued_at
+    }
+    INSTALLMENT_POLICY {
+        uuid policy_id PK
+        int version UK
+        decimal monthly_fee_rate
+        json allowed_months
+        bigint min_down_payment
+        string rounding_rule
+        enum status
+        datetime effective_from
+    }
+    INSTALLMENT_PLAN {
+        uuid plan_id PK
+        uuid order_id FK
+        uuid policy_id FK
+        int term_months
+        bigint down_payment_minor
+        bigint financed_minor
+        bigint fee_minor
+        bigint commitment_minor
+        json financial_snapshot
+        enum status
+    }
+    INSTALLMENT {
+        uuid installment_id PK
+        uuid plan_id FK
+        int installment_no UK
+        bigint amount_minor
+        date due_date
+        bigint paid_minor
+        enum status
+        datetime paid_at
+    }
+    PAYMENT_INTENT {
+        uuid payment_intent_id PK
+        uuid order_id FK
+        uuid plan_id FK
+        uuid installment_id FK
+        enum purpose
+        bigint amount_minor
+        string idempotency_key UK
+        enum status
+    }
+    PAYMENT_TRANSACTION {
+        uuid transaction_id PK
+        uuid payment_intent_id FK
+        string gateway
+        string gateway_ref UK
+        bigint amount_minor
+        enum status
+        datetime confirmed_at
+    }
+    DOWN_PAYMENT {
+        uuid down_payment_id PK
+        uuid plan_id FK, UK
+        uuid payment_intent_id FK
+        uuid confirmed_transaction_id FK
+        bigint required_minor
+        bigint paid_minor
+        enum status
+        datetime paid_at
+    }
+    CHEQUE {
+        uuid cheque_id PK
+        uuid plan_id FK
+        int sequence_no
+        string sayad_ref
+        string bank
+        bigint amount_minor
+        date due_date
+        enum status
+    }
+    FILE_OBJECT {
+        uuid file_id PK
+        string storage_key UK
+        string mime_type
+        bigint size_bytes
+        string checksum
+        datetime retention_until
+    }
+    CHEQUE_DOCUMENT {
+        uuid cheque_document_id PK
+        uuid cheque_id FK
+        uuid file_id FK
+        uuid uploaded_by FK
+        int version_no
+        enum document_type
+        enum status
+        datetime uploaded_at
+    }
+    REVIEW_CASE {
+        uuid review_case_id PK
+        uuid plan_id FK
+        int round_no
+        enum status
+        datetime opened_at
+        datetime closed_at
+    }
+    REVIEW_DECISION {
+        uuid decision_id PK
+        uuid review_case_id FK
+        uuid reviewer_user_id FK
+        enum decision
+        string public_reason
+        text internal_note
+        datetime decided_at
+    }
+    ISSUANCE_AUTHORIZATION {
+        uuid authorization_id PK
+        uuid order_id FK
+        uuid plan_id FK
+        uuid down_payment_id FK
+        string idempotency_key UK
+        json gate_snapshot
+        enum status
+        datetime authorized_at
+    }
+    AUDIT_EVENT {
+        uuid audit_event_id PK
+        uuid actor_user_id FK
+        uuid order_id FK
+        uuid plan_id FK
+        string action
+        string object_type
+        string result
+        datetime occurred_at
+    }

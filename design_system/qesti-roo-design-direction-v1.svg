@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120" role="img" aria-labelledby="title desc">
+  <title id="title">قسطی روو؛ جهت طراحی تجربه مشتری</title>
+  <desc id="desc">برد طراحی شامل هویت رنگی، نمونه صفحه خانه، کارت پیشنهاد سفر و مرحله شفاف انتخاب اقساط</desc>
+  <defs>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="13" flood-color="#081D35" flood-opacity=".11"/>
+    </filter>
+    <linearGradient id="heroBg" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#F8FCFF"/>
+      <stop offset=".5" stop-color="#E8F4FB"/>
+      <stop offset="1" stop-color="#D6EAF6"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#C8F0FA"/>
+      <stop offset=".46" stop-color="#76C7DD"/>
+      <stop offset=".47" stop-color="#298BA5"/>
+      <stop offset="1" stop-color="#0C607B"/>
+    </linearGradient>
+    <linearGradient id="pinkBg" x1="0" x2="1">
+      <stop stop-color="#FFF4F7"/>
+      <stop offset="1" stop-color="#FFFDFE"/>
+    </linearGradient>
+    <style>
+      .fa { font-family: Tahoma, Arial, sans-serif; }
+      .ink { fill: #102A43; }
+      .muted { fill: #52667D; }
+      .pink { fill: #C21D5B; }
+      .tiny { font-size: 14px; font-weight: 700; }
+      .small { font-size: 17px; font-weight: 700; }
+      .label { font-size: 19px; font-weight: 700; }
+      .title { font-size: 31px; font-weight: 800; }
+      .heroTitle { font-size: 46px; font-weight: 800; }
+      .cardTitle { font-size: 21px; font-weight: 800; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="1120" fill="#F8FAFD"/>
+  <rect width="1600" height="94" fill="#081D35"/>
+
+  <!-- Header / identity -->
+  <g transform="translate(1450 19)">
+    <circle cx="0" cy="28" r="27" fill="#F81858"/>
+    <path d="M-17 30c0-7 5-12 11-12 9 0 12 20 21 20 6 0 10-4 10-10 0-6-4-10-10-10-8 0-12 20-21 20-6 0-11-5-11-12" fill="none" stroke="#FFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text class="fa" x="-43" y="30" fill="#FFF" font-size="25" font-weight="800" text-anchor="start" direction="rtl">قسطی روو</text>
+    <text class="fa" x="-43" y="51" fill="#BBD0E8" font-size="11" font-weight="600" text-anchor="start" direction="rtl">سفرهای دنیا، قسطی مال شما</text>
+  </g>
+  <text class="fa" x="58" y="39" fill="#FFD6E3" font-size="14" font-weight="800">DESIGN DIRECTION · V1</text>
+  <text class="fa" x="58" y="62" fill="#BBD0E8" font-size="13" font-weight="600">RTL · RESPONSIVE · TRUST-FIRST INSTALLMENTS</text>
+
+  <!-- Home view -->
+  <g filter="url(#shadow)">
+    <rect x="40" y="126" width="1520" height="355" rx="27" fill="url(#heroBg)" stroke="#D8E2EA"/>
+  </g>
+  <circle cx="1310" cy="204" r="118" fill="#F81858" opacity=".1"/>
+  <text class="fa pink tiny" x="1480" y="176" text-anchor="start" direction="rtl">سفر را انتخاب کن، پرداختش را با خیال راحت بچین</text>
+  <text class="fa ink heroTitle" x="1480" y="235" text-anchor="start" direction="rtl">سفر دلخواهت را امروز شروع کن.</text>
+  <text class="fa muted label" x="1480" y="276" text-anchor="start" direction="rtl">مقصد، پیش‌پرداخت و تعداد اقساط را با یک نگاه مقایسه کن.</text>
+  <g transform="translate(1013 305)">
+    <circle cx="7" cy="0" r="7" fill="#087A62"/><text class="fa ink tiny" x="-8" y="5" text-anchor="start" direction="rtl">نمایش شفاف کل تعهد</text>
+    <circle cx="-216" cy="0" r="7" fill="#087A62"/><text class="fa ink tiny" x="-231" y="5" text-anchor="start" direction="rtl">بررسی امن مدارک</text>
+  </g>
+
+  <!-- Original abstract travel illustration -->
+  <g transform="translate(88 154)" filter="url(#shadow)">
+    <rect width="560" height="260" rx="24" fill="url(#sea)"/>
+    <circle cx="420" cy="52" r="35" fill="#FFD4E2"/>
+    <path d="M0 191 C90 146 155 202 251 174 C353 143 406 198 560 152 V260 H0Z" fill="#126F83" opacity=".75"/>
+    <path d="M356 193 h105 v-77 c0-27-22-49-49-49s-49 22-49 49v77z" fill="#F9FDFF"/>
+    <rect x="381" y="119" width="16" height="34" rx="8" fill="#A9DBEC"/>
+    <rect x="415" y="111" width="16" height="42" rx="8" fill="#A9DBEC"/>
+    <path d="M74 90l264-68" stroke="#FFF" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="9 9" opacity=".9"/>
+    <path d="M126 54l20 8-19 8 4-8-5-8z" fill="#FFF" transform="rotate(-14 136 62)"/>
+    <g transform="translate(317 185)">
+      <rect width="210" height="55" rx="14" fill="#FFF" opacity=".96"/>
+      <text class="fa muted tiny" x="193" y="22" text-anchor="start" direction="rtl">برنامه‌ریزی شفاف برای سفر</text>
+      <text class="fa pink small" x="193" y="43" text-anchor="start" direction="rtl">مقصد، پرداخت، آرامش</text>
+    </g>
+  </g>
+
+  <!-- Search bar -->
+  <g transform="translate(87 412)" filter="url(#shadow)">
+    <rect width="1426" height="112" rx="19" fill="#FFF" stroke="#D8E2EA"/>
+    <text class="fa ink label" x="1388" y="31" text-anchor="start" direction="rtl">سفر مناسب خودت را پیدا کن</text>
+    <rect x="1080" y="15" width="234" height="31" rx="16" fill="#EEF2F7"/>
+    <rect x="1083" y="18" width="111" height="25" rx="13" fill="#102A43"/>
+    <text class="fa" x="1174" y="35" fill="#FFF" font-size="12" font-weight="800" text-anchor="start" direction="rtl">نمایش اقساطی</text>
+    <text class="fa muted" x="1298" y="35" font-size="12" font-weight="800" text-anchor="start" direction="rtl">نمایش نقدی</text>
+    <g transform="translate(24 54)">
+      <rect width="312" height="45" rx="11" fill="#FFF" stroke="#D8E2EA"/>
+      <text class="fa muted" x="294" y="17" text-anchor="end" font-size="10" font-weight="700" direction="rtl">مقصد</text><text class="fa ink" x="294" y="35" text-anchor="end" font-size="13" font-weight="800" direction="rtl">آنتالیا و سواحل مدیترانه</text>
+      <rect x="326" width="186" height="45" rx="11" fill="#FFF" stroke="#D8E2EA"/>
+      <text class="fa muted" x="496" y="17" text-anchor="end" font-size="10" font-weight="700" direction="rtl">تاریخ حرکت</text><text class="fa ink" x="496" y="35" text-anchor="end" font-size="13" font-weight="800" direction="rtl">۲۰ تا ۲۷ شهریور</text>
+      <rect x="522" width="166" height="45" rx="11" fill="#FFF" stroke="#D8E2EA"/>
+      <text class="fa muted" x="672" y="17" text-anchor="end" font-size="10" font-weight="700" direction="rtl">مسافران</text><text class="fa ink" x="672" y="35" text-anchor="end" font-size="13" font-weight="800" direction="rtl">۲ بزرگسال</text>
+      <rect x="698" width="170" height="45" rx="11" fill="#FFF" stroke="#D8E2EA"/>
+      <text class="fa muted" x="852" y="17" text-anchor="end" font-size="10" font-weight="700" direction="rtl">ترجیح پرداخت</text><text class="fa ink" x="852" y="35" text-anchor="end" font-size="13" font-weight="800" direction="rtl">اقساطی تا ۶ ماه</text>
+      <rect x="878" width="194" height="45" rx="11" fill="#C21D5B"/>
+      <text class="fa" x="1054" y="29" text-anchor="end" fill="#FFF" font-size="14" font-weight="800" direction="rtl">جست‌وجوی سفر ←</text>
+    </g>
+  </g>
+
+  <!-- Offer cards -->
+  <text class="fa pink tiny" x="1513" y="558" text-anchor="start" direction="rtl">پیشنهادهای روشن و قابل مقایسه</text>
+  <text class="fa ink title" x="1513" y="595" text-anchor="start" direction="rtl">همان چیزی که پیش از انتخاب باید بدانی</text>
+  <g transform="translate(87 620)">
+    <g filter="url(#shadow)">
+      <rect x="0" y="0" width="450" height="220" rx="18" fill="#FFF" stroke="#D8E2EA"/>
+      <rect x="0" y="0" width="450" height="78" rx="18" fill="#B7E8F3"/>
+      <path d="M280 77h103v-39c0-20-16-35-35-35s-35 15-35 35v39z" fill="#FFF" opacity=".9"/>
+      <rect x="22" y="15" width="101" height="23" rx="12" fill="#FFF" opacity=".93"/>
+      <text class="fa pink" x="112" y="31" text-anchor="end" font-size="10" font-weight="800" direction="rtl">انتخاب محبوب</text>
+      <text class="fa ink cardTitle" x="425" y="110" text-anchor="start" direction="rtl">آنتالیا؛ ساحل و اقامت</text>
+      <text class="fa muted tiny" x="425" y="136" text-anchor="start" direction="rtl">۷ شب · ۲ بزرگسال · اقامت ۵ ستاره</text>
+      <rect x="20" y="154" width="410" height="47" rx="11" fill="url(#pinkBg)"/>
+      <text class="fa muted" x="409" y="172" text-anchor="end" font-size="10" font-weight="700" direction="rtl">نمونه پرداخت ترکیبی</text>
+      <text class="fa pink" x="409" y="191" text-anchor="end" font-size="15" font-weight="800" direction="rtl">۶ قسط ۱۴٫۵ میلیون</text>
+      <text class="fa muted" x="83" y="172" text-anchor="end" font-size="10" font-weight="700" direction="rtl">پیش‌پرداخت</text>
+      <text class="fa ink" x="83" y="191" text-anchor="end" font-size="13" font-weight="800" direction="rtl">۱۴ میلیون</text>
+    </g>
+    <g transform="translate(488)" filter="url(#shadow)">
+      <rect width="450" height="220" rx="18" fill="#FFF" stroke="#D8E2EA"/>
+      <rect width="450" height="78" rx="18" fill="#F4CAAB"/>
+      <path d="M280 77h103v-39c0-20-16-35-35-35s-35 15-35 35v39z" fill="#FFF" opacity=".9"/>
+      <text class="fa ink cardTitle" x="425" y="110" text-anchor="start" direction="rtl">استانبول؛ شهر و خرید</text>
+      <text class="fa muted tiny" x="425" y="136" text-anchor="start" direction="rtl">۵ شب · ۲ بزرگسال · پرواز + هتل</text>
+      <rect x="20" y="154" width="410" height="47" rx="11" fill="url(#pinkBg)"/>
+      <text class="fa muted" x="409" y="172" text-anchor="end" font-size="10" font-weight="700" direction="rtl">از مبلغ ماهانه</text>
+      <text class="fa pink" x="409" y="191" text-anchor="end" font-size="15" font-weight="800" direction="rtl">۶ قسط ۹٫۸ میلیون</text>
+      <text class="fa muted" x="83" y="172" text-anchor="end" font-size="10" font-weight="700" direction="rtl">کل تعهد</text>
+      <text class="fa ink" x="83" y="191" text-anchor="end" font-size="13" font-weight="800" direction="rtl">۵۸٫۸ میلیون</text>
+    </g>
+    <g transform="translate(976)" filter="url(#shadow)">
+      <rect width="450" height="220" rx="18" fill="#FFF" stroke="#D8E2EA"/>
+      <rect width="450" height="78" rx="18" fill="#BFEADA"/>
+      <path d="M280 77h103v-39c0-20-16-35-35-35s-35 15-35 35v39z" fill="#FFF" opacity=".9"/>
+      <text class="fa ink cardTitle" x="425" y="110" text-anchor="start" direction="rtl">کیش؛ آرامش کنار دریا</text>
+      <text class="fa muted tiny" x="425" y="136" text-anchor="start" direction="rtl">۴ شب · ۲ بزرگسال · ترانسفر فرودگاهی</text>
+      <rect x="20" y="154" width="410" height="47" rx="11" fill="url(#pinkBg)"/>
+      <text class="fa muted" x="409" y="172" text-anchor="end" font-size="10" font-weight="700" direction="rtl">نمونه پرداخت ترکیبی</text>
+      <text class="fa pink" x="409" y="191" text-anchor="end" font-size="15" font-weight="800" direction="rtl">۴ قسط ۷٫۲ میلیون</text>
+      <text class="fa muted" x="83" y="172" text-anchor="end" font-size="10" font-weight="700" direction="rtl">پیش‌پرداخت</text>
+      <text class="fa ink" x="83" y="191" text-anchor="end" font-size="13" font-weight="800" direction="rtl">۱۰ میلیون</text>
+    </g>
+  </g>
+
+  <!-- Transparent installment checkout -->
+  <g transform="translate(87 883)" filter="url(#shadow)">
+    <rect width="1030" height="180" rx="20" fill="#FFF" stroke="#D8E2EA"/>
+    <text class="fa ink title" x="1000" y="38" text-anchor="start" direction="rtl">شرایط پرداخت را با خیال راحت تنظیم کن</text>
+    <text class="fa muted tiny" x="1000" y="64" text-anchor="start" direction="rtl">پیش‌پرداخت، کارمزد و کل تعهد به‌صورت هم‌زمان دیده می‌شوند.</text>
+    <rect x="581" y="85" width="419" height="76" rx="13" fill="#FFF2F6" stroke="#FFC2D5" stroke-width="2"/>
+    <text class="fa ink small" x="979" y="112" text-anchor="start" direction="rtl">پیش‌پرداخت + اقساط</text>
+    <text class="fa muted tiny" x="979" y="138" text-anchor="start" direction="rtl">تأیید مدارک → پرداخت پیش‌پرداخت → صدور</text>
+    <rect x="31" y="85" width="531" height="76" rx="13" fill="#FFF4F7"/>
+    <text class="fa pink small" x="533" y="110" text-anchor="start" direction="rtl">۶ قسط ۱۴٫۵ میلیون</text>
+    <text class="fa muted tiny" x="533" y="134" text-anchor="start" direction="rtl">مانده ۶۴ میلیون · کارمزد ۲۳٫۰۴ میلیون</text>
+    <text class="fa ink tiny" x="533" y="150" text-anchor="end">B=P−D   ·   F=B×0.06×N</text>
+  </g>
+
+  <!-- Summary and tokens -->
+  <g transform="translate(1141 883)" filter="url(#shadow)">
+    <rect width="372" height="180" rx="20" fill="#102A43"/>
+    <text class="fa" x="345" y="35" fill="#FFF" font-size="18" font-weight="800" text-anchor="start" direction="rtl">خلاصه تعهد مالی</text>
+    <text class="fa" x="345" y="67" fill="#C4D5E8" font-size="12" font-weight="700" text-anchor="start" direction="rtl">قیمت پایه سفر</text><text class="fa" x="37" y="67" fill="#FFF" font-size="12" font-weight="800">۷۸ میلیون</text>
+    <text class="fa" x="345" y="96" fill="#C4D5E8" font-size="12" font-weight="700" text-anchor="start" direction="rtl">پیش‌پرداخت</text><text class="fa" x="37" y="96" fill="#FFF" font-size="12" font-weight="800">۱۴ میلیون</text>
+    <line x1="27" x2="345" y1="112" y2="112" stroke="#4E6580"/>
+    <text class="fa" x="345" y="145" fill="#FFD6E3" font-size="14" font-weight="800" text-anchor="start" direction="rtl">کل تعهد</text><text class="fa" x="37" y="145" fill="#FFF" font-size="18" font-weight="800">۱۰۱٫۰۴ میلیون</text>
+    <text class="fa" x="345" y="165" fill="#BBD0E8" font-size="10" font-weight="700" text-anchor="start" direction="rtl">شفافیت قبل از تعهد · وضعیت قابل پیگیری</text>
+  </g>
+
+  <text class="fa muted" x="87" y="1102" font-size="12" font-weight="700">#102A43 · #C21D5B · #FFF2F6 · #087A62 · #005E8A</text>
+  <text class="fa muted" x="1513" y="1102" text-anchor="end" font-size="12" font-weight="700" direction="rtl">قسطی روو — سفر هیجان‌انگیز، پرداخت قابل‌اعتماد</text>
+</svg>

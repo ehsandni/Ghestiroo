@@ -1,0 +1,62 @@
+flowchart RL
+    start([شروع]) --> discover[جستجو و انتخاب محصول]
+    discover --> bookingMode{خرید مستقیم؟}
+    bookingMode -->|بله| supplierSearch[استعلام قیمت و ظرفیت]
+    bookingMode -->|خیر| manualQuote[/بررسی استعلام/]
+    manualQuote --> acceptQuote{پیشنهاد پذیرفته شد؟}
+    acceptQuote -->|خیر| discover
+    acceptQuote -->|بله| availability{قیمت و ظرفیت معتبر؟}
+    supplierSearch --> availability
+    availability -->|خیر| discover
+    availability -->|بله| traveler[ثبت اطلاعات مسافر]
+    traveler --> validateTraveler{اطلاعات معتبر؟}
+    validateTraveler -->|خیر| traveler
+    validateTraveler -->|بله| summary[خلاصه نهایی سفارش]
+    summary --> paymentMode{روش پرداخت؟}
+
+    paymentMode -->|نقدی| cashIntent[دستور پرداخت کامل]
+    cashIntent --> cashGateway[[درگاه پرداخت]]
+    cashGateway --> cashSuccess{موفق؟}
+    cashSuccess -->|خیر| cashIntent
+    cashSuccess -->|بله| issuanceGate[گیت مجوز صدور]
+
+    paymentMode -->|اقساطی| eligibility{واجد شرایط؟}
+    eligibility -->|خیر| paymentMode
+    eligibility -->|بله| choosePlan[انتخاب ماه و پیش پرداخت]
+    choosePlan --> calculate[محاسبه اقساط ۶ درصدی]
+    calculate --> acceptTerms{پذیرش شرایط؟}
+    acceptTerms -->|خیر| choosePlan
+    acceptTerms -->|بله| snapshot[ثبت Snapshot مالی]
+    snapshot --> uploadDocs[بارگذاری چک و مدارک]
+    uploadDocs --> validateDocs{مدارک معتبرند؟}
+    validateDocs -->|خیر| uploadDocs
+    validateDocs -->|بله| manualReview[/بررسی دستی/]
+    manualReview --> reviewDecision{نتیجه بررسی؟}
+    reviewDecision -->|اصلاح| uploadDocs
+    reviewDecision -->|رد| rejected([درخواست رد شد])
+    reviewDecision -->|تایید| revalidate{قیمت و ظرفیت معتبر؟}
+    revalidate -->|خیر| choosePlan
+    revalidate -->|بله| downDecision{پیش پرداخت دارد؟}
+    downDecision -->|خیر| issuanceGate
+    downDecision -->|بله| downGateway[[درگاه پیش پرداخت]]
+    downGateway --> downSuccess{موفق؟}
+    downSuccess -->|خیر| downGateway
+    downSuccess -->|بله| issuanceGate
+
+    issuanceGate --> supplierFinalize[[نهایی سازی تامین کننده]]
+    supplierFinalize --> supplierSuccess{رزرو موفق؟}
+    supplierSuccess -->|خیر| manualRecovery[/پیگیری عملیاتی/]
+    manualRecovery -.-> supplierFinalize
+    supplierSuccess -->|بله| issueDocs[صدور بلیت یا واچر]
+    issueDocs --> receiveDocs[نمایش اسناد در پنل]
+    receiveDocs --> isInstallment{خرید اقساطی؟}
+    isInstallment -->|خیر| successEnd([پایان موفق])
+    isInstallment -->|بله| schedule[[چرخه اقساط تا تسویه]]
+    schedule --> successEnd
+
+    style issuanceGate fill:#DCFCE7,stroke:#16A34A
+    style issueDocs fill:#DCFCE7,stroke:#16A34A
+    style successEnd fill:#DCFCE7,stroke:#16A34A
+    style rejected fill:#FEE2E2,stroke:#DC2626
+    style manualReview fill:#FFEDD5,stroke:#C2410C
+    style manualRecovery fill:#FFEDD5,stroke:#C2410C

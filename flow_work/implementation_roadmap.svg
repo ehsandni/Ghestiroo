@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="4200" height="1680" viewBox="0 0 4200 1680">
+<rect width="100%" height="100%" fill="#F8FAFC"/>
+<rect x="55" y="45" width="4090" height="190" rx="22" fill="#12366B"/>
+<text x="2100" y="130" text-anchor="middle" font-family="Tahoma,Arial" font-size="50" font-weight="700" fill="#FFFFFF">نقشه راه اجرای MVP قسطی روو</text>
+<text x="2100" y="185" text-anchor="middle" font-family="Tahoma,Arial" font-size="24" fill="#DCE8FA">سناریوی مبنا: 14 اسپرینت دو هفته ای، با اجرای موازی UX، DevOps و آماده سازی محتوا</text>
+<rect x="860" y="355" width="225" height="65" fill="#E2E8F0" stroke="#CBD5E1"/>
+<text x="972.5" y="396" text-anchor="middle" font-family="Tahoma,Arial" font-size="22" font-weight="700" fill="#243B53">S0</text>
+<line x1="860" y1="420" x2="860" y2="1420" stroke="#CBD5E1" stroke-width="2"/>
+<rect x="1085" y="355" width="225" height="65" fill="#E2E8F0" stroke="#CBD5E1"/>
+<text x="1197.5" y="396" text-anchor="middle" font-family="Tahoma,Arial" font-size="22" font-weight="700" fill="#243B53">S1</text>
+<line x1="1085" y1="420" x2="1085" y2="1420" stroke="#CBD5E1" stroke-width="2"/>
+<rect x="1310" y="355" width="225" height="65" fill="#E2E8F0" stroke="#CBD5E1"/>
+<text x="1422.5" y="396" text-anchor="middle" font-family="Tahoma,Arial" font-size="22" font-weight="700" fill="#243B53">S2</text>
+<line x1="1310" y1="420" x2="1310" y2="1420" stroke="#CBD5E1" stroke-width="2"/>
+<rect x="1535" y="355" width="225" height="65" fill="#E2E8F0" stroke="#CBD5E1"/>
+<text x="1647.5" y="396" text-anchor="middle" font-family="Tahoma,Arial" font-size="22" font-weight="700" fill="#243B53">S3</text>
+<line x1="1535" y1="420" x2="1535" y2="1420" stroke="#CBD5E1" stroke-width="2"/>
+<rect x="1760" y="355" width="225" height="65" fill="#E2E8F0" stroke="#CBD5E1"/>
+<text x="1872.5" y="396" text-anchor="middle" font-family="Tahoma,Arial" font-size="22" font-weight="700" fill="#243B53">S4</text>
+<line x1="1760" y1="420" x2="1760" y2="1420" stroke="#CBD5E1" stroke-width="2"/>
+<rect x="1985" y="355" width="225" height="65" fill="#E2E8F0" stroke="#CBD5E1"/>
+<text x="2097.5" y="396" text-anchor="middle" font-family="Tahoma,Arial" font-size="22" font-weight="700" fill="#243B53">S5</text>
+<line x1="1985" y1="420" x2="1985" y2="1420" stroke="#CBD5E1" stroke-width="2"/>
+<rect x="2210" y="355" width="225" height="65" fill="#E2E8F0" stroke="#CBD5E1"/>
+<text x="2322.5" y="396" text-anchor="middle" font-family="Tahoma,Arial" font-size="22" font-weight="700" fill="#243B53">S6</text>
+<line x1="2210" y1="420" x2="2210" y2="1420" stroke="#CBD5E1" stroke-width="2"/>
+<rect x="2435" y="355" width="225" height="65" fill="#E2E8F0" stroke="#CBD5E1"/>
+<text x="2547.5" y="396" text-anchor="middle" font-family="Tahoma,Arial" font-size="22" font-weight="700" fill="#243B53">S7</text>
+<line x1="2435" y1="420" x2="2435" y2="1420" stroke="#CBD5E1" stroke-width="2"/>
+<rect x="2660" y="355" width="225" height="65" fill="#E2E8F0" stroke="#CBD5E1"/>
+<text x="2772.5" y="396" text-anchor="middle" font-family="Tahoma,Arial" font-size="22" font-weight="700" fill="#243B53">S8</text>
+<line x1="2660" y1="420" x2="2660" y2="1420" stroke="#CBD5E1" stroke-width="2"/>
+<rect x="2885" y="355" width="225" height="65" fill="#E2E8F0" stroke="#CBD5E1"/>
+<text x="2997.5" y="396" text-anchor="middle" font-family="Tahoma,Arial" font-size="22" font-weight="700" fill="#243B53">S9</text>
+<line x1="2885" y1="420" x2="2885" y2="1420" stroke="#CBD5E1" stroke-width="2"/>
+<rect x="3110" y="355" width="225" height="65" fill="#E2E8F0" stroke="#CBD5E1"/>
+<text x="3222.5" y="396" text-anchor="middle" font-family="Tahoma,Arial" font-size="22" font-weight="700" fill="#243B53">S10</text>
+<line x1="3110" y1="420" x2="3110" y2="1420" stroke="#CBD5E1" stroke-width="2"/>
+<rect x="3335" y="355" width="225" height="65" fill="#E2E8F0" stroke="#CBD5E1"/>
+<text x="3447.5" y="396" text-anchor="middle" font-family="Tahoma,Arial" font-size="22" font-weight="700" fill="#243B53">S11</text>
+<line x1="3335" y1="420" x2="3335" y2="1420" stroke="#CBD5E1" stroke-width="2"/>
+<rect x="3560" y="355" width="225" height="65" fill="#E2E8F0" stroke="#CBD5E1"/>
+<text x="3672.5" y="396" text-anchor="middle" font-family="Tahoma,Arial" font-size="22" font-weight="700" fill="#243B53">S12</text>
+<line x1="3560" y1="420" x2="3560" y2="1420" stroke="#CBD5E1" stroke-width="2"/>
+<rect x="3785" y="355" width="225" height="65" fill="#E2E8F0" stroke="#CBD5E1"/>
+<text x="3897.5" y="396" text-anchor="middle" font-family="Tahoma,Arial" font-size="22" font-weight="700" fill="#243B53">S13</text>
+<line x1="3785" y1="420" x2="3785" y2="1420" stroke="#CBD5E1" stroke-width="2"/>
+<line x1="4010" y1="420" x2="4010" y2="1420" stroke="#CBD5E1" stroke-width="2"/>
+<rect x="110" y="434" width="700" height="76" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+<text x="775" y="484" text-anchor="end" font-family="Tahoma,Arial" font-size="26" font-weight="700" fill="#26364A">تصمیم و قرارداد</text>
+<rect x="872" y="434" width="201" height="76" rx="12" fill="#FDE68A" stroke="#64748B" stroke-width="2"/>
+<rect x="110" y="540" width="700" height="76" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+<text x="775" y="590" text-anchor="end" font-family="Tahoma,Arial" font-size="26" font-weight="700" fill="#26364A">Foundation و معماری</text>
+<rect x="1097" y="540" width="651" height="76" rx="12" fill="#DBEAFE" stroke="#64748B" stroke-width="2"/>
+<rect x="110" y="646" width="700" height="76" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+<text x="775" y="696" text-anchor="end" font-family="Tahoma,Arial" font-size="26" font-weight="700" fill="#26364A">UX و سایت عمومی</text>
+<rect x="1097" y="646" width="876" height="76" rx="12" fill="#E9D5FF" stroke="#64748B" stroke-width="2"/>
+<rect x="110" y="752" width="700" height="76" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+<text x="775" y="802" text-anchor="end" font-family="Tahoma,Arial" font-size="26" font-weight="700" fill="#26364A">کاتالوگ و استعلام</text>
+<rect x="1547" y="752" width="651" height="76" rx="12" fill="#CFFAFE" stroke="#64748B" stroke-width="2"/>
+<rect x="110" y="858" width="700" height="76" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+<text x="775" y="908" text-anchor="end" font-family="Tahoma,Arial" font-size="26" font-weight="700" fill="#26364A">سفارش و پرداخت نقدی</text>
+<rect x="1772" y="858" width="651" height="76" rx="12" fill="#D1FAE5" stroke="#64748B" stroke-width="2"/>
+<rect x="110" y="964" width="700" height="76" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+<text x="775" y="1014" text-anchor="end" font-family="Tahoma,Arial" font-size="26" font-weight="700" fill="#26364A">اقساط و بررسی چک</text>
+<rect x="2222" y="964" width="876" height="76" rx="12" fill="#FCE7F3" stroke="#64748B" stroke-width="2"/>
+<rect x="110" y="1070" width="700" height="76" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+<text x="775" y="1120" text-anchor="end" font-family="Tahoma,Arial" font-size="26" font-weight="700" fill="#26364A">صدور و یکپارچه سازی</text>
+<rect x="2672" y="1070" width="651" height="76" rx="12" fill="#FFE4C7" stroke="#64748B" stroke-width="2"/>
+<rect x="110" y="1176" width="700" height="76" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+<text x="775" y="1226" text-anchor="end" font-family="Tahoma,Arial" font-size="26" font-weight="700" fill="#26364A">QA و UAT</text>
+<rect x="3122" y="1176" width="651" height="76" rx="12" fill="#E0E7FF" stroke="#64748B" stroke-width="2"/>
+<rect x="110" y="1282" width="700" height="76" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+<text x="775" y="1332" text-anchor="end" font-family="Tahoma,Arial" font-size="26" font-weight="700" fill="#26364A">Pilot و انتشار</text>
+<rect x="3572" y="1282" width="651" height="76" rx="12" fill="#DCFCE7" stroke="#64748B" stroke-width="2"/>
+<line x1="860" y1="305" x2="860" y2="1425" stroke="#12366B" stroke-width="3" stroke-dasharray="8 8"/>
+<rect x="772" y="1440" width="176" height="48" rx="14" fill="#12366B"/>
+<text x="860" y="1472" text-anchor="middle" font-family="Tahoma,Arial" font-size="17" fill="#FFFFFF">G0: Policy</text>
+<line x1="1085" y1="305" x2="1085" y2="1425" stroke="#12366B" stroke-width="3" stroke-dasharray="8 8"/>
+<rect x="997" y="1440" width="176" height="48" rx="14" fill="#12366B"/>
+<text x="1085" y="1472" text-anchor="middle" font-family="Tahoma,Arial" font-size="17" fill="#FFFFFF">G1: Foundation</text>
+<line x1="2210" y1="305" x2="2210" y2="1425" stroke="#12366B" stroke-width="3" stroke-dasharray="8 8"/>
+<rect x="2122" y="1440" width="176" height="48" rx="14" fill="#12366B"/>
+<text x="2210" y="1472" text-anchor="middle" font-family="Tahoma,Arial" font-size="17" fill="#FFFFFF">G2: Cash</text>
+<line x1="3110" y1="305" x2="3110" y2="1425" stroke="#12366B" stroke-width="3" stroke-dasharray="8 8"/>
+<rect x="3022" y="1440" width="176" height="48" rx="14" fill="#12366B"/>
+<text x="3110" y="1472" text-anchor="middle" font-family="Tahoma,Arial" font-size="17" fill="#FFFFFF">G3: Installment</text>
+<line x1="3560" y1="305" x2="3560" y2="1425" stroke="#12366B" stroke-width="3" stroke-dasharray="8 8"/>
+<rect x="3472" y="1440" width="176" height="48" rx="14" fill="#12366B"/>
+<text x="3560" y="1472" text-anchor="middle" font-family="Tahoma,Arial" font-size="17" fill="#FFFFFF">G4: Pilot</text>
+<line x1="4010" y1="305" x2="4010" y2="1425" stroke="#12366B" stroke-width="3" stroke-dasharray="8 8"/>
+<rect x="3922" y="1440" width="176" height="48" rx="14" fill="#12366B"/>
+<text x="4010" y="1472" text-anchor="middle" font-family="Tahoma,Arial" font-size="17" fill="#FFFFFF">G5: Launch</text>
+<text x="2100" y="1600" text-anchor="middle" font-family="Tahoma,Arial" font-size="21" fill="#475569">APIهای رزرو مستقیم پرواز، هتل، اتوبوس و قطار در مسیر توسعه بعد از Pilot قرار می گیرند، مگر آنکه یک تامین کننده آماده، Sandbox و قرارداد تست شده پیش از G1 داشته باشد.</text>
+</svg>

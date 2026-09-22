@@ -1,0 +1,48 @@
+flowchart RL
+    start([شروع]) --> discover[جستجو و انتخاب خدمت]
+    discover --> order[ثبت اطلاعات مسافر و ساخت سفارش]
+    order --> source{رزرو مستقیم یا استعلام؟}
+    source -->|استعلام| quote[/ایجاد Lead و ارجاع فروش/]
+    quote --> order
+    source -->|مستقیم| validate[اعتبارسنجی ظرفیت و قیمت]
+    validate --> summary[خلاصه قیمت و شرایط]
+    summary --> payMode{روش پرداخت؟}
+    payMode -->|نقدی| cashGateway[[درگاه پرداخت نقدی]]
+    cashGateway --> cashOk{پرداخت موفق؟}
+    cashOk -->|خیر| cashGateway
+    cashOk -->|بله| issueGate[گیت مجوز رزرو و صدور]
+    payMode -->|اقساطی| eligibility{واجد شرایط اقساط؟}
+    eligibility -->|خیر| cashGateway
+    eligibility -->|بله| plan[انتخاب ماه و پیش پرداخت]
+    plan --> calc[محاسبه P,D,A,n,r,F,I,T]
+    calc --> terms{پذیرش شرایط؟}
+    terms -->|خیر| plan
+    terms -->|بله| snapshot[ثبت Snapshot نسخه شده]
+    snapshot --> docs[بارگذاری چک و مدارک]
+    docs --> docsValid{مدارک معتبر؟}
+    docsValid -->|خیر| docs
+    docsValid -->|بله| review[/بررسی دستی چک/]
+    review --> decision{تصمیم؟}
+    decision -->|اصلاح| docs
+    decision -->|رد| rejected([رد یا شروع مجدد])
+    decision -->|تایید| down{پیش پرداخت دارد؟}
+    down -->|بله| downGateway[[درگاه پیش پرداخت]]
+    downGateway --> downOk{موفق؟}
+    downOk -->|خیر| downGateway
+    downOk -->|بله| issueGate
+    down -->|خیر| issueGate
+    issueGate --> supplier[[رزرو یا صدور نزد تامین کننده]]
+    supplier --> supplierOk{موفق؟}
+    supplierOk -->|خیر| recovery[/پیگیری عملیاتی، جایگزین یا استرداد/]
+    supplierOk -->|بله| issueDocs[صدور بلیت، واچر یا قرارداد]
+    issueDocs --> portal[نمایش اسناد و اعلان]
+    portal --> schedule{خرید اقساطی؟}
+    schedule -->|بله| installments[[چرخه سررسید تا تسویه]]
+    schedule -->|خیر| done([پایان موفق])
+    installments --> done
+    issueGate -.-> audit[(Audit + CRM + Notifications)]
+    review -.-> audit
+    cashGateway -.-> audit
+    style issueGate fill:#DCFCE7,stroke:#16A34A
+    style rejected fill:#FEE2E2,stroke:#DC2626
+    style recovery fill:#FFEDD5,stroke:#C2410C

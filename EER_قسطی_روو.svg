@@ -1,0 +1,1465 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="9200" height="5780" viewBox="0 0 9200 5780">
+<defs>
+<filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#0F172A" flood-opacity="0.10"/></filter>
+<marker id="dot" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5"><circle cx="5" cy="5" r="3" fill="#64748B"/></marker>
+<style><![CDATA[text{font-family:"Segoe UI","Tahoma","Arial",sans-serif;fill:#0F172A}.groupTitle{font-size:30px;font-weight:800}.groupSub{font-size:17px;fill:#64748B}.entity{font-size:22px;font-weight:800}.alias{font-size:16px}.attr{font-size:18px}.type{font-size:16px;fill:#64748B}.edge{font-size:16px;font-weight:700;fill:#334155}.legend{font-size:19px;fill:#475569}]]></style>
+</defs>
+<rect width="100%" height="100%" fill="#F8FAFC"/>
+<text x="4600" y="68" text-anchor="middle" direction="rtl" font-size="48" font-weight="900">نمودار موجودیت ارتباط توسعه یافته قسطی روو</text>
+<text x="4600" y="116" text-anchor="middle" font-size="22" fill="#64748B">Enhanced Entity-Relationship Model — transactional, installment and cheque-review core</text>
+<rect x="80" y="180" width="1600" height="1540" rx="30" fill="#EFF6FF" stroke="#2563EB" stroke-width="3" stroke-dasharray="12 10"/>
+<text x="110" y="230" class="groupTitle" fill="#2563EB">هویت و نقش ها</text>
+<text x="110" y="260" class="groupSub">Identity and actors</text>
+<rect x="1730" y="180" width="4050" height="1540" rx="30" fill="#F0FDFA" stroke="#0F766E" stroke-width="3" stroke-dasharray="12 10"/>
+<text x="1760" y="230" class="groupTitle" fill="#0F766E">محصول و تامین کننده</text>
+<text x="1760" y="260" class="groupSub">Travel product specialization</text>
+<rect x="80" y="1790" width="4000" height="3460" rx="30" fill="#EEF2FF" stroke="#4338CA" stroke-width="3" stroke-dasharray="12 10"/>
+<text x="110" y="1840" class="groupTitle" fill="#4338CA">سفارش و اجرای سفر</text>
+<text x="110" y="1870" class="groupSub">Order, traveler, booking and inquiry</text>
+<rect x="4160" y="1790" width="4080" height="3460" rx="30" fill="#FFFBEB" stroke="#B45309" stroke-width="3" stroke-dasharray="12 10"/>
+<text x="4190" y="1840" class="groupTitle" fill="#B45309">طرح پرداخت، اقساط و بررسی چک</text>
+<text x="4190" y="1870" class="groupSub">Payment plan, obligations, review and issuance</text>
+<rect x="8320" y="180" width="800" height="5070" rx="30" fill="#F5F3FF" stroke="#7C3AED" stroke-width="3" stroke-dasharray="12 10"/>
+<text x="8350" y="230" class="groupTitle" fill="#7C3AED">حسابرسی و قیود</text>
+<text x="8350" y="260" class="groupSub">Audit and integrity rules</text>
+<path d="M 680 862 L 1080 865 L 1080 1460 L 1120 1472" fill="none" stroke="#64748B" stroke-width="3" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="999" y="1168" width="162" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="1080" y="1188" text-anchor="middle" class="edge">1 : 0..*  assigned</text>
+<path d="M 1330 1292 L 1330 1370" fill="none" stroke="#64748B" stroke-width="3" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="1249" y="1318" width="162" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="1330" y="1338" text-anchor="middle" class="edge">1 : 0..*  contains</text>
+<path d="M 4320 1362 L 4440 1348" fill="none" stroke="#64748B" stroke-width="3" stroke-dasharray="11 8" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="4284" y="1398" width="171" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="4370" y="1418" text-anchor="middle" class="edge">1 : 0..*  publishes</text>
+<path d="M 3820 382 L 4350 405 L 4650 405 L 4650 1170 L 4650 1200" fill="none" stroke="#64748B" stroke-width="3" stroke-dasharray="11 8" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="4430" y="383" width="180" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="4520" y="403" text-anchor="middle" class="edge">1 : 0..*  offered as</text>
+<path d="M 260 862 L 40 865 L 40 2070 L 1350 2062" fill="none" stroke="#64748B" stroke-width="3" stroke-dasharray="11 8" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="164" y="2048" width="171" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="250" y="2068" text-anchor="middle" class="edge">0..1 : 0..*  places</text>
+<path d="M 1560 2195 L 1560 2380 L 460 2380 L 460 2520" fill="none" stroke="#64748B" stroke-width="3" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="969" y="2358" width="162" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="1050" y="2378" text-anchor="middle" class="edge">1 : 1..*  contains</text>
+<path d="M 1560 2195 L 1560 2415 L 1010 2415 L 1010 2520" fill="none" stroke="#64748B" stroke-width="3" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="1202" y="2393" width="135" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="1270" y="2413" text-anchor="middle" class="edge">1 : 1..*  names</text>
+<path d="M 670 2652 L 1350 2622" fill="none" stroke="#64748B" stroke-width="3" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="990" y="2648" width="180" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="1080" y="2668" text-anchor="middle" class="edge">1 : 0..*  covered by</text>
+<path d="M 1220 2637 L 1350 2622" fill="none" stroke="#64748B" stroke-width="3" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="1239" y="2738" width="162" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="1320" y="2758" text-anchor="middle" class="edge">1 : 0..*  assigned</text>
+<path d="M 460 2785 L 460 3280 L 2360 3280 L 2360 2816" fill="none" stroke="#64748B" stroke-width="3" stroke-dasharray="11 8" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="1351" y="3258" width="198" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="1450" y="3278" text-anchor="middle" class="edge">1 : 0..*  fulfilled by</text>
+<path d="M 460 2785 L 460 3340 L 3460 3340 L 3460 2785" fill="none" stroke="#64748B" stroke-width="3" stroke-dasharray="11 8" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="2742" y="3318" width="216" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="2850" y="3338" text-anchor="middle" class="edge">1 : 0..*  quoted through</text>
+<path d="M 3250 2652 L 3150 2810 L 3150 3160 L 2640 3160 L 2570 2668" fill="none" stroke="#64748B" stroke-width="3" stroke-dasharray="11 8" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="2782" y="3138" width="216" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="2890" y="3158" text-anchor="middle" class="edge">0..1 : 0..1  may produce</text>
+<path d="M 2570 2668 L 2700 2652" fill="none" stroke="#64748B" stroke-width="3" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="2598" y="2678" width="144" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="2670" y="2698" text-anchor="middle" class="edge">1 : 0..*  issues</text>
+<path d="M 4650 1496 L 4650 1760 L 460 1760 L 460 2520" fill="none" stroke="#64748B" stroke-width="3" stroke-dasharray="11 8" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="2428" y="1738" width="243" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="2550" y="1758" text-anchor="middle" class="edge">0..1 : 0..*  snapshotted in</text>
+<path d="M 1770 2062 L 4000 2070 L 4000 2020 L 5250 2002" fill="none" stroke="#64748B" stroke-width="3" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="3924" y="1998" width="153" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="4000" y="2018" text-anchor="middle" class="edge">1 : 0..1  selects</text>
+<path d="M 6650 2532 L 6170 2564" fill="none" stroke="#64748B" stroke-width="3" stroke-dasharray="11 8" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="6354" y="2508" width="153" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="6430" y="2528" text-anchor="middle" class="edge">1 : 0..*  governs</text>
+<path d="M 7070 2532 L 7200 2502" fill="none" stroke="#64748B" stroke-width="3" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="7088" y="2488" width="144" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="7160" y="2508" text-anchor="middle" class="edge">1 : 1..*  allows</text>
+<path d="M 4810 2592 L 4810 3380 L 4510 3380 L 4510 4020" fill="none" stroke="#64748B" stroke-width="3" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="4596" y="3358" width="128" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="4660" y="3378" text-anchor="middle" class="edge">1 : 1  creates</text>
+<path d="M 6160 3192 L 6160 3380 L 5110 3380 L 5110 4020" fill="none" stroke="#64748B" stroke-width="3" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="5562" y="3358" width="135" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="5630" y="3378" text-anchor="middle" class="edge">1 : 1  requires</text>
+<path d="M 5960 2400 L 5960 2250 L 8100 2250 L 8100 3920 L 5710 3920 L 5710 4020" fill="none" stroke="#64748B" stroke-width="3" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="7654" y="3898" width="171" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="7740" y="3918" text-anchor="middle" class="edge">1 : 1..*  schedules</text>
+<path d="M 6170 2564 L 6400 2540 L 6400 3130 L 6650 3158" fill="none" stroke="#64748B" stroke-width="3" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="6310" y="2818" width="180" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="6400" y="2838" text-anchor="middle" class="edge">1 : 0..*  secured by</text>
+<path d="M 6170 2564 L 6500 2540 L 6500 2900 L 7410 2900 L 7410 3010" fill="none" stroke="#64748B" stroke-width="3" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="6856" y="2878" width="189" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="6950" y="2898" text-anchor="middle" class="edge">1 : 0..*  reviewed in</text>
+<path d="M 5370 3637 L 6100 3637" fill="none" stroke="#64748B" stroke-width="3" stroke-dasharray="11 8" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="5761" y="3628" width="198" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="5860" y="3648" text-anchor="middle" class="edge">1 : 0..*  attempted by</text>
+<path d="M 6520 3637 L 6650 3668" fill="none" stroke="#64748B" stroke-width="3" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="6471" y="3648" width="198" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="6570" y="3668" text-anchor="middle" class="edge">1 : 0..*  has attempts</text>
+<path d="M 6860 3306 L 6860 4510 L 5060 4510 L 5060 4700" fill="none" stroke="#64748B" stroke-width="3" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="5861" y="4488" width="198" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="5960" y="4508" text-anchor="middle" class="edge">1 : 1..*  evidenced by</text>
+<path d="M 4720 4817 L 4850 4848" fill="none" stroke="#64748B" stroke-width="3" stroke-dasharray="11 8" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="4708" y="4828" width="144" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="4780" y="4848" text-anchor="middle" class="edge">1 : 0..1  stores</text>
+<path d="M 5270 4848 L 5400 4802" fill="none" stroke="#64748B" stroke-width="3" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="5254" y="4838" width="171" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="5340" y="4858" text-anchor="middle" class="edge">1 : 0..*  frozen in</text>
+<path d="M 7410 3244 L 7410 4510 L 5610 4510 L 5610 4700" fill="none" stroke="#64748B" stroke-width="3" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="6406" y="4488" width="207" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="6510" y="4508" text-anchor="middle" class="edge">1 : 1..*  uses evidence</text>
+<path d="M 7410 3244 L 7500 4560 L 6160 4560 L 6160 4700" fill="none" stroke="#64748B" stroke-width="3" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="6744" y="4538" width="171" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="6830" y="4558" text-anchor="middle" class="edge">1 : 0..1  ends with</text>
+<path d="M 6370 4848 L 6500 4879" fill="none" stroke="#64748B" stroke-width="3" stroke-dasharray="11 8" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="6350" y="4848" width="180" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="6440" y="4868" text-anchor="middle" class="edge">0..1 : 0..1  permits</text>
+<path d="M 5110 4223 L 5110 4550 L 6710 4550 L 6710 4700" fill="none" stroke="#64748B" stroke-width="3" stroke-dasharray="11 8" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="5770" y="4528" width="261" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="5900" y="4548" text-anchor="middle" class="edge">0..1 : 0..1  settlement gates</text>
+<path d="M 6710 5058 L 6710 5180 L 2360 5180 L 2360 2816" fill="none" stroke="#64748B" stroke-width="3" stroke-dasharray="11 8" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="4459" y="5158" width="162" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="4540" y="5178" text-anchor="middle" class="edge">1 : 0..*  releases</text>
+<path d="M 810 300 L 810 140 L 8720 140 L 8720 360" fill="none" stroke="#64748B" stroke-width="3" stroke-dasharray="11 8" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="4610" y="118" width="180" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="4700" y="138" text-anchor="middle" class="edge">0..1 : 0..*  acts in</text>
+<path d="M 1560 2195 L 1560 5230 L 8260 5230 L 8260 520 L 8510 508" fill="none" stroke="#64748B" stroke-width="3" stroke-dasharray="11 8" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="8184" y="2978" width="153" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="8260" y="2998" text-anchor="middle" class="edge">1 : 0..*  audited</text>
+<path d="M 5670 2002 L 8200 2020 L 8200 590 L 8510 508" fill="none" stroke="#64748B" stroke-width="3" stroke-dasharray="11 8" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<rect x="8110" y="1158" width="180" height="29" rx="9" fill="#FFFFFF" fill-opacity="0.95" stroke="#E2E8F0"/>
+<text x="8200" y="1178" text-anchor="middle" class="edge">0..1 : 0..*  audited</text>
+<path d="M 805 472 L 805 615" stroke="#2563EB" stroke-width="3" fill="none"/>
+<path d="M 815 472 L 815 615" stroke="#2563EB" stroke-width="3" fill="none"/>
+<circle cx="810" cy="650" r="35" fill="#FFFFFF" stroke="#2563EB" stroke-width="4"/>
+<text x="810" y="660" text-anchor="middle" font-size="30" font-weight="900" fill="#2563EB">d</text>
+<path d="M 810 685 L 810 716 L 470 716 M 810 716 L 1150 716" stroke="#2563EB" stroke-width="3" fill="none"/>
+<path d="M 470 716 L 470 760" stroke="#2563EB" stroke-width="3" fill="none"/>
+<path d="M 1150 716 L 1150 760" stroke="#2563EB" stroke-width="3" fill="none"/>
+<rect x="862" y="626" width="261" height="30" rx="9" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="872" y="647" class="edge">{total, disjoint}  actor_kind</text>
+<path d="M 465 963 L 465 1095" stroke="#2563EB" stroke-width="3" fill="none"/>
+<path d="M 475 963 L 475 1095" stroke="#2563EB" stroke-width="3" fill="none"/>
+<circle cx="470" cy="1130" r="35" fill="#FFFFFF" stroke="#2563EB" stroke-width="4"/>
+<text x="470" y="1140" text-anchor="middle" font-size="30" font-weight="900" fill="#2563EB">o</text>
+<path d="M 470 1165 L 470 1196 L 310 1196 M 470 1196 L 830 1196" stroke="#2563EB" stroke-width="3" fill="none"/>
+<path d="M 310 1196 L 310 1260" stroke="#2563EB" stroke-width="3" fill="none"/>
+<path d="M 830 1196 L 830 1260" stroke="#2563EB" stroke-width="3" fill="none"/>
+<rect x="522" y="1106" width="333" height="30" rx="9" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="532" y="1127" class="edge">{total, overlapping}  account_profile</text>
+<path d="M 3605 483 L 3605 615" stroke="#0F766E" stroke-width="3" fill="none"/>
+<path d="M 3615 483 L 3615 615" stroke="#0F766E" stroke-width="3" fill="none"/>
+<circle cx="3610" cy="650" r="35" fill="#FFFFFF" stroke="#0F766E" stroke-width="4"/>
+<text x="3610" y="660" text-anchor="middle" font-size="30" font-weight="900" fill="#0F766E">d</text>
+<path d="M 3610 685 L 3610 716 L 2810 716 M 3610 716 L 4410 716" stroke="#0F766E" stroke-width="3" fill="none"/>
+<path d="M 2810 716 L 2810 800" stroke="#0F766E" stroke-width="3" fill="none"/>
+<path d="M 3610 716 L 3610 800" stroke="#0F766E" stroke-width="3" fill="none"/>
+<path d="M 4410 716 L 4410 800" stroke="#0F766E" stroke-width="3" fill="none"/>
+<rect x="3662" y="626" width="297" height="30" rx="9" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="3672" y="647" class="edge">{total, disjoint}  product_family</text>
+<path d="M 2805 1003 L 2805 1095" stroke="#0F766E" stroke-width="3" fill="none"/>
+<path d="M 2815 1003 L 2815 1095" stroke="#0F766E" stroke-width="3" fill="none"/>
+<circle cx="2810" cy="1130" r="35" fill="#FFFFFF" stroke="#0F766E" stroke-width="4"/>
+<text x="2810" y="1140" text-anchor="middle" font-size="30" font-weight="900" fill="#0F766E">d</text>
+<path d="M 2810 1165 L 2810 1196 L 2290 1196 M 2810 1196 L 3330 1196" stroke="#0F766E" stroke-width="3" fill="none"/>
+<path d="M 2290 1196 L 2290 1260" stroke="#0F766E" stroke-width="3" fill="none"/>
+<path d="M 2810 1196 L 2810 1260" stroke="#0F766E" stroke-width="3" fill="none"/>
+<path d="M 3330 1196 L 3330 1260" stroke="#0F766E" stroke-width="3" fill="none"/>
+<rect x="2862" y="1106" width="297" height="30" rx="9" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="2872" y="1127" class="edge">{total, disjoint}  transport_mode</text>
+<path d="M 5455 2103 L 5455 2245" stroke="#B45309" stroke-width="3" fill="none"/>
+<path d="M 5465 2103 L 5465 2245" stroke="#B45309" stroke-width="3" fill="none"/>
+<circle cx="5460" cy="2280" r="35" fill="#FFFFFF" stroke="#B45309" stroke-width="4"/>
+<text x="5460" y="2290" text-anchor="middle" font-size="30" font-weight="900" fill="#B45309">d</text>
+<path d="M 5460 2315 L 5460 2346 L 4810 2346 M 5460 2346 L 5960 2346" stroke="#B45309" stroke-width="3" fill="none"/>
+<path d="M 4810 2346 L 4810 2420" stroke="#B45309" stroke-width="3" fill="none"/>
+<path d="M 5960 2346 L 5960 2400" stroke="#B45309" stroke-width="3" fill="none"/>
+<rect x="5512" y="2256" width="252" height="30" rx="9" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="5522" y="2277" class="edge">{total, disjoint}  plan_type</text>
+<path d="M 5955 2727 L 5955 2855" stroke="#B45309" stroke-width="3" fill="none"/>
+<path d="M 5965 2727 L 5965 2855" stroke="#B45309" stroke-width="3" fill="none"/>
+<circle cx="5960" cy="2890" r="35" fill="#FFFFFF" stroke="#B45309" stroke-width="4"/>
+<text x="5960" y="2900" text-anchor="middle" font-size="30" font-weight="900" fill="#B45309">d</text>
+<path d="M 5960 2925 L 5960 2956 L 5610 2956 M 5960 2956 L 6160 2956" stroke="#B45309" stroke-width="3" fill="none"/>
+<path d="M 5610 2956 L 5610 3020" stroke="#B45309" stroke-width="3" fill="none"/>
+<path d="M 6160 2956 L 6160 3020" stroke="#B45309" stroke-width="3" fill="none"/>
+<rect x="6012" y="2866" width="297" height="30" rx="9" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="6022" y="2887" class="edge">{total, disjoint}  financing_mode</text>
+<path d="M 5155 3754 L 5155 3845" stroke="#B45309" stroke-width="3" fill="none"/>
+<path d="M 5165 3754 L 5165 3845" stroke="#B45309" stroke-width="3" fill="none"/>
+<circle cx="5160" cy="3880" r="35" fill="#FFFFFF" stroke="#B45309" stroke-width="4"/>
+<text x="5160" y="3890" text-anchor="middle" font-size="30" font-weight="900" fill="#B45309">d</text>
+<path d="M 5160 3915 L 5160 3946 L 4510 3946 M 5160 3946 L 5710 3946" stroke="#B45309" stroke-width="3" fill="none"/>
+<path d="M 4510 3946 L 4510 4020" stroke="#B45309" stroke-width="3" fill="none"/>
+<path d="M 5110 3946 L 5110 4020" stroke="#B45309" stroke-width="3" fill="none"/>
+<path d="M 5710 3946 L 5710 4020" stroke="#B45309" stroke-width="3" fill="none"/>
+<rect x="5212" y="3856" width="306" height="30" rx="9" fill="#FFFFFF" stroke="#CBD5E1"/>
+<text x="5222" y="3877" class="edge">{total, disjoint}  obligation_type</text>
+<g filter="url(#shadow)"><rect x="600" y="300" width="420" height="172" rx="16" fill="#FFFFFF" stroke="#2563EB" stroke-width="3"/>
+<path d="M 616 300 H 1004 Q 1020 300 1020 316 V 364 H 600 V 316 Q 600 300 616 300" fill="#2563EB"/>
+<text x="614" y="326" class="entity" fill="#FFFFFF">ACTOR</text>
+<text x="1006" y="351" text-anchor="end" class="alias" fill="#FFFFFF">کنشگر</text>
+<rect x="612" y="338" width="114" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="669.0" y="352" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">SUPERTYPE</text>
+<line x1="601" y1="364" x2="1019" y2="364" stroke="#E2E8F0"/>
+<rect x="610" y="369" width="42" height="21" rx="6" fill="#DBEAFE"/>
+<text x="631.0" y="384" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK</text>
+<text x="662" y="386" class="attr">actor_id</text>
+<text x="1006" y="386" text-anchor="end" class="type">uuid</text>
+<rect x="602" y="395" width="416" height="31" fill="#F8FAFC"/>
+<line x1="601" y1="395" x2="1019" y2="395" stroke="#E2E8F0"/>
+<text x="615" y="417" class="attr">actor_kind</text>
+<text x="1006" y="417" text-anchor="end" class="type">enum</text>
+<line x1="601" y1="426" x2="1019" y2="426" stroke="#E2E8F0"/>
+<text x="615" y="448" class="attr">status</text>
+<text x="1006" y="448" text-anchor="end" class="type">enum</text>
+</g>
+<g filter="url(#shadow)"><rect x="260" y="760" width="420" height="203" rx="16" fill="#FFFFFF" stroke="#2563EB" stroke-width="3"/>
+<path d="M 276 760 H 664 Q 680 760 680 776 V 824 H 260 V 776 Q 260 760 276 760" fill="#2563EB"/>
+<text x="274" y="786" class="entity" fill="#FFFFFF">USER_ACCOUNT</text>
+<text x="666" y="811" text-anchor="end" class="alias" fill="#FFFFFF">حساب انسانی</text>
+<rect x="272" y="798" width="98" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="321.0" y="812" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">SUBTYPE</text>
+<line x1="261" y1="824" x2="679" y2="824" stroke="#E2E8F0"/>
+<rect x="270" y="829" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="303.0" y="844" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="346" y="846" class="attr">actor_id</text>
+<text x="666" y="846" text-anchor="end" class="type">uuid</text>
+<rect x="262" y="855" width="416" height="31" fill="#F8FAFC"/>
+<line x1="261" y1="855" x2="679" y2="855" stroke="#E2E8F0"/>
+<rect x="270" y="860" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="291.0" y="875" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">UK</text>
+<text x="322" y="877" class="attr">email</text>
+<text x="666" y="877" text-anchor="end" class="type">string</text>
+<line x1="261" y1="886" x2="679" y2="886" stroke="#E2E8F0"/>
+<rect x="270" y="891" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="291.0" y="906" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">UK</text>
+<text x="322" y="908" class="attr">mobile</text>
+<text x="666" y="908" text-anchor="end" class="type">string</text>
+<rect x="262" y="917" width="416" height="31" fill="#F8FAFC"/>
+<line x1="261" y1="917" x2="679" y2="917" stroke="#E2E8F0"/>
+<text x="275" y="939" class="attr">full_name</text>
+<text x="666" y="939" text-anchor="end" class="type">string</text>
+</g>
+<g filter="url(#shadow)"><rect x="940" y="760" width="420" height="172" rx="16" fill="#FFFFFF" stroke="#2563EB" stroke-width="3"/>
+<path d="M 956 760 H 1344 Q 1360 760 1360 776 V 824 H 940 V 776 Q 940 760 956 760" fill="#2563EB"/>
+<text x="954" y="786" class="entity" fill="#FFFFFF">SYSTEM_ACTOR</text>
+<text x="1346" y="811" text-anchor="end" class="alias" fill="#FFFFFF">کنشگر سیستمی</text>
+<rect x="952" y="798" width="98" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="1001.0" y="812" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">SUBTYPE</text>
+<line x1="941" y1="824" x2="1359" y2="824" stroke="#E2E8F0"/>
+<rect x="950" y="829" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="983.0" y="844" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="1026" y="846" class="attr">actor_id</text>
+<text x="1346" y="846" text-anchor="end" class="type">uuid</text>
+<rect x="942" y="855" width="416" height="31" fill="#F8FAFC"/>
+<line x1="941" y1="855" x2="1359" y2="855" stroke="#E2E8F0"/>
+<rect x="950" y="860" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="971.0" y="875" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">UK</text>
+<text x="1002" y="877" class="attr">code</text>
+<text x="1346" y="877" text-anchor="end" class="type">string</text>
+<line x1="941" y1="886" x2="1359" y2="886" stroke="#E2E8F0"/>
+<text x="955" y="908" class="attr">actor_type</text>
+<text x="1346" y="908" text-anchor="end" class="type">enum</text>
+</g>
+<g filter="url(#shadow)"><rect x="100" y="1260" width="420" height="172" rx="16" fill="#FFFFFF" stroke="#2563EB" stroke-width="3"/>
+<path d="M 116 1260 H 504 Q 520 1260 520 1276 V 1324 H 100 V 1276 Q 100 1260 116 1260" fill="#2563EB"/>
+<text x="114" y="1286" class="entity" fill="#FFFFFF">CUSTOMER_PROFILE</text>
+<text x="506" y="1311" text-anchor="end" class="alias" fill="#FFFFFF">پروفایل مشتری</text>
+<rect x="112" y="1298" width="98" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="161.0" y="1312" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">SUBTYPE</text>
+<line x1="101" y1="1324" x2="519" y2="1324" stroke="#E2E8F0"/>
+<rect x="110" y="1329" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="143.0" y="1344" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="186" y="1346" class="attr">actor_id</text>
+<text x="506" y="1346" text-anchor="end" class="type">uuid</text>
+<rect x="102" y="1355" width="416" height="31" fill="#F8FAFC"/>
+<line x1="101" y1="1355" x2="519" y2="1355" stroke="#E2E8F0"/>
+<rect x="110" y="1360" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="131.0" y="1375" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">UK</text>
+<text x="162" y="1377" class="attr">customer_no</text>
+<text x="506" y="1377" text-anchor="end" class="type">string</text>
+<line x1="101" y1="1386" x2="519" y2="1386" stroke="#E2E8F0"/>
+<text x="115" y="1408" class="attr">status</text>
+<text x="506" y="1408" text-anchor="end" class="type">enum</text>
+</g>
+<g filter="url(#shadow)"><rect x="620" y="1260" width="420" height="172" rx="16" fill="#FFFFFF" stroke="#2563EB" stroke-width="3"/>
+<path d="M 636 1260 H 1024 Q 1040 1260 1040 1276 V 1324 H 620 V 1276 Q 620 1260 636 1260" fill="#2563EB"/>
+<text x="634" y="1286" class="entity" fill="#FFFFFF">STAFF_PROFILE</text>
+<text x="1026" y="1311" text-anchor="end" class="alias" fill="#FFFFFF">پروفایل کارمند</text>
+<rect x="632" y="1298" width="98" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="681.0" y="1312" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">SUBTYPE</text>
+<line x1="621" y1="1324" x2="1039" y2="1324" stroke="#E2E8F0"/>
+<rect x="630" y="1329" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="663.0" y="1344" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="706" y="1346" class="attr">actor_id</text>
+<text x="1026" y="1346" text-anchor="end" class="type">uuid</text>
+<rect x="622" y="1355" width="416" height="31" fill="#F8FAFC"/>
+<line x1="621" y1="1355" x2="1039" y2="1355" stroke="#E2E8F0"/>
+<rect x="630" y="1360" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="651.0" y="1375" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">UK</text>
+<text x="682" y="1377" class="attr">employee_no</text>
+<text x="1026" y="1377" text-anchor="end" class="type">string</text>
+<line x1="621" y1="1386" x2="1039" y2="1386" stroke="#E2E8F0"/>
+<text x="635" y="1408" class="attr">department</text>
+<text x="1026" y="1408" text-anchor="end" class="type">string</text>
+</g>
+<g filter="url(#shadow)"><rect x="1120" y="1120" width="420" height="172" rx="16" fill="#FFFFFF" stroke="#2563EB" stroke-width="3"/>
+<path d="M 1136 1120 H 1524 Q 1540 1120 1540 1136 V 1184 H 1120 V 1136 Q 1120 1120 1136 1120" fill="#2563EB"/>
+<text x="1134" y="1146" class="entity" fill="#FFFFFF">ROLE</text>
+<text x="1526" y="1171" text-anchor="end" class="alias" fill="#FFFFFF">نقش</text>
+<line x1="1121" y1="1184" x2="1539" y2="1184" stroke="#E2E8F0"/>
+<rect x="1130" y="1189" width="42" height="21" rx="6" fill="#DBEAFE"/>
+<text x="1151.0" y="1204" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK</text>
+<text x="1182" y="1206" class="attr">role_id</text>
+<text x="1526" y="1206" text-anchor="end" class="type">uuid</text>
+<rect x="1122" y="1215" width="416" height="31" fill="#F8FAFC"/>
+<line x1="1121" y1="1215" x2="1539" y2="1215" stroke="#E2E8F0"/>
+<rect x="1130" y="1220" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="1151.0" y="1235" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">UK</text>
+<text x="1182" y="1237" class="attr">code</text>
+<text x="1526" y="1237" text-anchor="end" class="type">string</text>
+<line x1="1121" y1="1246" x2="1539" y2="1246" stroke="#E2E8F0"/>
+<text x="1135" y="1268" class="attr">title</text>
+<text x="1526" y="1268" text-anchor="end" class="type">string</text>
+</g>
+<g filter="url(#shadow)"><rect x="1120" y="1370" width="420" height="203" rx="16" fill="#FFFFFF" stroke="#2563EB" stroke-width="3" stroke-dasharray="9 6"/>
+<path d="M 1136 1370 H 1524 Q 1540 1370 1540 1386 V 1434 H 1120 V 1386 Q 1120 1370 1136 1370" fill="#2563EB"/>
+<text x="1134" y="1396" class="entity" fill="#FFFFFF">USER_ROLE</text>
+<text x="1526" y="1421" text-anchor="end" class="alias" fill="#FFFFFF">تخصیص نقش</text>
+<rect x="1132" y="1408" width="82" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="1173.0" y="1422" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">ASSOC</text>
+<line x1="1121" y1="1434" x2="1539" y2="1434" stroke="#E2E8F0"/>
+<rect x="1130" y="1439" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="1163.0" y="1454" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="1206" y="1456" class="attr">actor_id</text>
+<text x="1526" y="1456" text-anchor="end" class="type">uuid</text>
+<rect x="1122" y="1465" width="416" height="31" fill="#F8FAFC"/>
+<line x1="1121" y1="1465" x2="1539" y2="1465" stroke="#E2E8F0"/>
+<rect x="1130" y="1470" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="1163.0" y="1485" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="1206" y="1487" class="attr">role_id</text>
+<text x="1526" y="1487" text-anchor="end" class="type">uuid</text>
+<line x1="1121" y1="1496" x2="1539" y2="1496" stroke="#E2E8F0"/>
+<rect x="1130" y="1501" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="1151.0" y="1516" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="1182" y="1518" class="attr">assigned_by</text>
+<text x="1526" y="1518" text-anchor="end" class="type">uuid</text>
+<rect x="1122" y="1527" width="416" height="31" fill="#F8FAFC"/>
+<line x1="1121" y1="1527" x2="1539" y2="1527" stroke="#E2E8F0"/>
+<text x="1135" y="1549" class="attr">assigned_at</text>
+<text x="1526" y="1549" text-anchor="end" class="type">datetime</text>
+</g>
+<g filter="url(#shadow)"><rect x="3400" y="280" width="420" height="203" rx="16" fill="#FFFFFF" stroke="#0F766E" stroke-width="3"/>
+<path d="M 3416 280 H 3804 Q 3820 280 3820 296 V 344 H 3400 V 296 Q 3400 280 3416 280" fill="#0F766E"/>
+<text x="3414" y="306" class="entity" fill="#FFFFFF">TRAVEL_PRODUCT</text>
+<text x="3806" y="331" text-anchor="end" class="alias" fill="#FFFFFF">محصول سفر</text>
+<rect x="3412" y="318" width="114" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="3469.0" y="332" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">SUPERTYPE</text>
+<line x1="3401" y1="344" x2="3819" y2="344" stroke="#E2E8F0"/>
+<rect x="3410" y="349" width="42" height="21" rx="6" fill="#DBEAFE"/>
+<text x="3431.0" y="364" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK</text>
+<text x="3462" y="366" class="attr">product_id</text>
+<text x="3806" y="366" text-anchor="end" class="type">uuid</text>
+<rect x="3402" y="375" width="416" height="31" fill="#F8FAFC"/>
+<line x1="3401" y1="375" x2="3819" y2="375" stroke="#E2E8F0"/>
+<text x="3415" y="397" class="attr">product_family</text>
+<text x="3806" y="397" text-anchor="end" class="type">enum</text>
+<line x1="3401" y1="406" x2="3819" y2="406" stroke="#E2E8F0"/>
+<text x="3415" y="428" class="attr">title</text>
+<text x="3806" y="428" text-anchor="end" class="type">string</text>
+<rect x="3402" y="437" width="416" height="31" fill="#F8FAFC"/>
+<line x1="3401" y1="437" x2="3819" y2="437" stroke="#E2E8F0"/>
+<text x="3415" y="459" class="attr">installment_enabled</text>
+<text x="3806" y="459" text-anchor="end" class="type">bool</text>
+</g>
+<g filter="url(#shadow)"><rect x="2600" y="800" width="420" height="203" rx="16" fill="#FFFFFF" stroke="#0F766E" stroke-width="3"/>
+<path d="M 2616 800 H 3004 Q 3020 800 3020 816 V 864 H 2600 V 816 Q 2600 800 2616 800" fill="#0F766E"/>
+<text x="2614" y="826" class="entity" fill="#FFFFFF">TRANSPORT_PRODUCT</text>
+<text x="3006" y="851" text-anchor="end" class="alias" fill="#FFFFFF">حمل و نقل</text>
+<rect x="2612" y="838" width="98" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="2661.0" y="852" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">SUBTYPE</text>
+<line x1="2601" y1="864" x2="3019" y2="864" stroke="#E2E8F0"/>
+<rect x="2610" y="869" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="2643.0" y="884" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="2686" y="886" class="attr">product_id</text>
+<text x="3006" y="886" text-anchor="end" class="type">uuid</text>
+<rect x="2602" y="895" width="416" height="31" fill="#F8FAFC"/>
+<line x1="2601" y1="895" x2="3019" y2="895" stroke="#E2E8F0"/>
+<text x="2615" y="917" class="attr">transport_mode</text>
+<text x="3006" y="917" text-anchor="end" class="type">enum</text>
+<line x1="2601" y1="926" x2="3019" y2="926" stroke="#E2E8F0"/>
+<text x="2615" y="948" class="attr">origin</text>
+<text x="3006" y="948" text-anchor="end" class="type">string</text>
+<rect x="2602" y="957" width="416" height="31" fill="#F8FAFC"/>
+<line x1="2601" y1="957" x2="3019" y2="957" stroke="#E2E8F0"/>
+<text x="2615" y="979" class="attr">destination</text>
+<text x="3006" y="979" text-anchor="end" class="type">string</text>
+</g>
+<g filter="url(#shadow)"><rect x="3400" y="800" width="420" height="203" rx="16" fill="#FFFFFF" stroke="#0F766E" stroke-width="3"/>
+<path d="M 3416 800 H 3804 Q 3820 800 3820 816 V 864 H 3400 V 816 Q 3400 800 3416 800" fill="#0F766E"/>
+<text x="3414" y="826" class="entity" fill="#FFFFFF">HOTEL_PRODUCT</text>
+<text x="3806" y="851" text-anchor="end" class="alias" fill="#FFFFFF">هتل</text>
+<rect x="3412" y="838" width="98" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="3461.0" y="852" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">SUBTYPE</text>
+<line x1="3401" y1="864" x2="3819" y2="864" stroke="#E2E8F0"/>
+<rect x="3410" y="869" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="3443.0" y="884" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="3486" y="886" class="attr">product_id</text>
+<text x="3806" y="886" text-anchor="end" class="type">uuid</text>
+<rect x="3402" y="895" width="416" height="31" fill="#F8FAFC"/>
+<line x1="3401" y1="895" x2="3819" y2="895" stroke="#E2E8F0"/>
+<text x="3415" y="917" class="attr">hotel_ref</text>
+<text x="3806" y="917" text-anchor="end" class="type">string</text>
+<line x1="3401" y1="926" x2="3819" y2="926" stroke="#E2E8F0"/>
+<text x="3415" y="948" class="attr">city</text>
+<text x="3806" y="948" text-anchor="end" class="type">string</text>
+<rect x="3402" y="957" width="416" height="31" fill="#F8FAFC"/>
+<line x1="3401" y1="957" x2="3819" y2="957" stroke="#E2E8F0"/>
+<text x="3415" y="979" class="attr">star_rating</text>
+<text x="3806" y="979" text-anchor="end" class="type">decimal</text>
+</g>
+<g filter="url(#shadow)"><rect x="4200" y="800" width="420" height="203" rx="16" fill="#FFFFFF" stroke="#0F766E" stroke-width="3"/>
+<path d="M 4216 800 H 4604 Q 4620 800 4620 816 V 864 H 4200 V 816 Q 4200 800 4216 800" fill="#0F766E"/>
+<text x="4214" y="826" class="entity" fill="#FFFFFF">TOUR_PRODUCT</text>
+<text x="4606" y="851" text-anchor="end" class="alias" fill="#FFFFFF">تور</text>
+<rect x="4212" y="838" width="98" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="4261.0" y="852" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">SUBTYPE</text>
+<line x1="4201" y1="864" x2="4619" y2="864" stroke="#E2E8F0"/>
+<rect x="4210" y="869" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="4243.0" y="884" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="4286" y="886" class="attr">product_id</text>
+<text x="4606" y="886" text-anchor="end" class="type">uuid</text>
+<rect x="4202" y="895" width="416" height="31" fill="#F8FAFC"/>
+<line x1="4201" y1="895" x2="4619" y2="895" stroke="#E2E8F0"/>
+<text x="4215" y="917" class="attr">destination</text>
+<text x="4606" y="917" text-anchor="end" class="type">string</text>
+<line x1="4201" y1="926" x2="4619" y2="926" stroke="#E2E8F0"/>
+<text x="4215" y="948" class="attr">start_date</text>
+<text x="4606" y="948" text-anchor="end" class="type">date</text>
+<rect x="4202" y="957" width="416" height="31" fill="#F8FAFC"/>
+<line x1="4201" y1="957" x2="4619" y2="957" stroke="#E2E8F0"/>
+<text x="4215" y="979" class="attr">end_date</text>
+<text x="4606" y="979" text-anchor="end" class="type">date</text>
+</g>
+<g filter="url(#shadow)"><rect x="2080" y="1260" width="420" height="172" rx="16" fill="#FFFFFF" stroke="#0F766E" stroke-width="3"/>
+<path d="M 2096 1260 H 2484 Q 2500 1260 2500 1276 V 1324 H 2080 V 1276 Q 2080 1260 2096 1260" fill="#0F766E"/>
+<text x="2094" y="1286" class="entity" fill="#FFFFFF">FLIGHT_PRODUCT</text>
+<text x="2486" y="1311" text-anchor="end" class="alias" fill="#FFFFFF">پرواز</text>
+<rect x="2092" y="1298" width="98" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="2141.0" y="1312" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">SUBTYPE</text>
+<line x1="2081" y1="1324" x2="2499" y2="1324" stroke="#E2E8F0"/>
+<rect x="2090" y="1329" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="2123.0" y="1344" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="2166" y="1346" class="attr">product_id</text>
+<text x="2486" y="1346" text-anchor="end" class="type">uuid</text>
+<rect x="2082" y="1355" width="416" height="31" fill="#F8FAFC"/>
+<line x1="2081" y1="1355" x2="2499" y2="1355" stroke="#E2E8F0"/>
+<text x="2095" y="1377" class="attr">carrier_ref</text>
+<text x="2486" y="1377" text-anchor="end" class="type">string</text>
+<line x1="2081" y1="1386" x2="2499" y2="1386" stroke="#E2E8F0"/>
+<text x="2095" y="1408" class="attr">flight_no</text>
+<text x="2486" y="1408" text-anchor="end" class="type">string</text>
+</g>
+<g filter="url(#shadow)"><rect x="2600" y="1260" width="420" height="172" rx="16" fill="#FFFFFF" stroke="#0F766E" stroke-width="3"/>
+<path d="M 2616 1260 H 3004 Q 3020 1260 3020 1276 V 1324 H 2600 V 1276 Q 2600 1260 2616 1260" fill="#0F766E"/>
+<text x="2614" y="1286" class="entity" fill="#FFFFFF">TRAIN_PRODUCT</text>
+<text x="3006" y="1311" text-anchor="end" class="alias" fill="#FFFFFF">قطار</text>
+<rect x="2612" y="1298" width="98" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="2661.0" y="1312" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">SUBTYPE</text>
+<line x1="2601" y1="1324" x2="3019" y2="1324" stroke="#E2E8F0"/>
+<rect x="2610" y="1329" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="2643.0" y="1344" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="2686" y="1346" class="attr">product_id</text>
+<text x="3006" y="1346" text-anchor="end" class="type">uuid</text>
+<rect x="2602" y="1355" width="416" height="31" fill="#F8FAFC"/>
+<line x1="2601" y1="1355" x2="3019" y2="1355" stroke="#E2E8F0"/>
+<text x="2615" y="1377" class="attr">operator_ref</text>
+<text x="3006" y="1377" text-anchor="end" class="type">string</text>
+<line x1="2601" y1="1386" x2="3019" y2="1386" stroke="#E2E8F0"/>
+<text x="2615" y="1408" class="attr">train_no</text>
+<text x="3006" y="1408" text-anchor="end" class="type">string</text>
+</g>
+<g filter="url(#shadow)"><rect x="3120" y="1260" width="420" height="172" rx="16" fill="#FFFFFF" stroke="#0F766E" stroke-width="3"/>
+<path d="M 3136 1260 H 3524 Q 3540 1260 3540 1276 V 1324 H 3120 V 1276 Q 3120 1260 3136 1260" fill="#0F766E"/>
+<text x="3134" y="1286" class="entity" fill="#FFFFFF">BUS_PRODUCT</text>
+<text x="3526" y="1311" text-anchor="end" class="alias" fill="#FFFFFF">اتوبوس</text>
+<rect x="3132" y="1298" width="98" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="3181.0" y="1312" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">SUBTYPE</text>
+<line x1="3121" y1="1324" x2="3539" y2="1324" stroke="#E2E8F0"/>
+<rect x="3130" y="1329" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="3163.0" y="1344" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="3206" y="1346" class="attr">product_id</text>
+<text x="3526" y="1346" text-anchor="end" class="type">uuid</text>
+<rect x="3122" y="1355" width="416" height="31" fill="#F8FAFC"/>
+<line x1="3121" y1="1355" x2="3539" y2="1355" stroke="#E2E8F0"/>
+<text x="3135" y="1377" class="attr">operator_ref</text>
+<text x="3526" y="1377" text-anchor="end" class="type">string</text>
+<line x1="3121" y1="1386" x2="3539" y2="1386" stroke="#E2E8F0"/>
+<text x="3135" y="1408" class="attr">service_class</text>
+<text x="3526" y="1408" text-anchor="end" class="type">string</text>
+</g>
+<g filter="url(#shadow)"><rect x="3900" y="1260" width="420" height="203" rx="16" fill="#FFFFFF" stroke="#0F766E" stroke-width="3"/>
+<path d="M 3916 1260 H 4304 Q 4320 1260 4320 1276 V 1324 H 3900 V 1276 Q 3900 1260 3916 1260" fill="#0F766E"/>
+<text x="3914" y="1286" class="entity" fill="#FFFFFF">SUPPLIER</text>
+<text x="4306" y="1311" text-anchor="end" class="alias" fill="#FFFFFF">تامین کننده</text>
+<line x1="3901" y1="1324" x2="4319" y2="1324" stroke="#E2E8F0"/>
+<rect x="3910" y="1329" width="42" height="21" rx="6" fill="#DBEAFE"/>
+<text x="3931.0" y="1344" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK</text>
+<text x="3962" y="1346" class="attr">supplier_id</text>
+<text x="4306" y="1346" text-anchor="end" class="type">uuid</text>
+<rect x="3902" y="1355" width="416" height="31" fill="#F8FAFC"/>
+<line x1="3901" y1="1355" x2="4319" y2="1355" stroke="#E2E8F0"/>
+<text x="3915" y="1377" class="attr">name</text>
+<text x="4306" y="1377" text-anchor="end" class="type">string</text>
+<line x1="3901" y1="1386" x2="4319" y2="1386" stroke="#E2E8F0"/>
+<text x="3915" y="1408" class="attr">provider_type</text>
+<text x="4306" y="1408" text-anchor="end" class="type">enum</text>
+<rect x="3902" y="1417" width="416" height="31" fill="#F8FAFC"/>
+<line x1="3901" y1="1417" x2="4319" y2="1417" stroke="#E2E8F0"/>
+<text x="3915" y="1439" class="attr">status</text>
+<text x="4306" y="1439" text-anchor="end" class="type">enum</text>
+</g>
+<g filter="url(#shadow)"><rect x="4440" y="1200" width="420" height="296" rx="16" fill="#FFFFFF" stroke="#0F766E" stroke-width="3" stroke-dasharray="9 6"/>
+<path d="M 4456 1200 H 4844 Q 4860 1200 4860 1216 V 1264 H 4440 V 1216 Q 4440 1200 4456 1200" fill="#0F766E"/>
+<text x="4454" y="1226" class="entity" fill="#FFFFFF">PRODUCT_OFFER</text>
+<text x="4846" y="1251" text-anchor="end" class="alias" fill="#FFFFFF">پیشنهاد قابل رزرو</text>
+<rect x="4452" y="1238" width="82" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="4493.0" y="1252" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">ASSOC</text>
+<line x1="4441" y1="1264" x2="4859" y2="1264" stroke="#E2E8F0"/>
+<rect x="4450" y="1269" width="42" height="21" rx="6" fill="#DBEAFE"/>
+<text x="4471.0" y="1284" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK</text>
+<text x="4502" y="1286" class="attr">offer_id</text>
+<text x="4846" y="1286" text-anchor="end" class="type">uuid</text>
+<rect x="4442" y="1295" width="416" height="31" fill="#F8FAFC"/>
+<line x1="4441" y1="1295" x2="4859" y2="1295" stroke="#E2E8F0"/>
+<rect x="4450" y="1300" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="4471.0" y="1315" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="4502" y="1317" class="attr">product_id</text>
+<text x="4846" y="1317" text-anchor="end" class="type">uuid</text>
+<line x1="4441" y1="1326" x2="4859" y2="1326" stroke="#E2E8F0"/>
+<rect x="4450" y="1331" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="4471.0" y="1346" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="4502" y="1348" class="attr">supplier_id</text>
+<text x="4846" y="1348" text-anchor="end" class="type">uuid</text>
+<rect x="4442" y="1357" width="416" height="31" fill="#F8FAFC"/>
+<line x1="4441" y1="1357" x2="4859" y2="1357" stroke="#E2E8F0"/>
+<rect x="4450" y="1362" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="4471.0" y="1377" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">UK</text>
+<text x="4502" y="1379" class="attr">external_offer_id</text>
+<text x="4846" y="1379" text-anchor="end" class="type">string</text>
+<line x1="4441" y1="1388" x2="4859" y2="1388" stroke="#E2E8F0"/>
+<text x="4455" y="1410" class="attr">price_minor</text>
+<text x="4846" y="1410" text-anchor="end" class="type">bigint</text>
+<rect x="4442" y="1419" width="416" height="31" fill="#F8FAFC"/>
+<line x1="4441" y1="1419" x2="4859" y2="1419" stroke="#E2E8F0"/>
+<text x="4455" y="1441" class="attr">currency</text>
+<text x="4846" y="1441" text-anchor="end" class="type">string</text>
+<line x1="4441" y1="1450" x2="4859" y2="1450" stroke="#E2E8F0"/>
+<text x="4455" y="1472" class="attr">expires_at</text>
+<text x="4846" y="1472" text-anchor="end" class="type">datetime</text>
+</g>
+<g filter="url(#shadow)"><rect x="1350" y="1930" width="420" height="265" rx="16" fill="#FFFFFF" stroke="#4338CA" stroke-width="3"/>
+<path d="M 1366 1930 H 1754 Q 1770 1930 1770 1946 V 1994 H 1350 V 1946 Q 1350 1930 1366 1930" fill="#4338CA"/>
+<text x="1364" y="1956" class="entity" fill="#FFFFFF">CUSTOMER_ORDER</text>
+<text x="1756" y="1981" text-anchor="end" class="alias" fill="#FFFFFF">سفارش مشتری</text>
+<line x1="1351" y1="1994" x2="1769" y2="1994" stroke="#E2E8F0"/>
+<rect x="1360" y="1999" width="42" height="21" rx="6" fill="#DBEAFE"/>
+<text x="1381.0" y="2014" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK</text>
+<text x="1412" y="2016" class="attr">order_id</text>
+<text x="1756" y="2016" text-anchor="end" class="type">uuid</text>
+<rect x="1352" y="2025" width="416" height="31" fill="#F8FAFC"/>
+<line x1="1351" y1="2025" x2="1769" y2="2025" stroke="#E2E8F0"/>
+<rect x="1360" y="2030" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="1381.0" y="2045" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="1412" y="2047" class="attr">customer_actor_id</text>
+<text x="1756" y="2047" text-anchor="end" class="type">uuid</text>
+<line x1="1351" y1="2056" x2="1769" y2="2056" stroke="#E2E8F0"/>
+<rect x="1360" y="2061" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="1381.0" y="2076" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">UK</text>
+<text x="1412" y="2078" class="attr">order_number</text>
+<text x="1756" y="2078" text-anchor="end" class="type">string</text>
+<rect x="1352" y="2087" width="416" height="31" fill="#F8FAFC"/>
+<line x1="1351" y1="2087" x2="1769" y2="2087" stroke="#E2E8F0"/>
+<text x="1365" y="2109" class="attr">total_minor</text>
+<text x="1756" y="2109" text-anchor="end" class="type">bigint</text>
+<line x1="1351" y1="2118" x2="1769" y2="2118" stroke="#E2E8F0"/>
+<text x="1365" y="2140" class="attr">currency</text>
+<text x="1756" y="2140" text-anchor="end" class="type">string</text>
+<rect x="1352" y="2149" width="416" height="31" fill="#F8FAFC"/>
+<line x1="1351" y1="2149" x2="1769" y2="2149" stroke="#E2E8F0"/>
+<text x="1365" y="2171" class="attr">status</text>
+<text x="1756" y="2171" text-anchor="end" class="type">enum</text>
+</g>
+<g filter="url(#shadow)"><rect x="250" y="2520" width="420" height="265" rx="16" fill="#FFFFFF" stroke="#4338CA" stroke-width="3"/>
+<rect x="257" y="2527" width="406" height="251" rx="11" fill="none" stroke="#4338CA" stroke-width="2"/>
+<path d="M 266 2520 H 654 Q 670 2520 670 2536 V 2584 H 250 V 2536 Q 250 2520 266 2520" fill="#4338CA"/>
+<text x="264" y="2546" class="entity" fill="#FFFFFF">ORDER_ITEM</text>
+<text x="656" y="2571" text-anchor="end" class="alias" fill="#FFFFFF">ردیف سفارش</text>
+<rect x="262" y="2558" width="74" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="299.0" y="2572" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">WEAK</text>
+<line x1="251" y1="2584" x2="669" y2="2584" stroke="#E2E8F0"/>
+<rect x="260" y="2589" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="293.0" y="2604" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="336" y="2606" class="attr">order_id</text>
+<text x="656" y="2606" text-anchor="end" class="type">uuid</text>
+<rect x="252" y="2615" width="416" height="31" fill="#F8FAFC"/>
+<line x1="251" y1="2615" x2="669" y2="2615" stroke="#E2E8F0"/>
+<rect x="260" y="2620" width="42" height="21" rx="6" fill="#DBEAFE"/>
+<text x="281.0" y="2635" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK</text>
+<text x="312" y="2637" class="attr">line_no</text>
+<text x="656" y="2637" text-anchor="end" class="type">int</text>
+<line x1="251" y1="2646" x2="669" y2="2646" stroke="#E2E8F0"/>
+<rect x="260" y="2651" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="281.0" y="2666" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="312" y="2668" class="attr">offer_id</text>
+<text x="656" y="2668" text-anchor="end" class="type">uuid</text>
+<rect x="252" y="2677" width="416" height="31" fill="#F8FAFC"/>
+<line x1="251" y1="2677" x2="669" y2="2677" stroke="#E2E8F0"/>
+<text x="265" y="2699" class="attr">title_snapshot</text>
+<text x="656" y="2699" text-anchor="end" class="type">string</text>
+<line x1="251" y1="2708" x2="669" y2="2708" stroke="#E2E8F0"/>
+<text x="265" y="2730" class="attr">quantity</text>
+<text x="656" y="2730" text-anchor="end" class="type">int</text>
+<rect x="252" y="2739" width="416" height="31" fill="#F8FAFC"/>
+<line x1="251" y1="2739" x2="669" y2="2739" stroke="#E2E8F0"/>
+<text x="265" y="2761" class="attr">unit_price_minor</text>
+<text x="656" y="2761" text-anchor="end" class="type">bigint</text>
+</g>
+<g filter="url(#shadow)"><rect x="800" y="2520" width="420" height="234" rx="16" fill="#FFFFFF" stroke="#4338CA" stroke-width="3"/>
+<rect x="807" y="2527" width="406" height="220" rx="11" fill="none" stroke="#4338CA" stroke-width="2"/>
+<path d="M 816 2520 H 1204 Q 1220 2520 1220 2536 V 2584 H 800 V 2536 Q 800 2520 816 2520" fill="#4338CA"/>
+<text x="814" y="2546" class="entity" fill="#FFFFFF">ORDER_TRAVELER</text>
+<text x="1206" y="2571" text-anchor="end" class="alias" fill="#FFFFFF">مسافر سفارش</text>
+<rect x="812" y="2558" width="74" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="849.0" y="2572" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">WEAK</text>
+<line x1="801" y1="2584" x2="1219" y2="2584" stroke="#E2E8F0"/>
+<rect x="810" y="2589" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="843.0" y="2604" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="886" y="2606" class="attr">order_id</text>
+<text x="1206" y="2606" text-anchor="end" class="type">uuid</text>
+<rect x="802" y="2615" width="416" height="31" fill="#F8FAFC"/>
+<line x1="801" y1="2615" x2="1219" y2="2615" stroke="#E2E8F0"/>
+<rect x="810" y="2620" width="42" height="21" rx="6" fill="#DBEAFE"/>
+<text x="831.0" y="2635" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK</text>
+<text x="862" y="2637" class="attr">traveler_no</text>
+<text x="1206" y="2637" text-anchor="end" class="type">int</text>
+<line x1="801" y1="2646" x2="1219" y2="2646" stroke="#E2E8F0"/>
+<text x="815" y="2668" class="attr">full_name</text>
+<text x="1206" y="2668" text-anchor="end" class="type">string</text>
+<rect x="802" y="2677" width="416" height="31" fill="#F8FAFC"/>
+<line x1="801" y1="2677" x2="1219" y2="2677" stroke="#E2E8F0"/>
+<text x="815" y="2699" class="attr">birth_date</text>
+<text x="1206" y="2699" text-anchor="end" class="type">date</text>
+<line x1="801" y1="2708" x2="1219" y2="2708" stroke="#E2E8F0"/>
+<text x="815" y="2730" class="attr">identity_ref</text>
+<text x="1206" y="2730" text-anchor="end" class="type">string</text>
+</g>
+<g filter="url(#shadow)"><rect x="1350" y="2520" width="420" height="203" rx="16" fill="#FFFFFF" stroke="#4338CA" stroke-width="3" stroke-dasharray="9 6"/>
+<path d="M 1366 2520 H 1754 Q 1770 2520 1770 2536 V 2584 H 1350 V 2536 Q 1350 2520 1366 2520" fill="#4338CA"/>
+<text x="1364" y="2546" class="entity" fill="#FFFFFF">ORDER_ITEM_TRAVELER</text>
+<text x="1756" y="2571" text-anchor="end" class="alias" fill="#FFFFFF">تخصیص مسافر</text>
+<rect x="1362" y="2558" width="82" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="1403.0" y="2572" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">ASSOC</text>
+<line x1="1351" y1="2584" x2="1769" y2="2584" stroke="#E2E8F0"/>
+<rect x="1360" y="2589" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="1393.0" y="2604" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="1436" y="2606" class="attr">order_id</text>
+<text x="1756" y="2606" text-anchor="end" class="type">uuid</text>
+<rect x="1352" y="2615" width="416" height="31" fill="#F8FAFC"/>
+<line x1="1351" y1="2615" x2="1769" y2="2615" stroke="#E2E8F0"/>
+<rect x="1360" y="2620" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="1393.0" y="2635" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="1436" y="2637" class="attr">line_no</text>
+<text x="1756" y="2637" text-anchor="end" class="type">int</text>
+<line x1="1351" y1="2646" x2="1769" y2="2646" stroke="#E2E8F0"/>
+<rect x="1360" y="2651" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="1393.0" y="2666" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="1436" y="2668" class="attr">traveler_no</text>
+<text x="1756" y="2668" text-anchor="end" class="type">int</text>
+<rect x="1352" y="2677" width="416" height="31" fill="#F8FAFC"/>
+<line x1="1351" y1="2677" x2="1769" y2="2677" stroke="#E2E8F0"/>
+<text x="1365" y="2699" class="attr">fare_snapshot</text>
+<text x="1756" y="2699" text-anchor="end" class="type">json</text>
+</g>
+<g filter="url(#shadow)"><rect x="2150" y="2520" width="420" height="296" rx="16" fill="#FFFFFF" stroke="#4338CA" stroke-width="3"/>
+<path d="M 2166 2520 H 2554 Q 2570 2520 2570 2536 V 2584 H 2150 V 2536 Q 2150 2520 2166 2520" fill="#4338CA"/>
+<text x="2164" y="2546" class="entity" fill="#FFFFFF">BOOKING</text>
+<text x="2556" y="2571" text-anchor="end" class="alias" fill="#FFFFFF">رزرو تامین کننده</text>
+<line x1="2151" y1="2584" x2="2569" y2="2584" stroke="#E2E8F0"/>
+<rect x="2160" y="2589" width="42" height="21" rx="6" fill="#DBEAFE"/>
+<text x="2181.0" y="2604" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK</text>
+<text x="2212" y="2606" class="attr">booking_id</text>
+<text x="2556" y="2606" text-anchor="end" class="type">uuid</text>
+<rect x="2152" y="2615" width="416" height="31" fill="#F8FAFC"/>
+<line x1="2151" y1="2615" x2="2569" y2="2615" stroke="#E2E8F0"/>
+<rect x="2160" y="2620" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="2181.0" y="2635" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="2212" y="2637" class="attr">order_id</text>
+<text x="2556" y="2637" text-anchor="end" class="type">uuid</text>
+<line x1="2151" y1="2646" x2="2569" y2="2646" stroke="#E2E8F0"/>
+<rect x="2160" y="2651" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="2181.0" y="2666" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="2212" y="2668" class="attr">line_no</text>
+<text x="2556" y="2668" text-anchor="end" class="type">int</text>
+<rect x="2152" y="2677" width="416" height="31" fill="#F8FAFC"/>
+<line x1="2151" y1="2677" x2="2569" y2="2677" stroke="#E2E8F0"/>
+<rect x="2160" y="2682" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="2181.0" y="2697" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="2212" y="2699" class="attr">supplier_id</text>
+<text x="2556" y="2699" text-anchor="end" class="type">uuid</text>
+<line x1="2151" y1="2708" x2="2569" y2="2708" stroke="#E2E8F0"/>
+<rect x="2160" y="2713" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="2181.0" y="2728" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">UK</text>
+<text x="2212" y="2730" class="attr">external_booking_id</text>
+<text x="2556" y="2730" text-anchor="end" class="type">string</text>
+<rect x="2152" y="2739" width="416" height="31" fill="#F8FAFC"/>
+<line x1="2151" y1="2739" x2="2569" y2="2739" stroke="#E2E8F0"/>
+<text x="2165" y="2761" class="attr">status</text>
+<text x="2556" y="2761" text-anchor="end" class="type">enum</text>
+<line x1="2151" y1="2770" x2="2569" y2="2770" stroke="#E2E8F0"/>
+<text x="2165" y="2792" class="attr">confirmed_at</text>
+<text x="2556" y="2792" text-anchor="end" class="type">datetime</text>
+</g>
+<g filter="url(#shadow)"><rect x="2700" y="2520" width="420" height="265" rx="16" fill="#FFFFFF" stroke="#4338CA" stroke-width="3"/>
+<rect x="2707" y="2527" width="406" height="251" rx="11" fill="none" stroke="#4338CA" stroke-width="2"/>
+<path d="M 2716 2520 H 3104 Q 3120 2520 3120 2536 V 2584 H 2700 V 2536 Q 2700 2520 2716 2520" fill="#4338CA"/>
+<text x="2714" y="2546" class="entity" fill="#FFFFFF">ISSUED_DOCUMENT</text>
+<text x="3106" y="2571" text-anchor="end" class="alias" fill="#FFFFFF">سند سفر صادرشده</text>
+<rect x="2712" y="2558" width="74" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="2749.0" y="2572" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">WEAK</text>
+<line x1="2701" y1="2584" x2="3119" y2="2584" stroke="#E2E8F0"/>
+<rect x="2710" y="2589" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="2743.0" y="2604" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="2786" y="2606" class="attr">booking_id</text>
+<text x="3106" y="2606" text-anchor="end" class="type">uuid</text>
+<rect x="2702" y="2615" width="416" height="31" fill="#F8FAFC"/>
+<line x1="2701" y1="2615" x2="3119" y2="2615" stroke="#E2E8F0"/>
+<rect x="2710" y="2620" width="42" height="21" rx="6" fill="#DBEAFE"/>
+<text x="2731.0" y="2635" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK</text>
+<text x="2762" y="2637" class="attr">document_no</text>
+<text x="3106" y="2637" text-anchor="end" class="type">int</text>
+<line x1="2701" y1="2646" x2="3119" y2="2646" stroke="#E2E8F0"/>
+<text x="2715" y="2668" class="attr">document_type</text>
+<text x="3106" y="2668" text-anchor="end" class="type">enum</text>
+<rect x="2702" y="2677" width="416" height="31" fill="#F8FAFC"/>
+<line x1="2701" y1="2677" x2="3119" y2="2677" stroke="#E2E8F0"/>
+<rect x="2710" y="2682" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="2731.0" y="2697" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="2762" y="2699" class="attr">file_id</text>
+<text x="3106" y="2699" text-anchor="end" class="type">uuid</text>
+<line x1="2701" y1="2708" x2="3119" y2="2708" stroke="#E2E8F0"/>
+<text x="2715" y="2730" class="attr">status</text>
+<text x="3106" y="2730" text-anchor="end" class="type">enum</text>
+<rect x="2702" y="2739" width="416" height="31" fill="#F8FAFC"/>
+<line x1="2701" y1="2739" x2="3119" y2="2739" stroke="#E2E8F0"/>
+<text x="2715" y="2761" class="attr">issued_at</text>
+<text x="3106" y="2761" text-anchor="end" class="type">datetime</text>
+</g>
+<g filter="url(#shadow)"><rect x="3250" y="2520" width="420" height="265" rx="16" fill="#FFFFFF" stroke="#4338CA" stroke-width="3"/>
+<path d="M 3266 2520 H 3654 Q 3670 2520 3670 2536 V 2584 H 3250 V 2536 Q 3250 2520 3266 2520" fill="#4338CA"/>
+<text x="3264" y="2546" class="entity" fill="#FFFFFF">INQUIRY_CASE</text>
+<text x="3656" y="2571" text-anchor="end" class="alias" fill="#FFFFFF">پرونده استعلام</text>
+<line x1="3251" y1="2584" x2="3669" y2="2584" stroke="#E2E8F0"/>
+<rect x="3260" y="2589" width="42" height="21" rx="6" fill="#DBEAFE"/>
+<text x="3281.0" y="2604" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK</text>
+<text x="3312" y="2606" class="attr">inquiry_id</text>
+<text x="3656" y="2606" text-anchor="end" class="type">uuid</text>
+<rect x="3252" y="2615" width="416" height="31" fill="#F8FAFC"/>
+<line x1="3251" y1="2615" x2="3669" y2="2615" stroke="#E2E8F0"/>
+<rect x="3260" y="2620" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="3281.0" y="2635" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="3312" y="2637" class="attr">order_id</text>
+<text x="3656" y="2637" text-anchor="end" class="type">uuid</text>
+<line x1="3251" y1="2646" x2="3669" y2="2646" stroke="#E2E8F0"/>
+<rect x="3260" y="2651" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="3281.0" y="2666" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="3312" y="2668" class="attr">line_no</text>
+<text x="3656" y="2668" text-anchor="end" class="type">int</text>
+<rect x="3252" y="2677" width="416" height="31" fill="#F8FAFC"/>
+<line x1="3251" y1="2677" x2="3669" y2="2677" stroke="#E2E8F0"/>
+<rect x="3260" y="2682" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="3281.0" y="2697" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="3312" y="2699" class="attr">assigned_staff_id</text>
+<text x="3656" y="2699" text-anchor="end" class="type">uuid</text>
+<line x1="3251" y1="2708" x2="3669" y2="2708" stroke="#E2E8F0"/>
+<text x="3265" y="2730" class="attr">quoted_minor</text>
+<text x="3656" y="2730" text-anchor="end" class="type">bigint</text>
+<rect x="3252" y="2739" width="416" height="31" fill="#F8FAFC"/>
+<line x1="3251" y1="2739" x2="3669" y2="2739" stroke="#E2E8F0"/>
+<text x="3265" y="2761" class="attr">status</text>
+<text x="3656" y="2761" text-anchor="end" class="type">enum</text>
+</g>
+<g filter="url(#shadow)"><rect x="5250" y="1900" width="420" height="203" rx="16" fill="#FFFFFF" stroke="#B45309" stroke-width="3"/>
+<path d="M 5266 1900 H 5654 Q 5670 1900 5670 1916 V 1964 H 5250 V 1916 Q 5250 1900 5266 1900" fill="#B45309"/>
+<text x="5264" y="1926" class="entity" fill="#FFFFFF">PAYMENT_PLAN</text>
+<text x="5656" y="1951" text-anchor="end" class="alias" fill="#FFFFFF">طرح پرداخت</text>
+<rect x="5262" y="1938" width="114" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="5319.0" y="1952" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">SUPERTYPE</text>
+<line x1="5251" y1="1964" x2="5669" y2="1964" stroke="#E2E8F0"/>
+<rect x="5260" y="1969" width="42" height="21" rx="6" fill="#DBEAFE"/>
+<text x="5281.0" y="1984" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK</text>
+<text x="5312" y="1986" class="attr">payment_plan_id</text>
+<text x="5656" y="1986" text-anchor="end" class="type">uuid</text>
+<rect x="5252" y="1995" width="416" height="31" fill="#F8FAFC"/>
+<line x1="5251" y1="1995" x2="5669" y2="1995" stroke="#E2E8F0"/>
+<rect x="5260" y="2000" width="66" height="21" rx="6" fill="#FEF3C7"/>
+<text x="5293.0" y="2015" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK UK</text>
+<text x="5336" y="2017" class="attr">order_id</text>
+<text x="5656" y="2017" text-anchor="end" class="type">uuid</text>
+<line x1="5251" y1="2026" x2="5669" y2="2026" stroke="#E2E8F0"/>
+<text x="5265" y="2048" class="attr">plan_type</text>
+<text x="5656" y="2048" text-anchor="end" class="type">enum</text>
+<rect x="5252" y="2057" width="416" height="31" fill="#F8FAFC"/>
+<line x1="5251" y1="2057" x2="5669" y2="2057" stroke="#E2E8F0"/>
+<text x="5265" y="2079" class="attr">status</text>
+<text x="5656" y="2079" text-anchor="end" class="type">enum</text>
+</g>
+<g filter="url(#shadow)"><rect x="4600" y="2420" width="420" height="172" rx="16" fill="#FFFFFF" stroke="#B45309" stroke-width="3"/>
+<path d="M 4616 2420 H 5004 Q 5020 2420 5020 2436 V 2484 H 4600 V 2436 Q 4600 2420 4616 2420" fill="#B45309"/>
+<text x="4614" y="2446" class="entity" fill="#FFFFFF">CASH_PAYMENT_PLAN</text>
+<text x="5006" y="2471" text-anchor="end" class="alias" fill="#FFFFFF">طرح نقدی</text>
+<rect x="4612" y="2458" width="98" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="4661.0" y="2472" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">SUBTYPE</text>
+<line x1="4601" y1="2484" x2="5019" y2="2484" stroke="#E2E8F0"/>
+<rect x="4610" y="2489" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="4643.0" y="2504" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="4686" y="2506" class="attr">payment_plan_id</text>
+<text x="5006" y="2506" text-anchor="end" class="type">uuid</text>
+<rect x="4602" y="2515" width="416" height="31" fill="#F8FAFC"/>
+<line x1="4601" y1="2515" x2="5019" y2="2515" stroke="#E2E8F0"/>
+<text x="4615" y="2537" class="attr">required_minor</text>
+<text x="5006" y="2537" text-anchor="end" class="type">bigint</text>
+<line x1="4601" y1="2546" x2="5019" y2="2546" stroke="#E2E8F0"/>
+<text x="4615" y="2568" class="attr">expires_at</text>
+<text x="5006" y="2568" text-anchor="end" class="type">datetime</text>
+</g>
+<g filter="url(#shadow)"><rect x="5750" y="2400" width="420" height="327" rx="16" fill="#FFFFFF" stroke="#B45309" stroke-width="3"/>
+<path d="M 5766 2400 H 6154 Q 6170 2400 6170 2416 V 2464 H 5750 V 2416 Q 5750 2400 5766 2400" fill="#B45309"/>
+<text x="5764" y="2426" class="entity" fill="#FFFFFF">INSTALLMENT_PLAN</text>
+<text x="6156" y="2451" text-anchor="end" class="alias" fill="#FFFFFF">طرح اقساط</text>
+<rect x="5762" y="2438" width="98" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="5811.0" y="2452" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">SUBTYPE</text>
+<line x1="5751" y1="2464" x2="6169" y2="2464" stroke="#E2E8F0"/>
+<rect x="5760" y="2469" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="5793.0" y="2484" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="5836" y="2486" class="attr">payment_plan_id</text>
+<text x="6156" y="2486" text-anchor="end" class="type">uuid</text>
+<rect x="5752" y="2495" width="416" height="31" fill="#F8FAFC"/>
+<line x1="5751" y1="2495" x2="6169" y2="2495" stroke="#E2E8F0"/>
+<rect x="5760" y="2500" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="5781.0" y="2515" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="5812" y="2517" class="attr">policy_id</text>
+<text x="6156" y="2517" text-anchor="end" class="type">uuid</text>
+<line x1="5751" y1="2526" x2="6169" y2="2526" stroke="#E2E8F0"/>
+<text x="5765" y="2548" class="attr">financing_mode</text>
+<text x="6156" y="2548" text-anchor="end" class="type">enum</text>
+<rect x="5752" y="2557" width="416" height="31" fill="#F8FAFC"/>
+<line x1="5751" y1="2557" x2="6169" y2="2557" stroke="#E2E8F0"/>
+<text x="5765" y="2579" class="attr">term_months</text>
+<text x="6156" y="2579" text-anchor="end" class="type">int</text>
+<line x1="5751" y1="2588" x2="6169" y2="2588" stroke="#E2E8F0"/>
+<text x="5765" y="2610" class="attr">financed_minor</text>
+<text x="6156" y="2610" text-anchor="end" class="type">bigint</text>
+<rect x="5752" y="2619" width="416" height="31" fill="#F8FAFC"/>
+<line x1="5751" y1="2619" x2="6169" y2="2619" stroke="#E2E8F0"/>
+<text x="5765" y="2641" class="attr">fee_minor</text>
+<text x="6156" y="2641" text-anchor="end" class="type">bigint</text>
+<line x1="5751" y1="2650" x2="6169" y2="2650" stroke="#E2E8F0"/>
+<text x="5765" y="2672" class="attr">commitment_minor</text>
+<text x="6156" y="2672" text-anchor="end" class="type">bigint</text>
+<rect x="5752" y="2681" width="416" height="31" fill="#F8FAFC"/>
+<line x1="5751" y1="2681" x2="6169" y2="2681" stroke="#E2E8F0"/>
+<text x="5765" y="2703" class="attr">financial_snapshot</text>
+<text x="6156" y="2703" text-anchor="end" class="type">json</text>
+</g>
+<g filter="url(#shadow)"><rect x="5400" y="3020" width="420" height="172" rx="16" fill="#FFFFFF" stroke="#B45309" stroke-width="3"/>
+<path d="M 5416 3020 H 5804 Q 5820 3020 5820 3036 V 3084 H 5400 V 3036 Q 5400 3020 5416 3020" fill="#B45309"/>
+<text x="5414" y="3046" class="entity" fill="#FFFFFF">FULL_INSTALLMENT_PLAN</text>
+<text x="5806" y="3071" text-anchor="end" class="alias" fill="#FFFFFF">تمام اقساطی</text>
+<rect x="5412" y="3058" width="98" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="5461.0" y="3072" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">SUBTYPE</text>
+<line x1="5401" y1="3084" x2="5819" y2="3084" stroke="#E2E8F0"/>
+<rect x="5410" y="3089" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="5443.0" y="3104" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="5486" y="3106" class="attr">payment_plan_id</text>
+<text x="5806" y="3106" text-anchor="end" class="type">uuid</text>
+<rect x="5402" y="3115" width="416" height="31" fill="#F8FAFC"/>
+<line x1="5401" y1="3115" x2="5819" y2="3115" stroke="#E2E8F0"/>
+<text x="5415" y="3137" class="attr">down_payment_minor</text>
+<text x="5806" y="3137" text-anchor="end" class="type">zero</text>
+<line x1="5401" y1="3146" x2="5819" y2="3146" stroke="#E2E8F0"/>
+<text x="5415" y="3168" class="attr">approval_basis</text>
+<text x="5806" y="3168" text-anchor="end" class="type">enum</text>
+</g>
+<g filter="url(#shadow)"><rect x="5950" y="3020" width="420" height="172" rx="16" fill="#FFFFFF" stroke="#B45309" stroke-width="3"/>
+<path d="M 5966 3020 H 6354 Q 6370 3020 6370 3036 V 3084 H 5950 V 3036 Q 5950 3020 5966 3020" fill="#B45309"/>
+<text x="5964" y="3046" class="entity" fill="#FFFFFF">HYBRID_INSTALLMENT_PLAN</text>
+<text x="6356" y="3071" text-anchor="end" class="alias" fill="#FFFFFF">نقد و اقساط</text>
+<rect x="5962" y="3058" width="98" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="6011.0" y="3072" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">SUBTYPE</text>
+<line x1="5951" y1="3084" x2="6369" y2="3084" stroke="#E2E8F0"/>
+<rect x="5960" y="3089" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="5993.0" y="3104" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="6036" y="3106" class="attr">payment_plan_id</text>
+<text x="6356" y="3106" text-anchor="end" class="type">uuid</text>
+<rect x="5952" y="3115" width="416" height="31" fill="#F8FAFC"/>
+<line x1="5951" y1="3115" x2="6369" y2="3115" stroke="#E2E8F0"/>
+<text x="5965" y="3137" class="attr">down_payment_minor</text>
+<text x="6356" y="3137" text-anchor="end" class="type">bigint</text>
+<line x1="5951" y1="3146" x2="6369" y2="3146" stroke="#E2E8F0"/>
+<text x="5965" y="3168" class="attr">approval_basis</text>
+<text x="6356" y="3168" text-anchor="end" class="type">enum</text>
+</g>
+<g filter="url(#shadow)"><rect x="6650" y="2400" width="420" height="265" rx="16" fill="#FFFFFF" stroke="#B45309" stroke-width="3"/>
+<path d="M 6666 2400 H 7054 Q 7070 2400 7070 2416 V 2464 H 6650 V 2416 Q 6650 2400 6666 2400" fill="#B45309"/>
+<text x="6664" y="2426" class="entity" fill="#FFFFFF">INSTALLMENT_POLICY</text>
+<text x="7056" y="2451" text-anchor="end" class="alias" fill="#FFFFFF">سیاست اقساط</text>
+<line x1="6651" y1="2464" x2="7069" y2="2464" stroke="#E2E8F0"/>
+<rect x="6660" y="2469" width="42" height="21" rx="6" fill="#DBEAFE"/>
+<text x="6681.0" y="2484" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK</text>
+<text x="6712" y="2486" class="attr">policy_id</text>
+<text x="7056" y="2486" text-anchor="end" class="type">uuid</text>
+<rect x="6652" y="2495" width="416" height="31" fill="#F8FAFC"/>
+<line x1="6651" y1="2495" x2="7069" y2="2495" stroke="#E2E8F0"/>
+<rect x="6660" y="2500" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="6681.0" y="2515" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">UK</text>
+<text x="6712" y="2517" class="attr">version</text>
+<text x="7056" y="2517" text-anchor="end" class="type">int</text>
+<line x1="6651" y1="2526" x2="7069" y2="2526" stroke="#E2E8F0"/>
+<text x="6665" y="2548" class="attr">monthly_fee_rate</text>
+<text x="7056" y="2548" text-anchor="end" class="type">decimal</text>
+<rect x="6652" y="2557" width="416" height="31" fill="#F8FAFC"/>
+<line x1="6651" y1="2557" x2="7069" y2="2557" stroke="#E2E8F0"/>
+<text x="6665" y="2579" class="attr">rounding_rule</text>
+<text x="7056" y="2579" text-anchor="end" class="type">string</text>
+<line x1="6651" y1="2588" x2="7069" y2="2588" stroke="#E2E8F0"/>
+<text x="6665" y="2610" class="attr">effective_from</text>
+<text x="7056" y="2610" text-anchor="end" class="type">datetime</text>
+<rect x="6652" y="2619" width="416" height="31" fill="#F8FAFC"/>
+<line x1="6651" y1="2619" x2="7069" y2="2619" stroke="#E2E8F0"/>
+<text x="6665" y="2641" class="attr">status</text>
+<text x="7056" y="2641" text-anchor="end" class="type">enum</text>
+</g>
+<g filter="url(#shadow)"><rect x="7200" y="2400" width="420" height="203" rx="16" fill="#FFFFFF" stroke="#B45309" stroke-width="3"/>
+<rect x="7207" y="2407" width="406" height="189" rx="11" fill="none" stroke="#B45309" stroke-width="2"/>
+<path d="M 7216 2400 H 7604 Q 7620 2400 7620 2416 V 2464 H 7200 V 2416 Q 7200 2400 7216 2400" fill="#B45309"/>
+<text x="7214" y="2426" class="entity" fill="#FFFFFF">POLICY_TERM</text>
+<text x="7606" y="2451" text-anchor="end" class="alias" fill="#FFFFFF">مدت مجاز سیاست</text>
+<rect x="7212" y="2438" width="74" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="7249.0" y="2452" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">WEAK</text>
+<line x1="7201" y1="2464" x2="7619" y2="2464" stroke="#E2E8F0"/>
+<rect x="7210" y="2469" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="7243.0" y="2484" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="7286" y="2486" class="attr">policy_id</text>
+<text x="7606" y="2486" text-anchor="end" class="type">uuid</text>
+<rect x="7202" y="2495" width="416" height="31" fill="#F8FAFC"/>
+<line x1="7201" y1="2495" x2="7619" y2="2495" stroke="#E2E8F0"/>
+<rect x="7210" y="2500" width="42" height="21" rx="6" fill="#DBEAFE"/>
+<text x="7231.0" y="2515" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK</text>
+<text x="7262" y="2517" class="attr">term_months</text>
+<text x="7606" y="2517" text-anchor="end" class="type">int</text>
+<line x1="7201" y1="2526" x2="7619" y2="2526" stroke="#E2E8F0"/>
+<text x="7215" y="2548" class="attr">min_down_payment</text>
+<text x="7606" y="2548" text-anchor="end" class="type">bigint</text>
+<rect x="7202" y="2557" width="416" height="31" fill="#F8FAFC"/>
+<line x1="7201" y1="2557" x2="7619" y2="2557" stroke="#E2E8F0"/>
+<text x="7215" y="2579" class="attr">max_financed_minor</text>
+<text x="7606" y="2579" text-anchor="end" class="type">bigint</text>
+</g>
+<g filter="url(#shadow)"><rect x="4950" y="3520" width="420" height="234" rx="16" fill="#FFFFFF" stroke="#B45309" stroke-width="3"/>
+<path d="M 4966 3520 H 5354 Q 5370 3520 5370 3536 V 3584 H 4950 V 3536 Q 4950 3520 4966 3520" fill="#B45309"/>
+<text x="4964" y="3546" class="entity" fill="#FFFFFF">PAYABLE_OBLIGATION</text>
+<text x="5356" y="3571" text-anchor="end" class="alias" fill="#FFFFFF">تعهد قابل پرداخت</text>
+<rect x="4962" y="3558" width="114" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="5019.0" y="3572" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">SUPERTYPE</text>
+<line x1="4951" y1="3584" x2="5369" y2="3584" stroke="#E2E8F0"/>
+<rect x="4960" y="3589" width="42" height="21" rx="6" fill="#DBEAFE"/>
+<text x="4981.0" y="3604" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK</text>
+<text x="5012" y="3606" class="attr">payable_id</text>
+<text x="5356" y="3606" text-anchor="end" class="type">uuid</text>
+<rect x="4952" y="3615" width="416" height="31" fill="#F8FAFC"/>
+<line x1="4951" y1="3615" x2="5369" y2="3615" stroke="#E2E8F0"/>
+<text x="4965" y="3637" class="attr">obligation_type</text>
+<text x="5356" y="3637" text-anchor="end" class="type">enum</text>
+<line x1="4951" y1="3646" x2="5369" y2="3646" stroke="#E2E8F0"/>
+<text x="4965" y="3668" class="attr">amount_minor</text>
+<text x="5356" y="3668" text-anchor="end" class="type">bigint</text>
+<rect x="4952" y="3677" width="416" height="31" fill="#F8FAFC"/>
+<line x1="4951" y1="3677" x2="5369" y2="3677" stroke="#E2E8F0"/>
+<text x="4965" y="3699" class="attr">due_at</text>
+<text x="5356" y="3699" text-anchor="end" class="type">datetime</text>
+<line x1="4951" y1="3708" x2="5369" y2="3708" stroke="#E2E8F0"/>
+<text x="4965" y="3730" class="attr">status</text>
+<text x="5356" y="3730" text-anchor="end" class="type">enum</text>
+</g>
+<g filter="url(#shadow)"><rect x="4300" y="4020" width="420" height="172" rx="16" fill="#FFFFFF" stroke="#B45309" stroke-width="3"/>
+<path d="M 4316 4020 H 4704 Q 4720 4020 4720 4036 V 4084 H 4300 V 4036 Q 4300 4020 4316 4020" fill="#B45309"/>
+<text x="4314" y="4046" class="entity" fill="#FFFFFF">CASH_BALANCE</text>
+<text x="4706" y="4071" text-anchor="end" class="alias" fill="#FFFFFF">مانده نقدی سفارش</text>
+<rect x="4312" y="4058" width="98" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="4361.0" y="4072" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">SUBTYPE</text>
+<line x1="4301" y1="4084" x2="4719" y2="4084" stroke="#E2E8F0"/>
+<rect x="4310" y="4089" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="4343.0" y="4104" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="4386" y="4106" class="attr">payable_id</text>
+<text x="4706" y="4106" text-anchor="end" class="type">uuid</text>
+<rect x="4302" y="4115" width="416" height="31" fill="#F8FAFC"/>
+<line x1="4301" y1="4115" x2="4719" y2="4115" stroke="#E2E8F0"/>
+<rect x="4310" y="4120" width="66" height="21" rx="6" fill="#FEF3C7"/>
+<text x="4343.0" y="4135" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK UK</text>
+<text x="4386" y="4137" class="attr">payment_plan_id</text>
+<text x="4706" y="4137" text-anchor="end" class="type">uuid</text>
+<line x1="4301" y1="4146" x2="4719" y2="4146" stroke="#E2E8F0"/>
+<text x="4315" y="4168" class="attr">settled_at</text>
+<text x="4706" y="4168" text-anchor="end" class="type">datetime</text>
+</g>
+<g filter="url(#shadow)"><rect x="4900" y="4020" width="420" height="203" rx="16" fill="#FFFFFF" stroke="#B45309" stroke-width="3"/>
+<path d="M 4916 4020 H 5304 Q 5320 4020 5320 4036 V 4084 H 4900 V 4036 Q 4900 4020 4916 4020" fill="#B45309"/>
+<text x="4914" y="4046" class="entity" fill="#FFFFFF">DOWN_PAYMENT</text>
+<text x="5306" y="4071" text-anchor="end" class="alias" fill="#FFFFFF">پیش پرداخت</text>
+<rect x="4912" y="4058" width="98" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="4961.0" y="4072" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">SUBTYPE</text>
+<line x1="4901" y1="4084" x2="5319" y2="4084" stroke="#E2E8F0"/>
+<rect x="4910" y="4089" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="4943.0" y="4104" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="4986" y="4106" class="attr">payable_id</text>
+<text x="5306" y="4106" text-anchor="end" class="type">uuid</text>
+<rect x="4902" y="4115" width="416" height="31" fill="#F8FAFC"/>
+<line x1="4901" y1="4115" x2="5319" y2="4115" stroke="#E2E8F0"/>
+<rect x="4910" y="4120" width="66" height="21" rx="6" fill="#FEF3C7"/>
+<text x="4943.0" y="4135" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK UK</text>
+<text x="4986" y="4137" class="attr">payment_plan_id</text>
+<text x="5306" y="4137" text-anchor="end" class="type">uuid</text>
+<line x1="4901" y1="4146" x2="5319" y2="4146" stroke="#E2E8F0"/>
+<text x="4915" y="4168" class="attr">paid_minor</text>
+<text x="5306" y="4168" text-anchor="end" class="type">bigint</text>
+<rect x="4902" y="4177" width="416" height="31" fill="#F8FAFC"/>
+<line x1="4901" y1="4177" x2="5319" y2="4177" stroke="#E2E8F0"/>
+<text x="4915" y="4199" class="attr">paid_at</text>
+<text x="5306" y="4199" text-anchor="end" class="type">datetime</text>
+</g>
+<g filter="url(#shadow)"><rect x="5500" y="4020" width="420" height="234" rx="16" fill="#FFFFFF" stroke="#B45309" stroke-width="3"/>
+<path d="M 5516 4020 H 5904 Q 5920 4020 5920 4036 V 4084 H 5500 V 4036 Q 5500 4020 5516 4020" fill="#B45309"/>
+<text x="5514" y="4046" class="entity" fill="#FFFFFF">INSTALLMENT</text>
+<text x="5906" y="4071" text-anchor="end" class="alias" fill="#FFFFFF">قسط</text>
+<rect x="5512" y="4058" width="98" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="5561.0" y="4072" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">SUBTYPE</text>
+<line x1="5501" y1="4084" x2="5919" y2="4084" stroke="#E2E8F0"/>
+<rect x="5510" y="4089" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="5543.0" y="4104" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="5586" y="4106" class="attr">payable_id</text>
+<text x="5906" y="4106" text-anchor="end" class="type">uuid</text>
+<rect x="5502" y="4115" width="416" height="31" fill="#F8FAFC"/>
+<line x1="5501" y1="4115" x2="5919" y2="4115" stroke="#E2E8F0"/>
+<rect x="5510" y="4120" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="5531.0" y="4135" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="5562" y="4137" class="attr">payment_plan_id</text>
+<text x="5906" y="4137" text-anchor="end" class="type">uuid</text>
+<line x1="5501" y1="4146" x2="5919" y2="4146" stroke="#E2E8F0"/>
+<text x="5515" y="4168" class="attr">installment_no</text>
+<text x="5906" y="4168" text-anchor="end" class="type">int</text>
+<rect x="5502" y="4177" width="416" height="31" fill="#F8FAFC"/>
+<line x1="5501" y1="4177" x2="5919" y2="4177" stroke="#E2E8F0"/>
+<text x="5515" y="4199" class="attr">paid_minor</text>
+<text x="5906" y="4199" text-anchor="end" class="type">bigint</text>
+<line x1="5501" y1="4208" x2="5919" y2="4208" stroke="#E2E8F0"/>
+<text x="5515" y="4230" class="attr">paid_at</text>
+<text x="5906" y="4230" text-anchor="end" class="type">datetime</text>
+</g>
+<g filter="url(#shadow)"><rect x="6100" y="3520" width="420" height="234" rx="16" fill="#FFFFFF" stroke="#B45309" stroke-width="3"/>
+<path d="M 6116 3520 H 6504 Q 6520 3520 6520 3536 V 3584 H 6100 V 3536 Q 6100 3520 6116 3520" fill="#B45309"/>
+<text x="6114" y="3546" class="entity" fill="#FFFFFF">PAYMENT_INTENT</text>
+<text x="6506" y="3571" text-anchor="end" class="alias" fill="#FFFFFF">دستور پرداخت</text>
+<line x1="6101" y1="3584" x2="6519" y2="3584" stroke="#E2E8F0"/>
+<rect x="6110" y="3589" width="42" height="21" rx="6" fill="#DBEAFE"/>
+<text x="6131.0" y="3604" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK</text>
+<text x="6162" y="3606" class="attr">payment_intent_id</text>
+<text x="6506" y="3606" text-anchor="end" class="type">uuid</text>
+<rect x="6102" y="3615" width="416" height="31" fill="#F8FAFC"/>
+<line x1="6101" y1="3615" x2="6519" y2="3615" stroke="#E2E8F0"/>
+<rect x="6110" y="3620" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="6131.0" y="3635" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="6162" y="3637" class="attr">payable_id</text>
+<text x="6506" y="3637" text-anchor="end" class="type">uuid</text>
+<line x1="6101" y1="3646" x2="6519" y2="3646" stroke="#E2E8F0"/>
+<rect x="6110" y="3651" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="6131.0" y="3666" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">UK</text>
+<text x="6162" y="3668" class="attr">idempotency_key</text>
+<text x="6506" y="3668" text-anchor="end" class="type">string</text>
+<rect x="6102" y="3677" width="416" height="31" fill="#F8FAFC"/>
+<line x1="6101" y1="3677" x2="6519" y2="3677" stroke="#E2E8F0"/>
+<text x="6115" y="3699" class="attr">amount_minor</text>
+<text x="6506" y="3699" text-anchor="end" class="type">bigint</text>
+<line x1="6101" y1="3708" x2="6519" y2="3708" stroke="#E2E8F0"/>
+<text x="6115" y="3730" class="attr">status</text>
+<text x="6506" y="3730" text-anchor="end" class="type">enum</text>
+</g>
+<g filter="url(#shadow)"><rect x="6650" y="3520" width="420" height="296" rx="16" fill="#FFFFFF" stroke="#B45309" stroke-width="3"/>
+<rect x="6657" y="3527" width="406" height="282" rx="11" fill="none" stroke="#B45309" stroke-width="2"/>
+<path d="M 6666 3520 H 7054 Q 7070 3520 7070 3536 V 3584 H 6650 V 3536 Q 6650 3520 6666 3520" fill="#B45309"/>
+<text x="6664" y="3546" class="entity" fill="#FFFFFF">PAYMENT_TRANSACTION</text>
+<text x="7056" y="3571" text-anchor="end" class="alias" fill="#FFFFFF">تلاش درگاه</text>
+<rect x="6662" y="3558" width="74" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="6699.0" y="3572" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">WEAK</text>
+<line x1="6651" y1="3584" x2="7069" y2="3584" stroke="#E2E8F0"/>
+<rect x="6660" y="3589" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="6693.0" y="3604" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="6736" y="3606" class="attr">payment_intent_id</text>
+<text x="7056" y="3606" text-anchor="end" class="type">uuid</text>
+<rect x="6652" y="3615" width="416" height="31" fill="#F8FAFC"/>
+<line x1="6651" y1="3615" x2="7069" y2="3615" stroke="#E2E8F0"/>
+<rect x="6660" y="3620" width="42" height="21" rx="6" fill="#DBEAFE"/>
+<text x="6681.0" y="3635" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK</text>
+<text x="6712" y="3637" class="attr">attempt_no</text>
+<text x="7056" y="3637" text-anchor="end" class="type">int</text>
+<line x1="6651" y1="3646" x2="7069" y2="3646" stroke="#E2E8F0"/>
+<text x="6665" y="3668" class="attr">gateway</text>
+<text x="7056" y="3668" text-anchor="end" class="type">string</text>
+<rect x="6652" y="3677" width="416" height="31" fill="#F8FAFC"/>
+<line x1="6651" y1="3677" x2="7069" y2="3677" stroke="#E2E8F0"/>
+<rect x="6660" y="3682" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="6681.0" y="3697" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">UK</text>
+<text x="6712" y="3699" class="attr">gateway_ref</text>
+<text x="7056" y="3699" text-anchor="end" class="type">string</text>
+<line x1="6651" y1="3708" x2="7069" y2="3708" stroke="#E2E8F0"/>
+<text x="6665" y="3730" class="attr">amount_minor</text>
+<text x="7056" y="3730" text-anchor="end" class="type">bigint</text>
+<rect x="6652" y="3739" width="416" height="31" fill="#F8FAFC"/>
+<line x1="6651" y1="3739" x2="7069" y2="3739" stroke="#E2E8F0"/>
+<text x="6665" y="3761" class="attr">status</text>
+<text x="7056" y="3761" text-anchor="end" class="type">enum</text>
+<line x1="6651" y1="3770" x2="7069" y2="3770" stroke="#E2E8F0"/>
+<text x="6665" y="3792" class="attr">confirmed_at</text>
+<text x="7056" y="3792" text-anchor="end" class="type">datetime</text>
+</g>
+<g filter="url(#shadow)"><rect x="6650" y="3010" width="420" height="296" rx="16" fill="#FFFFFF" stroke="#B45309" stroke-width="3"/>
+<rect x="6657" y="3017" width="406" height="282" rx="11" fill="none" stroke="#B45309" stroke-width="2"/>
+<path d="M 6666 3010 H 7054 Q 7070 3010 7070 3026 V 3074 H 6650 V 3026 Q 6650 3010 6666 3010" fill="#B45309"/>
+<text x="6664" y="3036" class="entity" fill="#FFFFFF">CHEQUE_GUARANTEE</text>
+<text x="7056" y="3061" text-anchor="end" class="alias" fill="#FFFFFF">چک تضمین</text>
+<rect x="6662" y="3048" width="74" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="6699.0" y="3062" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">WEAK</text>
+<line x1="6651" y1="3074" x2="7069" y2="3074" stroke="#E2E8F0"/>
+<rect x="6660" y="3079" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="6693.0" y="3094" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="6736" y="3096" class="attr">payment_plan_id</text>
+<text x="7056" y="3096" text-anchor="end" class="type">uuid</text>
+<rect x="6652" y="3105" width="416" height="31" fill="#F8FAFC"/>
+<line x1="6651" y1="3105" x2="7069" y2="3105" stroke="#E2E8F0"/>
+<rect x="6660" y="3110" width="42" height="21" rx="6" fill="#DBEAFE"/>
+<text x="6681.0" y="3125" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK</text>
+<text x="6712" y="3127" class="attr">sequence_no</text>
+<text x="7056" y="3127" text-anchor="end" class="type">int</text>
+<line x1="6651" y1="3136" x2="7069" y2="3136" stroke="#E2E8F0"/>
+<text x="6665" y="3158" class="attr">sayad_ref</text>
+<text x="7056" y="3158" text-anchor="end" class="type">string</text>
+<rect x="6652" y="3167" width="416" height="31" fill="#F8FAFC"/>
+<line x1="6651" y1="3167" x2="7069" y2="3167" stroke="#E2E8F0"/>
+<text x="6665" y="3189" class="attr">bank</text>
+<text x="7056" y="3189" text-anchor="end" class="type">string</text>
+<line x1="6651" y1="3198" x2="7069" y2="3198" stroke="#E2E8F0"/>
+<text x="6665" y="3220" class="attr">amount_minor</text>
+<text x="7056" y="3220" text-anchor="end" class="type">bigint</text>
+<rect x="6652" y="3229" width="416" height="31" fill="#F8FAFC"/>
+<line x1="6651" y1="3229" x2="7069" y2="3229" stroke="#E2E8F0"/>
+<text x="6665" y="3251" class="attr">due_date</text>
+<text x="7056" y="3251" text-anchor="end" class="type">date</text>
+<line x1="6651" y1="3260" x2="7069" y2="3260" stroke="#E2E8F0"/>
+<text x="6665" y="3282" class="attr">status</text>
+<text x="7056" y="3282" text-anchor="end" class="type">enum</text>
+</g>
+<g filter="url(#shadow)"><rect x="4300" y="4700" width="420" height="234" rx="16" fill="#FFFFFF" stroke="#B45309" stroke-width="3"/>
+<path d="M 4316 4700 H 4704 Q 4720 4700 4720 4716 V 4764 H 4300 V 4716 Q 4300 4700 4316 4700" fill="#B45309"/>
+<text x="4314" y="4726" class="entity" fill="#FFFFFF">FILE_OBJECT</text>
+<text x="4706" y="4751" text-anchor="end" class="alias" fill="#FFFFFF">فایل امن</text>
+<line x1="4301" y1="4764" x2="4719" y2="4764" stroke="#E2E8F0"/>
+<rect x="4310" y="4769" width="42" height="21" rx="6" fill="#DBEAFE"/>
+<text x="4331.0" y="4784" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK</text>
+<text x="4362" y="4786" class="attr">file_id</text>
+<text x="4706" y="4786" text-anchor="end" class="type">uuid</text>
+<rect x="4302" y="4795" width="416" height="31" fill="#F8FAFC"/>
+<line x1="4301" y1="4795" x2="4719" y2="4795" stroke="#E2E8F0"/>
+<rect x="4310" y="4800" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="4331.0" y="4815" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">UK</text>
+<text x="4362" y="4817" class="attr">storage_key</text>
+<text x="4706" y="4817" text-anchor="end" class="type">string</text>
+<line x1="4301" y1="4826" x2="4719" y2="4826" stroke="#E2E8F0"/>
+<text x="4315" y="4848" class="attr">mime_type</text>
+<text x="4706" y="4848" text-anchor="end" class="type">string</text>
+<rect x="4302" y="4857" width="416" height="31" fill="#F8FAFC"/>
+<line x1="4301" y1="4857" x2="4719" y2="4857" stroke="#E2E8F0"/>
+<text x="4315" y="4879" class="attr">checksum</text>
+<text x="4706" y="4879" text-anchor="end" class="type">string</text>
+<line x1="4301" y1="4888" x2="4719" y2="4888" stroke="#E2E8F0"/>
+<text x="4315" y="4910" class="attr">retention_until</text>
+<text x="4706" y="4910" text-anchor="end" class="type">datetime</text>
+</g>
+<g filter="url(#shadow)"><rect x="4850" y="4700" width="420" height="296" rx="16" fill="#FFFFFF" stroke="#B45309" stroke-width="3"/>
+<rect x="4857" y="4707" width="406" height="282" rx="11" fill="none" stroke="#B45309" stroke-width="2"/>
+<path d="M 4866 4700 H 5254 Q 5270 4700 5270 4716 V 4764 H 4850 V 4716 Q 4850 4700 4866 4700" fill="#B45309"/>
+<text x="4864" y="4726" class="entity" fill="#FFFFFF">CHEQUE_DOCUMENT</text>
+<text x="5256" y="4751" text-anchor="end" class="alias" fill="#FFFFFF">نسخه مدرک چک</text>
+<rect x="4862" y="4738" width="74" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="4899.0" y="4752" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">WEAK</text>
+<line x1="4851" y1="4764" x2="5269" y2="4764" stroke="#E2E8F0"/>
+<rect x="4860" y="4769" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="4893.0" y="4784" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="4936" y="4786" class="attr">payment_plan_id</text>
+<text x="5256" y="4786" text-anchor="end" class="type">uuid</text>
+<rect x="4852" y="4795" width="416" height="31" fill="#F8FAFC"/>
+<line x1="4851" y1="4795" x2="5269" y2="4795" stroke="#E2E8F0"/>
+<rect x="4860" y="4800" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="4893.0" y="4815" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="4936" y="4817" class="attr">sequence_no</text>
+<text x="5256" y="4817" text-anchor="end" class="type">int</text>
+<line x1="4851" y1="4826" x2="5269" y2="4826" stroke="#E2E8F0"/>
+<rect x="4860" y="4831" width="42" height="21" rx="6" fill="#DBEAFE"/>
+<text x="4881.0" y="4846" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK</text>
+<text x="4912" y="4848" class="attr">version_no</text>
+<text x="5256" y="4848" text-anchor="end" class="type">int</text>
+<rect x="4852" y="4857" width="416" height="31" fill="#F8FAFC"/>
+<line x1="4851" y1="4857" x2="5269" y2="4857" stroke="#E2E8F0"/>
+<rect x="4860" y="4862" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="4881.0" y="4877" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="4912" y="4879" class="attr">file_id</text>
+<text x="5256" y="4879" text-anchor="end" class="type">uuid</text>
+<line x1="4851" y1="4888" x2="5269" y2="4888" stroke="#E2E8F0"/>
+<rect x="4860" y="4893" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="4881.0" y="4908" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="4912" y="4910" class="attr">uploaded_by</text>
+<text x="5256" y="4910" text-anchor="end" class="type">uuid</text>
+<rect x="4852" y="4919" width="416" height="31" fill="#F8FAFC"/>
+<line x1="4851" y1="4919" x2="5269" y2="4919" stroke="#E2E8F0"/>
+<text x="4865" y="4941" class="attr">status</text>
+<text x="5256" y="4941" text-anchor="end" class="type">enum</text>
+<line x1="4851" y1="4950" x2="5269" y2="4950" stroke="#E2E8F0"/>
+<text x="4865" y="4972" class="attr">uploaded_at</text>
+<text x="5256" y="4972" text-anchor="end" class="type">datetime</text>
+</g>
+<g filter="url(#shadow)"><rect x="7200" y="3010" width="420" height="234" rx="16" fill="#FFFFFF" stroke="#B45309" stroke-width="3"/>
+<rect x="7207" y="3017" width="406" height="220" rx="11" fill="none" stroke="#B45309" stroke-width="2"/>
+<path d="M 7216 3010 H 7604 Q 7620 3010 7620 3026 V 3074 H 7200 V 3026 Q 7200 3010 7216 3010" fill="#B45309"/>
+<text x="7214" y="3036" class="entity" fill="#FFFFFF">REVIEW_CASE</text>
+<text x="7606" y="3061" text-anchor="end" class="alias" fill="#FFFFFF">دور بررسی</text>
+<rect x="7212" y="3048" width="74" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="7249.0" y="3062" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">WEAK</text>
+<line x1="7201" y1="3074" x2="7619" y2="3074" stroke="#E2E8F0"/>
+<rect x="7210" y="3079" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="7243.0" y="3094" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="7286" y="3096" class="attr">payment_plan_id</text>
+<text x="7606" y="3096" text-anchor="end" class="type">uuid</text>
+<rect x="7202" y="3105" width="416" height="31" fill="#F8FAFC"/>
+<line x1="7201" y1="3105" x2="7619" y2="3105" stroke="#E2E8F0"/>
+<rect x="7210" y="3110" width="42" height="21" rx="6" fill="#DBEAFE"/>
+<text x="7231.0" y="3125" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK</text>
+<text x="7262" y="3127" class="attr">round_no</text>
+<text x="7606" y="3127" text-anchor="end" class="type">int</text>
+<line x1="7201" y1="3136" x2="7619" y2="3136" stroke="#E2E8F0"/>
+<text x="7215" y="3158" class="attr">status</text>
+<text x="7606" y="3158" text-anchor="end" class="type">enum</text>
+<rect x="7202" y="3167" width="416" height="31" fill="#F8FAFC"/>
+<line x1="7201" y1="3167" x2="7619" y2="3167" stroke="#E2E8F0"/>
+<text x="7215" y="3189" class="attr">opened_at</text>
+<text x="7606" y="3189" text-anchor="end" class="type">datetime</text>
+<line x1="7201" y1="3198" x2="7619" y2="3198" stroke="#E2E8F0"/>
+<text x="7215" y="3220" class="attr">closed_at</text>
+<text x="7606" y="3220" text-anchor="end" class="type">datetime</text>
+</g>
+<g filter="url(#shadow)"><rect x="5400" y="4700" width="420" height="203" rx="16" fill="#FFFFFF" stroke="#B45309" stroke-width="3" stroke-dasharray="9 6"/>
+<path d="M 5416 4700 H 5804 Q 5820 4700 5820 4716 V 4764 H 5400 V 4716 Q 5400 4700 5416 4700" fill="#B45309"/>
+<text x="5414" y="4726" class="entity" fill="#FFFFFF">REVIEW_CASE_DOCUMENT</text>
+<text x="5806" y="4751" text-anchor="end" class="alias" fill="#FFFFFF">شواهد بررسی</text>
+<rect x="5412" y="4738" width="82" height="18" rx="8" fill="#FFFFFF" fill-opacity="0.24"/>
+<text x="5453.0" y="4752" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">ASSOC</text>
+<line x1="5401" y1="4764" x2="5819" y2="4764" stroke="#E2E8F0"/>
+<rect x="5410" y="4769" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="5443.0" y="4784" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="5486" y="4786" class="attr">payment_plan_id</text>
+<text x="5806" y="4786" text-anchor="end" class="type">uuid</text>
+<rect x="5402" y="4795" width="416" height="31" fill="#F8FAFC"/>
+<line x1="5401" y1="4795" x2="5819" y2="4795" stroke="#E2E8F0"/>
+<rect x="5410" y="4800" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="5443.0" y="4815" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="5486" y="4817" class="attr">round_no</text>
+<text x="5806" y="4817" text-anchor="end" class="type">int</text>
+<line x1="5401" y1="4826" x2="5819" y2="4826" stroke="#E2E8F0"/>
+<rect x="5410" y="4831" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="5443.0" y="4846" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="5486" y="4848" class="attr">sequence_no</text>
+<text x="5806" y="4848" text-anchor="end" class="type">int</text>
+<rect x="5402" y="4857" width="416" height="31" fill="#F8FAFC"/>
+<line x1="5401" y1="4857" x2="5819" y2="4857" stroke="#E2E8F0"/>
+<rect x="5410" y="4862" width="66" height="21" rx="6" fill="#DBEAFE"/>
+<text x="5443.0" y="4877" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK FK</text>
+<text x="5486" y="4879" class="attr">version_no</text>
+<text x="5806" y="4879" text-anchor="end" class="type">int</text>
+</g>
+<g filter="url(#shadow)"><rect x="5950" y="4700" width="420" height="296" rx="16" fill="#FFFFFF" stroke="#B45309" stroke-width="3"/>
+<path d="M 5966 4700 H 6354 Q 6370 4700 6370 4716 V 4764 H 5950 V 4716 Q 5950 4700 5966 4700" fill="#B45309"/>
+<text x="5964" y="4726" class="entity" fill="#FFFFFF">REVIEW_DECISION</text>
+<text x="6356" y="4751" text-anchor="end" class="alias" fill="#FFFFFF">تصمیم نهایی بررسی</text>
+<line x1="5951" y1="4764" x2="6369" y2="4764" stroke="#E2E8F0"/>
+<rect x="5960" y="4769" width="42" height="21" rx="6" fill="#DBEAFE"/>
+<text x="5981.0" y="4784" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK</text>
+<text x="6012" y="4786" class="attr">decision_id</text>
+<text x="6356" y="4786" text-anchor="end" class="type">uuid</text>
+<rect x="5952" y="4795" width="416" height="31" fill="#F8FAFC"/>
+<line x1="5951" y1="4795" x2="6369" y2="4795" stroke="#E2E8F0"/>
+<rect x="5960" y="4800" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="5981.0" y="4815" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="6012" y="4817" class="attr">payment_plan_id</text>
+<text x="6356" y="4817" text-anchor="end" class="type">uuid</text>
+<line x1="5951" y1="4826" x2="6369" y2="4826" stroke="#E2E8F0"/>
+<rect x="5960" y="4831" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="5981.0" y="4846" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="6012" y="4848" class="attr">round_no</text>
+<text x="6356" y="4848" text-anchor="end" class="type">int</text>
+<rect x="5952" y="4857" width="416" height="31" fill="#F8FAFC"/>
+<line x1="5951" y1="4857" x2="6369" y2="4857" stroke="#E2E8F0"/>
+<rect x="5960" y="4862" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="5981.0" y="4877" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="6012" y="4879" class="attr">reviewer_actor_id</text>
+<text x="6356" y="4879" text-anchor="end" class="type">uuid</text>
+<line x1="5951" y1="4888" x2="6369" y2="4888" stroke="#E2E8F0"/>
+<text x="5965" y="4910" class="attr">decision_type</text>
+<text x="6356" y="4910" text-anchor="end" class="type">enum</text>
+<rect x="5952" y="4919" width="416" height="31" fill="#F8FAFC"/>
+<line x1="5951" y1="4919" x2="6369" y2="4919" stroke="#E2E8F0"/>
+<text x="5965" y="4941" class="attr">public_reason</text>
+<text x="6356" y="4941" text-anchor="end" class="type">string</text>
+<line x1="5951" y1="4950" x2="6369" y2="4950" stroke="#E2E8F0"/>
+<text x="5965" y="4972" class="attr">decided_at</text>
+<text x="6356" y="4972" text-anchor="end" class="type">datetime</text>
+</g>
+<g filter="url(#shadow)"><rect x="6500" y="4700" width="420" height="358" rx="16" fill="#FFFFFF" stroke="#B45309" stroke-width="3"/>
+<path d="M 6516 4700 H 6904 Q 6920 4700 6920 4716 V 4764 H 6500 V 4716 Q 6500 4700 6516 4700" fill="#B45309"/>
+<text x="6514" y="4726" class="entity" fill="#FFFFFF">ISSUANCE_AUTHORIZATION</text>
+<text x="6906" y="4751" text-anchor="end" class="alias" fill="#FFFFFF">مجوز صدور</text>
+<line x1="6501" y1="4764" x2="6919" y2="4764" stroke="#E2E8F0"/>
+<rect x="6510" y="4769" width="42" height="21" rx="6" fill="#DBEAFE"/>
+<text x="6531.0" y="4784" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK</text>
+<text x="6562" y="4786" class="attr">authorization_id</text>
+<text x="6906" y="4786" text-anchor="end" class="type">uuid</text>
+<rect x="6502" y="4795" width="416" height="31" fill="#F8FAFC"/>
+<line x1="6501" y1="4795" x2="6919" y2="4795" stroke="#E2E8F0"/>
+<rect x="6510" y="4800" width="66" height="21" rx="6" fill="#FEF3C7"/>
+<text x="6543.0" y="4815" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK UK</text>
+<text x="6586" y="4817" class="attr">order_id</text>
+<text x="6906" y="4817" text-anchor="end" class="type">uuid</text>
+<line x1="6501" y1="4826" x2="6919" y2="4826" stroke="#E2E8F0"/>
+<rect x="6510" y="4831" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="6531.0" y="4846" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="6562" y="4848" class="attr">payment_plan_id</text>
+<text x="6906" y="4848" text-anchor="end" class="type">uuid</text>
+<rect x="6502" y="4857" width="416" height="31" fill="#F8FAFC"/>
+<line x1="6501" y1="4857" x2="6919" y2="4857" stroke="#E2E8F0"/>
+<rect x="6510" y="4862" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="6531.0" y="4877" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="6562" y="4879" class="attr">review_decision_id</text>
+<text x="6906" y="4879" text-anchor="end" class="type">uuid</text>
+<line x1="6501" y1="4888" x2="6919" y2="4888" stroke="#E2E8F0"/>
+<rect x="6510" y="4893" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="6531.0" y="4908" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="6562" y="4910" class="attr">settlement_intent_id</text>
+<text x="6906" y="4910" text-anchor="end" class="type">uuid</text>
+<rect x="6502" y="4919" width="416" height="31" fill="#F8FAFC"/>
+<line x1="6501" y1="4919" x2="6919" y2="4919" stroke="#E2E8F0"/>
+<rect x="6510" y="4924" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="6531.0" y="4939" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="6562" y="4941" class="attr">settlement_attempt_no</text>
+<text x="6906" y="4941" text-anchor="end" class="type">int</text>
+<line x1="6501" y1="4950" x2="6919" y2="4950" stroke="#E2E8F0"/>
+<rect x="6510" y="4955" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="6531.0" y="4970" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">UK</text>
+<text x="6562" y="4972" class="attr">idempotency_key</text>
+<text x="6906" y="4972" text-anchor="end" class="type">string</text>
+<rect x="6502" y="4981" width="416" height="31" fill="#F8FAFC"/>
+<line x1="6501" y1="4981" x2="6919" y2="4981" stroke="#E2E8F0"/>
+<text x="6515" y="5003" class="attr">gate_snapshot</text>
+<text x="6906" y="5003" text-anchor="end" class="type">json</text>
+<line x1="6501" y1="5012" x2="6919" y2="5012" stroke="#E2E8F0"/>
+<text x="6515" y="5034" class="attr">authorized_at</text>
+<text x="6906" y="5034" text-anchor="end" class="type">datetime</text>
+</g>
+<g filter="url(#shadow)"><rect x="8510" y="360" width="420" height="296" rx="16" fill="#FFFFFF" stroke="#7C3AED" stroke-width="3"/>
+<path d="M 8526 360 H 8914 Q 8930 360 8930 376 V 424 H 8510 V 376 Q 8510 360 8526 360" fill="#7C3AED"/>
+<text x="8524" y="386" class="entity" fill="#FFFFFF">AUDIT_EVENT</text>
+<text x="8916" y="411" text-anchor="end" class="alias" fill="#FFFFFF">رخداد حسابرسی</text>
+<line x1="8511" y1="424" x2="8929" y2="424" stroke="#E2E8F0"/>
+<rect x="8520" y="429" width="42" height="21" rx="6" fill="#DBEAFE"/>
+<text x="8541.0" y="444" text-anchor="middle" font-size="12" font-weight="800" fill="#1D4ED8">PK</text>
+<text x="8572" y="446" class="attr">audit_event_id</text>
+<text x="8916" y="446" text-anchor="end" class="type">uuid</text>
+<rect x="8512" y="455" width="416" height="31" fill="#F8FAFC"/>
+<line x1="8511" y1="455" x2="8929" y2="455" stroke="#E2E8F0"/>
+<rect x="8520" y="460" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="8541.0" y="475" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="8572" y="477" class="attr">actor_id</text>
+<text x="8916" y="477" text-anchor="end" class="type">uuid</text>
+<line x1="8511" y1="486" x2="8929" y2="486" stroke="#E2E8F0"/>
+<rect x="8520" y="491" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="8541.0" y="506" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="8572" y="508" class="attr">order_id</text>
+<text x="8916" y="508" text-anchor="end" class="type">uuid</text>
+<rect x="8512" y="517" width="416" height="31" fill="#F8FAFC"/>
+<line x1="8511" y1="517" x2="8929" y2="517" stroke="#E2E8F0"/>
+<rect x="8520" y="522" width="42" height="21" rx="6" fill="#FEF3C7"/>
+<text x="8541.0" y="537" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">FK</text>
+<text x="8572" y="539" class="attr">payment_plan_id</text>
+<text x="8916" y="539" text-anchor="end" class="type">uuid</text>
+<line x1="8511" y1="548" x2="8929" y2="548" stroke="#E2E8F0"/>
+<text x="8525" y="570" class="attr">action</text>
+<text x="8916" y="570" text-anchor="end" class="type">string</text>
+<rect x="8512" y="579" width="416" height="31" fill="#F8FAFC"/>
+<line x1="8511" y1="579" x2="8929" y2="579" stroke="#E2E8F0"/>
+<text x="8525" y="601" class="attr">result</text>
+<text x="8916" y="601" text-anchor="end" class="type">string</text>
+<line x1="8511" y1="610" x2="8929" y2="610" stroke="#E2E8F0"/>
+<text x="8525" y="632" class="attr">occurred_at</text>
+<text x="8916" y="632" text-anchor="end" class="type">datetime</text>
+</g>
+<rect x="8370" y="920" width="700" height="212" rx="22" fill="#FFFFFF" stroke="#7C3AED" stroke-width="2"/>
+<text x="9046" y="960" text-anchor="end" font-size="23" font-weight="800" fill="#7C3AED">معنای تخصص سازی</text>
+<text x="9046" y="998" text-anchor="end" font-size="17" fill="#475569">d یعنی subtypeها مجزا هستند.</text>
+<text x="9046" y="1033" text-anchor="end" font-size="17" fill="#475569">o یعنی subtypeها می توانند هم پوشان باشند.</text>
+<text x="9046" y="1068" text-anchor="end" font-size="17" fill="#475569">خط دوبل یعنی پوشش کل یا Total.</text>
+<text x="9046" y="1103" text-anchor="end" font-size="17" fill="#475569">نقش ها subtype نیستند و با USER_ROLE تغییر می کنند.</text>
+<rect x="8370" y="1260" width="700" height="247" rx="22" fill="#FFFFFF" stroke="#B45309" stroke-width="2"/>
+<text x="9046" y="1300" text-anchor="end" font-size="23" font-weight="800" fill="#B45309">قواعد اقساط</text>
+<text x="9046" y="1338" text-anchor="end" font-size="17" fill="#475569">طرح اقساط یا تمام اقساطی است یا ترکیبی.</text>
+<text x="9046" y="1373" text-anchor="end" font-size="17" fill="#475569">تمام اقساطی: پیش پرداخت برابر صفر و بدون رکورد DOWN_PAYMENT.</text>
+<text x="9046" y="1408" text-anchor="end" font-size="17" fill="#475569">ترکیبی: صفر کمتر از پیش پرداخت و کمتر از قیمت سفارش.</text>
+<text x="9046" y="1443" text-anchor="end" font-size="17" fill="#475569">کارمزد: مبلغ تامین شده ضربدر ۶ درصد ضربدر تعداد ماه.</text>
+<text x="9046" y="1478" text-anchor="end" font-size="17" fill="#475569">اسنپ شات مالی پس از ثبت نهایی تغییر نمی کند.</text>
+<rect x="8370" y="1660" width="700" height="212" rx="22" fill="#FFFFFF" stroke="#B45309" stroke-width="2"/>
+<text x="9046" y="1700" text-anchor="end" font-size="23" font-weight="800" fill="#B45309">گیت صدور</text>
+<text x="9046" y="1738" text-anchor="end" font-size="17" fill="#475569">نقدی: تسویه کامل موفق.</text>
+<text x="9046" y="1773" text-anchor="end" font-size="17" fill="#475569">تمام اقساطی: تایید نهایی چک و مدارک.</text>
+<text x="9046" y="1808" text-anchor="end" font-size="17" fill="#475569">ترکیبی: تایید چک به علاوه پرداخت موفق پیش پرداخت.</text>
+<text x="9046" y="1843" text-anchor="end" font-size="17" fill="#475569">برای هر سفارش فقط یک مجوز موثر ایجاد می شود.</text>
+<rect x="8370" y="2010" width="700" height="247" rx="22" fill="#FFFFFF" stroke="#7C3AED" stroke-width="2"/>
+<text x="9046" y="2050" text-anchor="end" font-size="23" font-weight="800" fill="#7C3AED">یکپارچگی تراکنش</text>
+<text x="9046" y="2088" text-anchor="end" font-size="17" fill="#475569">هر تعهد می تواند چند PAYMENT_INTENT داشته باشد.</text>
+<text x="9046" y="2123" text-anchor="end" font-size="17" fill="#475569">هر intent چند تلاش درگاه دارد اما فقط یک موفقیت معتبر.</text>
+<text x="9046" y="2158" text-anchor="end" font-size="17" fill="#475569">REVIEW_CASE فقط یک تصمیم نهایی دارد.</text>
+<text x="9046" y="2193" text-anchor="end" font-size="17" fill="#475569">نسخه مدارک دیده شده در REVIEW_CASE_DOCUMENT ثابت می ماند.</text>
+<text x="9046" y="2228" text-anchor="end" font-size="17" fill="#475569">اختلاف گردکردن فقط در قسط آخر اعمال می شود.</text>
+<rect x="8370" y="2410" width="700" height="177" rx="22" fill="#FFFFFF" stroke="#DC2626" stroke-width="2"/>
+<text x="9046" y="2450" text-anchor="end" font-size="23" font-weight="800" fill="#DC2626">تصمیم باز PRD</text>
+<text x="9046" y="2488" text-anchor="end" font-size="17" fill="#475569">تعداد چک ها و نحوه پوشش اقساط هنوز policy driven است.</text>
+<text x="9046" y="2523" text-anchor="end" font-size="17" fill="#475569">نوع کاغذی یا الکترونیکی چک هنوز subtype قطعی نشده است.</text>
+<text x="9046" y="2558" text-anchor="end" font-size="17" fill="#475569">در صورت افزودن خانواده محصول جدید، تخصص محصول بازنگری شود.</text>
+<rect x="8370" y="2730" width="700" height="212" rx="22" fill="#FFFFFF" stroke="#2563EB" stroke-width="2"/>
+<text x="9046" y="2770" text-anchor="end" font-size="23" font-weight="800" fill="#2563EB">نشانه های موجودیت</text>
+<text x="9046" y="2808" text-anchor="end" font-size="17" fill="#475569">WEAK: کلید جزئی همراه کلید مالک.</text>
+<text x="9046" y="2843" text-anchor="end" font-size="17" fill="#475569">ASSOC: موجودیت واسط رابطه چند به چند.</text>
+<text x="9046" y="2878" text-anchor="end" font-size="17" fill="#475569">SUPERTYPE و SUBTYPE: وراثت معنایی پایدار.</text>
+<text x="9046" y="2913" text-anchor="end" font-size="17" fill="#475569">وضعیت های گذرا subtype نشده اند.</text>
+<rect x="80" y="5320" width="9040" height="390" rx="28" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+<text x="125" y="5380" font-size="28" font-weight="900">راهنمای EER و دامنه نسخه</text>
+<text x="125" y="5430" class="legend">PK کلید اصلی، FK کلید خارجی، UK کلید یکتا؛ خط پیوسته رابطه شناسایی کننده و خط چین رابطه غیرشناسایی کننده است.</text>
+<text x="125" y="5475" class="legend">موجودیت های WEAK با قاب دوبل و موجودیت های ASSOC با قاب خط چین نمایش داده شده اند. حروف d و o قیود Disjoint و Overlapping هستند.</text>
+<text x="125" y="5520" class="legend">PAYMENT_PLAN انتخاب تسویه حساب را از ماهیت سفارش جدا می کند؛ PAYABLE_OBLIGATION مقصد یکتای PAYMENT_INTENT است و FKهای چندمنظوره را حذف می کند.</text>
+<text x="125" y="5565" class="legend">این نسخه هسته تراکنشی، رزرو، استعلام، اقساط، چک، بررسی، صدور و حسابرسی را پوشش می دهد؛ محتوا، CRM و پشتیبانی در مدل های تکمیلی می آیند.</text>
+<text x="125" y="5610" class="legend">مبالغ در کوچک ترین واحد پولی ذخیره می شوند؛ نرخ ۶ درصد ماهانه در سیاست نسخه بندی و در financial_snapshot ثابت می شود.</text>
+<text x="9060" y="5665" text-anchor="end" font-size="16" fill="#94A3B8">Derived from approved Ghestiroo PRD — EER v1 — 2026-09-21</text>
+</svg>

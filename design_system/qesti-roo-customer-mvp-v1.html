@@ -1,0 +1,917 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="پروتوتایپ RTL و Design System پیشنهادی برای قسطی روو">
+  <title>قسطی روو — پروتوتایپ تجربه مشتری</title>
+  <link rel="stylesheet" href="ghestiroo-tokens.css">
+  <link rel="stylesheet" href="qesti-roo-customer-mvp-v1.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">پرش به محتوای اصلی</a>
+  <div class="page-shell">
+    <aside class="prototype-strip" aria-label="تعویض نمای پروتوتایپ">
+      <span class="prototype-strip__label">پروتوتایپ تجربه مشتری v1</span>
+      <div class="prototype-switcher" role="group" aria-label="نمایش صفحه">
+        <button type="button" data-view="home" aria-pressed="true">خانه</button>
+        <button type="button" data-view="results" aria-pressed="false">نتایج</button>
+        <button type="button" data-view="checkout" aria-pressed="false">خرید اقساطی</button>
+        <button type="button" data-view="system" aria-pressed="false">Design System</button>
+      </div>
+    </aside>
+
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a class="brand" href="?view=home" data-view="home" aria-label="قسطی روو، صفحه اصلی">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none">
+              <path d="M7.5 26.4c0-6.1 4.4-10.8 10.2-10.8 8.1 0 12.2 16.8 20.1 16.8 5.1 0 8.5-3.7 8.5-8.4 0-5.1-3.7-8.5-8.5-8.5-6.8 0-10.9 16.9-20.1 16.9-5.8 0-10.2-4.5-10.2-10.7" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="brand-copy">
+            <span class="brand-name">قسطی <em>روو</em></span>
+            <span class="brand-tagline">سفرهای دنیا، قسطی مال شما</span>
+          </span>
+        </a>
+
+        <nav class="main-nav" aria-label="ناوبری اصلی">
+          <a class="is-active" href="?view=home" data-view="home">تور و مقصد</a>
+          <a href="?view=results" data-view="results">پیشنهادهای اقساطی</a>
+          <a href="?view=checkout" data-view="checkout">راهنمای خرید اقساطی</a>
+          <a href="?view=system" data-view="system">سیستم طراحی</a>
+        </nav>
+
+        <div class="header-actions">
+          <button class="icon-button" type="button" aria-label="جست‌وجو">⌕</button>
+          <button class="header-login" type="button" aria-label="ورود یا ثبت نام">
+            <span class="user-dot">•</span><span>ورود یا ثبت‌نام</span>
+          </button>
+          <button class="mobile-menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav">☰<span class="sr-only">باز کردن منو</span></button>
+        </div>
+      </div>
+      <nav id="mobile-nav" class="mobile-nav" aria-label="ناوبری موبایل" aria-hidden="true">
+        <a href="?view=home" data-view="home">تور و مقصد</a>
+        <a href="?view=results" data-view="results">پیشنهادهای اقساطی</a>
+        <a href="?view=checkout" data-view="checkout">راهنمای خرید اقساطی</a>
+        <a href="?view=system" data-view="system">سیستم طراحی</a>
+      </nav>
+    </header>
+    <div id="route-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <main id="main-content" tabindex="-1">
+      <!-- Home / discovery -->
+      <section id="home" class="screen is-active" aria-labelledby="home-title">
+        <section class="hero">
+          <div class="container hero__grid">
+            <div class="hero-copy">
+              <div class="eyebrow">سفر را انتخاب کن، پرداختش را با خیال راحت بچین</div>
+              <h1 id="home-title">سفر دلخواهت را <span class="accent">امروز</span> شروع کن.</h1>
+              <p class="hero-description">
+                تورهای منتخب را مقایسه کن، پیش‌پرداخت و تعداد اقساط را شفاف ببین و قبل از هر تعهد، همه هزینه‌ها را بدان.
+              </p>
+              <div class="trust-inline" aria-label="مزیت‌های مهم">
+                <span><b>✓</b> نمایش شفاف کل تعهد</span>
+                <span><b>✓</b> بررسی امن مدارک</span>
+                <span><b>✓</b> پشتیبانی در مسیر خرید</span>
+              </div>
+            </div>
+
+            <div class="hero-art" aria-label="تصویرسازی انتزاعی از مقصد سفر">
+              <div class="scene">
+                <span class="scene-path"></span>
+                <span class="scene-plane" aria-hidden="true">✈</span>
+                <div class="scene-pill">
+                  <small>برنامه‌ریزی شفاف برای سفر</small>
+                  <strong>مقصد، پرداخت، آرامش</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="container search-card" aria-label="جست‌وجوی سفر">
+          <div class="search-topline">
+            <h2>سفر مناسب خودت را پیدا کن</h2>
+            <div class="mode-switch" role="group" aria-label="روش نمایش قیمت">
+              <button type="button" data-discovery-mode="installment" aria-pressed="true" disabled>نمایش اقساطی</button>
+              <button type="button" data-discovery-mode="cash" aria-pressed="false" disabled>نمایش نقدی</button>
+            </div>
+          </div>
+          <div class="search-fields">
+            <div class="field">
+              <span class="field__icon" aria-hidden="true">⌖</span>
+              <label for="destination">کجا می‌خواهی بروی؟</label>
+              <select id="destination" aria-label="مقصد نمونه" disabled>
+                <option>آنتالیا و سواحل مدیترانه</option>
+                <option>استانبول</option>
+                <option>کیش</option>
+                <option>تور داخلی</option>
+              </select>
+            </div>
+            <div class="field">
+              <span class="field__icon" aria-hidden="true">◫</span>
+              <label for="departure">تاریخ حرکت</label>
+              <select id="departure" aria-label="تاریخ حرکت نمونه" disabled>
+                <option>۲۰ تا ۲۷ شهریور</option>
+                <option>۲۷ شهریور تا ۳ مهر</option>
+              </select>
+            </div>
+            <div class="field">
+              <span class="field__icon" aria-hidden="true">◉</span>
+              <label for="travellers">مسافران</label>
+              <select id="travellers" aria-label="تعداد مسافران نمونه" disabled>
+                <option>۲ بزرگسال</option>
+                <option>۱ بزرگسال</option>
+                <option>۲ بزرگسال + ۱ کودک</option>
+              </select>
+            </div>
+            <div class="field">
+              <span class="field__icon" aria-hidden="true">▤</span>
+              <label for="payment-pref">ترجیح پرداخت</label>
+              <select id="payment-pref" aria-label="ترجیح پرداخت نمونه" disabled>
+                <option>اقساطی تا ۶ ماه</option>
+                <option>پرداخت نقدی</option>
+                <option>ترکیبی</option>
+              </select>
+            </div>
+            <button class="primary-button" type="button" data-view="results">نمایش نمونه نتایج <span aria-hidden="true">←</span></button>
+          </div>
+          <p id="discovery-mode-note" class="prototype-note">کنترل‌های جست‌وجو در این برد نمایشی‌اند؛ تنها تعامل عملی پروتوتایپ، تنظیم طرح اقساط و جریان انتخاب مدرک است. در محصول واقعی، مسیر نقدی با پرداخت کامل و سپس صدور ادامه دارد.</p>
+        </div>
+
+        <div class="container trust-rail" aria-label="اصول اعتماد در خرید">
+          <div class="trust-rail__item">
+            <span class="trust-rail__icon" aria-hidden="true">◈</span>
+            <span><strong>قیمت قابل‌فهم</strong><small>پیش‌پرداخت، اقساط و کل تعهد کنار هم</small></span>
+          </div>
+          <div class="trust-rail__item">
+            <span class="trust-rail__icon" aria-hidden="true">◌</span>
+            <span><strong>مسیر روشن درخواست</strong><small>وضعیت بررسی مدارک همیشه مشخص است</small></span>
+          </div>
+          <div class="trust-rail__item">
+            <span class="trust-rail__icon" aria-hidden="true">◍</span>
+            <span><strong>انتخاب منعطف</strong><small>تمام‌اقساطی یا پیش‌پرداخت + اقساط</small></span>
+          </div>
+          <div class="trust-rail__item">
+            <span class="trust-rail__icon" aria-hidden="true">✦</span>
+            <span><strong>همراهی انسانی</strong><small>پشتیبانی در مسیر بررسی و صدور</small></span>
+          </div>
+        </div>
+
+        <section class="section">
+          <div class="container">
+            <div class="section-head">
+              <div>
+                <span class="section-kicker">برای شروع الهام بگیر</span>
+                <h2>مقصدهای محبوب برای یک برنامه‌ریزی آرام</h2>
+                <p>شروع با انتخاب مقصد؛ جزئیات مالی فقط وقتی نمایش داده می‌شود که برای تصمیم لازم باشد.</p>
+              </div>
+              <button class="text-button" type="button" data-view="results">همه مقصدها <span aria-hidden="true">←</span></button>
+            </div>
+            <div class="destination-grid">
+              <a class="destination-card destination-card--sea" href="?view=results" data-view="results">
+                <span class="destination-card__content"><strong>آنتالیا</strong><span>آفتاب، ساحل و اقامت</span></span>
+              </a>
+              <a class="destination-card destination-card--city" href="?view=results" data-view="results">
+                <span class="destination-card__content"><strong>استانبول</strong><span>تجربه شهر و خرید</span></span>
+              </a>
+              <a class="destination-card destination-card--nature" href="?view=results" data-view="results">
+                <span class="destination-card__content"><strong>کیش</strong><span>استراحت کنار خلیج</span></span>
+              </a>
+              <a class="destination-card destination-card--desert" href="?view=results" data-view="results">
+                <span class="destination-card__content"><strong>قشم</strong><span>طبیعت و ماجراجویی</span></span>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <section class="section section--subtle">
+          <div class="container">
+            <div class="section-head">
+              <div>
+                <span class="section-kicker">پیشنهادهای روشن و قابل مقایسه</span>
+                <h2>همان چیزی که پیش از انتخاب باید بدانی</h2>
+                <p>برای هر پیشنهاد، مبلغ ماهانه و کل تعهد با یک زبان بصری ثابت نمایش داده می‌شود؛ نه پشت یک دکمه یا تب.</p>
+              </div>
+              <button class="text-button" type="button" data-view="results">دیدن همه پیشنهادها <span aria-hidden="true">←</span></button>
+            </div>
+            <div class="offer-grid">
+              <article class="offer-card">
+                <div class="offer-card__art"><span class="offer-card__label">انتخاب محبوب</span></div>
+                <div class="offer-card__body">
+                  <div class="offer-card__titleline"><h3>آنتالیا؛ ساحل و اقامت</h3><span class="rating" aria-label="۴.۸ از ۵">★★★★★</span></div>
+                  <div class="offer-meta"><span>۷ شب</span><span>۲ بزرگسال</span><span>اقامت ۵ ستاره</span></div>
+                  <div class="installment-glance">
+                    <span><small>نمونه پرداخت ترکیبی</small><strong>۶ قسط ۱۴٫۵ میلیون</strong></span>
+                    <span>پیش‌پرداخت<br><b>۱۴ میلیون</b></span>
+                  </div>
+                  <div class="offer-card__footer"><button class="text-button" type="button" data-view="checkout">جزئیات شرایط</button><button class="primary-button" type="button" data-view="checkout">بررسی و ادامه</button></div>
+                </div>
+              </article>
+
+              <article class="offer-card">
+                <div class="offer-card__art offer-card__art--warm"><span class="offer-card__label">ظرفیت بررسی‌شده</span></div>
+                <div class="offer-card__body">
+                  <div class="offer-card__titleline"><h3>استانبول؛ شهر و خرید</h3><span class="rating" aria-label="۴.۶ از ۵">★★★★★</span></div>
+                  <div class="offer-meta"><span>۵ شب</span><span>۲ بزرگسال</span><span>پرواز + هتل</span></div>
+                  <div class="installment-glance">
+                    <span><small>از مبلغ ماهانه</small><strong>۶ قسط ۹٫۸ میلیون</strong></span>
+                    <span>کل تعهد<br><b>۵۸٫۸ میلیون</b></span>
+                  </div>
+                  <div class="offer-card__footer"><button class="text-button" type="button" data-view="checkout">جزئیات شرایط</button><button class="primary-button" type="button" data-view="checkout">بررسی و ادامه</button></div>
+                </div>
+              </article>
+
+              <article class="offer-card">
+                <div class="offer-card__art offer-card__art--green"><span class="offer-card__label">پیش‌پرداخت منعطف</span></div>
+                <div class="offer-card__body">
+                  <div class="offer-card__titleline"><h3>کیش؛ آرامش کنار دریا</h3><span class="rating" aria-label="۴.۷ از ۵">★★★★★</span></div>
+                  <div class="offer-meta"><span>۴ شب</span><span>۲ بزرگسال</span><span>ترانسفر فرودگاهی</span></div>
+                  <div class="installment-glance">
+                    <span><small>نمونه پرداخت ترکیبی</small><strong>۴ قسط ۷٫۲ میلیون</strong></span>
+                    <span>پیش‌پرداخت<br><b>۱۰ میلیون</b></span>
+                  </div>
+                  <div class="offer-card__footer"><button class="text-button" type="button" data-view="checkout">جزئیات شرایط</button><button class="primary-button" type="button" data-view="checkout">بررسی و ادامه</button></div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="container">
+            <div class="section-head">
+              <div>
+                <span class="section-kicker">خرید قسطی، بدون پنهان‌کاری</span>
+                <h2>سه قدم تا برنامه پرداخت روشن</h2>
+              </div>
+            </div>
+            <div class="how-grid">
+              <article class="how-card"><span class="how-number">۱</span><h3>طرح را انتخاب کن</h3><p>مدت و پیش‌پرداخت را تغییر بده و همان لحظه مبلغ قسط، کارمزد و کل تعهد را ببین.</p></article>
+              <article class="how-card"><span class="how-number">۲</span><h3>مدارک را ارسال کن</h3><p>چک‌ها و مدارک از مسیر خصوصی و محدود بارگذاری می‌شوند؛ وضعیت بررسی برایت قابل‌پیگیری است.</p></article>
+              <article class="how-card"><span class="how-number">۳</span><h3>با اطمینان ادامه بده</h3><p>پس از تأیید مدارک، پیش‌پرداخت—اگر وجود داشته باشد—پرداخت می‌شود و مسیر صدور آغاز می‌گردد.</p></article>
+            </div>
+            <div class="safe-note"><b>✓</b><span>در طراحی نهایی، مبلغ نهایی و شرایط همیشه پیش از تعهد کاربر و با تاریخ اعتبار شفاف نمایش داده می‌شود.</span></div>
+          </div>
+        </section>
+      </section>
+
+      <!-- Results / comparison -->
+      <section id="results" class="screen" aria-labelledby="results-title">
+        <section class="results-hero">
+          <div class="container">
+            <div class="crumbs" aria-label="مسیر صفحه"><span>خانه</span><span>›</span><span>تورهای اقساطی</span><span>›</span><span>آنتالیا</span></div>
+            <div class="results-heading">
+              <div>
+                <h1 id="results-title">تورهای اقساطی آنتالیا</h1>
+                <p>برای دو بزرگسال · حرکت ۲۰ شهریور · ۷ شب اقامت</p>
+              </div>
+              <div class="price-truth"><span aria-hidden="true">✓</span> مبلغ و ظرفیت قبل از تعهد نهایی دوباره بررسی می‌شود</div>
+            </div>
+            <div class="results-search-summary" aria-label="خلاصه جست‌وجو">
+              <div class="summary-field"><small>مقصد</small><strong>آنتالیا و سواحل مدیترانه</strong></div>
+              <div class="summary-field"><small>تاریخ حرکت</small><strong>۲۰ تا ۲۷ شهریور</strong></div>
+              <div class="summary-field"><small>مسافران</small><strong>۲ بزرگسال</strong></div>
+              <button class="secondary-button" type="button" disabled aria-describedby="results-prototype-note">اصلاح جست‌وجو (نمونه)</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="container results-main">
+          <div>
+            <div class="results-toolbar">
+              <div class="result-count">۲۴ پیشنهاد <span>برای معیارهای انتخاب‌شده</span></div>
+              <button class="secondary-button mobile-filter-trigger" type="button" data-toggle-mobile-filter aria-expanded="false" aria-controls="mobile-filter-sheet">فیلتر و مرتب‌سازی</button>
+              <label class="sort-control">مرتب‌سازی:
+                <select aria-label="مرتب‌سازی" disabled>
+                  <option>پیشنهاد متعادل</option>
+                  <option>کمترین قسط ماهانه</option>
+                  <option>کمترین کل تعهد</option>
+                  <option>بیشترین امتیاز</option>
+                </select>
+              </label>
+            </div>
+            <p id="results-prototype-note" class="prototype-note result-prototype-note">فیلترها و مرتب‌سازی در این برد نمایشی‌اند. در محصول واقعی باید به دادهٔ جست‌وجوی زنده و URL قابل‌اشتراک متصل شوند.</p>
+            <div class="result-list">
+              <article class="result-card">
+                <div class="result-thumb"><span class="availability">ظرفیت بررسی‌شده</span></div>
+                <div class="result-content">
+                  <h2>آنتالیا؛ هتل ساحلی ۵ ستاره</h2>
+                  <p class="subtitle">۷ شب · پرواز + اقامت · دو بزرگسال</p>
+                  <div class="result-tags"><span>صبحانه و شام</span><span>ترانسفر</span><span>بیمه سفر</span></div>
+                  <p class="validity"><b></b>قیمت نمونه؛ قبل از تعهد، قیمت و ظرفیت تأیید مجدد می‌شود</p>
+                </div>
+                <div class="price-panel">
+                  <div class="price-panel__top"><span><small>پرداخت ماهانه</small><strong>۱۴٫۵ میلیون</strong></span><span class="months">۶ ماه</span></div>
+                  <div class="price-panel__facts"><div><span>پیش‌پرداخت</span><b>۱۴ میلیون</b></div><div><span>کل تعهد</span><b>۱۰۱٫۰۴ میلیون</b></div></div>
+                  <button class="primary-button" type="button" data-view="checkout">مشاهده و ادامه</button>
+                </div>
+              </article>
+
+              <article class="result-card">
+                <div class="result-thumb result-thumb--warm"><span class="availability">پیشنهاد متعادل</span></div>
+                <div class="result-content">
+                  <h2>آنتالیا؛ اقامت خانوادگی</h2>
+                  <p class="subtitle">۶ شب · اقامت + ترانسفر · دو بزرگسال</p>
+                  <div class="result-tags"><span>صبحانه</span><span>ترانسفر</span><span>امکان اتاق اضافه</span></div>
+                  <p class="validity"><b></b>طرح قسطی واجد شرایط؛ بررسی مدارک پیش از صدور انجام می‌شود</p>
+                </div>
+                <div class="price-panel">
+                  <div class="price-panel__top"><span><small>پرداخت ماهانه</small><strong>۱۲٫۹ میلیون</strong></span><span class="months">۶ ماه</span></div>
+                  <div class="price-panel__facts"><div><span>پیش‌پرداخت</span><b>۱۲ میلیون</b></div><div><span>کل تعهد</span><b>۸۹٫۴ میلیون</b></div></div>
+                  <button class="primary-button" type="button" data-view="checkout">مشاهده و ادامه</button>
+                </div>
+              </article>
+
+              <article class="result-card">
+                <div class="result-thumb result-thumb--green"><span class="availability">پیش‌پرداخت منعطف</span></div>
+                <div class="result-content">
+                  <h2>آنتالیا؛ ساحل و تفریح</h2>
+                  <p class="subtitle">۷ شب · پرواز + اقامت · دو بزرگسال</p>
+                  <div class="result-tags"><span>صبحانه و شام</span><span>بیمه سفر</span><span>راهنمای فارسی‌زبان</span></div>
+                  <p class="validity"><b></b>پیش‌پرداخت را در مرحله بعد تغییر بده و برنامه را مقایسه کن</p>
+                </div>
+                <div class="price-panel">
+                  <div class="price-panel__top"><span><small>پرداخت ماهانه</small><strong>۱۶٫۱ میلیون</strong></span><span class="months">۶ ماه</span></div>
+                  <div class="price-panel__facts"><div><span>پیش‌پرداخت</span><b>۱۸ میلیون</b></div><div><span>کل تعهد</span><b>۱۱۴٫۶ میلیون</b></div></div>
+                  <button class="primary-button" type="button" data-view="checkout">مشاهده و ادامه</button>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <aside class="filter-panel" aria-label="فیلتر پیشنهادها">
+            <div class="filter-panel__head"><h2>فیلترها</h2><button type="button" disabled>پاک کردن</button></div>
+            <section class="filter-group"><h3>مبلغ هر قسط <span>⌃</span></h3><div class="range-track" aria-hidden="true"></div><div class="range-labels"><span>۶ میلیون</span><span>۲۰ میلیون</span></div></section>
+            <section class="filter-group"><h3>تعداد ماه <span>⌃</span></h3><div class="check-list"><label class="check-row"><input type="checkbox" checked disabled>۳ تا ۶ ماه</label><label class="check-row"><input type="checkbox" disabled>۷ تا ۹ ماه</label><label class="check-row"><input type="checkbox" disabled>۱۰ تا ۱۲ ماه</label></div></section>
+            <section class="filter-group"><h3>خدمات <span>⌃</span></h3><div class="check-list"><label class="check-row"><input type="checkbox" disabled>پرواز</label><label class="check-row"><input type="checkbox" checked disabled>ترانسفر</label><label class="check-row"><input type="checkbox" disabled>بیمه سفر</label></div></section>
+            <section class="filter-group"><h3>نوع اقامت <span>⌃</span></h3><div class="check-list"><label class="check-row"><input type="checkbox" disabled>۴ ستاره</label><label class="check-row"><input type="checkbox" checked disabled>۵ ستاره</label></div></section>
+          </aside>
+        </div>
+        <section id="mobile-filter-sheet" class="mobile-filter-sheet" aria-label="فیلتر و مرتب‌سازی موبایل" aria-hidden="true">
+          <div class="mobile-filter-sheet__panel">
+            <div class="filter-panel__head"><h2>فیلتر و مرتب‌سازی</h2><button type="button" data-toggle-mobile-filter aria-expanded="false" aria-controls="mobile-filter-sheet">بستن</button></div>
+            <div class="filter-group"><h3>مرتب‌سازی</h3><label class="sort-control">روش نمایش <select aria-label="مرتب‌سازی موبایل" disabled><option>پیشنهاد متعادل</option><option>کمترین قسط ماهانه</option><option>کمترین کل تعهد</option></select></label></div>
+            <div class="filter-group"><h3>تعداد ماه</h3><div class="check-list"><label class="check-row"><input type="checkbox" checked disabled>۳ تا ۶ ماه</label><label class="check-row"><input type="checkbox" disabled>۷ تا ۹ ماه</label><label class="check-row"><input type="checkbox" disabled>۱۰ تا ۱۲ ماه</label></div></div>
+            <div class="filter-group"><h3>خدمات</h3><div class="check-list"><label class="check-row"><input type="checkbox" checked disabled>ترانسفر</label><label class="check-row"><input type="checkbox" disabled>بیمه سفر</label></div></div>
+            <p class="prototype-note">این بخش فقط نمای ساختاریِ فیلترهاست؛ کنترل‌های آن عمداً در این نمونه غیرفعال‌اند.</p>
+          </div>
+        </section>
+      </section>
+
+      <!-- Installment checkout -->
+      <section id="checkout" class="screen" aria-labelledby="checkout-title">
+        <div class="container checkout-page">
+          <div class="checkout-titlebar">
+            <div><h1 id="checkout-title">شرایط پرداخت را با خیال راحت تنظیم کن</h1><p>در این مرحله فقط طرح پرداخت را می‌سازی؛ مبلغ و ظرفیت قبل از صدور دوباره کنترل می‌شود.</p></div>
+            <span class="pill pill--blue">مرحله ۲ از ۴</span>
+          </div>
+
+          <ol class="progress-rail" aria-label="مراحل خرید">
+            <li class="progress-step is-done"><span class="progress-step__dot">✓</span><span>بررسی پیشنهاد</span></li>
+            <li class="progress-step is-current"><span class="progress-step__dot">۲</span><span>شرایط اقساط</span></li>
+            <li class="progress-step"><span class="progress-step__dot">۳</span><span>بررسی مدارک</span></li>
+            <li class="progress-step"><span class="progress-step__dot">۴</span><span>صدور و پیگیری</span></li>
+          </ol>
+
+          <div class="checkout-grid">
+            <div>
+              <section class="checkout-card" aria-labelledby="plan-title">
+                <div class="checkout-card__head">
+                  <div><h2 id="plan-title">طرح پرداخت را انتخاب کن</h2><p>هر دو مسیر با نمایش صریح کارمزد و کل تعهد مقایسه می‌شوند.</p></div>
+                  <span class="pill pill--pink">قابل‌تغییر پیش از ارسال</span>
+                </div>
+
+                <div class="choice-grid" role="group" aria-label="نوع طرح اقساط">
+                  <button class="choice-card is-selected" type="button" data-plan="hybrid" aria-pressed="true">
+                    <strong>پیش‌پرداخت + اقساط</strong><small>بخشی نقدی و مانده در اقساط؛ صدور بعد از تأیید مدارک و پرداخت پیش‌پرداخت</small>
+                  </button>
+                  <button class="choice-card" type="button" data-plan="full" aria-pressed="false">
+                    <strong>تمام‌اقساطی</strong><small>پیش‌پرداخت صفر؛ پس از تأیید مدارک، مسیر صدور آماده می‌شود</small>
+                  </button>
+                </div>
+
+                <div class="duration-row" role="group" aria-label="مدت اقساط">
+                  <span class="duration-row__label">تعداد ماه:</span>
+                  <button class="term-button" type="button" data-term="3" aria-pressed="false">۳ ماه</button>
+                  <button class="term-button" type="button" data-term="4" aria-pressed="false">۴ ماه</button>
+                  <button class="term-button" type="button" data-term="6" aria-pressed="true">۶ ماه</button>
+                  <button class="term-button" type="button" data-term="9" aria-pressed="false">۹ ماه</button>
+                  <button class="term-button" type="button" data-term="12" aria-pressed="false">۱۲ ماه</button>
+                </div>
+
+                <div class="downpayment-row">
+                  <div>
+                    <label class="form-label" for="downpayment">مبلغ پیش‌پرداخت</label>
+                    <div class="input-with-suffix"><input id="downpayment" value="14000000" inputmode="numeric" aria-describedby="downpayment-help downpayment-error" aria-invalid="false"><span>تومان</span></div>
+                    <p id="downpayment-help" class="helper-text">برای طرح ترکیبی، مبلغی بیشتر از صفر و کمتر از قیمت پایه انتخاب کن. <b>این عدد فقط نمونه قابل‌ویرایش است.</b></p>
+                    <p id="downpayment-error" class="inline-error" role="alert" hidden></p>
+                  </div>
+                  <div class="calculation-card" aria-live="polite">
+                    <h3>خلاصه زنده <span>کارمزد: ۶٪ × هر ماه</span></h3>
+                    <div class="calculation-grid">
+                      <div><span>مانده اقساطی</span><strong data-balance>۶۴٬۰۰۰٬۰۰۰</strong></div>
+                      <div><span>کارمزد کل</span><strong data-fee>۲۳٬۰۴۰٬۰۰۰</strong></div>
+                      <div><span data-regular-label>۵ قسط اول</span><strong data-regular-monthly>۱۴٬۵۰۶٬۶۶۶</strong></div>
+                      <div class="highlight"><span>قسط آخر</span><strong data-final-monthly>۱۴٬۵۰۶٬۶۷۰</strong></div>
+                    </div>
+                    <p class="formula"><code>B=P−D</code> · <code>F=B×0.06×N</code> · گرد کردن فقط در قسط آخر</p>
+                  </div>
+                </div>
+              </section>
+
+              <section id="document-step" class="checkout-card" aria-labelledby="document-title">
+                <div class="checkout-card__head">
+                  <div><h2 id="document-title">مدارک و چک‌ها</h2><p>وقتی طرح را تأیید کردی، مدارک از مسیر خصوصی بارگذاری و برای بررسی ارسال می‌شود.</p></div>
+                  <span class="pill pill--amber">اقدام بعدی</span>
+                </div>
+                <div class="document-readiness">
+                  <span class="document-readiness__icon" aria-hidden="true">▧</span>
+                  <span><strong id="document-state-title">ابتدا طرح را تأیید کن</strong><small id="document-state-copy">پس از تأیید صریح طرح و شرایط اقساط، انتخاب مدارک فعال می‌شود.</small></span>
+                  <button id="open-upload" class="secondary-button" type="button" aria-controls="cheque-upload" disabled>انتخاب فایل</button>
+                </div>
+                <input id="cheque-upload" class="sr-only" type="file" accept=".jpg,.jpeg,.png,.pdf" multiple aria-label="انتخاب چک یا مدارک" aria-describedby="upload-status" tabindex="-1">
+                <div class="upload-status" id="upload-status" role="status" aria-live="polite">برای انتخاب فایل، ابتدا طرح و شرایط اقساط را تأیید کن. در نسخه نهایی، فایل پیش از ارسال از نظر فرمت، حجم و دسترسی خصوصی بررسی می‌شود.</div>
+                <button id="submit-documents" class="secondary-button document-submit" type="button" disabled>ارسال برای بررسی</button>
+                <label class="terms-check"><input id="plan-terms" type="checkbox"><span>محاسبه نمونه را دیده‌ام و می‌دانم مبلغ نهایی، پس از بررسی مدارک و تأیید قیمت/ظرفیت، در قرارداد نمایش داده می‌شود. <a href="#terms-copy">شرایط اقساط</a></span></label>
+                <p id="terms-copy" class="terms-copy">خلاصه سیاست در این نمونه: نرخ ۶٪ به ازای هر ماه روی مانده اعمال می‌شود؛ تعداد و نوع چک، سقف طرح، لغو و استرداد باید در محصول واقعی از سیاست مصوب و قرارداد نسخه‌دار خوانده شوند.</p>
+              </section>
+            </div>
+
+            <aside class="summary-card" aria-label="خلاصه سفارش">
+              <h2>خلاصه سفر</h2>
+              <div class="summary-trip"><span>تور منتخب</span><strong>آنتالیا؛ ساحل و اقامت</strong><small>۷ شب · دو بزرگسال</small></div>
+              <div class="summary-rows">
+                <div class="summary-row"><span>قیمت پایه سفر</span><strong data-base>۷۸٬۰۰۰٬۰۰۰ تومان</strong></div>
+                <div class="summary-row"><span>پیش‌پرداخت</span><strong data-summary-downpayment>۱۴٬۰۰۰٬۰۰۰ تومان</strong></div>
+                <div class="summary-row"><span data-summary-regular-label>۵ قسط اول</span><strong data-summary-monthly>۱۴٬۵۰۶٬۶۶۶ تومان</strong></div>
+                <div class="summary-row"><span>قسط آخر</span><strong data-summary-final>۱۴٬۵۰۶٬۶۷۰ تومان</strong></div>
+                <div class="summary-row"><span>کارمزد اقساط</span><strong data-summary-fee>۲۳٬۰۴۰٬۰۰۰ تومان</strong></div>
+                <div class="summary-row summary-row--total"><span>کل تعهد</span><strong data-summary-total>۱۰۱٬۰۴۰٬۰۰۰ تومان</strong></div>
+              </div>
+              <div class="summary-status"><b>✓</b><span data-status-copy>مسیر انتخاب‌شده: تأیید مدارک → پرداخت پیش‌پرداخت → صدور</span></div>
+              <button id="continue-plan" class="primary-button checkout-cta" type="button" disabled>شرایط را تأیید کنید</button>
+              <p class="payment-explain">◉ ادامه دادن، فقط وارد مرحله انتخاب مدارک می‌شود؛ هیچ پرداختی انجام نمی‌دهد</p>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- Design system / developer handoff -->
+      <section id="system" class="screen" aria-labelledby="system-title">
+        <div class="design-page">
+          <div class="container">
+            <div class="design-intro">
+              <div>
+                <span class="section-kicker">قسطی روو · UI Foundation v1</span>
+                <h1 id="system-title">یک سیستم طراحی برای «سفر هیجان‌انگیز، پرداخت قابل‌اعتماد»</h1>
+                <p>این جهت، ساختار قابل‌اسکن نمونه‌ها را نگه می‌دارد اما با کاهش تراکم، یک CTA اصلی در هر تصمیم و شفافیت مالی، تجربه‌ای متمایز و قابل‌پیاده‌سازی می‌سازد.</p>
+              </div>
+              <aside class="maturity-card"><span>وضعیت سیستم طراحی</span><strong>Emerging → Defined</strong><small>توکن‌ها، اجزای پایه و الگوهای مسیر خرید برای MVP مشخص شده‌اند.</small></aside>
+            </div>
+
+            <section class="design-section">
+              <div class="design-section__head"><div><h2>رنگ؛ نقش‌محور، نه صرفاً دکوراتیو</h2><p>صورتی روشنِ لوگو هویت و انرژی است؛ برای CTA و متن سفید از صورتی تیره و دارای کنتراست کافی استفاده می‌شود.</p></div></div>
+              <div class="color-role-grid">
+                <div class="color-swatch"><div class="color-swatch__sample" style="background:#102A43"></div><div class="color-swatch__copy"><strong>Ink / Trust</strong><span>#102A43</span></div></div>
+                <div class="color-swatch"><div class="color-swatch__sample" style="background:#C21D5B"></div><div class="color-swatch__copy"><strong>Action / CTA</strong><span>#C21D5B</span></div></div>
+                <div class="color-swatch"><div class="color-swatch__sample" style="background:#FFF2F6"></div><div class="color-swatch__copy"><strong>Action Subtle</strong><span>#FFF2F6</span></div></div>
+                <div class="color-swatch"><div class="color-swatch__sample" style="background:#087A62"></div><div class="color-swatch__copy"><strong>Success</strong><span>#087A62</span></div></div>
+                <div class="color-swatch"><div class="color-swatch__sample" style="background:#005E8A"></div><div class="color-swatch__copy"><strong>Info / Route</strong><span>#005E8A</span></div></div>
+              </div>
+            </section>
+
+            <section class="design-section">
+              <div class="design-section__head"><div><h2>تایپوگرافی RTL</h2><p>یک خانواده اصلی—Vazirmatn با fallback مناسب—برای ثبات، خوانایی و ترکیب امن فارسی با عدد و لاتین.</p></div></div>
+              <div class="type-grid">
+                <div class="type-sample"><span>Display / 36px / 800</span><div class="type-hero">سفر را با خیال راحت برنامه‌ریزی کن</div><div class="type-title">مبلغ‌ها را شفاف ببین، سپس تصمیم بگیر</div></div>
+                <div class="type-sample"><span>Body / 16px / 500</span><div class="type-body">مبلغ هر قسط به تنهایی معیار تصمیم نیست؛ پیش‌پرداخت، تعداد اقساط، کارمزد و کل تعهد همیشه همراه هم دیده می‌شوند.</div><div class="type-label">برچسب‌ها حداقل ۱۴px هستند؛ متن خاکستری کم‌کنتراست ممنوع است.</div></div>
+              </div>
+            </section>
+
+            <section class="design-section">
+              <div class="design-section__head"><div><h2>اجزای پایه و رفتار آن‌ها</h2><p>هر جزء باید با توکن‌ها ساخته شود، حالت فوکوس قابل‌دیدن داشته باشد و در موبایل هدف لمس حداقل ۴۴px را حفظ کند.</p></div></div>
+              <div class="component-showcase">
+                <div class="component-panel">
+                  <h3>Button / Input / Status</h3>
+                  <div class="component-buttons"><button class="primary-button" type="button">اقدام اصلی</button><button class="secondary-button" type="button">اقدام کم‌اهمیت</button><button class="text-button" type="button">لینک زمینه‌ای</button></div>
+                  <div class="mini-input">مقصد یا شماره رزرو را وارد کنید</div>
+                  <div class="badge-stack" style="margin-top:14px"><span class="pill pill--green">تأیید شده</span><span class="pill pill--amber">نیازمند اقدام</span><span class="pill pill--blue">در حال بررسی</span><span class="pill pill--pink">پیشنهاد منتخب</span></div>
+                </div>
+                <div class="component-panel">
+                  <h3>قواعد تجربه</h3>
+                  <div class="pattern-list">
+                    <div class="pattern-item"><b>۱</b><span><strong>یک CTA اصلی در هر محدوده تصمیم</strong><span>از رقابت چند دکمه صورتی و فشار برای تصمیم زودهنگام جلوگیری می‌کند.</span></span></div>
+                    <div class="pattern-item"><b>۲</b><span><strong>قیمت با ساختار ثابت</strong><span>پیش‌پرداخت، تعداد/مبلغ اقساط، کارمزد و کل تعهد کنار هم قرار می‌گیرند.</span></span></div>
+                    <div class="pattern-item"><b>۳</b><span><strong>افشای تدریجی</strong><span>فرم جست‌وجو ساده می‌ماند؛ جزئیات مالی در لحظه درستِ تصمیم باز می‌شوند.</span></span></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="design-section">
+              <div class="design-section__head"><div><h2>دسترسی‌پذیری و اعتماد</h2><p>این تصمیم‌ها برای کاهش ابهام در یک تصمیم سفرِ مالی طراحی شده‌اند؛ پیش از انتشار باید با کاربران هدف نیز آزمون شوند.</p></div></div>
+              <div class="accessibility-grid">
+                <div class="a11y-chip"><strong>WCAG AA در پالت عملیاتی</strong><span>سفید روی CTA صورتی تیره: ۵٫۸:۱؛ سفید روی سرمه‌ای: ۱۴٫۶:۱.</span></div>
+                <div class="a11y-chip"><strong>اطلاعات مهم فقط رنگی نیست</strong><span>هر وضعیت با متن، آیکن و رنگ نمایش می‌یابد؛ موفقیت و خطا به رنگ تنها وابسته نیستند.</span></div>
+                <div class="a11y-chip"><strong>شفافیت مالی قبل از تعهد</strong><span>مبلغ قسط هرگز جای «کل تعهد» را نمی‌گیرد و تاریخ اعتبار واقعی باید از داده زنده بیاید.</span></div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer__inner">
+        <div class="footer-copy"><strong>قسطی روو · طراحی اولیه تجربه مشتری</strong><br>این پروتوتایپ، کپیِ رفرنس‌ها نیست؛ جهت اصلی آن انتخاب سفرِ ساده، مقایسه مالی شفاف و مسیر اقساط قابل‌پیگیری است.</div>
+        <div class="footer-meta">RTL · Responsive · WCAG AA target<br>برای MVP مبتنی بر PRD قسطی روو</div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const views = ["home", "results", "checkout", "system"];
+      const viewLabels = {
+        home: "صفحه خانه",
+        results: "نتایج پیشنهادها",
+        checkout: "تنظیم شرایط اقساط",
+        system: "سیستم طراحی"
+      };
+      const viewButtons = [...document.querySelectorAll("[data-view]")];
+      const screens = [...document.querySelectorAll(".screen")];
+      const navLinks = [...document.querySelectorAll(".main-nav [data-view], .mobile-nav [data-view]")];
+      const routeAnnouncer = document.getElementById("route-announcer");
+      const mobileMenuToggle = document.querySelector(".mobile-menu-toggle");
+      const mobileNav = document.getElementById("mobile-nav");
+      const mobileFilterSheet = document.getElementById("mobile-filter-sheet");
+      const mobileFilterToggles = [...document.querySelectorAll("[data-toggle-mobile-filter]")];
+      const mobileFilterTrigger = document.querySelector(".mobile-filter-trigger");
+      const mobileFilterClose = mobileFilterSheet.querySelector("[data-toggle-mobile-filter]");
+
+      function closeMobileMenu() {
+        mobileMenuToggle.setAttribute("aria-expanded", "false");
+        mobileNav.classList.remove("is-open");
+        mobileNav.setAttribute("aria-hidden", "true");
+      }
+
+      function setView(view, updateUrl = true, moveFocus = true) {
+        const safeView = views.includes(view) ? view : "home";
+        screens.forEach((screen) => screen.classList.toggle("is-active", screen.id === safeView));
+        viewButtons.forEach((button) => {
+          if (button.closest(".prototype-switcher")) {
+            button.setAttribute("aria-pressed", String(button.dataset.view === safeView));
+          }
+        });
+        navLinks.forEach((link) => {
+          const active = link.dataset.view === safeView;
+          link.classList.toggle("is-active", active);
+          if (active) link.setAttribute("aria-current", "page");
+          else link.removeAttribute("aria-current");
+        });
+        closeMobileMenu();
+        if (updateUrl) {
+          const url = new URL(window.location.href);
+          url.searchParams.set("view", safeView);
+          history.pushState({ view: safeView }, "", url);
+        }
+        window.scrollTo({ top: 0, behavior: "auto" });
+        routeAnnouncer.textContent = viewLabels[safeView];
+        if (moveFocus) {
+          requestAnimationFrame(() => {
+            const heading = document.querySelector("#" + safeView + " h1, #" + safeView + " h2");
+            if (heading) {
+              heading.setAttribute("tabindex", "-1");
+              heading.focus({ preventScroll: true });
+            }
+          });
+        }
+      }
+
+      viewButtons.forEach((button) => {
+        button.addEventListener("click", (event) => {
+          event.preventDefault();
+          setView(button.dataset.view);
+        });
+      });
+
+      window.addEventListener("popstate", () => {
+        const requested = new URLSearchParams(window.location.search).get("view");
+        setView(requested || "home", false);
+      });
+
+      const initialView = new URLSearchParams(window.location.search).get("view");
+      setView(initialView || "home", false, false);
+
+      mobileMenuToggle.addEventListener("click", () => {
+        const isOpen = mobileMenuToggle.getAttribute("aria-expanded") === "true";
+        mobileMenuToggle.setAttribute("aria-expanded", String(!isOpen));
+        mobileNav.classList.toggle("is-open", !isOpen);
+        mobileNav.setAttribute("aria-hidden", String(isOpen));
+      });
+
+      function setMobileFilterOpen(isOpen) {
+        mobileFilterSheet.classList.toggle("is-open", isOpen);
+        mobileFilterSheet.setAttribute("aria-hidden", String(!isOpen));
+        mobileFilterToggles.forEach((item) => item.setAttribute("aria-expanded", String(isOpen)));
+        if (isOpen) mobileFilterClose.focus();
+        else if (mobileFilterSheet.contains(document.activeElement)) mobileFilterTrigger.focus();
+      }
+
+      mobileFilterToggles.forEach((button) => {
+        button.addEventListener("click", () => {
+          const isOpen = mobileFilterSheet.classList.contains("is-open");
+          setMobileFilterOpen(!isOpen);
+        });
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && mobileFilterSheet.classList.contains("is-open")) {
+          event.preventDefault();
+          setMobileFilterOpen(false);
+        }
+      });
+
+      const discoveryNote = document.getElementById("discovery-mode-note");
+      document.querySelectorAll("[data-discovery-mode]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const installmentMode = button.dataset.discoveryMode === "installment";
+          document.querySelectorAll("[data-discovery-mode]").forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
+          discoveryNote.textContent = installmentMode
+            ? "نمایش و تعامل این پروتوتایپ روی مسیر اقساطی متمرکز است؛ قیمت نقدی در محصول واقعی با پرداخت کامل و سپس صدور ادامه دارد."
+            : "مسیر نقدی محصول واقعی: مشاهده قیمت نهایی → پرداخت کامل → صدور. این فایل برای تمرکز بر طراحی اقساط، جزئیات نقدی را به‌صورت تعاملی شبیه‌سازی نمی‌کند.";
+        });
+      });
+
+      const BASE_PRICE = 78000000;
+      let months = 6;
+      let plan = "hybrid";
+      let planIsValid = false;
+      let planConfirmed = false;
+      let confirmedPlanSnapshot = "";
+      let documentIsSelected = false;
+      let documentsSubmitted = false;
+      const downpayment = document.getElementById("downpayment");
+      const downpaymentError = document.getElementById("downpayment-error");
+      const termsCheckbox = document.getElementById("plan-terms");
+      const continuePlan = document.getElementById("continue-plan");
+      const chequeUpload = document.getElementById("cheque-upload");
+      const openUpload = document.getElementById("open-upload");
+      const submitDocuments = document.getElementById("submit-documents");
+      const uploadStatus = document.getElementById("upload-status");
+      const documentStateTitle = document.getElementById("document-state-title");
+      const documentStateCopy = document.getElementById("document-state-copy");
+      const progressSteps = [...document.querySelectorAll(".progress-step")];
+      const money = (value) => new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 0 }).format(Math.max(0, Math.round(value)));
+      const faNumber = (value) => new Intl.NumberFormat("fa-IR").format(value);
+
+      function normalizeDigits(value) {
+        return String(value)
+          .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+          .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+          .replace(/[^0-9]/g, "");
+      }
+
+      function getPlanSnapshot() {
+        const normalized = normalizeDigits(downpayment.value);
+        const currentDownpayment = plan === "full" ? 0 : Number(normalized);
+        return JSON.stringify({ plan, months, downpayment: currentDownpayment, termsAccepted: termsCheckbox.checked });
+      }
+
+      function isPlanConfirmationCurrent() {
+        return planConfirmed && planIsValid && termsCheckbox.checked && confirmedPlanSnapshot === getPlanSnapshot();
+      }
+
+      function resetProgressToPlan() {
+        progressSteps.forEach((step, index) => {
+          step.classList.remove("is-done", "is-current");
+          step.querySelector(".progress-step__dot").textContent = faNumber(index + 1);
+        });
+        progressSteps[0].classList.add("is-done");
+        progressSteps[0].querySelector(".progress-step__dot").textContent = "✓";
+        progressSteps[1].classList.add("is-current");
+      }
+
+      function updateDocumentControls() {
+        const canSelectDocuments = isPlanConfirmationCurrent() && !documentsSubmitted;
+        openUpload.disabled = !canSelectDocuments;
+        submitDocuments.disabled = !(canSelectDocuments && documentIsSelected);
+      }
+
+      function resetDocumentState() {
+        documentIsSelected = false;
+        documentsSubmitted = false;
+        chequeUpload.value = "";
+        documentStateTitle.textContent = "ابتدا طرح را تأیید کن";
+        documentStateCopy.textContent = "پس از تأیید صریح طرح و شرایط اقساط، انتخاب مدارک فعال می‌شود.";
+        uploadStatus.textContent = "برای انتخاب فایل، ابتدا طرح و شرایط اقساط را تأیید کن. هیچ فایل یا مدرکی از این پروتوتایپ ارسال نمی‌شود.";
+        updateDocumentControls();
+      }
+
+      function invalidatePlanConfirmation(reason) {
+        if (!planConfirmed && !documentIsSelected && !documentsSubmitted) return;
+        planConfirmed = false;
+        confirmedPlanSnapshot = "";
+        resetDocumentState();
+        resetProgressToPlan();
+        if (reason) routeAnnouncer.textContent = reason;
+      }
+
+      function setCalculationState(value) {
+        document.querySelector("[data-balance]").textContent = value;
+        document.querySelector("[data-fee]").textContent = value;
+        document.querySelector("[data-regular-monthly]").textContent = value;
+        document.querySelector("[data-final-monthly]").textContent = value;
+        document.querySelector("[data-summary-monthly]").textContent = value;
+        document.querySelector("[data-summary-final]").textContent = value;
+        document.querySelector("[data-summary-fee]").textContent = value;
+        document.querySelector("[data-summary-total]").textContent = value;
+      }
+
+      function updateContinueState() {
+        if (isPlanConfirmationCurrent()) {
+          continuePlan.disabled = true;
+          continuePlan.textContent = "طرح تأیید شده است";
+          return;
+        }
+        const canContinue = planIsValid && termsCheckbox.checked;
+        continuePlan.disabled = !canContinue;
+        continuePlan.textContent = canContinue ? "تأیید طرح و ادامه" : "شرایط را تأیید کنید";
+      }
+
+      function updatePlanValidity(typedDownpayment) {
+        const valid = plan === "full" || (Number.isSafeInteger(typedDownpayment) && typedDownpayment > 0 && typedDownpayment < BASE_PRICE);
+        planIsValid = valid;
+        downpayment.setAttribute("aria-invalid", String(!valid));
+        if (!valid) {
+          downpaymentError.hidden = false;
+          downpaymentError.textContent = "برای طرح ترکیبی، پیش‌پرداخت باید بیشتر از صفر و کمتر از ۷۸٬۰۰۰٬۰۰۰ تومان باشد.";
+        } else {
+          downpaymentError.hidden = true;
+          downpaymentError.textContent = "";
+        }
+        return valid;
+      }
+
+      function calculate() {
+        const normalized = normalizeDigits(downpayment.value);
+        const typed = normalized ? Number(normalized) : NaN;
+        const down = plan === "full" ? 0 : typed;
+        if (!updatePlanValidity(down)) {
+          setCalculationState("—");
+          document.querySelector("[data-summary-downpayment]").textContent = normalized ? money(typed) + " تومان" : "—";
+          document.querySelector("[data-status-copy]").textContent = "برای ادامه، پیش‌پرداخت معتبر انتخاب کنید.";
+          updateContinueState();
+          updateDocumentControls();
+          return;
+        }
+
+        const balance = BASE_PRICE - down;
+        const fee = balance * 0.06 * months;
+        const totalInstallments = balance + fee;
+        const regularInstallment = Math.floor(totalInstallments / months);
+        const finalInstallment = totalInstallments - regularInstallment * (months - 1);
+        const commitment = down + totalInstallments;
+        const regularLabel = faNumber(months - 1) + " قسط اول";
+
+        document.querySelector("[data-balance]").textContent = money(balance);
+        document.querySelector("[data-fee]").textContent = money(fee);
+        document.querySelector("[data-regular-label]").textContent = regularLabel;
+        document.querySelector("[data-regular-monthly]").textContent = money(regularInstallment);
+        document.querySelector("[data-final-monthly]").textContent = money(finalInstallment);
+        document.querySelector("[data-summary-downpayment]").textContent = money(down) + " تومان";
+        document.querySelector("[data-summary-regular-label]").textContent = regularLabel;
+        document.querySelector("[data-summary-monthly]").textContent = money(regularInstallment) + " تومان";
+        document.querySelector("[data-summary-final]").textContent = money(finalInstallment) + " تومان";
+        document.querySelector("[data-summary-fee]").textContent = money(fee) + " تومان";
+        document.querySelector("[data-summary-total]").textContent = money(commitment) + " تومان";
+        document.querySelector("[data-status-copy]").textContent =
+          plan === "full"
+            ? "مسیر انتخاب‌شده: تأیید مدارک → آماده‌سازی صدور"
+            : "مسیر انتخاب‌شده: تأیید مدارک → پرداخت پیش‌پرداخت → صدور";
+        updateContinueState();
+        updateDocumentControls();
+      }
+
+      document.querySelectorAll("[data-term]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const nextMonths = Number(button.dataset.term);
+          if (nextMonths !== months) invalidatePlanConfirmation("مدت اقساط تغییر کرد؛ برای ادامه مدارک، طرح را دوباره تأیید کن.");
+          months = nextMonths;
+          document.querySelectorAll("[data-term]").forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
+          calculate();
+        });
+      });
+
+      document.querySelectorAll("[data-plan]").forEach((button) => {
+        button.addEventListener("click", () => {
+          if (plan !== button.dataset.plan) invalidatePlanConfirmation("نوع طرح تغییر کرد؛ برای ادامه مدارک، طرح را دوباره تأیید کن.");
+          plan = button.dataset.plan;
+          document.querySelectorAll("[data-plan]").forEach((item) => {
+            const active = item === button;
+            item.classList.toggle("is-selected", active);
+            item.setAttribute("aria-pressed", String(active));
+          });
+          downpayment.disabled = plan === "full";
+          if (plan === "full") downpayment.value = "0";
+          if (plan === "hybrid" && normalizeDigits(downpayment.value) === "0") downpayment.value = "14000000";
+          calculate();
+        });
+      });
+
+      termsCheckbox.addEventListener("change", () => {
+        invalidatePlanConfirmation("تأیید شرایط تغییر کرد؛ برای ادامه مدارک، طرح را دوباره تأیید کن.");
+        updateContinueState();
+        updateDocumentControls();
+      });
+      downpayment.addEventListener("input", () => {
+        invalidatePlanConfirmation("مبلغ پیش‌پرداخت تغییر کرد؛ برای ادامه مدارک، طرح را دوباره تأیید کن.");
+        calculate();
+      });
+
+      continuePlan.addEventListener("click", () => {
+        if (!planIsValid || !termsCheckbox.checked) {
+          calculate();
+          if (!termsCheckbox.checked) routeAnnouncer.textContent = "برای ادامه، تأیید شرایط اقساط لازم است.";
+          return;
+        }
+        planConfirmed = true;
+        confirmedPlanSnapshot = getPlanSnapshot();
+        documentIsSelected = false;
+        documentsSubmitted = false;
+        chequeUpload.value = "";
+        documentStateTitle.textContent = "طرح تأیید شد؛ مدارک را انتخاب کن";
+        documentStateCopy.textContent = "طرح انتخاب‌شده تا زمانی که مبلغ، مدت یا شرایط را تغییر ندهی، برای انتخاب فایل معتبر است.";
+        uploadStatus.textContent = "اکنون می‌توانی چک یا مدارک موردنیاز را فقط در مرورگر این نمونه انتخاب کنی؛ هنوز چیزی ارسال نمی‌شود.";
+        progressSteps[1].classList.remove("is-current");
+        progressSteps[1].classList.add("is-done");
+        progressSteps[1].querySelector(".progress-step__dot").textContent = "✓";
+        progressSteps[2].classList.add("is-current");
+        updateDocumentControls();
+        updateContinueState();
+        document.getElementById("document-step").scrollIntoView({ behavior: "smooth", block: "start" });
+        openUpload.focus({ preventScroll: true });
+        routeAnnouncer.textContent = "طرح تأیید شد. اکنون مدارک موردنیاز را انتخاب کنید.";
+      });
+
+      openUpload.addEventListener("click", () => {
+        if (!isPlanConfirmationCurrent()) {
+          routeAnnouncer.textContent = "برای انتخاب مدارک، ابتدا طرح و شرایط اقساط را تأیید کن.";
+          return;
+        }
+        chequeUpload.click();
+      });
+
+      chequeUpload.addEventListener("change", () => {
+        if (!isPlanConfirmationCurrent()) {
+          invalidatePlanConfirmation("طرح تأییدشده معتبر نیست؛ مدارک انتخاب نشدند.");
+          return;
+        }
+        const files = [...chequeUpload.files];
+        const allowed = files.every((file) => /\.(jpe?g|png|pdf)$/i.test(file.name));
+        documentIsSelected = files.length > 0 && allowed;
+        documentsSubmitted = false;
+        updateDocumentControls();
+        if (!files.length) {
+          documentStateTitle.textContent = "طرح تأیید شده؛ هنوز فایلی انتخاب نشده";
+          documentStateCopy.textContent = "برای ادامه، چک یا مدارک موردنیاز را انتخاب کن.";
+          uploadStatus.textContent = "هنوز فایلی انتخاب نشده است.";
+          return;
+        }
+        if (!allowed) {
+          uploadStatus.textContent = "فقط فایل‌های JPG، PNG یا PDF قابل انتخاب‌اند.";
+          documentStateTitle.textContent = "فرمت فایل نیاز به اصلاح دارد";
+          return;
+        }
+        const fileLabel = files.length === 1 ? files[0].name : faNumber(files.length) + " فایل";
+        documentStateTitle.textContent = "مدارک برای بررسی آماده‌اند";
+        documentStateCopy.textContent = "فایل انتخاب‌شده پیش از ارسال، باید از نظر فرمت، حجم و دسترسی خصوصی اعتبارسنجی شود.";
+        uploadStatus.textContent = fileLabel + " فقط در مرورگر این نمونه انتخاب شده است؛ هنوز برای هیچ سامانه‌ای ارسال نشده.";
+      });
+
+      submitDocuments.addEventListener("click", () => {
+        if (!isPlanConfirmationCurrent() || !documentIsSelected) {
+          updateDocumentControls();
+          routeAnnouncer.textContent = "برای ارسال نمونه، طرح تأییدشده و یک فایل معتبر لازم است.";
+          return;
+        }
+        progressSteps[2].classList.remove("is-current");
+        progressSteps[2].classList.add("is-done");
+        progressSteps[2].querySelector(".progress-step__dot").textContent = "✓";
+        progressSteps[3].classList.add("is-current");
+        documentStateTitle.textContent = "نمونه وضعیت: در انتظار بررسی";
+        documentStateCopy.textContent = "در محصول واقعی، نتیجه بررسی همراه با دلیل قابل‌نمایش و اعلان به مشتری ثبت می‌شود.";
+        uploadStatus.textContent = "این فقط شبیه‌سازی وضعیت است؛ هیچ فایل یا مدرکی از این پروتوتایپ ارسال نشده.";
+        documentsSubmitted = true;
+        updateDocumentControls();
+        routeAnnouncer.textContent = "نمونه وضعیت درخواست به در انتظار بررسی تغییر کرد.";
+      });
+
+      calculate();
+    })();
+  </script>
+</body>
+</html>

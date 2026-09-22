@@ -1,0 +1,144 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "meta": {
+    "name": "Ghestiroo Design Tokens",
+    "version": "1.0.0",
+    "direction": "rtl",
+    "accessibilityTarget": "WCAG 2.2 AA",
+    "note": "The logo pink is retained as an expressive brand primitive. Interactive pink uses a darker accessible tone."
+  },
+  "color": {
+    "primitive": {
+      "navy": {
+        "50": { "value": "#F2F6FC" },
+        "100": { "value": "#E1EAF6" },
+        "300": { "value": "#9DB4D2" },
+        "500": { "value": "#52667D" },
+        "700": { "value": "#304A66" },
+        "800": { "value": "#102A43" },
+        "900": { "value": "#081D35" }
+      },
+      "pink": {
+        "50": { "value": "#FFF1F5" },
+        "100": { "value": "#FFE1EA" },
+        "200": { "value": "#FFC2D5" },
+        "400": { "value": "#F81858" },
+        "500": { "value": "#E52A63" },
+        "600": { "value": "#C21D5B" },
+        "700": { "value": "#C21D5B" },
+        "800": { "value": "#A9174E" }
+      },
+      "slate": {
+        "0": { "value": "#FFFFFF" },
+        "50": { "value": "#F8FAFD" },
+        "100": { "value": "#EEF2F7" },
+        "200": { "value": "#D8E2EA" },
+        "300": { "value": "#71869C" },
+        "500": { "value": "#52667D" },
+        "700": { "value": "#304A66" },
+        "900": { "value": "#172033" }
+      },
+      "mint": {
+        "50": { "value": "#ECFDF7" },
+        "100": { "value": "#C8F5E5" },
+        "600": { "value": "#087A62" },
+        "700": { "value": "#087A62" }
+      },
+      "amber": {
+        "50": { "value": "#FFF8E8" },
+        "200": { "value": "#F8D58E" },
+        "700": { "value": "#9A5B00" }
+      },
+      "red": {
+        "50": { "value": "#FFF2F2" },
+        "600": { "value": "#B42318" }
+      },
+      "sky": {
+        "50": { "value": "#F0FBFF" },
+        "100": { "value": "#D9F4FF" },
+        "600": { "value": "#005E8A" }
+      }
+    },
+    "semantic": {
+      "textPrimary": { "value": "{color.primitive.navy.800}" },
+      "textSecondary": { "value": "{color.primitive.slate.700}" },
+      "textTertiary": { "value": "{color.primitive.slate.500}" },
+      "textInverse": { "value": "{color.primitive.slate.0}" },
+      "surfaceCanvas": { "value": "{color.primitive.slate.50}" },
+      "surfaceDefault": { "value": "{color.primitive.slate.0}" },
+      "surfaceSubtle": { "value": "{color.primitive.navy.50}" },
+      "borderDefault": { "value": "{color.primitive.slate.200}" },
+      "borderStrong": { "value": "{color.primitive.navy.300}" },
+      "actionPrimary": { "value": "{color.primitive.pink.700}" },
+      "actionPrimaryHover": { "value": "{color.primitive.pink.800}" },
+      "actionPrimarySubtle": { "value": "{color.primitive.pink.50}" },
+      "focusRing": { "value": "{color.primitive.sky.600}" },
+      "success": { "value": "{color.primitive.mint.700}" },
+      "successSubtle": { "value": "{color.primitive.mint.50}" },
+      "warning": { "value": "{color.primitive.amber.700}" },
+      "warningSubtle": { "value": "{color.primitive.amber.50}" },
+      "danger": { "value": "{color.primitive.red.600}" },
+      "info": { "value": "{color.primitive.sky.600}" }
+    },
+    "component": {
+      "buttonPrimaryBg": { "value": "{color.semantic.actionPrimary}" },
+      "buttonPrimaryFg": { "value": "{color.semantic.textInverse}" },
+      "buttonSecondaryBg": { "value": "{color.semantic.surfaceDefault}" },
+      "buttonSecondaryFg": { "value": "{color.semantic.textPrimary}" },
+      "inputBg": { "value": "{color.semantic.surfaceDefault}" },
+      "inputBorder": { "value": "{color.semantic.borderDefault}" },
+      "cardBg": { "value": "{color.semantic.surfaceDefault}" },
+      "cardBorder": { "value": "{color.semantic.borderDefault}" }
+    }
+  },
+  "typography": {
+    "fontFamily": {
+      "persian": { "value": "Vazirmatn, IRANSansX, Tahoma, Arial, sans-serif" },
+      "numeric": { "value": "Vazirmatn, Tahoma, Arial, sans-serif" }
+    },
+    "fontWeight": {
+      "regular": { "value": "400" },
+      "medium": { "value": "500" },
+      "semibold": { "value": "600" },
+      "bold": { "value": "700" },
+      "extrabold": { "value": "800" }
+    },
+    "fontSize": {
+      "caption": { "value": "12px" },
+      "label": { "value": "14px" },
+      "body": { "value": "16px" },
+      "title": { "value": "20px" },
+      "h3": { "value": "24px" },
+      "h2": { "value": "32px" },
+      "h1": { "value": "48px" }
+    },
+    "lineHeight": {
+      "tight": { "value": "1.25" },
+      "normal": { "value": "1.55" },
+      "relaxed": { "value": "1.8" }
+    }
+  },
+  "spacing": {
+    "1": { "value": "4px" },
+    "2": { "value": "8px" },
+    "3": { "value": "12px" },
+    "4": { "value": "16px" },
+    "5": { "value": "20px" },
+    "6": { "value": "24px" },
+    "8": { "value": "32px" },
+    "10": { "value": "40px" },
+    "12": { "value": "48px" },
+    "16": { "value": "64px" },
+    "20": { "value": "80px" }
+  },
+  "radius": {
+    "sm": { "value": "10px" },
+    "md": { "value": "16px" },
+    "lg": { "value": "24px" },
+    "pill": { "value": "999px" }
+  },
+  "shadow": {
+    "card": { "value": "0 10px 28px rgba(7, 27, 56, 0.08)" },
+    "float": { "value": "0 18px 48px rgba(7, 27, 56, 0.16)" }
+  }
+}
