@@ -1,0 +1,77 @@
+import "server-only";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+
+export type User = {
+  id: string;
+  email: string;
+  name: string;
+  passwordHash: string;
+  mfaSecret?: string;
+  mfaEnabled: boolean;
+  createdAt: string;
+};
+
+type UserStore = { users: User[] };
+
+export interface UserRepository {
+  findByEmail(email: string): Promise<User | null>;
+  findById(id: string): Promise<User | null>;
+  create(user: User): Promise<User>;
+  update(user: User): Promise<User>;
+}
+
+const storePath = join(process.cwd(), "data", "users.json");
+let writeQueue = Promise.resolve();
+
+async function readStore(): Promise<UserStore> {
+  try {
+    return JSON.parse(await readFile(storePath, "utf8")) as UserStore;
+  } catch (error: unknown) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return { users: [] };
+    throw error;
+  }
+}
+
+async function writeStore(store: UserStore): Promise<void> {
+  await mkdir(dirname(storePath), { recursive: true });
+  const temporaryPath = `${storePath}.${process.pid}.${Date.now()}.tmp`;
+  await writeFile(temporaryPath, JSON.stringify(store, null, 2), { encoding: "utf8", mode: 0o600 });
+  await rename(temporaryPath, storePath);
+}
+
+function enqueueWrite<T>(operation: () => Promise<T>): Promise<T> {
+  const next = writeQueue.then(operation, operation);
+  writeQueue = next.then(() => undefined, () => undefined);
+  return next;
+}
+
+export const fileUserRepository: UserRepository = {
+  async findByEmail(email) {
+    const store = await readStore();
+    return store.users.find((user) => user.email === email.toLowerCase()) ?? null;
+  },
+  async findById(id) {
+    const store = await readStore();
+    return store.users.find((user) => user.id === id) ?? null;
+  },
+  create(user) {
+    return enqueueWrite(async () => {
+      const store = await readStore();
+      if (store.users.some((existing) => existing.email === user.email)) throw new Error("EMAIL_EXISTS");
+      store.users.push(user);
+      await writeStore(store);
+      return user;
+    });
+  },
+  update(user) {
+    return enqueueWrite(async () => {
+      const store = await readStore();
+      const index = store.users.findIndex((existing) => existing.id === user.id);
+      if (index === -1) throw new Error("USER_NOT_FOUND");
+      store.users[index] = user;
+      await writeStore(store);
+      return user;
+    });
+  }
+};

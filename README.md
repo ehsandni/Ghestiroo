@@ -1,2 +1,68 @@
-# Ghestiroo
-**A platform for booking travel tickets and tours with flexible installment payment options.**
+# قسطی روو
+
+پلتفرم تور و سفر با مسیر پرداخت اقساطی شفاف؛ پیاده‌سازی‌شده با Next.js App Router، TypeScript و یک Worker پایتون برای پردازش فایل‌های کسب‌وکاری.
+
+## فناوری‌ها
+
+| لایه | پیاده‌سازی |
+| --- | --- |
+| رابط کاربری | HTML در JSX، CSS واکنش‌گرا، JavaScript/React 19.2 |
+| اپلیکیشن | Next.js 16.3 + TypeScript 5 |
+| احراز هویت | کوکی امضاشده، HttpOnly/SameSite، Argon2id و MFA اختیاری TOTP |
+| Excel | OpenPyXL |
+| PDF فارسی | ReportLab + Arabic Reshaper + Python BiDi |
+| تصویر | Pillow و خروجی WebP |
+| اتصال HTTP | HTTPX، با endpoint صرفاً محیطی |
+| مشاهده‌پذیری | Structlog و Sentry اختیاری |
+
+## اجرای محلی
+
+1. فایل `.env.example` را به `.env.local` کپی و کلیدهای مناسب محیط را تنظیم کنید. برای توسعه، `MFA_ENABLED=false` کافی است.
+2. وابستگی‌های JavaScript را نصب کنید:
+
+   ```powershell
+   pnpm install
+   ```
+
+3. وابستگی‌های Worker پایتون را به محیط مجزا یا مسیر محلی نصب کنید:
+
+   ```powershell
+   python -m pip install --target .python-packages -r services/requirements.txt
+   ```
+
+4. برنامه را اجرا کنید:
+
+   ```powershell
+   pnpm dev
+   ```
+
+سپس `http://localhost:3000` را باز کنید. برای استفاده از Worker در همین محیط، `PYTHON_BIN` باید به Python 3.11+ اشاره کند و مقدار `GHESTIROO_PYTHON_PACKAGES=.python-packages` را در `.env.local` نگه دارید.
+
+## مسیرهای مهم
+
+- `/` — صفحهٔ اصلی و هدر کامل
+- `/tours` و `/tours?featured=true` — تمام تورها و تورهای ویژه
+- `/tours/[slug]` — جزئیات هر تور، با صفحهٔ ایستا برای هر پیشنهاد
+- `/destinations` و `/installments` — مقصدها و توضیح تجربهٔ خرید اقساطی
+- `/guide`، `/about`، `/faq`، `/contact` — محتوای راهنما و پشتیبانی
+- `/terms` و `/privacy` — مسیرهای متنی حقوقی که باید با متن مصوب کسب‌وکار جایگزین شوند
+- `/account` — نقطهٔ ورود حساب و سبد خرید؛ با `NEXT_PUBLIC_DASHBOARD_URL` به داشبورد آمادهٔ شما متصل می‌شود
+- `/register`، `/login` و `/dashboard` — حساب کاربر
+- `/dashboard/security` — تنظیم MFA (پس از `MFA_ENABLED=true`)
+- `/api/health` — بررسی سلامت
+- `/api/process/excel`، `/api/process/pdf` و `/api/process/image` — APIهای محافظت‌شدهٔ پردازش فایل
+- `/api/integrations/supplier` — اتصال HTTPX به تأمین‌کننده، با `TRAVEL_SUPPLIER_URL`
+
+## ملاحظهٔ استقرار
+
+`lib/user-repository.ts` برای اجرای کامل نسخهٔ توسعه، کاربران را در `data/users.json` نگه می‌دارد. این لایه یک interface جدا دارد و باید پیش از استقرار تولید با یک repository تراکنشیِ پایدار (مثلاً PostgreSQL) جایگزین شود. فایل کاربران در Git ثبت نمی‌شود. کلیدهای `SESSION_SECRET` و `MFA_ENCRYPTION_KEY` در تولید الزامی هستند.
+
+## اتصال داشبورد آماده
+
+این مرحله رابط عمومی را مستقل نگه می‌دارد. وقتی آدرس HTTPS داشبورد آماده شد، آن را در `.env.local` قرار دهید:
+
+```env
+NEXT_PUBLIC_DASHBOARD_URL=https://dashboard.example.com
+```
+
+دکمهٔ «حساب و سبد خرید» و صفحهٔ `/account` بدون تغییر در صفحه‌های عمومی، کاربر را به آن پنل هدایت می‌کنند. جایگزین کردن فهرست نمونهٔ تورها با API داشبورد فقط به تغییر منبع `lib/tour-catalog.ts` نیاز دارد.

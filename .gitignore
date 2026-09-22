@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.pnpm-store/
+.python-packages/
+data/users.json
+.env.local
+.env*.local
+*.log
+*.tsbuildinfo
