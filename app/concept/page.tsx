@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import logo from "../../logo.jpeg";
+import logo from "../../brand-logo.png";
 import styles from "@/components/concept-home.module.css";
 
 export const metadata: Metadata = { title: "مقایسهٔ دو مسیر طراحی" };

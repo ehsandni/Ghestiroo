@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import logo from "../logo.jpeg";
+import logo from "../brand-logo.png";
 import { hotelSamples, travelArticles, travelServices } from "@/lib/travel-content";
 import { ConceptSearch, ConceptViewTracker, TrackedLink } from "./concept-interactions";
 import styles from "./concept-home.module.css";
@@ -54,6 +54,10 @@ export function ConceptHome({ variant, preview = true }: { variant: HomeVisualVa
         <div className={styles.headerInner}>
           <Link className={styles.brand} href="/" aria-label="قسطی روو، صفحه خانه"><Image alt="قسطی روو" priority src={logo} /></Link>
           <nav aria-label="ناوبری نسخه مفهومی"><Link href="/tours">تورها</Link><Link href="/destinations">مقصدها</Link><Link href="/hotels">هتل</Link><Link href="/services">خدمات سفر</Link><Link href="/installments">خرید اقساطی</Link></nav>
+          <details className={styles.mobileNav}>
+            <summary aria-label="باز کردن منوی اصلی">☰</summary>
+            <div><Link href="/tours">تورها</Link><Link href="/destinations">مقصدها</Link><Link href="/hotels">هتل</Link><Link href="/services">خدمات سفر</Link><Link href="/installments">خرید اقساطی</Link><Link href="/contact">پشتیبانی</Link></div>
+          </details>
           <div className={styles.headerActions}><Link href="/contact">پشتیبانی</Link><Link className={styles.accountButton} href="/account">حساب کاربری</Link></div>
         </div>
       </header>

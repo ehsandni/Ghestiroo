@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import logo from "../logo.jpeg";
+import logo from "../brand-logo.png";
 import styles from "./site-header.module.css";
 
 const navigation = [
