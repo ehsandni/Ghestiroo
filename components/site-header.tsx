@@ -2,88 +2,47 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import logo from "../logo.jpeg";
+import styles from "./site-header.module.css";
 
-const phoneDisplay = "۰۲۱-۹۱۰۰-۰۰۰۰";
-const phoneE164 = "+982191000000";
-
-type DropdownProps = {
-  label: string;
-  children: React.ReactNode;
-};
-
-function Dropdown({ label, children }: DropdownProps) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="nav-dropdown" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
-      <button
-        className="nav-trigger"
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
-      >
-        {label}<span aria-hidden="true">⌄</span>
-      </button>
-      <div className={`dropdown-menu ${open ? "is-open" : ""}`}>
-        {children}
-      </div>
-    </div>
-  );
-}
+const navigation = [
+  { href: "/", label: "خانه" },
+  { href: "/tours", label: "تورهای خارجی" },
+  { href: "/#destinations", label: "مقاصد" },
+  { href: "/#offers", label: "پیشنهادهای ویژه" },
+  { href: "/installments", label: "خرید اقساطی" },
+  { href: "/guide", label: "راهنما" }
+];
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const router = useRouter();
-  const [notice, setNotice] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  async function copyPhoneAndOpenContact() {
-    try {
-      await navigator.clipboard.writeText(phoneE164);
-      setNotice("شماره تماس کپی شد.");
-    } catch {
-      setNotice("شماره تماس در صفحه تماس قابل کپی است.");
-    }
-    router.push("/contact");
+  function isActive(href: string) {
+    return href === "/" ? pathname === "/" : pathname === href;
   }
 
-  const isActive = (href: string) => pathname === href;
-
   return (
-    <header className="site-header">
-      <div className="container header-inner">
-        <Link className="brand" href="/" aria-label="قسطی روو، صفحه خانه">
+    <header className={styles.header}>
+      <div className={styles.inner}>
+        <Link className={styles.brand} href="/" aria-label="قسطی روو، صفحه خانه">
           <Image src={logo} alt="قسطی روو؛ سفرهای دنیا، قسطی مال شما" priority />
         </Link>
-
-        <nav className="main-nav" aria-label="ناوبری اصلی">
-          <Link className={isActive("/") ? "is-active" : ""} href="/">خانه</Link>
-          <Dropdown label="تور ها">
-            <span className="dropdown-label">تورهای محبوب</span>
-            <Link href="/tours">تمام تور ها <span aria-hidden="true">←</span></Link>
-            <div className="dropdown-divider" />
-            <span className="dropdown-label accent-label">تور های ویژه</span>
-            <Link href="/tours?featured=true">پیشنهادهای منتخب <span aria-hidden="true">←</span></Link>
-          </Dropdown>
-          <Link className={isActive("/guide") ? "is-active" : ""} href="/guide">راهنمای سفر</Link>
-          <Dropdown label="درباره ما">
-            <Link href="/about">درباره قسطی روو</Link>
-            <Link href="/faq">سوالات متداول</Link>
-            <Link href="/contact">تماس با ما</Link>
-          </Dropdown>
+        <nav className={styles.nav} aria-label="ناوبری اصلی">
+          {navigation.map((item) => <Link className={isActive(item.href) ? styles.active : undefined} href={item.href} key={item.href}>{item.label}</Link>)}
         </nav>
-
-        <div className="header-actions">
-          <button className="phone-action" type="button" onClick={copyPhoneAndOpenContact} aria-label="کپی شماره تماس و رفتن به صفحه تماس">
-            <span aria-hidden="true">☎</span><span>{phoneDisplay}</span>
-          </button>
-          <Link className="account-action" href="/account" aria-label="حساب و سبد خرید">
-            <span aria-hidden="true">🛒</span><span>حساب و سبد خرید</span>
-          </Link>
+        <div className={styles.actions}>
+          <Link className={styles.support} href="/contact">پشتیبانی</Link>
+          <Link className={styles.account} href="/account">حساب کاربری</Link>
         </div>
+        <button aria-controls="mobile-navigation" aria-expanded={menuOpen} aria-label="باز کردن منو" className={styles.menuButton} onClick={() => setMenuOpen((open) => !open)} type="button">☰</button>
       </div>
-      {notice ? <p className="copy-notice" role="status">{notice}</p> : null}
+      <nav aria-label="ناوبری موبایل" className={`${styles.mobilePanel} ${menuOpen ? styles.open : ""}`} id="mobile-navigation">
+        {navigation.map((item) => <Link className={isActive(item.href) ? styles.active : undefined} href={item.href} key={item.href} onClick={() => setMenuOpen(false)}>{item.label}</Link>)}
+        <Link href="/contact" onClick={() => setMenuOpen(false)}>تماس با ما</Link>
+      </nav>
     </header>
   );
 }
