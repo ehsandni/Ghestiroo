@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import styles from "./home-search-widget.module.css";
 
 const productTypes = [
-  { id: "tour", label: "تورهای خارجی" },
-  { id: "flightHotel", label: "پرواز + هتل" },
-  { id: "flight", label: "پرواز" }
+  { id: "tour", label: "تور" },
+  { id: "flight", label: "پرواز" },
+  { id: "hotel", label: "هتل" },
+  { id: "visa", label: "ویزا" }
 ] as const;
 
 type ProductType = (typeof productTypes)[number]["id"];
@@ -29,15 +30,22 @@ export function HomeSearchWidget() {
       travellers,
       monthlyBudget
     });
-    router.push(`/tours?${query.toString()}`);
+    const route = productType === "hotel"
+      ? "/hotels"
+      : productType === "flight"
+        ? "/flights"
+        : productType === "visa"
+          ? "/services"
+          : "/tours";
+    router.push(`${route}?${query.toString()}`);
   }
 
   return (
     <section className={styles.widget} aria-label="جست‌وجوی سفر">
       <div className={styles.topRow}>
         <div>
-          <span className={styles.kicker}>سفر من</span>
-          <strong>از همین‌جا انتخابت را شروع کن</strong>
+          <span className={styles.kicker}>جست‌وجوی یکپارچه سفر</span>
+          <strong>خدمت موردنظرت را انتخاب کن</strong>
         </div>
         <div className={styles.tabs} role="tablist" aria-label="نوع محصول سفر">
           {productTypes.map((product) => (
@@ -46,7 +54,10 @@ export function HomeSearchWidget() {
               className={productType === product.id ? styles.activeTab : undefined}
               id={`${product.id}-tab`}
               key={product.id}
-              onClick={() => setProductType(product.id)}
+              onClick={() => {
+                setProductType(product.id);
+                setMonthlyBudget(product.id === "visa" ? "ویزای توریستی" : "تا ۱۰ میلیون تومان");
+              }}
               role="tab"
               type="button"
             >
@@ -58,7 +69,7 @@ export function HomeSearchWidget() {
 
       <form className={styles.form} onSubmit={submitSearch}>
         <label className={styles.field}>
-          <span>مقصد</span>
+          <span>{productType === "flight" ? "مقصد پرواز" : "مقصد"}</span>
           <input
             aria-label="مقصد سفر"
             onChange={(event) => setDestination(event.target.value)}
@@ -85,12 +96,22 @@ export function HomeSearchWidget() {
           </select>
         </label>
         <label className={styles.field}>
-          <span>بودجهٔ ماهانه</span>
+          <span>{productType === "visa" ? "نوع درخواست" : "بودجهٔ ماهانه"}</span>
           <select aria-label="بودجهٔ ماهانه" onChange={(event) => setMonthlyBudget(event.target.value)} value={monthlyBudget}>
-            <option>تا ۵ میلیون تومان</option>
-            <option>تا ۱۰ میلیون تومان</option>
-            <option>تا ۱۵ میلیون تومان</option>
-            <option>بیش از ۲۰ میلیون تومان</option>
+            {productType === "visa" ? (
+              <>
+                <option value="ویزای توریستی">ویزای توریستی</option>
+                <option value="بررسی مدارک">بررسی مدارک</option>
+                <option value="مشاوره ویزا">مشاوره ویزا</option>
+              </>
+            ) : (
+              <>
+                <option>تا ۵ میلیون تومان</option>
+                <option>تا ۱۰ میلیون تومان</option>
+                <option>تا ۱۵ میلیون تومان</option>
+                <option>بیش از ۲۰ میلیون تومان</option>
+              </>
+            )}
           </select>
         </label>
         <button className={styles.submit} type="submit">

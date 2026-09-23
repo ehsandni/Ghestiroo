@@ -10,18 +10,21 @@ import styles from "./site-header.module.css";
 const navigation = [
   { href: "/", label: "خانه" },
   { href: "/tours", label: "تورهای خارجی" },
-  { href: "/#destinations", label: "مقاصد" },
-  { href: "/#offers", label: "پیشنهادهای ویژه" },
-  { href: "/installments", label: "خرید اقساطی" },
-  { href: "/guide", label: "راهنما" }
+  { href: "/flights", label: "پرواز" },
+  { href: "/hotels", label: "هتل" },
+  { href: "/destinations", label: "مقاصد" },
+  { href: "/services", label: "خدمات سفر" },
+  { href: "/installments", label: "خرید اقساطی" }
 ];
 
 export function SiteHeader() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
 
+  if (pathname.startsWith("/concept")) return null;
+
   function isActive(href: string) {
-    return href === "/" ? pathname === "/" : pathname === href;
+    return href === "/" ? pathname === "/" : pathname.startsWith(href);
   }
 
   return (

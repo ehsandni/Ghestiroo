@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { HomeSearchWidget } from "@/components/home-search-widget";
+import { hotelSamples, travelArticles, travelServices } from "@/lib/travel-content";
 import styles from "./ghestiroo-home.module.css";
 
 const destinations = [
@@ -41,6 +42,13 @@ const packages = [
 ];
 
 const budgetOptions = ["۵ میلیون", "۱۰ میلیون", "۱۵ میلیون", "۲۰ میلیون+"];
+
+const countryTours = [
+  { country: "ترکیه", city: "استانبول", duration: "۵ شب", monthly: "از ماهی ۸٫۹ میلیون", tone: styles.countryBlue },
+  { country: "تایلند", city: "پوکت و بانکوک", duration: "۷ شب", monthly: "از ماهی ۱۲٫۴ میلیون", tone: styles.countryGreen },
+  { country: "امارات", city: "دبی", duration: "۴ شب", monthly: "از ماهی ۷٫۲ میلیون", tone: styles.countrySand },
+  { country: "مالزی", city: "کوالالامپور", duration: "۶ شب", monthly: "از ماهی ۱۰٫۶ میلیون", tone: styles.countryRose }
+];
 
 const faqs = [
   ["آیا مبلغ ماهانه جایگزین قیمت کل است؟", "خیر. در هر پیشنهاد، قیمت کل سفر و نمونهٔ پرداخت ماهانه کنار هم نمایش داده می‌شود تا مقایسه شفاف بماند."],
@@ -136,6 +144,29 @@ export function GhestirooHome() {
         </div>
       </section>
 
+      <section className={`${styles.container} ${styles.section}`}>
+        <div className={styles.sectionHead}>
+          <div><span className={styles.eyebrow}>تور بر اساس کشور</span><h2>از کشور شروع کن، شهر و زمان را بعداً دقیق‌تر کن</h2><p>این ساختار برای مرور سریع مقصدها و مقایسهٔ گزینه‌های مشابه طراحی شده است.</p></div>
+          <Link href="/tours" className={styles.inlineLink}>فهرست کامل تورها ←</Link>
+        </div>
+        <div className={styles.countryTabs} aria-label="کشورهای پرطرفدار"><Link className={styles.activeCountry} href="/tours">همه</Link><Link href="/tours?destination=ترکیه">ترکیه</Link><Link href="/tours?destination=تایلند">تایلند</Link><Link href="/tours?destination=امارات">امارات</Link><Link href="/tours?destination=مالزی">مالزی</Link></div>
+        <div className={styles.countryTourGrid}>
+          {countryTours.map((tour) => <Link className={`${styles.countryTourCard} ${tour.tone}`} href={`/tours?destination=${encodeURIComponent(tour.country)}`} key={tour.city}><span>{tour.country}</span><strong>{tour.city}</strong><small>{tour.duration} · {tour.monthly}</small><b>مشاهدهٔ گزینه‌ها ←</b></Link>)}
+        </div>
+      </section>
+
+      <section className={`${styles.section} ${styles.hotelSection}`}>
+        <div className={styles.container}>
+          <div className={styles.sectionHead}><div><span className={styles.eyebrow}>اقامت در مقصد</span><h2>هتل‌ها را مستقل یا داخل پکیج ببین</h2><p>ستاره، امتیاز، موقعیت و قیمت نمونه در یک کارت قابل‌اسکن قرار می‌گیرد.</p></div><Link href="/hotels" className={styles.inlineLink}>همهٔ هتل‌ها ←</Link></div>
+          <div className={styles.hotelGrid}>{hotelSamples.slice(0, 3).map((hotel) => <article className={styles.hotelCard} key={hotel.name}><div className={styles.hotelVisual}><span>{hotel.city}</span><b>{hotel.stars}★</b></div><div><small>{hotel.country} · امتیاز {hotel.rating}</small><h3 dir="ltr">{hotel.name}</h3><p>{hotel.feature}</p><footer><strong>{hotel.price}</strong><Link href="/hotels">مشاهده هتل ←</Link></footer></div></article>)}</div>
+        </div>
+      </section>
+
+      <section className={`${styles.container} ${styles.section}`}>
+        <div className={styles.sectionHead}><div><span className={styles.eyebrow}>خدمات سفر</span><h2>همهٔ نیازهای سفر در یک مسیر آشنا</h2></div><Link href="/services" className={styles.inlineLink}>همهٔ خدمات ←</Link></div>
+        <div className={styles.serviceGrid}>{travelServices.map((service) => <Link href={service.href} key={service.title}><span aria-hidden="true">{service.icon}</span><h3>{service.title}</h3><p>{service.description}</p><b>شروع مسیر ←</b></Link>)}</div>
+      </section>
+
       <section className={`${styles.container} ${styles.budgetSection}`}>
         <div><span className={styles.eyebrow}>انتخاب بر اساس توان پرداخت</span><h2>با ماهی چقدر می‌خواهی سفر کنی؟</h2><p>از بودجهٔ ماهانه شروع کن؛ گزینه‌های هم‌راستا را به تو نشان می‌دهیم.</p></div>
         <div className={styles.budgetOptions}>
@@ -162,6 +193,14 @@ export function GhestirooHome() {
           <article><b>۱</b><h3>پرداخت شفاف</h3><p>هر عدد در جای درست خود نمایش داده می‌شود؛ قیمت کل، پیش‌پرداخت و ماهانه.</p></article>
           <article><b>۲</b><h3>رزرو مطمئن</h3><p>وضعیت مدارک، پرداخت و رزرو را در مسیر مشخص پیگیری می‌کنی.</p></article>
           <article><b>۳</b><h3>تجربهٔ سفر کامل</h3><p>پرواز، هتل، ترانسفر و خدمات را به‌عنوان یک پکیج می‌بینی.</p></article>
+        </div>
+      </section>
+
+      <section className={`${styles.section} ${styles.journalSection}`}>
+        <div className={styles.container}>
+          <div className={styles.sectionHead}><div><span className={styles.eyebrow}>مجله و راهنمای سفر</span><h2>برای انتخاب بهتر، قبل از سفر بخوان</h2></div><Link href="/articles" className={styles.inlineLink}>همهٔ مقاله‌ها ←</Link></div>
+          <div className={styles.articleGrid}>{travelArticles.map((article) => <article key={article.title}><span>{article.category}</span><h3>{article.title}</h3><small>{article.readTime} مطالعه</small><Link href={article.href}>مطالعه راهنما ←</Link></article>)}</div>
+          <div className={styles.consultation}><div><span>هنوز بین چند گزینه مرددی؟</span><strong>با یک گفت‌وگوی کوتاه، مسیر مناسب را پیدا کن.</strong></div><Link href="/contact">گفت‌وگو با کارشناس سفر</Link></div>
         </div>
       </section>
 

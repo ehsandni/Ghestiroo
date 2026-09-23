@@ -1,5 +1,26 @@
 import Link from "next/link";
+import { InstallmentPlanner } from "@/components/installment-planner";
 
 export default function InstallmentsPage() {
-  return <section className="page-section"><div className="container two-column"><div className="page-heading"><span className="eyebrow">خرید اقساطی</span><h1>قبل از انتخاب، همهٔ اعداد را واضح ببین</h1><p>تجربهٔ فرانت طوری طراحی شده که پیش‌پرداخت، تعداد اقساط و کل تعهد را در یک قاب قابل‌مقایسه نشان دهد. قواعد اعتبارسنجی و قرارداد واقعی در داشبورد فعلی شما متصل می‌شود.</p><Link className="primary-button" href="/tours">مقایسهٔ تور ها</Link></div><div className="installment-preview"><span>نمونهٔ برنامه پرداخت</span><strong>۶ قسط ماهانه</strong><div><b>پیش‌پرداخت</b><em>در داشبورد مشخص می‌شود</em></div><div><b>مبلغ هر قسط</b><em>شفاف پیش از ثبت درخواست</em></div><div><b>کل تعهد</b><em>بدون عدد پنهان</em></div></div></div></section>;
+  return (
+    <section className="page-section installment-page">
+      <div className="container installment-intro">
+        <div className="page-heading">
+          <span className="eyebrow">خرید اقساطی</span>
+          <h1>ساده، روشن و فقط با یک پیش‌پرداخت</h1>
+          <p>روش پرداخت قسطی روو یک ساختار مشخص دارد: ابتدا یک پیش‌پرداخت، سپس اقساط ماهانه و تنها یک فقره چک تضمین.</p>
+          <div className="intro-actions">
+            <Link className="primary-button" href="/tours">انتخاب تور</Link>
+            <span>دوره‌های قابل انتخاب: ۳، ۴، ۶ و ۹ ماهه</span>
+          </div>
+        </div>
+        <div className="installment-principles" aria-label="اصول خرید اقساطی">
+          <article><b>۰۱</b><span><strong>یک پیش‌پرداخت</strong><small>پیش از شروع اقساط</small></span></article>
+          <article><b>۰۲</b><span><strong>چند قسط ماهانه</strong><small>۳، ۴، ۶ یا ۹ ماهه</small></span></article>
+          <article><b>۰۳</b><span><strong>یک چک تضمین</strong><small>مبلغ وابسته به مدت انتخابی</small></span></article>
+        </div>
+      </div>
+      <div className="container"><InstallmentPlanner /></div>
+    </section>
+  );
 }

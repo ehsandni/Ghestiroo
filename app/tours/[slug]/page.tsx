@@ -28,10 +28,11 @@ export default async function TourDetailsPage({ params }: { params: Promise<{ sl
           </section>
         </div>
         <aside className={`tour-detail-visual ${tour.visual}`}>
-          <span>برآورد پرداخت</span>
+          <span>ساختار پرداخت</span>
           <strong>{tour.payment}</strong>
           <p>{tour.total}</p>
-          <small>مبلغ‌ها نمونه‌اند و پیش از ثبت درخواست، جزئیات نهایی در داشبورد شما نمایش داده می‌شود.</small>
+          <div className="tour-guarantee"><b>۱ فقره</b><span>چک تضمین؛ مبلغ وابسته به مدت انتخابی</span></div>
+          <small>فرمول مبلغ چک هنوز نهایی نشده است و پس از اعلام شما به محاسبه‌گر متصل خواهد شد.</small>
           <Link className="primary-button" href="/account">ادامه و انتخاب تور</Link>
         </aside>
       </div>
