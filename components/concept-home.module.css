@@ -6,10 +6,10 @@
   --action-hover: #aa0b43;
   --travel: #1aa7c8;
   --success: #0b8f74;
-  --canvas: #f7fafc;
-  --surface: rgb(255 255 255 / 94%);
-  --surface-solid: #fff;
-  --surface-soft: #eef6fa;
+  --canvas: #fbf8f4;
+  --surface: rgb(255 253 250 / 95%);
+  --surface-solid: #fffdfa;
+  --surface-soft: #f3f0ec;
   --text: #0b2442;
   --text-secondary: #344b63;
   --text-muted: #64748b;
@@ -26,9 +26,9 @@
   min-width: 320px;
   color: var(--text);
   background:
-    radial-gradient(60rem 36rem at 92% 4%, rgb(244 12 92 / 10%), transparent 68%),
-    radial-gradient(48rem 30rem at 8% 30%, rgb(26 167 200 / 9%), transparent 70%),
-    linear-gradient(180deg, #fff 0%, #f4f8fc 48%, #fff7fa 100%);
+    radial-gradient(54rem 32rem at 88% 10%, rgb(181 22 77 / 6%), transparent 70%),
+    radial-gradient(48rem 30rem at 10% 38%, rgb(232 215 190 / 18%), transparent 72%),
+    linear-gradient(180deg, #fffdfb 0%, #f6f7f8 55%, #fbf8f4 100%);
   font-family: "Estedad Variable", Tahoma, Arial, sans-serif;
   font-size: 16px;
   font-variation-settings: "wght" 450;
@@ -70,7 +70,7 @@
 .container { width: min(1220px, calc(100% - 48px)); margin-inline: auto; }
 .section { position: relative; padding-block: var(--section-space); }
 
-.header { position: sticky; z-index: 50; top: 0; background: rgb(255 255 255 / 84%); box-shadow: 0 8px 34px rgb(7 29 58 / 5%); backdrop-filter: blur(22px); }
+.header { position: sticky; z-index: 50; top: 0; background: rgb(251 248 244 / 90%); box-shadow: 0 8px 34px rgb(7 29 58 / 5%); backdrop-filter: blur(22px); }
 [data-visual-theme="luxury-minimal"] .header { background: rgb(251 248 244 / 90%); box-shadow: 0 8px 34px rgb(7 26 51 / 4%); }
 .headerInner { display: flex; width: min(1280px, calc(100% - 48px)); min-height: 82px; align-items: center; gap: 26px; margin-inline: auto; }
 .brand { display: flex; width: 164px; flex: 0 0 auto; overflow: hidden; border-radius: 12px; background: #fff; }
@@ -127,7 +127,7 @@
 .trustRail article > span { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 50%; color: var(--action); background: rgb(255 255 255 / 72%); box-shadow: var(--soft-shadow); font: 650 12px/1 "Inter Variable", sans-serif; }
 .trustRail strong { font-size: 14px; }.trustRail p { margin: 2px 0 0; color: var(--text-muted); font-size: 12px; line-height: 1.7; }
 
-.ambientSection::before, .hotelSection::before, .journalSection::before { position: absolute; z-index: -1; inset: 5% -10%; opacity: .72; background: radial-gradient(ellipse at 72% 35%, rgb(26 167 200 / 10%), transparent 58%), radial-gradient(ellipse at 18% 72%, rgb(244 12 92 / 7%), transparent 54%); filter: blur(52px); mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent); content: ""; }
+.ambientSection::before, .hotelSection::before, .journalSection::before { position: absolute; z-index: -1; inset: 5% -10%; opacity: .7; background: radial-gradient(ellipse at 74% 34%, rgb(232 215 190 / 33%), transparent 60%), radial-gradient(ellipse at 12% 70%, rgb(181 22 77 / 5%), transparent 52%); filter: blur(52px); mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent); content: ""; }
 [data-visual-theme="luxury-minimal"] .ambientSection::before, [data-visual-theme="luxury-minimal"] .hotelSection::before, [data-visual-theme="luxury-minimal"] .journalSection::before { opacity: .7; background: radial-gradient(ellipse at 74% 34%, rgb(232 215 190 / 33%), transparent 60%), radial-gradient(ellipse at 12% 70%, rgb(181 22 77 / 5%), transparent 52%); }
 .sectionHeader { display: flex; align-items: end; justify-content: space-between; gap: 28px; margin-bottom: 34px; }
 .sectionHeader > a { flex: 0 0 auto; color: var(--action); font-size: 13px; font-weight: 700; }
@@ -141,7 +141,7 @@
 .destinationCard > div { position: absolute; right: 0; bottom: 0; left: 0; padding: 23px; color: #fff; }.destinationCard small, .destinationCard strong { display: block; }.destinationCard small { color: #d9e7ef; font-size: 11px; font-weight: 600; }.destinationCard strong { margin-top: 2px; font-size: 28px; font-variation-settings: "wght" 740; }.destinationCard p { margin: 2px 0 10px; color: #edf5fa; font-size: 12px; }.destinationCard b { font-size: 11px; }
 .destinationLead > div { padding: 30px; }.destinationLead strong { font-size: 38px; }
 
-.tourSection { isolation: isolate; }.tourSection::before { position: absolute; z-index: -1; inset: 0; opacity: .78; background: linear-gradient(180deg, transparent, rgb(225 239 248 / 58%) 20%, rgb(255 240 246 / 42%) 76%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent); content: ""; }
+.tourSection { isolation: isolate; }.tourSection::before { position: absolute; z-index: -1; inset: 0; opacity: .78; background: linear-gradient(180deg, transparent, rgb(232 215 190 / 23%) 22%, rgb(243 245 247 / 65%) 78%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent); content: ""; }
 [data-visual-theme="luxury-minimal"] .tourSection::before { background: linear-gradient(180deg, transparent, rgb(232 215 190 / 23%) 22%, rgb(243 245 247 / 65%) 78%, transparent); }
 .tourGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }.tourCard { overflow: hidden; border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--soft-shadow); transition: transform .25s ease, box-shadow .25s ease; }.tourCard:hover { box-shadow: var(--card-shadow); transform: translateY(-5px); }.featuredTour { outline: 2px solid rgb(201 13 79 / 16%); outline-offset: -2px; }
 .tourImage { position: relative; min-height: 225px; overflow: hidden; }.tourImage img { object-fit: cover; transition: transform .5s ease; }.tourCard:hover .tourImage img { transform: scale(1.03); }[data-visual-theme="luxury-minimal"] .tourImage img { filter: saturate(.75) sepia(.05); }.tourImage > span { position: absolute; top: 16px; right: 16px; border-radius: 999px; padding: 6px 10px; color: var(--text); background: rgb(255 255 255 / 92%); font-size: 10px; font-weight: 700; }
@@ -149,7 +149,7 @@
 .priceGrid { display: grid; grid-template-columns: 1fr 1.12fr; gap: 9px; padding-top: 16px; border-top: 1px solid rgb(52 75 99 / 12%); }.priceGrid > div { min-width: 0; }.priceGrid > div:last-child { padding: 9px 10px; border-radius: 12px; background: rgb(201 13 79 / 7%); }.priceGrid span, .priceGrid strong { display: block; }.priceGrid span { color: var(--text-muted); font-size: 10px; }.priceGrid strong { margin-top: 3px; font-family: "Estedad Variable", "Inter Variable", sans-serif; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }.priceGrid > div:last-child strong { color: var(--action); }.priceGrid small { display: inline; font-size: 9px; }
 .cardAction { display: flex; min-height: 49px; align-items: center; justify-content: center; gap: 8px; margin-top: 18px; border-radius: 13px; color: #fff !important; background: var(--navy-ui); font-size: 12px; font-weight: 700; }.featuredTour .cardAction { background: var(--action); }
 
-.budgetSection { isolation: isolate; }.budgetSection::before { position: absolute; z-index: -1; inset: 7% -10%; background: radial-gradient(ellipse at 60% 45%, rgb(244 12 92 / 8%), transparent 58%), radial-gradient(ellipse at 10% 50%, rgb(26 167 200 / 7%), transparent 52%); filter: blur(65px); mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent); content: ""; }
+.budgetSection { isolation: isolate; }.budgetSection::before { position: absolute; z-index: -1; inset: 7% -10%; background: radial-gradient(ellipse at 62% 45%, rgb(232 215 190 / 42%), transparent 60%); filter: blur(65px); mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent); content: ""; }
 [data-visual-theme="luxury-minimal"] .budgetSection::before { background: radial-gradient(ellipse at 62% 45%, rgb(232 215 190 / 42%), transparent 60%); }
 .budgetLayout { display: grid; grid-template-columns: .85fr 1.15fr; align-items: center; gap: 74px; }.budgetChoices { display: grid; grid-template-columns: repeat(2, 1fr); gap: 13px; }.budgetChoices a { position: relative; display: grid; min-height: 116px; align-content: center; padding: 19px; border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--soft-shadow); }.budgetChoices strong, .budgetChoices small { display: block; }.budgetChoices strong { font-size: 25px; }.budgetChoices small { margin-top: 1px; color: var(--text-muted); font-size: 11px; }.budgetChoices span { position: absolute; top: 10px; left: 12px; color: var(--action); font-size: 9px; font-weight: 700; }.budgetChoices .recommendedBudget { color: #fff; background: var(--navy-ui); }.budgetChoices .recommendedBudget small { color: #cbd8e6; }.budgetChoices .recommendedBudget span { color: #ffb9d0; }
 
