@@ -43,7 +43,7 @@ function SectionTitle({ eyebrow, title, description }: { eyebrow: string; title:
   return <div className={styles.sectionTitle}><span>{eyebrow}</span><h2>{title}</h2>{description ? <p>{description}</p> : null}</div>;
 }
 
-export function ConceptHome({ variant }: { variant: HomeVisualVariant }) {
+export function ConceptHome({ variant, preview = true }: { variant: HomeVisualVariant; preview?: boolean }) {
   const meta = variantMeta[variant];
   const alternate = variant === "premium-vibrant" ? "luxury-minimal" : "premium-vibrant";
 
@@ -58,11 +58,13 @@ export function ConceptHome({ variant }: { variant: HomeVisualVariant }) {
         </div>
       </header>
 
-      <aside className={styles.conceptSwitch} aria-label="تغییر نسخه طراحی">
-        <span>نسخهٔ در حال نمایش</span><strong>{meta.label}</strong>
-        <Link href={`/concept/${alternate}`}>دیدن {variantMeta[alternate].label}</Link>
-        <Link href="/concept">مقایسهٔ هر دو</Link>
-      </aside>
+      {preview ? (
+        <aside className={styles.conceptSwitch} aria-label="تغییر نسخه طراحی">
+          <span>نسخهٔ در حال نمایش</span><strong>{meta.label}</strong>
+          <Link href={`/concept/${alternate}`}>دیدن {variantMeta[alternate].label}</Link>
+          <Link href="/concept">مقایسهٔ هر دو</Link>
+        </aside>
+      ) : null}
 
       <div>
         <section className={styles.hero}>
@@ -145,7 +147,7 @@ export function ConceptHome({ variant }: { variant: HomeVisualVariant }) {
         </section>
       </div>
 
-      <footer className={styles.footer}><div className={`${styles.container} ${styles.footerGrid}`}><div className={styles.footerBrand}><Image alt="قسطی روو" src={logo} /><p>سفرهای دنیا، با انتخاب آگاهانه و پرداخت شفاف.</p></div><div><strong>کشف سفر</strong><Link href="/tours">تورهای خارجی</Link><Link href="/destinations">مقصدها</Link><Link href="/hotels">هتل‌ها</Link></div><div><strong>قسطی روو</strong><Link href="/installments">خرید اقساطی</Link><Link href="/guide">راهنمای سفر</Link><Link href="/faq">سؤال‌های متداول</Link></div><div><strong>پشتیبانی</strong><Link href="/contact">تماس با ما</Link><Link href="/terms">شرایط استفاده</Link><Link href="/privacy">حریم خصوصی</Link></div></div><div className={`${styles.container} ${styles.footerBottom}`}><span>نسخهٔ مفهومی برای ارزیابی طراحی</span><Link href="/concept">مقایسهٔ دو نسخه</Link></div></footer>
+      <footer className={styles.footer}><div className={`${styles.container} ${styles.footerGrid}`}><div className={styles.footerBrand}><Image alt="قسطی روو" src={logo} /><p>سفرهای دنیا، با انتخاب آگاهانه و پرداخت شفاف.</p></div><div><strong>کشف سفر</strong><Link href="/tours">تورهای خارجی</Link><Link href="/destinations">مقصدها</Link><Link href="/hotels">هتل‌ها</Link></div><div><strong>قسطی روو</strong><Link href="/installments">خرید اقساطی</Link><Link href="/guide">راهنمای سفر</Link><Link href="/faq">سؤال‌های متداول</Link></div><div><strong>پشتیبانی</strong><Link href="/contact">تماس با ما</Link><Link href="/terms">شرایط استفاده</Link><Link href="/privacy">حریم خصوصی</Link></div></div><div className={`${styles.container} ${styles.footerBottom}`}><span>{preview ? "نسخهٔ مفهومی برای ارزیابی طراحی" : "© قسطی روو؛ انتخاب آگاهانه و پرداخت شفاف"}</span>{preview ? <Link href="/concept">مقایسهٔ دو نسخه</Link> : <Link href="/contact">پشتیبانی سفر</Link>}</div></footer>
     </div>
   );
 }
