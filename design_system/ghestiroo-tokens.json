@@ -93,8 +93,8 @@
   },
   "typography": {
     "fontFamily": {
-      "persian": { "value": "Vazirmatn, IRANSansX, Tahoma, Arial, sans-serif" },
-      "numeric": { "value": "Vazirmatn, Tahoma, Arial, sans-serif" }
+      "persian": { "value": "var(--font-estedad), sans-serif" },
+      "numeric": { "value": "var(--font-inter), sans-serif" }
     },
     "fontWeight": {
       "regular": { "value": "400" },

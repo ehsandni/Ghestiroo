@@ -53,8 +53,8 @@
   --color-danger: var(--g-red-600);
   --color-info: var(--g-sky-600);
 
-  --font-persian: Vazirmatn, IRANSansX, Tahoma, Arial, sans-serif;
-  --font-numeric: Vazirmatn, Tahoma, Arial, sans-serif;
+  --font-persian: var(--font-estedad), sans-serif;
+  --font-numeric: var(--font-inter), sans-serif;
   --radius-sm: 10px;
   --radius-md: 16px;
   --radius-lg: 24px;

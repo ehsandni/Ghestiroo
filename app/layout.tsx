@@ -1,9 +1,26 @@
 import type { Metadata } from "next";
-import "@fontsource-variable/estedad/wght.css";
-import "@fontsource-variable/inter/wght.css";
+import localFont from "next/font/local";
 import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+
+const estedad = localFont({
+  src: "../node_modules/@fontsource-variable/estedad/files/estedad-arabic-wght-normal.woff2",
+  variable: "--font-estedad",
+  display: "block",
+  weight: "100 900",
+  style: "normal",
+  preload: true
+});
+
+const inter = localFont({
+  src: "../node_modules/@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2",
+  variable: "--font-inter",
+  display: "block",
+  weight: "100 900",
+  style: "normal",
+  preload: true
+});
 
 export const metadata: Metadata = {
   title: {
@@ -16,7 +33,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="fa" dir="rtl" data-scroll-behavior="smooth">
+    <html className={`${estedad.variable} ${inter.variable}`} lang="fa" dir="rtl" data-scroll-behavior="smooth">
       <body>
         <a className="skip-link" href="#main-content">پرش به محتوای اصلی</a>
         <SiteHeader />

@@ -5,7 +5,7 @@
     radial-gradient(52rem 32rem at 90% 8%, rgb(181 22 77 / 5%), transparent 70%),
     radial-gradient(48rem 30rem at 8% 42%, rgb(232 215 190 / 22%), transparent 72%),
     linear-gradient(180deg, #fffdfb 0%, #f4f5f6 56%, #fbf8f4 100%);
-  font-family: "Estedad Variable", Tahoma, Arial, sans-serif;
+  font-family: var(--font-estedad), sans-serif;
 }
 
 .container { width: min(1180px, calc(100% - 48px)); margin-inline: auto; }

@@ -6,7 +6,7 @@
   background: rgb(251 248 244 / 92%);
   box-shadow: 0 12px 38px rgb(7 26 51 / 4%);
   backdrop-filter: blur(24px);
-  font-family: "Estedad Variable", Tahoma, Arial, sans-serif;
+  font-family: var(--font-estedad), sans-serif;
 }
 
 .inner {
