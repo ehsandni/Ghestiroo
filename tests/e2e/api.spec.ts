@@ -91,6 +91,20 @@ test("authentication rejects requests from a foreign origin", async ({ request }
   expect(response.status()).toBe(403);
 });
 
+test("unknown phone numbers get a non-enumerating OTP response", async ({ request }) => {
+  const phone = `09${randomInt(100_000_000, 1_000_000_000)}`;
+  const response = await request.post("/api/auth/otp/request", { data: { phone, purpose: "reset" } });
+  expect(response.status()).toBe(200);
+  expect(response.headers()["cache-control"]).toContain("no-store");
+  const body = await response.json();
+  expect(body).toMatchObject({ challengeId: expect.any(String), expiresIn: 120 });
+
+  const verification = await request.post("/api/auth/otp/verify", {
+    data: { challengeId: body.challengeId, purpose: "reset", code: "000000" }
+  });
+  expect(verification.status()).toBe(410);
+});
+
 test("SMS login and password reset enforce one-time codes and invalidate old sessions", async ({ request }) => {
   const { email, phone, cookie } = await register(request);
   const resetWithoutGrant = await request.post("/api/auth/reset/complete", {
