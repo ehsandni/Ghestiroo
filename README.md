@@ -38,6 +38,12 @@
 
 سپس `http://localhost:3000` را باز کنید. برای استفاده از Worker در همین محیط، `PYTHON_BIN` باید به Python 3.11+ اشاره کند و مقدار `GHESTIROO_PYTHON_PACKAGES=.python-packages` را در `.env.local` نگه دارید.
 
+## تست و CI
+
+برای بررسی محلی، `pnpm check` (lint و build)، `pnpm test:unit`، `pnpm test:python` و `pnpm test:e2e` را اجرا کنید. تست‌های E2E به Python و وابستگی‌های `services/requirements.txt` و مرورگر Chromium نیاز دارند؛ نصب مرورگر با `pnpm exec playwright install chromium` انجام می‌شود. برای بررسی امنیت وابستگی‌های تولید نیز `pnpm audit --prod --audit-level high` و `python -m pip_audit -r services/requirements.txt` را اجرا کنید.
+
+CI برای هر PR به `develop` این بررسی‌ها را جداگانه اجرا می‌کند و نتیجهٔ هرکدام را ثبت می‌کند. طبق سیاست فعلی پروژه، PRهای داخلی حتی در صورت شکست تست‌ها خودکار merge می‌شوند؛ بنابراین سبز بودن CI شرط merge نیست و شکست‌ها باید سریعاً بررسی و اصلاح شوند.
+
 ## مسیرهای مهم
 
 - `/` — صفحهٔ اصلی و هدر کامل
