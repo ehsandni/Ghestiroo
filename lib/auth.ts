@@ -1,5 +1,4 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
 import argon2 from "argon2";
 import { cookies } from "next/headers";
 import { cache } from "react";
@@ -10,32 +9,41 @@ import { createSession, readSession, sessionCookie, type SessionPayload } from "
 import { verifyTotp } from "@/lib/totp";
 import { fileUserRepository, type User } from "@/lib/user-repository";
 
+export function normalizePhone(value: string): string {
+  return value.replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+    .replace(/[\s-]/g, "");
+}
+
+export const phoneSchema = z.string().trim().transform(normalizePhone)
+  .pipe(z.string().regex(/^09\d{9}$/, "شماره موبایل باید با ۰۹ شروع شود و ۱۱ رقم داشته باشد."));
+
+export const passwordSchema = z.string().min(10, "رمز عبور باید حداقل ۱۰ کاراکتر باشد.").max(128)
+  .regex(/(?=.*\p{L})(?=.*\d)/u, "رمز عبور باید دست‌کم یک حرف و یک عدد داشته باشد.");
+
 export const registerSchema = z.object({
-  name: z.string().trim().min(2, "نام باید حداقل دو حرف باشد.").max(80),
+  firstName: z.string().trim().min(2, "نام را وارد کنید.").max(40),
+  lastName: z.string().trim().min(2, "نام خانوادگی را وارد کنید.").max(40),
+  phone: phoneSchema,
   email: z.string().trim().email("ایمیل معتبر نیست.").transform((value) => value.toLowerCase()),
-  password: z.string().min(10, "رمز عبور باید حداقل ۱۰ کاراکتر باشد.").max(128).regex(/(?=.*\p{L})(?=.*\d)/u, "رمز عبور باید دست‌کم یک حرف و یک عدد داشته باشد.")
-});
+  password: passwordSchema,
+  confirmPassword: z.string(),
+  terms: z.literal("yes", { errorMap: () => ({ message: "پذیرش قوانین لازم است." }) })
+}).refine((input) => input.password === input.confirmPassword, { path: ["confirmPassword"], message: "تکرار رمز عبور یکسان نیست." });
 
 export const loginSchema = z.object({
-  email: z.string().trim().email("ایمیل معتبر نیست.").transform((value) => value.toLowerCase()),
+  identifier: z.string().trim().min(1, "ایمیل یا شماره موبایل را وارد کنید.")
+    .refine((value) => value.includes("@") ? z.string().email().safeParse(value).success : /^09\d{9}$/.test(normalizePhone(value)), "ایمیل یا شماره موبایل معتبر نیست."),
   password: z.string().min(1, "رمز عبور را وارد کنید."),
   code: z.string().trim().regex(/^\d{6}$/, "کد شش‌رقمی را وارد کنید.").optional()
 });
 
-export async function registerUser(input: z.infer<typeof registerSchema>): Promise<User> {
-  const passwordHash = await argon2.hash(input.password, {
+export async function hashPassword(password: string): Promise<string> {
+  return argon2.hash(password, {
     type: argon2.argon2id,
     memoryCost: 19 * 1024,
     timeCost: 2,
     parallelism: 1
-  });
-  return fileUserRepository.create({
-    id: randomUUID(),
-    name: input.name,
-    email: input.email,
-    passwordHash,
-    mfaEnabled: false,
-    createdAt: new Date().toISOString()
   });
 }
 
@@ -45,7 +53,10 @@ export type LoginResult =
   | { status: "invalid" };
 
 export async function authenticateUser(input: z.infer<typeof loginSchema>): Promise<LoginResult> {
-  const user = await fileUserRepository.findByEmail(input.email);
+  const identifier = input.identifier.trim();
+  const user = identifier.includes("@")
+    ? await fileUserRepository.findByEmail(identifier.toLowerCase())
+    : await fileUserRepository.findByPhone(normalizePhone(identifier));
   if (!user || !(await argon2.verify(user.passwordHash, input.password))) return { status: "invalid" };
 
   if (appConfig.mfaEnabled && user.mfaEnabled) {
@@ -55,8 +66,8 @@ export async function authenticateUser(input: z.infer<typeof loginSchema>): Prom
   return { status: "ok", user };
 }
 
-export function sessionForUser(user: Pick<User, "id">): { value: string; payload: SessionPayload } {
-  return createSession({ userId: user.id });
+export function sessionForUser(user: Pick<User, "id" | "sessionVersion">): { value: string; payload: SessionPayload } {
+  return createSession({ userId: user.id, version: user.sessionVersion ?? 0 });
 }
 
 export const getCurrentSession = cache(async (): Promise<SessionPayload | null> => {
@@ -66,7 +77,9 @@ export const getCurrentSession = cache(async (): Promise<SessionPayload | null> 
 
 export const getCurrentUser = cache(async (): Promise<User | null> => {
   const session = await getCurrentSession();
-  return session ? fileUserRepository.findById(session.userId) : null;
+  if (!session) return null;
+  const user = await fileUserRepository.findById(session.userId);
+  return user && (user.sessionVersion ?? 0) === (session.version ?? 0) ? user : null;
 });
 
 export async function saveMfaEnrollment(user: User, secret: string): Promise<void> {

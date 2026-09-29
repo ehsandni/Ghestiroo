@@ -6,7 +6,9 @@ export type User = {
   id: string;
   email: string;
   name: string;
+  phone?: string;
   passwordHash: string;
+  sessionVersion?: number;
   mfaSecret?: string;
   mfaEnabled: boolean;
   createdAt: string;
@@ -16,9 +18,11 @@ type UserStore = { users: User[] };
 
 export interface UserRepository {
   findByEmail(email: string): Promise<User | null>;
+  findByPhone(phone: string): Promise<User | null>;
   findById(id: string): Promise<User | null>;
   create(user: User): Promise<User>;
   update(user: User): Promise<User>;
+  updatePasswordIfVersion(userId: string, version: number, passwordHash: string): Promise<User | null>;
 }
 
 const storePath = join(process.cwd(), "data", "users.json");
@@ -51,6 +55,10 @@ export const fileUserRepository: UserRepository = {
     const store = await readStore();
     return store.users.find((user) => user.email === email.toLowerCase()) ?? null;
   },
+  async findByPhone(phone) {
+    const store = await readStore();
+    return store.users.find((user) => user.phone === phone) ?? null;
+  },
   async findById(id) {
     const store = await readStore();
     return store.users.find((user) => user.id === id) ?? null;
@@ -59,6 +67,7 @@ export const fileUserRepository: UserRepository = {
     return enqueueWrite(async () => {
       const store = await readStore();
       if (store.users.some((existing) => existing.email === user.email)) throw new Error("EMAIL_EXISTS");
+      if (user.phone && store.users.some((existing) => existing.phone === user.phone)) throw new Error("PHONE_EXISTS");
       store.users.push(user);
       await writeStore(store);
       return user;
@@ -72,6 +81,18 @@ export const fileUserRepository: UserRepository = {
       store.users[index] = user;
       await writeStore(store);
       return user;
+    });
+  },
+  updatePasswordIfVersion(userId, version, passwordHash) {
+    return enqueueWrite(async () => {
+      const store = await readStore();
+      const index = store.users.findIndex((user) => user.id === userId);
+      const user = store.users[index];
+      if (!user || (user.sessionVersion ?? 0) !== version) return null;
+      const updated = { ...user, passwordHash, sessionVersion: version + 1 };
+      store.users[index] = updated;
+      await writeStore(store);
+      return updated;
     });
   }
 };

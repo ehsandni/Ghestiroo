@@ -2,49 +2,193 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
+import styles from "./auth-form.module.css";
 
-export function AuthForm({ mode }: { mode: "login" | "register" }) {
+type Mode = "login" | "register" | "forgot" | "reset";
+type ApiResult = { error?: string; challengeId?: string; expiresIn?: number; mfaRequired?: boolean };
+
+function asciiDigits(value: string): string {
+  return value.replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
+}
+
+async function post(path: string, payload: Record<string, string>): Promise<ApiResult> {
+  const response = await fetch(path, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload), cache: "no-store"
+  });
+  const result = await response.json() as ApiResult;
+  if (!response.ok) throw new Error(result.error || "درخواست انجام نشد. دوباره تلاش کنید.");
+  return result;
+}
+
+function returnUrl(): string {
+  const next = new URLSearchParams(window.location.search).get("next");
+  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/login")
+    ? next : "/dashboard";
+}
+
+function FieldError({ id, text }: { id: string; text?: string }) {
+  return text ? <span id={id} className={styles.fieldError} role="alert">{text}</span> : null;
+}
+
+export function AuthForm({ mode }: { mode: Mode }) {
   const router = useRouter();
-  const [message, setMessage] = useState("");
+  const [method, setMethod] = useState<"password" | "sms">("password");
+  const [stage, setStage] = useState<"form" | "code" | "done">("form");
+  const [challengeId, setChallengeId] = useState("");
+  const [phone, setPhone] = useState("");
+  const [code, setCode] = useState("");
+  const [seconds, setSeconds] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [passwordValue, setPasswordValue] = useState("");
   const [needsMfa, setNeedsMfa] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (stage !== "code" || seconds <= 0) return;
+    const timer = window.setTimeout(() => setSeconds(seconds - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [seconds, stage]);
+
+  function beginCode(id: string, currentPhone: string, expiresIn = 120) {
+    setChallengeId(id);
+    setPhone(currentPhone);
+    setCode("");
+    setSeconds(expiresIn);
+    setError("");
+    setStage("code");
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setLoading(true);
-    setMessage("");
-    const formData = new FormData(event.currentTarget);
-    const payload = Object.fromEntries(formData.entries());
-    const response = await fetch(`/api/auth/${mode}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(payload)
-    });
-    const result = await response.json() as { error?: string; mfaRequired?: boolean };
-    setLoading(false);
-    if (!response.ok) {
-      if (result.mfaRequired) setNeedsMfa(true);
-      setMessage(result.error || "عملیات انجام نشد.");
-      return;
+    if (busy) return;
+    setError("");
+    const values = Object.fromEntries(new FormData(event.currentTarget).entries()) as Record<string, string>;
+    if (values.phone) values.phone = asciiDigits(values.phone).replace(/[\s-]/g, "");
+    if (values.identifier && !values.identifier.includes("@")) values.identifier = asciiDigits(values.identifier).replace(/[\s-]/g, "");
+    const errors: Record<string, string> = {};
+    if (mode === "register") {
+      if (!values.firstName?.trim()) errors.firstName = "نام را وارد کنید.";
+      if (!values.lastName?.trim()) errors.lastName = "نام خانوادگی را وارد کنید.";
+      if (!/^09\d{9}$/.test(values.phone || "")) errors.phone = "شماره باید ۱۱ رقم و با ۰۹ شروع شود.";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email || "")) errors.email = "ایمیل معتبر وارد کنید.";
+      if (!values.password || values.password.length < 10 || !/\p{L}/u.test(values.password) || !/\d/.test(values.password)) errors.password = "حداقل ۱۰ کاراکتر، شامل حرف و عدد.";
+      if (values.password !== values.confirmPassword) errors.confirmPassword = "تکرار رمز عبور یکسان نیست.";
+      if (!values.terms) errors.terms = "پذیرش قوانین برای ساخت حساب لازم است.";
+    } else if (mode === "login") {
+      if (method === "password" && !values.identifier?.trim()) errors.identifier = "ایمیل یا شماره موبایل را وارد کنید.";
+      if (method === "password" && !values.password) errors.password = "رمز عبور را وارد کنید.";
+      if (method === "sms" && !/^09\d{9}$/.test(values.phone || "")) errors.phone = "شماره معتبر وارد کنید.";
+    } else if (mode === "forgot") {
+      if (!/^09\d{9}$/.test(values.phone || "")) errors.phone = "شماره معتبر وارد کنید.";
+    } else {
+      if (!values.password || values.password.length < 10 || !/\p{L}/u.test(values.password) || !/\d/.test(values.password)) errors.password = "حداقل ۱۰ کاراکتر، شامل حرف و عدد.";
+      if (values.password !== values.confirmPassword) errors.confirmPassword = "تکرار رمز عبور یکسان نیست.";
     }
-    router.push("/dashboard");
-    router.refresh();
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) return;
+    setBusy(true);
+    try {
+      if (mode === "register") {
+        const result = await post("/api/auth/register", values);
+        beginCode(result.challengeId!, values.phone, result.expiresIn);
+      } else if (mode === "login" && method === "password") {
+        await post("/api/auth/login", values);
+        router.push(returnUrl());
+        router.refresh();
+      } else if (mode === "login" || mode === "forgot") {
+        const purpose = mode === "forgot" ? "reset" : "login";
+        const result = await post("/api/auth/otp/request", { phone: values.phone, purpose });
+        beginCode(result.challengeId!, values.phone, result.expiresIn);
+      } else {
+        await post("/api/auth/reset/complete", values);
+        setStage("done");
+      }
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : "ارتباط برقرار نشد. دوباره تلاش کنید.";
+      if (message.includes("کد امنیتی")) setNeedsMfa(true);
+      setError(message);
+    } finally { setBusy(false); }
   }
 
-  const login = mode === "login";
+  async function confirmCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    if (!/^\d{6}$/.test(code)) { setError("کد شش‌رقمی را وارد کنید."); return; }
+    setBusy(true); setError("");
+    try {
+      await post("/api/auth/otp/verify", { challengeId, code, purpose: mode === "forgot" ? "reset" : mode });
+      if (mode === "forgot") router.push("/reset-password");
+      else if (mode === "register") setStage("done");
+      else { router.push(returnUrl()); router.refresh(); }
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "ارتباط برقرار نشد. دوباره تلاش کنید.");
+    } finally { setBusy(false); }
+  }
+
+  async function resend() {
+    if (busy || seconds > 60) return;
+    setBusy(true); setError("");
+    try {
+      const result = mode === "register"
+        ? await post("/api/auth/otp/resend", { challengeId })
+        : await post("/api/auth/otp/request", { phone, purpose: mode === "forgot" ? "reset" : "login" });
+      beginCode(result.challengeId!, phone, result.expiresIn);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "ارسال دوباره ممکن نشد.");
+    } finally { setBusy(false); }
+  }
+
+  if (stage === "done") return (
+    <div className={styles.success} role="status">
+      <span className={styles.successMark} aria-hidden="true">✓</span>
+      <h2>{mode === "register" ? "حساب شما آماده است" : "رمز عبور تغییر کرد"}</h2>
+      <p>{mode === "register" ? "حالا می‌توانید سفرها را ببینید و حساب خود را مدیریت کنید." : "با رمز تازه وارد حساب خود شوید."}</p>
+      <Link className={styles.submit} href={mode === "register" ? "/dashboard" : "/login"}>{mode === "register" ? "رفتن به حساب کاربری" : "ورود به حساب"}</Link>
+      {mode === "register" ? <Link className={styles.mutedLink} href="/tours">جست‌وجوی سفر</Link> : null}
+    </div>
+  );
+
+  if (stage === "code") return (
+    <form className={styles.form} onSubmit={confirmCode} noValidate>
+      <div className={styles.step}>مرحلهٔ {mode === "register" ? "۲ از ۲" : "۲ از ۲"} <span>تأیید شماره</span></div>
+      <h2>کد تأیید را وارد کنید</h2>
+      <p className={styles.intro}>کد شش‌رقمی برای <b dir="ltr">{phone}</b> ارسال شد.</p>
+      <label className={styles.field} htmlFor="otp-code">کد پیامک</label>
+      <input id="otp-code" className={styles.codeInput} value={code} onChange={(event) => setCode(asciiDigits(event.target.value).replace(/\D/g, "").slice(0, 6))} inputMode="numeric" pattern="[0-9]{6}" autoComplete="one-time-code" maxLength={6} aria-invalid={Boolean(error)} aria-describedby={error ? "auth-error" : undefined} autoFocus />
+      <div className={styles.codeActions}><span>اعتبار کد: {String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}</span><button type="button" onClick={resend} disabled={busy || seconds > 60}>ارسال دوباره کد</button></div>
+      {error ? <p id="auth-error" className={styles.error} role="alert">{error}</p> : null}
+      <button className={styles.submit} type="submit" disabled={busy}>{busy ? "در حال بررسی…" : mode === "reset" ? "تأیید" : "تأیید و ادامه"}</button>
+      <button className={styles.textButton} type="button" onClick={() => { setStage("form"); setError(""); }}>ویرایش اطلاعات</button>
+    </form>
+  );
+
   return (
-    <form className="auth-form" onSubmit={submit} noValidate>
-      {!login ? <label>نام و نام خانوادگی<input name="name" autoComplete="name" required minLength={2} /></label> : null}
-      <label>ایمیل<input name="email" type="email" autoComplete="email" required /></label>
-      <label>رمز عبور<input name="password" type="password" autoComplete={login ? "current-password" : "new-password"} required minLength={10} /></label>
-      {needsMfa ? <label>کد شش‌رقمی MFA<input name="code" inputMode="numeric" pattern="[0-9]{6}" autoComplete="one-time-code" required /></label> : null}
-      {message ? <p className="form-message" role="alert">{message}</p> : null}
-      <button className="primary-button" type="submit" disabled={loading}>{loading ? "لطفاً صبر کنید…" : login ? "ورود به حساب" : "ساخت حساب"}</button>
-      <p className="auth-switch">
-        {login ? "حساب نداری؟ " : "حساب داری؟ "}
-        <Link href={login ? "/register" : "/login"}>{login ? "ثبت‌نام کن" : "وارد شو"}</Link>
-      </p>
+    <form className={styles.form} onSubmit={submit} noValidate>
+      {mode === "login" ? <div className={styles.methodTabs} aria-label="روش ورود"><button type="button" className={method === "password" ? styles.active : ""} aria-pressed={method === "password"} onClick={() => { setMethod("password"); setError(""); }}>با رمز عبور</button><button type="button" className={method === "sms" ? styles.active : ""} aria-pressed={method === "sms"} onClick={() => { setMethod("sms"); setError(""); }}>با کد پیامکی</button></div> : null}
+
+      {mode === "register" ? <div className={styles.nameGrid}>
+        <label className={styles.field}>نام<input name="firstName" autoComplete="given-name" aria-invalid={Boolean(fieldErrors.firstName)} aria-describedby={fieldErrors.firstName ? "firstName-error" : undefined} /><FieldError id="firstName-error" text={fieldErrors.firstName} /></label>
+        <label className={styles.field}>نام خانوادگی<input name="lastName" autoComplete="family-name" aria-invalid={Boolean(fieldErrors.lastName)} aria-describedby={fieldErrors.lastName ? "lastName-error" : undefined} /><FieldError id="lastName-error" text={fieldErrors.lastName} /></label>
+      </div> : null}
+
+      {mode === "login" && method === "password" ? <label className={styles.field}>ایمیل یا شماره موبایل<input name="identifier" autoComplete="username" dir="ltr" aria-invalid={Boolean(fieldErrors.identifier)} aria-describedby={fieldErrors.identifier ? "identifier-error" : undefined} /><FieldError id="identifier-error" text={fieldErrors.identifier} /></label> : null}
+      {mode === "register" || mode === "forgot" || (mode === "login" && method === "sms") ? <label className={styles.field}>شماره موبایل<input name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" dir="ltr" placeholder="09xxxxxxxxx" aria-invalid={Boolean(fieldErrors.phone)} aria-describedby={fieldErrors.phone ? "phone-error" : undefined} /><FieldError id="phone-error" text={fieldErrors.phone} /></label> : null}
+      {mode === "register" ? <label className={styles.field}>آدرس ایمیل<input name="email" type="email" autoComplete="email" dir="ltr" placeholder="example@email.com" aria-invalid={Boolean(fieldErrors.email)} aria-describedby={fieldErrors.email ? "email-error" : undefined} /><FieldError id="email-error" text={fieldErrors.email} /></label> : null}
+      {mode === "login" && method === "sms" ? <p className={styles.hint}>یک کد شش‌رقمی به شمارهٔ ثبت‌شده در حساب شما می‌فرستیم.</p> : null}
+      {mode === "forgot" ? <p className={styles.hint}>برای شمارهٔ ثبت‌شده در حساب، کد تغییر رمز می‌فرستیم.</p> : null}
+
+      {(mode === "register" || mode === "reset" || (mode === "login" && method === "password")) ? <label className={styles.field}>رمز عبور<div className={styles.passwordWrap}><input name="password" type={showPassword ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} onChange={(event) => setPasswordValue(event.target.value)} aria-invalid={Boolean(fieldErrors.password)} aria-describedby={fieldErrors.password ? "password-error" : undefined} /><button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "پنهان کردن رمز" : "نمایش رمز"}>{showPassword ? "پنهان" : "نمایش"}</button></div><FieldError id="password-error" text={fieldErrors.password} /></label> : null}
+      {(mode === "register" || mode === "reset") ? <><div className={styles.strength} aria-live="polite"><div aria-hidden="true"><span data-on={passwordValue.length >= 1} /><span data-on={passwordValue.length >= 10 && /\p{L}/u.test(passwordValue) && /\d/.test(passwordValue)} /><span data-on={passwordValue.length >= 12 && /[^\p{L}\d]/u.test(passwordValue)} /></div><small>{!passwordValue ? "قدرت رمز" : passwordValue.length >= 12 && /[^\p{L}\d]/u.test(passwordValue) ? "قوی" : passwordValue.length >= 10 && /\p{L}/u.test(passwordValue) && /\d/.test(passwordValue) ? "متوسط" : "ضعیف"}</small></div><label className={styles.field}>تکرار رمز عبور<input name="confirmPassword" type={showPassword ? "text" : "password"} autoComplete="new-password" aria-invalid={Boolean(fieldErrors.confirmPassword)} aria-describedby={fieldErrors.confirmPassword ? "confirm-error" : undefined} /><FieldError id="confirm-error" text={fieldErrors.confirmPassword} /></label><p className={styles.hint}>رمز باید حداقل ۱۰ کاراکتر و شامل حرف و عدد باشد.</p></> : null}
+      {mode === "login" && method === "password" ? <><div className={styles.auxRow}><span>نشست شما تا یک روز فعال می‌ماند.</span><Link href="/forgot-password">رمز را فراموش کرده‌اید؟</Link></div>{needsMfa ? <label className={styles.field}>کد امنیتی حساب<input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} /></label> : null}</> : null}
+      {mode === "register" ? <div className={styles.terms}><label><input type="checkbox" name="terms" value="yes" aria-invalid={Boolean(fieldErrors.terms)} aria-describedby={fieldErrors.terms ? "terms-error" : undefined} /> <span><Link href="/terms" target="_blank" rel="noopener noreferrer">قوانین استفاده</Link> و <Link href="/privacy" target="_blank" rel="noopener noreferrer">حریم خصوصی</Link> را می‌پذیرم.</span></label><FieldError id="terms-error" text={fieldErrors.terms} /></div> : null}
+      {error ? <p className={styles.error} role="alert">{error}</p> : null}
+      <button className={styles.submit} type="submit" disabled={busy} aria-busy={busy}>{busy ? "لطفاً صبر کنید…" : mode === "login" ? (method === "sms" ? "دریافت کد ورود" : "ورود به حساب") : mode === "register" ? "ساخت حساب و دریافت کد" : mode === "forgot" ? "دریافت کد تغییر رمز" : "ثبت رمز عبور جدید"}</button>
+      {mode === "forgot" || mode === "reset" ? <p className={styles.switch}><Link href="/login">بازگشت به ورود</Link></p> : null}
     </form>
   );
 }
