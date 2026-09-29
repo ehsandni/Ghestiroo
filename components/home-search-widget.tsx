@@ -41,7 +41,7 @@ export function HomeSearchWidget() {
   }
 
   return (
-    <section className={styles.widget} aria-label="جست‌وجوی سفر">
+    <section className={styles.widget} id="travel-search" aria-label="جست‌وجوی سفر">
       <div className={styles.topRow}>
         <div>
           <span className={styles.kicker}>جست‌وجوی یکپارچه سفر</span>
