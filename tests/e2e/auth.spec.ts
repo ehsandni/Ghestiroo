@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { AuthPage } from "./pages/auth.page";
 
@@ -10,7 +10,7 @@ test("unauthenticated visitors are redirected from the dashboard", async ({ page
 test("a new user can register and reach the dashboard", async ({ page }) => {
   const auth = new AuthPage(page);
   await auth.openRegistration();
-  await auth.register("CI User", `browser-${randomUUID()}@example.test`, "StrongPassword123");
+  await auth.register("CI", "User", `09${randomInt(100_000_000, 1_000_000_000)}`, `browser-${randomUUID()}@example.test`, "StrongPassword123");
 
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("CI User");

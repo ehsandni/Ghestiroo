@@ -12,7 +12,7 @@
 .nav a { display: grid; min-height: 46px; place-items: center; border-radius: 11px; color: #536477; font-size: 13px; font-weight: 750; transition: background .18s, color .18s, box-shadow .18s; }
 .nav a[aria-current="page"] { color: #071a33; background: white; box-shadow: 0 4px 16px rgb(7 26 51 / 9%); }
 .nav a:hover { color: #b5164d; }
-.assurance { margin: 24px 0 0; color: #6a7886; font-size: 11px; text-align: center; }
+.assurance { margin: 24px 0 0; color: #647383; font-size: 11px; text-align: center; }
 .visual { position: relative; min-height: 640px; isolation: isolate; overflow: hidden; background: #bba889; }
 .photo { object-fit: cover; object-position: 47% center; }
 .photoShade { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(7 26 51 / 4%) 20%, rgb(7 26 51 / 48%) 100%); }

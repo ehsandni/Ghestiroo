@@ -14,15 +14,15 @@ describe("signed sessions", () => {
   });
 
   it("recovers a valid user and sets an HttpOnly cookie", () => {
-    const session = createSession({ userId: "user-123" });
+    const session = createSession({ userId: "user-123", version: 0 });
 
     expect(readSession(session.value)).toEqual(session.payload);
-    expect(session.payload.expiresAt).toBe(Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60);
+    expect(session.payload.expiresAt).toBe(Math.floor(Date.now() / 1000) + 24 * 60 * 60);
     expect(sessionCookie).toMatchObject({ httpOnly: true, sameSite: "lax", path: "/" });
   });
 
   it("rejects tampered, malformed, and expired cookies", () => {
-    const { value } = createSession({ userId: "user-123" });
+    const { value } = createSession({ userId: "user-123", version: 0 });
     const [payload, signature] = value.split(".");
     const changedPayload = Buffer.from(JSON.stringify({ userId: "other", expiresAt: Date.now() })).toString("base64url");
 
@@ -31,7 +31,7 @@ describe("signed sessions", () => {
     expect(readSession(`${value}.extra`)).toBeNull();
     expect(readSession(undefined)).toBeNull();
 
-    vi.advanceTimersByTime(7 * 24 * 60 * 60 * 1000);
+    vi.advanceTimersByTime(24 * 60 * 60 * 1000);
     expect(readSession(value)).toBeNull();
   });
 });

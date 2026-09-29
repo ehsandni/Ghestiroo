@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
-const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3100";
+const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3100";
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -19,14 +19,15 @@ export default defineConfig({
     screenshot: "only-on-failure"
   },
   webServer: {
-    command: "pnpm start --port 3100 --hostname 127.0.0.1",
+    command: "pnpm start --port 3100 --hostname localhost > e2e-web-server.log 2>&1",
     url: `${baseURL}/api/health`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 60_000,
     env: {
       SESSION_SECRET: randomBytes(32).toString("hex"),
       MFA_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
       MFA_ENABLED: "true",
+      SMS_DRIVER: "console",
       TRAVEL_SUPPLIER_URL: "",
       PERSIAN_FONT_PATH: resolve("public/fonts/b-nazanin.ttf"),
       PYTHON_BIN: process.env.PYTHON_BIN || (process.platform === "win32" ? "python" : "python3"),

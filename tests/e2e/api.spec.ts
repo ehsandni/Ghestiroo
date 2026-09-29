@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import * as OTPAuth from "otpauth";
 import { expect, test, type APIRequestContext } from "@playwright/test";
+import { smsCode } from "./helpers/sms";
 
 const password = "StrongPassword123";
 
@@ -11,14 +12,21 @@ function pythonFixture(source: string): Buffer {
 
 async function register(request: APIRequestContext) {
   const email = `api-${randomUUID()}@example.test`;
-  const response = await request.post("/api/auth/register", { data: { name: "API User", email, password } });
-  expect(response.status()).toBe(201);
+  const phone = `09${randomInt(100_000_000, 1_000_000_000)}`;
+  const registration = { firstName: "API", lastName: "User", phone, email, password, confirmPassword: password, terms: "yes" };
+  const response = await request.post("/api/auth/register", { data: registration });
+  expect(response.status()).toBe(202);
   const body = await response.json();
-  expect(body.user).toMatchObject({ email, name: "API User", id: expect.any(String) });
-  expect(body.user).not.toHaveProperty("passwordHash");
-  expect(response.headers()["set-cookie"]).toMatch(/HttpOnly/i);
-  expect(response.headers()["set-cookie"]).toMatch(/SameSite=Lax/i);
-  return { email, cookie: response.headers()["set-cookie"].split(";")[0] };
+  expect(body).toMatchObject({ challengeId: expect.any(String), expiresIn: 120 });
+  expect(response.headers()["cache-control"]).toContain("no-store");
+  const code = await smsCode("register", phone);
+  const verified = await request.post("/api/auth/otp/verify", { data: { challengeId: body.challengeId, purpose: "register", code } });
+  expect(verified.status()).toBe(200);
+  expect(await verified.json()).toEqual({ ok: true, next: "/dashboard" });
+  expect(verified.headers()["set-cookie"]).toMatch(/HttpOnly/i);
+  expect(verified.headers()["set-cookie"]).toMatch(/SameSite=Lax/i);
+  expect(verified.headers()["set-cookie"]).toMatch(/Secure/i);
+  return { email, phone, registration, cookie: verified.headers()["set-cookie"].split(";")[0] };
 }
 
 test("health endpoint returns a non-cached service contract", async ({ request }) => {
@@ -51,19 +59,19 @@ test("registration and login reject invalid input and duplicate email", async ({
   expect(invalid.status()).toBe(400);
   expect((await invalid.json()).error).toBeTruthy();
 
-  const { email, cookie } = await register(request);
-  const duplicate = await request.post("/api/auth/register", { data: { name: "Another", email, password } });
+  const { email, registration, cookie } = await register(request);
+  const duplicate = await request.post("/api/auth/register", { data: registration });
   expect(duplicate.status()).toBe(409);
 
   const logout = await request.post("/api/auth/logout", { headers: { Cookie: cookie } });
   expect(logout.status()).toBe(200);
   expect(await logout.json()).toEqual({ ok: true });
   expect(logout.headers()["set-cookie"]).toMatch(/Max-Age=0|Expires=/i);
-  const badLogin = await request.post("/api/auth/login", { data: { email, password: "incorrect" } });
+  const badLogin = await request.post("/api/auth/login", { data: { identifier: email, password: "incorrect" } });
   expect(badLogin.status()).toBe(401);
-  const malformedLogin = await request.post("/api/auth/login", { data: { email: "invalid", password } });
+  const malformedLogin = await request.post("/api/auth/login", { data: { identifier: "invalid", password } });
   expect(malformedLogin.status()).toBe(400);
-  const goodLogin = await request.post("/api/auth/login", { data: { email, password } });
+  const goodLogin = await request.post("/api/auth/login", { data: { identifier: email, password } });
   expect(goodLogin.status()).toBe(200);
   expect((await goodLogin.json()).user).toMatchObject({ email });
 });
@@ -73,6 +81,55 @@ test("a tampered session cookie cannot access protected APIs", async ({ request 
   const tampered = `${cookie.slice(0, -1)}${cookie.endsWith("A") ? "B" : "A"}`;
   const response = await request.get("/api/integrations/supplier", { headers: { Cookie: tampered } });
   expect(response.status()).toBe(401);
+});
+
+test("authentication rejects requests from a foreign origin", async ({ request }) => {
+  const response = await request.post("/api/auth/login", {
+    headers: { Origin: "https://untrusted.example" },
+    data: { identifier: "nobody@example.test", password }
+  });
+  expect(response.status()).toBe(403);
+});
+
+test("SMS login and password reset enforce one-time codes and invalidate old sessions", async ({ request }) => {
+  const { email, phone, cookie } = await register(request);
+  const resetWithoutGrant = await request.post("/api/auth/reset/complete", {
+    data: { password: "AnotherStrong123", confirmPassword: "AnotherStrong123" }
+  });
+  expect(resetWithoutGrant.status()).toBe(401);
+
+  const loginChallenge = await request.post("/api/auth/otp/request", { data: { phone, purpose: "login" } });
+  expect(loginChallenge.status()).toBe(200);
+  const { challengeId } = await loginChallenge.json();
+  const code = await smsCode("login", phone);
+  const wrongCode = code === "000000" ? "111111" : "000000";
+  const invalid = await request.post("/api/auth/otp/verify", { data: { challengeId, purpose: "login", code: wrongCode } });
+  expect(invalid.status()).toBe(400);
+  const verified = await request.post("/api/auth/otp/verify", { data: { challengeId, purpose: "login", code } });
+  expect(verified.status()).toBe(200);
+  expect(verified.headers()["set-cookie"]).toMatch(/HttpOnly/i);
+  const replay = await request.post("/api/auth/otp/verify", { data: { challengeId, purpose: "login", code } });
+  expect(replay.status()).toBe(410);
+
+  const resetChallenge = await request.post("/api/auth/otp/request", { data: { phone, purpose: "reset" } });
+  expect(resetChallenge.status()).toBe(200);
+  const resetId = (await resetChallenge.json()).challengeId;
+  const resetCode = await smsCode("reset", phone);
+  const resetGrant = await request.post("/api/auth/otp/verify", { data: { challengeId: resetId, purpose: "reset", code: resetCode } });
+  expect(resetGrant.status()).toBe(200);
+  const resetCookie = resetGrant.headers()["set-cookie"].split(";")[0];
+  const changed = await request.post("/api/auth/reset/complete", {
+    headers: { Cookie: resetCookie },
+    data: { password: "AnotherStrong123", confirmPassword: "AnotherStrong123" }
+  });
+  expect(changed.status()).toBe(200);
+  expect(await changed.json()).toEqual({ ok: true });
+  const staleSession = await request.get("/api/integrations/supplier", { headers: { Cookie: cookie } });
+  expect(staleSession.status()).toBe(401);
+  const oldPassword = await request.post("/api/auth/login", { data: { identifier: email, password } });
+  expect(oldPassword.status()).toBe(401);
+  const newPassword = await request.post("/api/auth/login", { data: { identifier: email, password: "AnotherStrong123" } });
+  expect(newPassword.status()).toBe(200);
 });
 
 test("MFA enrollment, confirmation, and login require a valid code", async ({ request }) => {
@@ -92,10 +149,10 @@ test("MFA enrollment, confirmation, and login require a valid code", async ({ re
   expect(await confirmed.json()).toEqual({ ok: true });
 
   await request.post("/api/auth/logout", { headers: { Cookie: cookie } });
-  const withoutCode = await request.post("/api/auth/login", { data: { email, password } });
+  const withoutCode = await request.post("/api/auth/login", { data: { identifier: email, password } });
   expect(withoutCode.status()).toBe(401);
   expect((await withoutCode.json()).mfaRequired).toBe(true);
-  const withCode = await request.post("/api/auth/login", { data: { email, password, code } });
+  const withCode = await request.post("/api/auth/login", { data: { identifier: email, password, code } });
   expect(withCode.status()).toBe(200);
 });
 
