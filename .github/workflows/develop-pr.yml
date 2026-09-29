@@ -33,7 +33,7 @@ jobs:
 
   merge:
     needs: check
-    # The CI result is reported, but intentionally does not gate merging.
+    # CI reports its result; this policy merges even when the check fails.
     if: ${{ always() && github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
