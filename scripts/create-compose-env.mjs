@@ -14,7 +14,7 @@ try {
   };
   for (const [name, value] of Object.entries(values)) content = content.replace(new RegExp(`^${name}=.*$`, "m"), `${name}=${value}`);
   await writeFile(new URL("../.env.compose.local", import.meta.url), content, { flag: "wx", mode: 0o600 });
-  console.log("Created ignored .env.compose.local with random local keys. Keep it and your PostgreSQL volume together; no secrets were printed.");
+  console.log("Created ignored .env.compose.local for the ghestiroo Compose project with random local keys; no secrets were printed.");
 } catch (error) {
   console.error(error?.code === "EEXIST" ? ".env.compose.local already exists and was preserved." : "Could not create local Compose configuration.");
   process.exitCode = 1;

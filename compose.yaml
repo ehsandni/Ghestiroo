@@ -1,3 +1,5 @@
+name: ${COMPOSE_PROJECT_NAME:-ghestiroo}
+
 x-app-image: &app-image
   image: ghestiroo-app:local
   build:
@@ -73,6 +75,8 @@ services:
 
 volumes:
   postgres_data:
+    name: ${POSTGRES_VOLUME_NAME:-${COMPOSE_PROJECT_NAME:-ghestiroo}_postgres_data}
+    external: ${POSTGRES_VOLUME_EXTERNAL:-false}
 
 networks:
   database:

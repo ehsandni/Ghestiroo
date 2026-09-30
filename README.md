@@ -58,7 +58,7 @@ Node.js 22.13 یا جدیدتر و pnpm 11.19 مطابق `packageManager` لاز
 
 ## اجرای برنامه و PostgreSQL با Compose
 
-برای ساخت فایل محیطی محلی با گذرواژه و کلیدهای تصادفی می‌توانید `pnpm compose:env` را اجرا کنید. این فرمان `.env.compose.local` را فقط در صورت نبود فایل می‌سازد، اسرار را چاپ نمی‌کند و `.env.local` را تغییر نمی‌دهد. نام پروژهٔ نمونه `ghestiroo-database` است تا volume و کانتینرهای این اجرا مستقل باشند.
+برای ساخت فایل محیطی محلی با گذرواژه و کلیدهای تصادفی می‌توانید `pnpm compose:env` را اجرا کنید. این فرمان `.env.compose.local` را فقط در صورت نبود فایل می‌سازد، اسرار را چاپ نمی‌کند و `.env.local` را تغییر نمی‌دهد. نام پروژهٔ Compose `ghestiroo` است.
 
 ساخت دستی فایل محیطی در ادامه، جایگزین فرمان بالا است؛ فایل موجود را بازنویسی نکنید.
 
@@ -76,7 +76,7 @@ docker compose --env-file .env.compose.local up -d --wait app
 
 `migrate` یک سرویس ابزار با profile مستقل است و همراه `up app` خودکار اجرا نمی‌شود. healthcheck دیتابیس پیش از اجرای app یا ابزارها بررسی می‌شود. فرمان شروع app فقط آماده‌بودن اتصال و نسخهٔ migrationها را می‌خواند؛ schema را تغییر نمی‌دهد و در صورت migration اعمال‌نشده از اجرای سرور خودداری می‌کند. پس از هر migration جدید، image تازه را بسازید، ابزار migration را صریحاً اجرا کنید و app را بازسازی کنید. در محیط عملیاتی migration را پس از بازبینی SQL و تهیهٔ backup اعمال کنید.
 
-داده در named volume به نام `postgres_data` (با پیشوند نام پروژهٔ Compose) ذخیره می‌شود؛ در image و فایل‌سیستم کانتینر app دادهٔ کاربر نگهداری نمی‌شود. این فرمان کانتینر app را بازسازی می‌کند و داده باقی می‌ماند:
+داده در named volume تنظیم‌شده با `POSTGRES_VOLUME_NAME` ذخیره می‌شود؛ مقدار پیش‌فرض `ghestiroo_postgres_data` است. volume خارج از کانتینر app می‌ماند و بازسازی app داده را حفظ می‌کند. برای اتصال یک volume موجود، نام آن را تنظیم و `POSTGRES_VOLUME_EXTERNAL=true` بگذارید؛ Compose volume خارجی را پاک یا دوباره مقداردهی اولیه نمی‌کند. این فرمان کانتینر app را بازسازی می‌کند و داده باقی می‌ماند:
 
 ```powershell
 docker compose --env-file .env.compose.local up -d --force-recreate app
