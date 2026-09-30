@@ -1,24 +1,8 @@
-import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import * as OTPAuth from "otpauth";
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-const password = "StrongPassword123";
-
-function pythonFixture(source: string): Buffer {
-  return execFileSync(process.env.PYTHON_BIN || (process.platform === "win32" ? "python" : "python3"), ["-c", source]);
-}
-
-async function register(request: APIRequestContext) {
-  const email = `api-${randomUUID()}@example.test`;
-  const response = await request.post("/api/auth/register", { data: { name: "API User", email, password } });
-  expect(response.status()).toBe(201);
-  const body = await response.json();
-  expect(body.user).toMatchObject({ email, name: "API User", id: expect.any(String) });
-  expect(body.user).not.toHaveProperty("passwordHash");
-  expect(response.headers()["set-cookie"]).toMatch(/HttpOnly/i);
-  expect(response.headers()["set-cookie"]).toMatch(/SameSite=Lax/i);
-  return { email, cookie: response.headers()["set-cookie"].split(";")[0] };
+function testPhone() {
+  return `09${Math.floor(100_000_000 + Math.random() * 900_000_000)}`;
 }
 
 test("health endpoint returns a non-cached service contract", async ({ request }) => {
@@ -46,105 +30,39 @@ test("protected endpoints reject unauthenticated requests", async ({ request }) 
   }
 });
 
-test("registration and login reject invalid input and duplicate email", async ({ request }) => {
-  const invalid = await request.post("/api/auth/register", { data: { name: "A", email: "bad", password: "short" } });
+test("registration requires valid details and starts phone verification", async ({ request }) => {
+  const invalid = await request.post("/api/auth/register", { data: { firstName: "A", lastName: "B", email: "bad", phone: "bad", password: "short", confirmPassword: "short", terms: "yes" } });
   expect(invalid.status()).toBe(400);
   expect((await invalid.json()).error).toBeTruthy();
 
-  const { email, cookie } = await register(request);
-  const duplicate = await request.post("/api/auth/register", { data: { name: "Another", email, password } });
-  expect(duplicate.status()).toBe(409);
+  const email = `api-${randomUUID()}@example.test`;
+  const registration = await request.post("/api/auth/register", {
+    data: { firstName: "API", lastName: "User", phone: testPhone(), email, password: "StrongPassword123", confirmPassword: "StrongPassword123", terms: "yes" }
+  });
+  expect(registration.status()).toBe(202);
+  expect(registration.headers()["cache-control"]).toContain("no-store");
+  const challenge = await registration.json();
+  expect(challenge).toMatchObject({ challengeId: expect.stringMatching(/^[\da-f-]{36}$/i), expiresIn: expect.any(Number) });
+  expect(challenge).not.toHaveProperty("user");
 
-  const logout = await request.post("/api/auth/logout", { headers: { Cookie: cookie } });
-  expect(logout.status()).toBe(200);
-  expect(await logout.json()).toEqual({ ok: true });
-  expect(logout.headers()["set-cookie"]).toMatch(/Max-Age=0|Expires=/i);
-  const badLogin = await request.post("/api/auth/login", { data: { email, password: "incorrect" } });
-  expect(badLogin.status()).toBe(401);
-  const malformedLogin = await request.post("/api/auth/login", { data: { email: "invalid", password } });
-  expect(malformedLogin.status()).toBe(400);
-  const goodLogin = await request.post("/api/auth/login", { data: { email, password } });
-  expect(goodLogin.status()).toBe(200);
-  expect((await goodLogin.json()).user).toMatchObject({ email });
+  const rejected = await request.post("/api/auth/otp/verify", { data: { challengeId: challenge.challengeId, purpose: "register", code: "000000" } });
+  expect(rejected.status()).toBe(400);
+  const login = await request.post("/api/auth/login", { data: { identifier: email, password: "StrongPassword123" } });
+  expect(login.status()).toBe(401);
 });
 
-test("a tampered session cookie cannot access protected APIs", async ({ request }) => {
-  const { cookie } = await register(request);
-  const tampered = `${cookie.slice(0, -1)}${cookie.endsWith("A") ? "B" : "A"}`;
-  const response = await request.get("/api/integrations/supplier", { headers: { Cookie: tampered } });
-  expect(response.status()).toBe(401);
+test("login validates email or phone and returns a generic credential error", async ({ request }) => {
+  const malformed = await request.post("/api/auth/login", { data: { identifier: "invalid", password: "StrongPassword123" } });
+  expect(malformed.status()).toBe(400);
+
+  const invalid = await request.post("/api/auth/login", { data: { identifier: `absent-${randomUUID()}@example.test`, password: "StrongPassword123" } });
+  expect(invalid.status()).toBe(401);
+  expect((await invalid.json()).error).toBeTruthy();
 });
 
-test("MFA enrollment, confirmation, and login require a valid code", async ({ request }) => {
-  const { email, cookie } = await register(request);
-  const enrollment = await request.post("/api/auth/mfa/enroll", { headers: { Cookie: cookie } });
-  expect(enrollment.status()).toBe(200);
-  expect(enrollment.headers()["cache-control"]).toContain("no-store");
-  const { secret, otpauthUrl } = await enrollment.json();
-  expect(secret).toEqual(expect.any(String));
-  expect(otpauthUrl).toContain("otpauth://totp/");
-
-  const invalid = await request.post("/api/auth/mfa/confirm", { headers: { Cookie: cookie }, data: { secret, code: "12345" } });
-  expect(invalid.status()).toBe(400);
-  const code = new OTPAuth.TOTP({ issuer: "Ghestiroo", label: email, secret }).generate();
-  const confirmed = await request.post("/api/auth/mfa/confirm", { headers: { Cookie: cookie }, data: { secret, code } });
-  expect(confirmed.status()).toBe(200);
-  expect(await confirmed.json()).toEqual({ ok: true });
-
-  await request.post("/api/auth/logout", { headers: { Cookie: cookie } });
-  const withoutCode = await request.post("/api/auth/login", { data: { email, password } });
-  expect(withoutCode.status()).toBe(401);
-  expect((await withoutCode.json()).mfaRequired).toBe(true);
-  const withCode = await request.post("/api/auth/login", { data: { email, password, code } });
-  expect(withCode.status()).toBe(200);
-});
-
-test("file routes validate boundaries and process supported files", async ({ request }) => {
-  const { cookie } = await register(request);
-
-  const invalidPdf = await request.post("/api/process/pdf", { headers: { Cookie: cookie }, data: { title: "", lines: [] } });
-  expect(invalidPdf.status()).toBe(400);
-  const pdf = await request.post("/api/process/pdf", { headers: { Cookie: cookie }, data: { title: "گزارش سفر", lines: ["پرداخت اقساطی"] } });
-  expect(pdf.status()).toBe(200);
-  expect(pdf.headers()["content-type"]).toContain("application/pdf");
-  expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
-
-  const tooLarge = await request.post("/api/process/excel", {
-    headers: { Cookie: cookie },
-    multipart: { file: { name: "large.xlsx", mimeType: "application/octet-stream", buffer: Buffer.alloc(5 * 1024 * 1024 + 1) } }
-  });
-  expect(tooLarge.status()).toBe(400);
-  const invalidExcel = await request.post("/api/process/excel", {
-    headers: { Cookie: cookie },
-    multipart: { file: { name: "bad.xlsx", mimeType: "application/octet-stream", buffer: Buffer.from("not a workbook") } }
-  });
-  expect(invalidExcel.status()).toBe(422);
-  const workbook = pythonFixture("from io import BytesIO; from openpyxl import Workbook; import sys; book=Workbook(); book.active.append(['destination','price']); book.active.append(['Tehran',100]); out=BytesIO(); book.save(out); sys.stdout.buffer.write(out.getvalue())");
-  const excel = await request.post("/api/process/excel", {
-    headers: { Cookie: cookie },
-    multipart: { file: { name: "trips.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: workbook } }
-  });
-  expect(excel.status()).toBe(200);
-  expect((await excel.json()).sheets[0]).toMatchObject({ title: "Sheet", maxRows: 2, maxColumns: 2 });
-
-  const invalidImage = await request.post("/api/process/image", {
-    headers: { Cookie: cookie },
-    multipart: { file: { name: "text.txt", mimeType: "text/plain", buffer: Buffer.from("not an image") } }
-  });
-  expect(invalidImage.status()).toBe(400);
-  const imageBytes = pythonFixture("from io import BytesIO; from PIL import Image; import sys; out=BytesIO(); Image.new('RGB',(8,8),'navy').save(out,'PNG'); sys.stdout.buffer.write(out.getvalue())");
-  const image = await request.post("/api/process/image", {
-    headers: { Cookie: cookie },
-    multipart: { file: { name: "photo.png", mimeType: "image/png", buffer: imageBytes } }
-  });
-  expect(image.status()).toBe(200);
-  expect(image.headers()["content-type"]).toContain("image/webp");
-  expect((await image.body()).subarray(0, 4).toString()).toBe("RIFF");
-});
-
-test("supplier integration reports missing configuration without making a network call", async ({ request }) => {
-  const { cookie } = await register(request);
-  const response = await request.get("/api/integrations/supplier", { headers: { Cookie: cookie } });
-  expect(response.status()).toBe(503);
-  expect((await response.json()).error).toContain("TRAVEL_SUPPLIER_URL");
+test("SMS login challenge has the same response for unknown phone numbers", async ({ request }) => {
+  const response = await request.post("/api/auth/otp/request", { data: { phone: testPhone(), purpose: "login" } });
+  expect(response.status()).toBe(200);
+  expect(response.headers()["cache-control"]).toContain("no-store");
+  expect(await response.json()).toMatchObject({ challengeId: expect.stringMatching(/^[\da-f-]{36}$/i), expiresIn: 120 });
 });

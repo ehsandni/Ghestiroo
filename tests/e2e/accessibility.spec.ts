@@ -7,7 +7,7 @@ for (const path of ["/", "/login", "/register"]) {
     const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     const serious = result.violations
       .filter((violation) => violation.impact === "serious" || violation.impact === "critical")
-      .map((violation) => `${violation.id}: ${violation.nodes.length} affected nodes`);
+      .flatMap((violation) => violation.nodes.map((node) => `${violation.id}: ${node.target.join(", ")}`));
 
     expect(serious).toEqual([]);
   });

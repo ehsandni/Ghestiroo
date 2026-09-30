@@ -147,8 +147,8 @@ jobs:
 
   merge:
     needs: [check, unit, python, e2e, security, python-security]
-    # CI reports its result; this policy merges even when the check fails.
-    if: ${{ always() && github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft }}
+    # Do not merge until every required validation job succeeds.
+    if: ${{ always() && needs.check.result == 'success' && needs.unit.result == 'success' && needs.python.result == 'success' && needs.e2e.result == 'success' && needs.security.result == 'success' && needs['python-security'].result == 'success' && github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

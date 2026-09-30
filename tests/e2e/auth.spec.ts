@@ -7,13 +7,13 @@ test("unauthenticated visitors are redirected from the dashboard", async ({ page
   await expect(page).toHaveURL(/\/login$/);
 });
 
-test("a new user can register and reach the dashboard", async ({ page }) => {
+test("a new user starts registration and reaches phone verification", async ({ page }) => {
   const auth = new AuthPage(page);
   await auth.openRegistration();
-  await auth.register("CI User", `browser-${randomUUID()}@example.test`, "StrongPassword123");
+  await auth.register("CI", "User", `browser-${randomUUID()}@example.test`, `09${Math.floor(100000000 + Math.random() * 900000000)}`, "StrongPassword123");
 
-  await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("CI User");
+  await expect(page.getByLabel("کد پیامک")).toBeVisible();
+  await expect(page.getByText(/کد شش‌رقمی برای/)).toBeVisible();
 });
 
 test("invalid credentials show an error without leaving the login page", async ({ page }) => {
