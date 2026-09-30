@@ -18,7 +18,7 @@ export function normalizePhone(value: string): string {
 export const phoneSchema = z.string().trim().transform(normalizePhone)
   .pipe(z.string().regex(/^09\d{9}$/, "شماره موبایل باید با ۰۹ شروع شود و ۱۱ رقم داشته باشد."));
 
-export const passwordSchema = z.string().min(10, "رمز عبور باید حداقل ۱۰ کاراکتر باشد.").max(128)
+export const passwordSchema = z.string().min(8, "رمز عبور باید حداقل ۸ کاراکتر باشد.").max(128)
   .regex(/(?=.*\p{L})(?=.*\d)/u, "رمز عبور باید دست‌کم یک حرف و یک عدد داشته باشد.");
 
 export const registerSchema = z.object({

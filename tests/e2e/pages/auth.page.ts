@@ -6,12 +6,12 @@ export class AuthPage {
 
   async openRegistration() {
     await this.page.goto("/register");
-    await expect(this.page.getByRole("heading", { level: 1 })).toHaveText("حساب خودتان را بسازید.");
+    await expect(this.page.getByRole("heading", { level: 1 })).toHaveText("ساخت حساب");
   }
 
   async openLogin() {
     await this.page.goto("/login");
-    await expect(this.page.getByRole("heading", { level: 1 })).toHaveText("سفر بعدی از اینجا شروع می‌شود.");
+    await expect(this.page.getByRole("heading", { level: 1 })).toHaveText("ورود به حساب");
   }
 
   async register(firstName: string, lastName: string, phone: string, email: string, password: string) {
@@ -31,6 +31,7 @@ export class AuthPage {
   }
 
   async login(identifier: string, password: string) {
+    await this.page.getByRole("button", { name: "با رمز عبور" }).click();
     await this.page.getByLabel("ایمیل یا شماره موبایل").fill(identifier);
     await this.page.locator('input[name="password"]').fill(password);
     await this.page.getByRole("button", { name: "ورود به حساب" }).click();

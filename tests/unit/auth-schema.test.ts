@@ -22,6 +22,11 @@ describe("authentication input", () => {
     expect(registerSchema.safeParse(registration(password)).success).toBe(false);
   });
 
+  it("accepts an eight-character password with letters and digits but rejects seven", () => {
+    expect(registerSchema.safeParse(registration("Abcdefg1")).success).toBe(true);
+    expect(registerSchema.safeParse(registration("Abcdef1")).success).toBe(false);
+  });
+
   it("requires matching passwords and accepted terms", () => {
     expect(registerSchema.safeParse({ ...registration(), confirmPassword: "different" }).success).toBe(false);
     expect(registerSchema.safeParse({ ...registration(), terms: "no" }).success).toBe(false);

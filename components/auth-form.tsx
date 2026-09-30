@@ -33,9 +33,16 @@ function FieldError({ id, text }: { id: string; text?: string }) {
   return text ? <span id={id} className={styles.fieldError} role="alert">{text}</span> : null;
 }
 
+function passwordStrength(value: string): 0 | 1 | 2 | 3 {
+  if (!value) return 0;
+  const medium = value.length >= 8 && /\p{L}/u.test(value) && /\d/.test(value);
+  if (!medium) return 1;
+  return value.length >= 12 && /[^\p{L}\d]/u.test(value) ? 3 : 2;
+}
+
 export function AuthForm({ mode }: { mode: Mode }) {
   const router = useRouter();
-  const [method, setMethod] = useState<"password" | "sms">("password");
+  const [method, setMethod] = useState<"password" | "sms">("sms");
   const [stage, setStage] = useState<"form" | "code" | "done">("form");
   const [challengeId, setChallengeId] = useState("");
   const [phone, setPhone] = useState("");
@@ -47,6 +54,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [needsMfa, setNeedsMfa] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const strength = passwordStrength(passwordValue);
 
   useEffect(() => {
     if (stage !== "code" || seconds <= 0) return;
@@ -76,7 +84,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       if (!values.lastName?.trim()) errors.lastName = "نام خانوادگی را وارد کنید.";
       if (!/^09\d{9}$/.test(values.phone || "")) errors.phone = "شماره باید ۱۱ رقم و با ۰۹ شروع شود.";
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email || "")) errors.email = "ایمیل معتبر وارد کنید.";
-      if (!values.password || values.password.length < 10 || !/\p{L}/u.test(values.password) || !/\d/.test(values.password)) errors.password = "حداقل ۱۰ کاراکتر، شامل حرف و عدد.";
+      if (!values.password || values.password.length < 8 || !/\p{L}/u.test(values.password) || !/\d/.test(values.password)) errors.password = "حداقل ۸ کاراکتر، شامل حرف و عدد.";
       if (values.password !== values.confirmPassword) errors.confirmPassword = "تکرار رمز عبور یکسان نیست.";
       if (!values.terms) errors.terms = "پذیرش قوانین برای ساخت حساب لازم است.";
     } else if (mode === "login") {
@@ -86,7 +94,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     } else if (mode === "forgot") {
       if (!/^09\d{9}$/.test(values.phone || "")) errors.phone = "شماره معتبر وارد کنید.";
     } else {
-      if (!values.password || values.password.length < 10 || !/\p{L}/u.test(values.password) || !/\d/.test(values.password)) errors.password = "حداقل ۱۰ کاراکتر، شامل حرف و عدد.";
+      if (!values.password || values.password.length < 8 || !/\p{L}/u.test(values.password) || !/\d/.test(values.password)) errors.password = "حداقل ۸ کاراکتر، شامل حرف و عدد.";
       if (values.password !== values.confirmPassword) errors.confirmPassword = "تکرار رمز عبور یکسان نیست.";
     }
     setFieldErrors(errors);
@@ -169,7 +177,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   return (
     <form className={styles.form} onSubmit={submit} noValidate>
-      {mode === "login" ? <div className={styles.methodTabs} aria-label="روش ورود"><button type="button" className={method === "password" ? styles.active : ""} aria-pressed={method === "password"} onClick={() => { setMethod("password"); setError(""); }}>با رمز عبور</button><button type="button" className={method === "sms" ? styles.active : ""} aria-pressed={method === "sms"} onClick={() => { setMethod("sms"); setError(""); }}>با کد پیامکی</button></div> : null}
+      {mode === "login" ? <div className={styles.methodTabs} aria-label="روش ورود"><button type="button" className={method === "sms" ? styles.active : ""} aria-pressed={method === "sms"} onClick={() => { setMethod("sms"); setError(""); setFieldErrors({}); }}>با کد پیامکی</button><button type="button" className={method === "password" ? styles.active : ""} aria-pressed={method === "password"} onClick={() => { setMethod("password"); setError(""); setFieldErrors({}); }}>با رمز عبور</button></div> : null}
 
       {mode === "register" ? <div className={styles.nameGrid}>
         <label className={styles.field}>نام<input name="firstName" autoComplete="given-name" aria-invalid={Boolean(fieldErrors.firstName)} aria-describedby={fieldErrors.firstName ? "firstName-error" : undefined} /><FieldError id="firstName-error" text={fieldErrors.firstName} /></label>
@@ -183,7 +191,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       {mode === "forgot" ? <p className={styles.hint}>برای شمارهٔ ثبت‌شده در حساب، کد تغییر رمز می‌فرستیم.</p> : null}
 
       {(mode === "register" || mode === "reset" || (mode === "login" && method === "password")) ? <label className={styles.field}>رمز عبور<div className={styles.passwordWrap}><input name="password" type={showPassword ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} onChange={(event) => setPasswordValue(event.target.value)} aria-invalid={Boolean(fieldErrors.password)} aria-describedby={fieldErrors.password ? "password-error" : undefined} /><button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "پنهان کردن رمز" : "نمایش رمز"}>{showPassword ? "پنهان" : "نمایش"}</button></div><FieldError id="password-error" text={fieldErrors.password} /></label> : null}
-      {(mode === "register" || mode === "reset") ? <><div className={styles.strength} aria-live="polite"><div aria-hidden="true"><span data-on={passwordValue.length >= 1} /><span data-on={passwordValue.length >= 10 && /\p{L}/u.test(passwordValue) && /\d/.test(passwordValue)} /><span data-on={passwordValue.length >= 12 && /[^\p{L}\d]/u.test(passwordValue)} /></div><small>{!passwordValue ? "قدرت رمز" : passwordValue.length >= 12 && /[^\p{L}\d]/u.test(passwordValue) ? "قوی" : passwordValue.length >= 10 && /\p{L}/u.test(passwordValue) && /\d/.test(passwordValue) ? "متوسط" : "ضعیف"}</small></div><label className={styles.field}>تکرار رمز عبور<input name="confirmPassword" type={showPassword ? "text" : "password"} autoComplete="new-password" aria-invalid={Boolean(fieldErrors.confirmPassword)} aria-describedby={fieldErrors.confirmPassword ? "confirm-error" : undefined} /><FieldError id="confirm-error" text={fieldErrors.confirmPassword} /></label><p className={styles.hint}>رمز باید حداقل ۱۰ کاراکتر و شامل حرف و عدد باشد.</p></> : null}
+      {(mode === "register" || mode === "reset") ? <><div className={styles.strength} aria-live="polite"><div aria-hidden="true"><span data-on={strength >= 1} /><span data-on={strength >= 2} /><span data-on={strength >= 3} /></div><small>{strength === 0 ? "قدرت رمز" : strength === 3 ? "قوی" : strength === 2 ? "متوسط" : "ضعیف"}</small></div><label className={styles.field}>تکرار رمز عبور<input name="confirmPassword" type={showPassword ? "text" : "password"} autoComplete="new-password" aria-invalid={Boolean(fieldErrors.confirmPassword)} aria-describedby={fieldErrors.confirmPassword ? "confirm-error" : undefined} /><FieldError id="confirm-error" text={fieldErrors.confirmPassword} /></label><p className={styles.hint}>رمز باید حداقل ۸ کاراکتر و شامل حرف و عدد باشد.</p></> : null}
       {mode === "login" && method === "password" ? <><div className={styles.auxRow}><span>نشست شما تا یک روز فعال می‌ماند.</span><Link href="/forgot-password">رمز را فراموش کرده‌اید؟</Link></div>{needsMfa ? <label className={styles.field}>کد امنیتی حساب<input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} /></label> : null}</> : null}
       {mode === "register" ? <div className={styles.terms}><label><input type="checkbox" name="terms" value="yes" aria-invalid={Boolean(fieldErrors.terms)} aria-describedby={fieldErrors.terms ? "terms-error" : undefined} /> <span><Link href="/terms" target="_blank" rel="noopener noreferrer">قوانین استفاده</Link> و <Link href="/privacy" target="_blank" rel="noopener noreferrer">حریم خصوصی</Link> را می‌پذیرم.</span></label><FieldError id="terms-error" text={fieldErrors.terms} /></div> : null}
       {error ? <p className={styles.error} role="alert">{error}</p> : null}
