@@ -1,8 +1,31 @@
 import "server-only";
 
+function requestOrigin(request: Request): string {
+  const url = new URL(request.url);
+  const firstHeaderValue = (name: string) => request.headers.get(name)?.split(",", 1)[0]?.trim();
+  const host = firstHeaderValue("x-forwarded-host") || request.headers.get("host");
+  const protocol = firstHeaderValue("x-forwarded-proto") || url.protocol.slice(0, -1);
+
+  if (!host || (protocol !== "http" && protocol !== "https")) return url.origin;
+
+  try {
+    return new URL(`${protocol}://${host}`).origin;
+  } catch {
+    return url.origin;
+  }
+}
+
 export async function readAuthBody(request: Request): Promise<unknown> {
   const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) throw new Error("BAD_ORIGIN");
+  if (origin) {
+    let originValue: string;
+    try {
+      originValue = new URL(origin).origin;
+    } catch {
+      throw new Error("BAD_ORIGIN");
+    }
+    if (originValue !== requestOrigin(request)) throw new Error("BAD_ORIGIN");
+  }
   if (!request.headers.get("content-type")?.startsWith("application/json")) throw new Error("BAD_BODY");
   const raw = await request.text();
   if (raw.length > 8192) throw new Error("BAD_BODY");
