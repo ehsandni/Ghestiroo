@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { smsCode } from "../helpers/sms";
 
 export class AuthPage {
   constructor(private readonly page: Page) {}
@@ -13,20 +14,25 @@ export class AuthPage {
     await expect(this.page.getByRole("heading", { level: 1 })).toHaveText("ورود به حساب");
   }
 
-  async register(firstName: string, lastName: string, email: string, phone: string, password: string) {
+  async register(firstName: string, lastName: string, phone: string, email: string, password: string) {
     await this.page.getByLabel("نام", { exact: true }).fill(firstName);
     await this.page.getByLabel("نام خانوادگی").fill(lastName);
     await this.page.getByLabel("شماره موبایل").fill(phone);
     await this.page.getByLabel("آدرس ایمیل").fill(email);
     await this.page.locator('input[name="password"]').fill(password);
     await this.page.getByLabel("تکرار رمز عبور").fill(password);
-    await this.page.getByRole("checkbox").check();
-    await this.page.getByRole("button", { name: "ساخت حساب" }).click();
+    await this.page.getByRole("checkbox", { name: /قوانین استفاده/ }).check();
+    await this.page.getByRole("button", { name: "ساخت حساب و دریافت کد" }).click();
+    await expect(this.page.getByRole("heading", { name: "کد تأیید را وارد کنید" })).toBeVisible();
+    await this.page.getByLabel("کد پیامک").fill(await smsCode("register", phone));
+    await this.page.getByRole("button", { name: "تأیید و ادامه" }).click();
+    await expect(this.page.getByRole("heading", { name: "حساب شما آماده است" })).toBeVisible();
+    await this.page.getByRole("link", { name: "رفتن به حساب کاربری" }).click();
   }
 
-  async login(email: string, password: string) {
+  async login(identifier: string, password: string) {
     await this.page.getByRole("button", { name: "با رمز عبور" }).click();
-    await this.page.getByLabel("ایمیل یا شماره موبایل").fill(email);
+    await this.page.getByLabel("ایمیل یا شماره موبایل").fill(identifier);
     await this.page.locator('input[name="password"]').fill(password);
     await this.page.getByRole("button", { name: "ورود به حساب" }).click();
   }

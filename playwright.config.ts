@@ -19,9 +19,9 @@ export default defineConfig({
     screenshot: "only-on-failure"
   },
   webServer: {
-    command: "pnpm start --port 3100 --hostname 127.0.0.1",
+    command: "pnpm start --port 3100 --hostname localhost > e2e-web-server.log 2>&1",
     url: `${baseURL}/api/health`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 60_000,
     env: {
       SESSION_SECRET: randomBytes(32).toString("hex"),
