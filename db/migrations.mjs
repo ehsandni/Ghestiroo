@@ -150,7 +150,7 @@ export async function migrate(pool, { directory } = {}) {
 export async function assertReady(pool, { directory } = {}) {
   const rows = await migrationStatus(pool, { directory });
   if (rows.some((row) => row.state !== "applied")) throw new Error("MIGRATIONS_PENDING: run db:migrate explicitly.");
-  await pool.query("SELECT id, email, name, password_hash, mfa_secret, mfa_enabled, created_at FROM users LIMIT 0");
+  await pool.query("SELECT id, email, name, phone, password_hash, session_version, mfa_secret, mfa_enabled, created_at FROM users LIMIT 0");
   return true;
 }
 

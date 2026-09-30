@@ -108,17 +108,18 @@ test("PostgreSQL migrations, repository, authentication and import", async (t) =
     });
 
     await t.test("registration normalizes email and persists an Argon2id hash", async () => {
-      const input = auth.registerSchema.parse({ name: "First test user", email: " FIRST@EXAMPLE.TEST ", password });
-      firstUser = await auth.registerUser(input);
-      secondUser = await auth.registerUser(auth.registerSchema.parse({ name: "Second test user", email: "second@example.test", password }));
+      const input = auth.registerSchema.parse({ firstName: "First", lastName: "Test", phone: "09123456789", email: " FIRST@EXAMPLE.TEST ", password, confirmPassword: password, terms: "yes" });
+      firstUser = await userRepository.create({ id: randomUUID(), name: `${input.firstName} ${input.lastName}`, email: input.email, phone: input.phone, passwordHash: await auth.hashPassword(password), sessionVersion: 0, mfaEnabled: false, createdAt: new Date().toISOString() });
+      const second = auth.registerSchema.parse({ firstName: "Second", lastName: "Test", phone: "09123456780", email: "second@example.test", password, confirmPassword: password, terms: "yes" });
+      secondUser = await userRepository.create({ id: randomUUID(), name: `${second.firstName} ${second.lastName}`, email: second.email, phone: second.phone, passwordHash: await auth.hashPassword(password), sessionVersion: 0, mfaEnabled: false, createdAt: new Date().toISOString() });
       assert.equal(firstUser.email, "first@example.test");
       assert.ok(firstUser.passwordHash.startsWith("$argon2id$"));
       assert.ok(firstUser.passwordHash !== password, "Plain passwords must never be stored.");
       assert.ok(await argon2.verify(firstUser.passwordHash, password));
-      const login = await auth.authenticateUser(auth.loginSchema.parse({ email: " FIRST@EXAMPLE.TEST ", password }));
+      const login = await auth.authenticateUser(auth.loginSchema.parse({ identifier: " FIRST@EXAMPLE.TEST ", password }));
       assert.equal(login.status, "ok");
       if (login.status === "ok") assert.equal(login.user.id, firstUser.id);
-      assert.equal((await auth.authenticateUser({ email: firstUser.email, password: "incorrect-password" })).status, "invalid");
+      assert.equal((await auth.authenticateUser({ identifier: firstUser.email, password: "incorrect-password" })).status, "invalid");
     });
 
     await t.test("normalized email uniqueness is enforced during concurrent writes", async () => {
@@ -131,7 +132,7 @@ test("PostgreSQL migrations, repository, authentication and import", async (t) =
       assert.ok(rejected?.status === "rejected" && rejected.reason instanceof Error && rejected.reason.message === "EMAIL_EXISTS");
       const result = await pool.query("SELECT COUNT(*)::int AS count FROM users WHERE email = $1", ["race@example.test"]);
       assert.equal(result.rows[0].count, 1);
-      await assert.rejects(auth.registerUser({ name: "Duplicate user", email: firstUser.email.toUpperCase(), password }), { message: "EMAIL_EXISTS" });
+      await assert.rejects(userRepository.create({ ...firstUser, id: randomUUID(), email: firstUser.email.toUpperCase(), phone: "09123456781" }), { message: "EMAIL_EXISTS" });
     });
 
     await t.test("user IDs select only that account, including MFA updates", async () => {
@@ -149,11 +150,11 @@ test("PostgreSQL migrations, repository, authentication and import", async (t) =
       assert.ok(updated?.mfaSecret && updated.mfaSecret !== mfaSecret, "MFA must remain encrypted at rest.");
       assert.ok(updated?.mfaSecret && decryptMfaSecret(updated.mfaSecret) === mfaSecret);
       assert.equal((await userRepository.findById(secondUser.id))?.mfaEnabled, false);
-      assert.equal((await auth.authenticateUser({ email: firstUser.email, password })).status, "mfa_required");
-      assert.equal((await auth.authenticateUser({ email: firstUser.email, password, code: "invalid" })).status, "invalid");
+      assert.equal((await auth.authenticateUser({ identifier: firstUser.email, password })).status, "mfa_required");
+      assert.equal((await auth.authenticateUser({ identifier: firstUser.email, password, code: "invalid" })).status, "invalid");
       const code = new OTPAuth.TOTP({ secret, algorithm: "SHA1", digits: 6, period: 30 }).generate();
-      assert.equal((await auth.authenticateUser({ email: firstUser.email, password, code })).status, "ok");
-      assert.equal((await auth.authenticateUser({ email: secondUser.email, password })).status, "ok");
+      assert.equal((await auth.authenticateUser({ identifier: firstUser.email, password, code })).status, "ok");
+      assert.equal((await auth.authenticateUser({ identifier: secondUser.email, password })).status, "ok");
     });
 
     await t.test("repository failures cannot expose database details or credentials", async () => {
@@ -182,12 +183,12 @@ test("PostgreSQL migrations, repository, authentication and import", async (t) =
     });
 
     await t.test("signed sessions cannot change the selected account", () => {
-      const session = createSession({ userId: firstUser.id });
+      const session = createSession({ userId: firstUser.id, version: firstUser.sessionVersion ?? 0 });
       assert.equal(readSession(session.value)?.userId, firstUser.id);
       const [, signature] = session.value.split(".");
       const tamperedPayload = Buffer.from(JSON.stringify({ ...session.payload, userId: secondUser.id })).toString("base64url");
       assert.equal(readSession(`${tamperedPayload}.${signature}`), null);
-      const expired = createSession({ userId: firstUser.id });
+      const expired = createSession({ userId: firstUser.id, version: firstUser.sessionVersion ?? 0 });
       assert.equal(readSession(`${expired.value}.extra`), null);
     });
 

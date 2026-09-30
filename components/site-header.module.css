@@ -2,74 +2,522 @@
   position: sticky;
   z-index: 50;
   top: 0;
-  border-bottom: 1px solid rgb(7 26 51 / 6%);
-  background: rgb(251 248 244 / 92%);
-  box-shadow: 0 12px 38px rgb(7 26 51 / 4%);
-  backdrop-filter: blur(24px);
+  border-bottom: 1px solid transparent;
+  background: var(--canvas);
   font-family: var(--font-estedad), sans-serif;
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.scrolled {
+  border-bottom-color: color-mix(in srgb, var(--navy) 9%, transparent);
+  background: color-mix(in srgb, var(--surface) 97%, transparent);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--navy) 7%, transparent);
 }
 
 .inner {
   display: flex;
-  width: min(1280px, calc(100% - 48px));
-  min-height: 86px;
+  width: min(1440px, calc(100% - 48px));
+  min-height: 84px;
   align-items: center;
-  gap: 30px;
+  gap: 28px;
   margin-inline: auto;
 }
 
 .brand {
-  display: flex;
-  width: 194px;
-  height: 66px;
+  display: inline-flex;
+  width: 176px;
+  height: 60px;
   flex: 0 0 auto;
-  overflow: hidden;
+  align-items: center;
+  justify-content: center;
 }
 
 .brand img {
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center;
+  object-fit: contain;
 }
 
-.nav { display: flex; align-items: center; justify-content: center; gap: 26px; margin-inline: auto; }
-.nav a { position: relative; padding: 31px 0; color: #3c4d60; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
-.nav a::after { position: absolute; right: 50%; bottom: 19px; width: 0; height: 2px; border-radius: 999px; background: #b5164d; content: ""; transform: translateX(50%); transition: width .2s ease; }
-.nav a:hover, .nav a.active { color: #071a33; }
-.nav a:hover::after, .nav a.active::after { width: 22px; }
-.actions { display: flex; align-items: center; gap: 15px; }
-.support { color: #3c4d60; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
-.support:hover { color: #b5164d; }
-.account { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; border-radius: 12px; padding: 0 19px; color: #fff; background: #b5164d; box-shadow: 0 14px 30px rgb(181 22 77 / 18%); font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; transition: transform .2s ease, background .2s ease, box-shadow .2s ease; }
-.account:hover { background: #97103e; box-shadow: 0 18px 34px rgb(181 22 77 / 22%); transform: translateY(-1px); }
-.menuButton { display: none; width: 44px; height: 44px; border: 1px solid rgb(7 26 51 / 14%); border-radius: 12px; color: #071a33; background: #fffdfa; font-size: 21px; cursor: pointer; }
-.mobilePanel { display: none; }
-
-@media (max-width: 1080px) {
-  .inner { gap: 18px; }
-  .nav { gap: 16px; }
-  .support { display: none; }
+.desktopNav {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: clamp(14px, 1.5vw, 26px);
+  margin-inline: auto;
 }
 
-@media (max-width: 800px) {
-  .inner { width: min(100% - 28px, 740px); min-height: 72px; justify-content: space-between; }
-  .brand { width: 158px; height: 56px; }
-  .menuButton { display: grid; place-items: center; order: 3; }
-  .nav { display: none; }
-  .actions { margin-inline-start: auto; }
-  .account { min-height: 42px; padding-inline: 14px; font-size: 11px; }
-  .mobilePanel { display: grid; gap: 1px; overflow: hidden; max-height: 0; background: rgb(251 248 244 / 99%); transition: max-height .22s ease; }
-  .mobilePanel.open { max-height: 460px; box-shadow: 0 22px 44px rgb(7 26 51 / 8%); }
-  .mobilePanel a { padding: 14px 24px; border-bottom: 1px solid rgb(7 26 51 / 8%); color: #071a33; font-size: 14px; font-weight: 650; text-decoration: none; }
-  .mobilePanel a:last-child { border-bottom: 0; }
-  .mobilePanel a.active { color: #b5164d; background: rgb(181 22 77 / 4%); }
+.desktopNav > a,
+.navTrigger {
+  position: relative;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 2px;
+  color: var(--muted);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.5;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+.desktopNav > a::after,
+.navTrigger::after {
+  position: absolute;
+  right: 50%;
+  bottom: 4px;
+  width: 0;
+  height: 2px;
+  border-radius: 99px;
+  background: var(--pink);
+  content: "";
+  transform: translateX(50%);
+  transition: width 160ms ease;
+}
+
+.desktopNav > a:hover,
+.desktopNav > a.active,
+.navTrigger:hover,
+.navTrigger.active {
+  color: var(--navy);
+}
+
+.desktopNav > a:hover::after,
+.desktopNav > a.active::after,
+.navTrigger:hover::after,
+.navTrigger.active::after {
+  width: 22px;
+}
+
+.navTrigger svg,
+.mobileMenuButton svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  transition: transform 160ms ease;
+}
+
+.navTrigger .chevronOpen,
+.mobileMenuButton .chevronOpen {
+  transform: rotate(180deg);
+}
+
+.desktopDropdown {
+  position: relative;
+}
+
+.desktopDropdown::after {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  width: 100%;
+  height: 12px;
+  content: "";
+}
+
+.desktopMenu {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 12px);
+  right: 50%;
+  display: grid;
+  width: max-content;
+  min-width: 196px;
+  gap: 3px;
+  visibility: hidden;
+  border: 1px solid color-mix(in srgb, var(--navy) 9%, transparent);
+  border-radius: var(--radius-md);
+  padding: 8px;
+  background: var(--surface);
+  box-shadow: 0 18px 44px color-mix(in srgb, var(--navy) 14%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(50%, -5px);
+  transition: opacity 150ms ease, transform 150ms ease, visibility 150ms ease;
+}
+
+.desktopMenuOpen {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(50%, 0);
+}
+
+.desktopMenu a {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  border-radius: 11px;
+  padding: 8px 12px;
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 580;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.desktopMenu a:hover,
+.desktopMenu a:focus-visible {
+  color: var(--pink-dark);
+  background: var(--pink-soft);
+}
+
+.desktopActions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.phoneAction,
+.accountAction {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 13px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 720;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.phoneAction {
+  border: 1px solid color-mix(in srgb, var(--navy) 14%, transparent);
+  color: var(--navy);
+  background: var(--surface);
+}
+
+.phoneAction:hover {
+  border-color: color-mix(in srgb, var(--navy) 25%, transparent);
+  background: var(--surface-soft);
+}
+
+.accountAction {
+  color: var(--surface);
+  background: var(--pink);
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--pink) 22%, transparent);
+}
+
+.accountAction:hover {
+  background: var(--pink-dark);
+  box-shadow: 0 14px 26px color-mix(in srgb, var(--pink) 28%, transparent);
+  transform: translateY(-1px);
+}
+
+.phoneAction svg,
+.accountAction svg,
+.mobilePhoneButton svg,
+.mobileMenuToggle svg,
+.drawerCloseButton svg,
+.mobilePhoneAction svg,
+.mobileAccountAction svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+
+.phoneAction span,
+.mobilePhoneButton span,
+.mobilePhoneAction span {
+  font-family: var(--font-inter), var(--font-estedad), sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.mobileActions,
+.backdrop,
+.mobileDrawer {
+  display: none;
+}
+
+:is(.brand, .desktopNav a, .navTrigger, .desktopMenu a, .phoneAction, .accountAction, .mobilePhoneButton, .mobileMenuToggle, .drawerCloseButton, .mobileNav a, .mobileMenuButton, .mobilePhoneAction):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--pink) 42%, transparent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 1180px) {
+  .inner {
+    gap: 18px;
+  }
+
+  .desktopNav {
+    gap: 14px;
+  }
+
+  .desktopNav > a,
+  .navTrigger {
+    font-size: 12px;
+  }
+
+  .phoneAction,
+  .accountAction {
+    padding-inline: 11px;
+  }
+}
+
+@media (max-width: 1040px) {
+  .inner {
+    width: min(100% - 32px, 960px);
+    min-height: 74px;
+    justify-content: space-between;
+  }
+
+  .brand {
+    width: 164px;
+    height: 56px;
+  }
+
+  .desktopNav,
+  .desktopActions {
+    display: none;
+  }
+
+  .mobileActions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .mobileMenuToggle,
+  .drawerCloseButton {
+    display: inline-grid;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, var(--navy) 14%, transparent);
+    border-radius: 13px;
+    color: var(--navy);
+    background: var(--surface);
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease;
+  }
+
+  .mobileMenuToggle:hover,
+  .drawerCloseButton:hover {
+    border-color: color-mix(in srgb, var(--navy) 25%, transparent);
+    background: var(--surface-soft);
+  }
+
+  .mobilePhoneButton {
+    display: inline-flex;
+    min-width: 104px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border: 1px solid color-mix(in srgb, var(--navy) 14%, transparent);
+    border-radius: 13px;
+    padding: 0 8px;
+    color: var(--navy);
+    background: var(--surface);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 720;
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease;
+  }
+
+  .mobilePhoneButton:hover {
+    border-color: color-mix(in srgb, var(--navy) 25%, transparent);
+    background: var(--surface-soft);
+  }
+
+  .backdrop {
+    position: fixed;
+    z-index: 70;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: color-mix(in srgb, var(--navy) 42%, transparent);
+    cursor: default;
+  }
+
+  .mobileDrawer {
+    position: fixed;
+    z-index: 80;
+    top: 0;
+    right: 0;
+    display: block;
+    width: min(360px, calc(100vw - 16px));
+    height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-inline-start: 1px solid color-mix(in srgb, var(--navy) 10%, transparent);
+    border-radius: 0 0 0 var(--radius-lg);
+    padding: 18px 16px max(20px, env(safe-area-inset-bottom));
+    background: var(--canvas);
+    box-shadow: -16px 0 42px color-mix(in srgb, var(--navy) 22%, transparent);
+  }
+
+  .drawerHeader {
+    display: flex;
+    min-height: 52px;
+    align-items: center;
+    justify-content: space-between;
+    padding-block-end: 14px;
+    border-bottom: 1px solid color-mix(in srgb, var(--navy) 9%, transparent);
+    color: var(--navy);
+    font-size: 15px;
+    font-weight: 780;
+  }
+
+  .drawerCloseButton {
+    width: 44px;
+    height: 44px;
+  }
+
+  .mobileNav {
+    display: grid;
+    gap: 4px;
+    padding-block: 16px;
+  }
+
+  .mobileNav > a,
+  .mobileMenuButton,
+  .mobilePhoneAction {
+    display: flex;
+    width: 100%;
+    min-height: 48px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border: 0;
+    border-radius: 13px;
+    padding: 10px 12px;
+    color: var(--navy);
+    background: transparent;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 670;
+    line-height: 1.5;
+    text-align: right;
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 150ms ease, background-color 150ms ease;
+  }
+
+  .mobileNav > a:hover,
+  .mobileNav > a.active,
+  .mobileMenuButton:hover,
+  .mobileMenuButton.active {
+    color: var(--pink-dark);
+    background: var(--pink-soft);
+  }
+
+  .mobilePhoneAction,
+  .mobileAccountAction {
+    gap: 9px !important;
+    justify-content: flex-start !important;
+  }
+
+  .mobilePhoneAction {
+    color: var(--surface) !important;
+    background: var(--pink) !important;
+    box-shadow: 0 9px 18px color-mix(in srgb, var(--pink) 22%, transparent);
+  }
+
+  .mobilePhoneAction:hover {
+    background: var(--pink-dark) !important;
+  }
+
+  .mobileAccountAction {
+    margin-top: 8px;
+    border: 1px solid color-mix(in srgb, var(--navy) 14%, transparent) !important;
+    background: var(--surface) !important;
+  }
+
+  .mobileGroup {
+    border-bottom: 1px solid color-mix(in srgb, var(--navy) 8%, transparent);
+    padding-block: 3px;
+  }
+
+  .mobileSubmenu {
+    display: grid;
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: max-height 180ms ease, opacity 140ms ease, padding 180ms ease;
+  }
+
+  .mobileSubmenuOpen {
+    max-height: 320px;
+    padding: 3px 8px 8px;
+    opacity: 1;
+  }
+
+  .mobileSubmenu a {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    border-radius: 10px;
+    padding: 8px 12px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 570;
+    text-decoration: none;
+  }
+
+  .mobileSubmenu a:hover,
+  .mobileSubmenu a:focus-visible {
+    color: var(--pink-dark);
+    background: var(--pink-soft);
+  }
 }
 
 @media (max-width: 420px) {
-  .account { display: none; }
+  .inner {
+    width: calc(100% - 24px);
+    min-height: 70px;
+    gap: 10px;
+  }
+
+  .brand {
+    width: 146px;
+    height: 52px;
+  }
+
+  .mobileActions {
+    gap: 6px;
+  }
+
+  .mobileDrawer {
+    width: calc(100vw - 10px);
+    padding-inline: 12px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nav a::after, .account, .mobilePanel { transition: none; }
+  .header,
+  .desktopMenu,
+  .desktopNav > a::after,
+  .navTrigger::after,
+  .navTrigger svg,
+  .mobileMenuButton svg,
+  .phoneAction,
+  .accountAction,
+  .mobilePhoneButton,
+  .mobileMenuToggle,
+  .drawerCloseButton,
+  .mobilePhoneAction,
+  .mobileSubmenu {
+    transition: none;
+  }
 }

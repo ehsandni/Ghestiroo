@@ -18,14 +18,17 @@
     "db:import": "node scripts/import-users.mjs",
     "compose:env": "node scripts/create-compose-env.mjs",
     "test:db": "node --conditions=react-server --import tsx --test tests/database.test.ts",
-    "test:compose": "node scripts/test-compose.mjs"
+    "test:compose": "node scripts/test-compose.mjs",
+    "test:unit": "vitest run --coverage",
+    "test:e2e": "playwright test",
+    "test:python": "python -m unittest discover -s services/tests -v"
   },
   "dependencies": {
     "@fontsource-variable/estedad": "^5.3.0",
     "@fontsource-variable/inter": "^5.3.0",
-    "@next/env": "16.3.0",
+    "@next/env": "16.3.3",
     "argon2": "0.41.1",
-    "next": "16.3.0",
+    "next": "16.3.3",
     "otpauth": "9.4.1",
     "pg": "^8.23.0",
     "react": "19.2.0",
@@ -34,11 +37,15 @@
     "zod": "3.24.2"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
+    "@playwright/test": "^1.63.0",
     "@types/node": "22.13.4",
     "@types/pg": "^8.23.1",
     "@types/react": "19.0.8",
     "@types/react-dom": "19.0.3",
     "tsx": "^4.23.15",
-    "typescript": "5.7.3"
+    "@vitest/coverage-v8": "^5.0.2",
+    "typescript": "5.7.3",
+    "vitest": "^5.0.2"
   }
 }

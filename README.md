@@ -41,6 +41,12 @@ Node.js 22.13 یا جدیدتر و pnpm 11.19 مطابق `packageManager` لاز
 
 سپس `http://localhost:3000` را باز کنید. برای استفاده از Worker در همین محیط، `PYTHON_BIN` باید به Python 3.11+ اشاره کند و مقدار `GHESTIROO_PYTHON_PACKAGES=.python-packages` را در `.env.local` نگه دارید.
 
+## تست و CI
+
+برای بررسی محلی، `pnpm check` (lint و build)، `pnpm test:unit`، `pnpm test:python` و `pnpm test:e2e` را اجرا کنید. تست‌های E2E به Python و وابستگی‌های `services/requirements.txt` و مرورگر Chromium نیاز دارند؛ نصب مرورگر با `pnpm exec playwright install chromium` انجام می‌شود. این تست‌ها کدهای پیامک آزمایشی را فقط از خروجی محلی سرور می‌خوانند و پیامکی ارسال نمی‌کنند. برای بررسی امنیت وابستگی‌های تولید نیز `pnpm audit --prod --audit-level high` و `python -m pip_audit -r services/requirements.txt` را اجرا کنید.
+
+CI برای هر PR به `develop` این بررسی‌ها را جداگانه اجرا می‌کند و نتیجهٔ هرکدام را ثبت می‌کند. طبق سیاست فعلی پروژه، PRهای داخلی حتی در صورت شکست تست‌ها خودکار merge می‌شوند؛ بنابراین سبز بودن CI شرط merge نیست و شکست‌ها باید سریعاً بررسی و اصلاح شوند.
+
 ## مسیرهای مهم
 
 - `/` — صفحهٔ اصلی و هدر کامل
@@ -63,6 +69,18 @@ Node.js 22.13 یا جدیدتر و pnpm 11.19 مطابق `packageManager` لاز
 ساخت دستی فایل محیطی در ادامه، جایگزین فرمان بالا است؛ فایل موجود را بازنویسی نکنید.
 
 Compose سرویس‌های `app` و `db` را اجرا می‌کند. Worker پایتون در کانتینر `app` باقی می‌ماند. PostgreSQL فقط به شبکهٔ داخلی `database` متصل است و در فایل اصلی هیچ پورت میزبان ندارد. برنامه روی `http://localhost:3003` قابل دسترسی است؛ پورت را با `APP_PORT` تغییر دهید.
+
+برای اجرای نسخهٔ شاخهٔ `develop` در استک جداگانه با سرویس برنامهٔ `ghestiroo_dev`، سرویس دیتابیس `db` و وب روی پورت `3030`:
+
+```powershell
+docker compose --env-file .env.compose.local -f compose.develop.yaml -p ghestiroo_develop config --quiet
+docker compose --env-file .env.compose.local -f compose.develop.yaml -p ghestiroo_develop build
+docker compose --env-file .env.compose.local -f compose.develop.yaml -p ghestiroo_develop up -d --wait db
+docker compose --env-file .env.compose.local -f compose.develop.yaml -p ghestiroo_develop --profile tools run --rm migrate
+docker compose --env-file .env.compose.local -f compose.develop.yaml -p ghestiroo_develop up -d --wait ghestiroo_dev
+```
+
+Docker Compose نام پروژه را به حروف کوچک محدود می‌کند؛ نام این استک به‌شکل `ghestiroo_develop` ثبت می‌شود. گزینهٔ `-p` لازم است چون `COMPOSE_PROJECT_NAME` در فایل محیطی اجرای قبلی را به نام دیگری هدایت می‌کند. سرویس‌ها volume جداگانه دارند و به دیتابیس استک قبلی وصل نیستند. برای مشاهدهٔ برنامه به `http://localhost:3030` بروید. PostgreSQL فقط در شبکهٔ داخلی Compose است و volume با `docker compose down` باقی می‌ماند.
 
 یک فایل جدید `.env.compose.local` از `.env.example` بسازید و مقادیر واقعی را فقط در همان فایل نادیده‌گرفته‌شدهٔ Git قرار دهید. `.env.local` موجود نیاز به بازنویسی ندارد. برای Compose حداقل `POSTGRES_PASSWORD` و `SESSION_SECRET` را تنظیم کنید؛ کلید نشست باید تصادفی و حداقل ۳۲ کاراکتر باشد. `NEXT_PUBLIC_APP_URL=http://localhost:3003` را برای همین پورت تنظیم کنید. هنگام `MFA_ENABLED=true`، `MFA_ENCRYPTION_KEY` باید کلید تصادفی ۳۲ بایتی با encoding Base64 باشد. کلید قبلی MFA را برای حساب‌های واردشده از JSON حفظ کنید؛ تغییر آن secretهای قبلی را ناخوانا می‌کند. اسرار را در خط فرمان، خروجی لاگ یا Git قرار ندهید.
 
