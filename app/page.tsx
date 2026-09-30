@@ -1,5 +1,5 @@
-import { ConceptHome } from "@/components/concept-home";
+import { permanentRedirect } from "next/navigation";
 
-export default function HomePage() {
-  return <ConceptHome preview={false} variant="luxury-minimal" />;
+export default function RootPage() {
+  permanentRedirect("/home");
 }

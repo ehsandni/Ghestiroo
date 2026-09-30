@@ -55,9 +55,9 @@ const dropdownMenus: Record<"tours" | "guide", DropdownMenu> = {
 };
 
 const directNavigation: NavigationItem[] = [
-  { href: "/", label: "خانه" },
+  { href: "/home", label: "خانه" },
   { href: "/destinations", label: "مقصد ها" },
-  { href: "/#featured-tours", label: "پیشنهادهای ویژه", isPageLink: false }
+  { href: "/home#featured-tours", label: "پیشنهادهای ویژه", isPageLink: false }
 ];
 
 function ChevronIcon({ open = false }: { open?: boolean }) {
@@ -211,7 +211,7 @@ export function SiteHeader() {
 
   function isActive(href: string) {
     const targetPath = href.split(/[?#]/)[0];
-    return targetPath === "/" ? pathname === "/" : pathname === targetPath || pathname.startsWith(`${targetPath}/`);
+    return pathname === targetPath || pathname.startsWith(`${targetPath}/`);
   }
 
   function isMenuActive(menu: DropdownMenu) {
@@ -376,7 +376,7 @@ export function SiteHeader() {
   return (
     <header className={`${styles.header} ${isScrolled ? styles.scrolled : ""}`}>
       <div className={styles.inner}>
-        <Link className={styles.brand} href="/" aria-label="قسطی روو، صفحه خانه">
+        <Link className={styles.brand} href="/home" aria-label="قسطی روو، صفحه خانه">
           <Image alt="قسطی روو؛ سفرهای دنیا، قسطی مال شما" priority src={logo} />
         </Link>
 

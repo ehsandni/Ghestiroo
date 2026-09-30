@@ -8,7 +8,7 @@ import logo from "../brand-logo.png";
 export function SiteFooter() {
   const pathname = usePathname();
 
-  if (pathname === "/" || pathname.startsWith("/concept")) return null;
+  if (pathname === "/home" || pathname.startsWith("/concept")) return null;
 
   return (
     <footer className="site-footer">

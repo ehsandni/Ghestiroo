@@ -17,7 +17,7 @@ export function AuthShell({ mode }: { mode: Mode }) {
     <div className={styles.layout}>
       <div className={styles.formSide}>
         <div className={styles.inner}>
-          <Link className={styles.back} href="/">← بازگشت به سایت</Link>
+          <Link className={styles.back} href="/home">← بازگشت به سایت</Link>
           {(mode === "login" || mode === "register") ? <h1 className={styles.srOnly}>{copy.title}</h1> : <div className={styles.heading}><span className={styles.eyebrow}>{copy.eyebrow}</span><h1>{copy.title}</h1><p>{copy.description}</p></div>}
           {(mode === "login" || mode === "register") ? <nav className={styles.nav} aria-label="حساب کاربری"><Link href="/login" aria-current={mode === "login" ? "page" : undefined}>ورود به حساب</Link><Link href="/register" aria-current={mode === "register" ? "page" : undefined}>ساخت حساب</Link></nav> : null}
           <AuthForm mode={mode} />

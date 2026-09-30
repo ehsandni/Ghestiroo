@@ -4,7 +4,7 @@ export class HomePage {
   constructor(private readonly page: Page) {}
 
   async open() {
-    await this.page.goto("/");
+    await this.page.goto("/home");
     await expect(this.page.getByRole("heading", { level: 1 })).toContainText("سفر خوب را انتخاب کن");
   }
 
