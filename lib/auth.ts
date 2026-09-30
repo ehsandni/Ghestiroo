@@ -8,7 +8,7 @@ import { appConfig } from "@/lib/config";
 import { decryptMfaSecret, encryptMfaSecret } from "@/lib/mfa-crypto";
 import { createSession, readSession, sessionCookie, type SessionPayload } from "@/lib/session";
 import { verifyTotp } from "@/lib/totp";
-import { fileUserRepository, type User } from "@/lib/user-repository";
+import { userRepository, type User } from "@/lib/user-repository";
 
 export const registerSchema = z.object({
   name: z.string().trim().min(2, "نام باید حداقل دو حرف باشد.").max(80),
@@ -29,7 +29,7 @@ export async function registerUser(input: z.infer<typeof registerSchema>): Promi
     timeCost: 2,
     parallelism: 1
   });
-  return fileUserRepository.create({
+  return userRepository.create({
     id: randomUUID(),
     name: input.name,
     email: input.email,
@@ -45,7 +45,7 @@ export type LoginResult =
   | { status: "invalid" };
 
 export async function authenticateUser(input: z.infer<typeof loginSchema>): Promise<LoginResult> {
-  const user = await fileUserRepository.findByEmail(input.email);
+  const user = await userRepository.findByEmail(input.email);
   if (!user || !(await argon2.verify(user.passwordHash, input.password))) return { status: "invalid" };
 
   if (appConfig.mfaEnabled && user.mfaEnabled) {
@@ -66,11 +66,11 @@ export const getCurrentSession = cache(async (): Promise<SessionPayload | null> 
 
 export const getCurrentUser = cache(async (): Promise<User | null> => {
   const session = await getCurrentSession();
-  return session ? fileUserRepository.findById(session.userId) : null;
+  return session ? userRepository.findById(session.userId) : null;
 });
 
 export async function saveMfaEnrollment(user: User, secret: string): Promise<void> {
-  await fileUserRepository.update({ ...user, mfaEnabled: true, mfaSecret: encryptMfaSecret(secret) });
+  await userRepository.update({ ...user, mfaEnabled: true, mfaSecret: encryptMfaSecret(secret) });
 }
 
 export { sessionCookie };

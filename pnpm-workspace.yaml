@@ -1,2 +1,4 @@
+storeDir: .pnpm-store
 allowBuilds:
   argon2: true
+  esbuild: true

@@ -1,0 +1,5 @@
+# Optional: only use for Next.js/SQL commands running on the host.
+services:
+  db:
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"

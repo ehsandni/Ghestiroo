@@ -6,6 +6,9 @@ node_modules
 data
 .env.local
 .env*.local
+.env
+.env.*
+!.env.example
 *.log
 *.tsbuildinfo
 design_system

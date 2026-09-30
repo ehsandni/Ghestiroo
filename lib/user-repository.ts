@@ -1,6 +1,6 @@
 import "server-only";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import type { Pool } from "pg";
+import { getPool } from "@/lib/db";
 
 export type User = {
   id: string;
@@ -12,8 +12,7 @@ export type User = {
   createdAt: string;
 };
 
-type UserStore = { users: User[] };
-
+// Keep authentication behind this contract when the identity source moves to LMS.
 export interface UserRepository {
   findByEmail(email: string): Promise<User | null>;
   findById(id: string): Promise<User | null>;
@@ -21,57 +20,103 @@ export interface UserRepository {
   update(user: User): Promise<User>;
 }
 
-const storePath = join(process.cwd(), "data", "users.json");
-let writeQueue = Promise.resolve();
-
-async function readStore(): Promise<UserStore> {
-  try {
-    return JSON.parse(await readFile(storePath, "utf8")) as UserStore;
-  } catch (error: unknown) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return { users: [] };
-    throw error;
-  }
-}
-
-async function writeStore(store: UserStore): Promise<void> {
-  await mkdir(dirname(storePath), { recursive: true });
-  const temporaryPath = `${storePath}.${process.pid}.${Date.now()}.tmp`;
-  await writeFile(temporaryPath, JSON.stringify(store, null, 2), { encoding: "utf8", mode: 0o600 });
-  await rename(temporaryPath, storePath);
-}
-
-function enqueueWrite<T>(operation: () => Promise<T>): Promise<T> {
-  const next = writeQueue.then(operation, operation);
-  writeQueue = next.then(() => undefined, () => undefined);
-  return next;
-}
-
-export const fileUserRepository: UserRepository = {
-  async findByEmail(email) {
-    const store = await readStore();
-    return store.users.find((user) => user.email === email.toLowerCase()) ?? null;
-  },
-  async findById(id) {
-    const store = await readStore();
-    return store.users.find((user) => user.id === id) ?? null;
-  },
-  create(user) {
-    return enqueueWrite(async () => {
-      const store = await readStore();
-      if (store.users.some((existing) => existing.email === user.email)) throw new Error("EMAIL_EXISTS");
-      store.users.push(user);
-      await writeStore(store);
-      return user;
-    });
-  },
-  update(user) {
-    return enqueueWrite(async () => {
-      const store = await readStore();
-      const index = store.users.findIndex((existing) => existing.id === user.id);
-      if (index === -1) throw new Error("USER_NOT_FOUND");
-      store.users[index] = user;
-      await writeStore(store);
-      return user;
-    });
-  }
+type UserRow = {
+  id: string;
+  email: string;
+  name: string;
+  password_hash: string;
+  mfa_secret: string | null;
+  mfa_enabled: boolean;
+  created_at: Date;
 };
+
+const userColumns = "id, email, name, password_hash, mfa_secret, mfa_enabled, created_at";
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function toUser(row: UserRow): User {
+  return {
+    id: row.id,
+    email: row.email,
+    name: row.name,
+    passwordHash: row.password_hash,
+    ...(row.mfa_secret === null ? {} : { mfaSecret: row.mfa_secret }),
+    mfaEnabled: row.mfa_enabled,
+    createdAt: row.created_at.toISOString()
+  };
+}
+
+function rethrowRepositoryError(error: unknown): never {
+  if (
+    typeof error === "object" && error !== null &&
+    "code" in error && error.code === "23505" &&
+    "constraint" in error && error.constraint === "users_email_key"
+  ) {
+    throw new Error("EMAIL_EXISTS");
+  }
+  if (error instanceof Error && error.message === "USER_NOT_FOUND") throw new Error("USER_NOT_FOUND");
+  // PostgreSQL error details may contain rejected rows, hashes or encrypted secrets.
+  throw new Error("USER_REPOSITORY_UNAVAILABLE");
+}
+
+export class PostgresUserRepository implements UserRepository {
+  constructor(private readonly database?: Pick<Pool, "query">) {}
+
+  private get pool(): Pick<Pool, "query"> {
+    return this.database ?? getPool();
+  }
+
+  async findByEmail(email: string): Promise<User | null> {
+    try {
+      const result = await this.pool.query<UserRow>(
+        `SELECT ${userColumns} FROM users WHERE email = $1`,
+        [email.trim().toLowerCase()]
+      );
+      return result.rows[0] ? toUser(result.rows[0]) : null;
+    } catch (error) {
+      return rethrowRepositoryError(error);
+    }
+  }
+
+  async findById(id: string): Promise<User | null> {
+    // A malformed signed session must not turn a user lookup into a SQL error.
+    if (!uuidPattern.test(id)) return null;
+    try {
+      const result = await this.pool.query<UserRow>(
+        `SELECT ${userColumns} FROM users WHERE id = $1`,
+        [id]
+      );
+      return result.rows[0] ? toUser(result.rows[0]) : null;
+    } catch (error) {
+      return rethrowRepositoryError(error);
+    }
+  }
+
+  async create(user: User): Promise<User> {
+    try {
+      const result = await this.pool.query<UserRow>(
+        `INSERT INTO users (${userColumns}) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING ${userColumns}`,
+        [user.id, user.email.trim().toLowerCase(), user.name, user.passwordHash, user.mfaSecret ?? null, user.mfaEnabled, user.createdAt]
+      );
+      return toUser(result.rows[0]);
+    } catch (error) {
+      return rethrowRepositoryError(error);
+    }
+  }
+
+  async update(user: User): Promise<User> {
+    if (!uuidPattern.test(user.id)) throw new Error("USER_NOT_FOUND");
+    try {
+      const result = await this.pool.query<UserRow>(
+        `UPDATE users SET email = $2, name = $3, password_hash = $4, mfa_secret = $5, mfa_enabled = $6, created_at = $7 WHERE id = $1 RETURNING ${userColumns}`,
+        [user.id, user.email.trim().toLowerCase(), user.name, user.passwordHash, user.mfaSecret ?? null, user.mfaEnabled, user.createdAt]
+      );
+      if (!result.rows[0]) throw new Error("USER_NOT_FOUND");
+      return toUser(result.rows[0]);
+    } catch (error) {
+      return rethrowRepositoryError(error);
+    }
+  }
+}
+
+// PostgreSQL is the only runtime store. Legacy JSON is read only by explicit import.
+export const userRepository: UserRepository = new PostgresUserRepository();
