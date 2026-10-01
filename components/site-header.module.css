@@ -87,7 +87,7 @@
 .desktopNav > a.active,
 .navTrigger:hover,
 .navTrigger.active {
-  color: var(--navy);
+  color: var(--pink-dark);
 }
 
 .desktopNav > a:hover::after,
@@ -166,9 +166,14 @@
 }
 
 .desktopMenu a:hover,
+.desktopMenu a.active,
 .desktopMenu a:focus-visible {
   color: var(--pink-dark);
   background: var(--pink-soft);
+}
+
+.desktopMenu a.active {
+  box-shadow: inset -2px 0 var(--pink);
 }
 
 .desktopActions {
@@ -476,9 +481,14 @@
   }
 
   .mobileSubmenu a:hover,
+  .mobileSubmenu a.active,
   .mobileSubmenu a:focus-visible {
     color: var(--pink-dark);
     background: var(--pink-soft);
+  }
+
+  .mobileSubmenu a.active {
+    box-shadow: inset -2px 0 var(--pink);
   }
 }
 
