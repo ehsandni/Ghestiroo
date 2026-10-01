@@ -12,6 +12,7 @@ import {
   useState
 } from "react";
 import logo from "../brand-logo.png";
+import homeLogo from "../brand-logo.webp";
 import { appConfig } from "@/lib/config";
 import styles from "./site-header.module.css";
 
@@ -475,7 +476,7 @@ export function SiteHeader() {
       <Suspense fallback={null}><NavigationLocation onChange={setNavigationLocation} /></Suspense>
       <div className={styles.inner}>
         <Link className={styles.brand} href="/home" aria-label="قسطی روو، صفحه خانه">
-          <Image alt="قسطی روو؛ سفرهای دنیا، قسطی مال شما" priority src={logo} />
+          <Image alt="قسطی روو؛ سفرهای دنیا، قسطی مال شما" priority src={pathname === "/home" ? homeLogo : logo} />
         </Link>
 
         <nav className={styles.desktopNav} aria-label="ناوبری اصلی" ref={desktopNavigationRef}>
