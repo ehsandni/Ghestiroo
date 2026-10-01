@@ -2,20 +2,27 @@
 .controls { display: flex; flex-wrap: wrap; gap: 8px; }
 .controls button { min-height: 44px; border: 1px solid #b8c0c8; border-radius: 999px; padding: 8px 18px; color: var(--text); background: var(--surface-solid); font-size: 13px; font-weight: 650; cursor: pointer; }
 .controls button[aria-pressed="true"] { border-color: var(--navy-ui); color: #fff; background: var(--navy-ui); }
-.sampleNote { margin: 0; color: var(--text-secondary); font-size: 12px; }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 300px)); gap: 16px; padding: 4px; margin: -4px; }
-.card { display: flex; flex-direction: column; max-width: 300px; overflow: hidden; border-radius: 18px; background: var(--surface); box-shadow: var(--soft-shadow); }
+.shelf { min-width: 0; padding: 20px; border: 1px solid rgb(52 75 99 / 14%); border-radius: 24px; background: rgb(255 253 250 / 65%); box-shadow: var(--soft-shadow); }
+.shelfHeader { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.shelfHeader strong { font-size: 16px; }
+.shelfHeader > span { padding: 5px 9px; border-radius: 999px; color: var(--text-secondary); background: var(--surface-soft); font-size: 10px; }
+.sampleNote { margin: 0 0 16px; color: var(--text-secondary); font-size: 11px; }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 4px; margin: -4px; }
+.card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid rgb(52 75 99 / 12%); border-radius: 18px; background: var(--surface); }
 .image { position: relative; height: 160px; flex-shrink: 0; }
 .image img { object-fit: cover; }
 .image span { position: absolute; top: 10px; right: 10px; padding: 5px 9px; border-radius: 999px; color: var(--text); background: #fffdfa; font-size: 10px; font-weight: 650; }
-.body { display: flex; flex: 1; flex-direction: column; gap: 8px; padding: 16px; }
-.body small { color: var(--text-secondary); font-size: 12px; }
+.body { display: flex; flex: 1; flex-direction: column; gap: 6px; padding: 16px; }
+.body > small { color: var(--text-secondary); font-size: 11px; }
 .body h3 { margin: 0; font-size: 18px; line-height: 1.6; }
 .body p { margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.8; }
-.price { display: block; margin-top: auto; padding-top: 10px; color: var(--action); font-size: 12px; }
+.included { display: flex; flex-wrap: wrap; gap: 5px; padding: 0; margin: 4px 0 0; list-style: none; }
+.included li { padding: 4px 7px; border-radius: 999px; color: var(--text-secondary); background: var(--surface-soft); font-size: 9px; }
 .details { display: flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; color: #fff !important; background: var(--navy-ui); font-size: 13px; font-weight: 700; }
 .status { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 1040px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) {
+  .shelf { padding: 12px; border-radius: 18px; }
   .cards { display: flex; overflow-x: auto; gap: 16px; padding: 4px 4px 16px; scroll-snap-type: x proximity; }
   .card { flex: 0 0 min(280px, 85vw); scroll-snap-align: start; }
   .controls button { padding-inline: 14px; }

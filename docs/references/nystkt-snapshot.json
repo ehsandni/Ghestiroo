@@ -1,0 +1,108 @@
+{
+  "retrieved_at_utc": "2026-10-01T09:45:32.303953+00:00",
+  "status": "external_reference_only_not_ghestiroo_inventory_or_pricing",
+  "method": "Public HTTP GET of robots.txt, homepage and five linked detail pages; no login, images or API calls.",
+  "homepage_url": "https://nystkt.ir/",
+  "robots_url": "https://nystkt.ir/robots.txt",
+  "robots_public_paths_allowed": true,
+  "homepage_country_filters": [
+    "ترکیه",
+    "مالزی",
+    "یونان",
+    "اسپانیا",
+    "تایلند",
+    "گرجستان",
+    "روسیه",
+    "فرانسه"
+  ],
+  "homepage_tour_link_count": 3,
+  "layout_observations": [
+    "Country controls precede a row of tour cards; hotel cards are grouped by country and city.",
+    "Tour card order: photograph with installment badge, city, title, duration/rating, transport/date information, price and details link.",
+    "Hotel card order: photograph, name, city/area/stars, brief information, inquiry price and details link.",
+    "Tour card photograph CSS uses 112px mobile and 176px at the site's small-screen breakpoint."
+  ],
+  "records": [
+    {
+      "kind": "tour",
+      "url": "https://nystkt.ir/tours/tour-1786265647026-ad71sg",
+      "name": "تور بدروم (6 شب و 7 روز )",
+      "city": "بدروم",
+      "country": "ترکیه",
+      "displayed_package_price_toman": null,
+      "price_status": "after_inquiry",
+      "installment_badge": true,
+      "initial_cash_percent": 50,
+      "monthly_profit_percent": 5,
+      "first_cheque_one_month_after_contract": true,
+      "published_twelve_month_term": false,
+      "published_twelve_month_payment_toman": null
+    },
+    {
+      "kind": "tour",
+      "url": "https://nystkt.ir/tours/tour-1785581752178-ps7pjz",
+      "name": "تور انتالیا (6 شب و 7 روز)",
+      "city": "آنتالیا",
+      "country": "ترکیه",
+      "displayed_package_price_toman": 80000000,
+      "price_status": "published_starting_price",
+      "installment_badge": true,
+      "initial_cash_percent": 50,
+      "monthly_profit_percent": 5,
+      "first_cheque_one_month_after_contract": true,
+      "published_twelve_month_term": false,
+      "published_twelve_month_payment_toman": null
+    },
+    {
+      "kind": "tour",
+      "url": "https://nystkt.ir/tours/tour-1788169116867-q8oozv",
+      "name": "تور کوش آداسی + ازمیر",
+      "city": "ازمیر / کوش‌آداسی",
+      "country": "ترکیه",
+      "displayed_package_price_toman": null,
+      "price_status": "not_currently_bookable",
+      "installment_badge": true,
+      "initial_cash_percent": 50,
+      "monthly_profit_percent": 5,
+      "first_cheque_one_month_after_contract": true,
+      "published_twelve_month_term": false,
+      "published_twelve_month_payment_toman": null
+    },
+    {
+      "kind": "hotel",
+      "url": "https://nystkt.ir/hotels/htl-ayt-028",
+      "name": "NIRVANA COSMOPOLITAN",
+      "city": "آنتالیا",
+      "country": "ترکیه",
+      "displayed_package_price_toman": null,
+      "price_status": "after_inquiry",
+      "installment_badge": false,
+      "initial_cash_percent": null,
+      "monthly_profit_percent": null,
+      "first_cheque_one_month_after_contract": false,
+      "published_twelve_month_term": false,
+      "published_twelve_month_payment_toman": null
+    },
+    {
+      "kind": "hotel",
+      "url": "https://nystkt.ir/hotels/htl-ayt-044",
+      "name": "MAXX ROYAL BELEK",
+      "city": "آنتالیا",
+      "country": "ترکیه",
+      "displayed_package_price_toman": null,
+      "price_status": "after_inquiry",
+      "installment_badge": false,
+      "initial_cash_percent": null,
+      "monthly_profit_percent": null,
+      "first_cheque_one_month_after_contract": false,
+      "published_twelve_month_term": false,
+      "published_twelve_month_payment_toman": null
+    }
+  ],
+  "interpretation": {
+    "only_checked_numeric_package_price": "Antalya: 80,000,000 toman; a starting package price, subject to final confirmation.",
+    "published_installment_terms": "The three checked tours specify 50% initial cash, the balance in several cheques with 5% monthly profit, and the first cheque one month after the contract.",
+    "twelve_month_plan": "No 12-month duration or monthly 12-month amount is published on the checked homepage/detail pages.",
+    "ghestiroo_example_amounts": "Any example down payment or 12-month installment for Ghestiroo must be separately identified as illustrative, not sourced or offered by NYSTKT."
+  }
+}

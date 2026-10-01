@@ -1,0 +1,11 @@
+.payment { margin-top: 10px; padding-top: 12px; border-top: 1px solid rgb(52 75 99 / 12%); }
+.total { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+.total span, .payment dt { color: var(--text-secondary); font-size: 10px; }
+.total strong { font-size: 14px; font-variant-numeric: tabular-nums; }
+.payment dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 0; }
+.payment dl > div { min-width: 0; padding: 9px 10px; border-radius: 10px; background: var(--surface-soft); }
+.payment dl > div:last-child { background: rgb(181 22 77 / 7%); }
+.payment dd { margin: 4px 0 0; color: var(--text); font-size: 12px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.payment dl > div:last-child dd { color: var(--action); }
+.payment dd small { display: block; margin-top: 2px; color: var(--text-secondary); font-size: 9px; font-weight: 450; }
+.note { display: block; margin-top: 8px; color: var(--text-secondary); font-size: 10px; }

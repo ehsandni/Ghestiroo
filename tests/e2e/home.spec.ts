@@ -11,7 +11,13 @@ test("home tours filter locally, reset destinations, and open matching details",
   const cards = section.getByRole("article");
   await expect(scope.getByRole("button", { name: "خارجی", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(cards).toHaveCount(2);
-  await expect(cards.getByText("قیمت پس از انتخاب شرایط")).toHaveCount(2);
+  await expect(cards.getByText("قیمت کل نمونه", { exact: true })).toHaveCount(2);
+  await expect(cards.getByText("پیش‌پرداخت", { exact: true })).toHaveCount(2);
+  await expect(cards.getByText("اقساط ۱۲ماهه", { exact: true })).toHaveCount(2);
+  await expect(cards.getByText("مبالغ نمونهٔ طراحی", { exact: true })).toHaveCount(2);
+  for (const card of await cards.all()) {
+    await expect(card.locator("dd")).toHaveText([/تومان/, /تومان\s*در ماه/]);
+  }
   await expect(cards.getByText("تصویر نمونهٔ هتل", { exact: true })).toHaveCount(2);
   await expect(destination.getByRole("button")).toHaveText(["همهٔ مقصدها", "آنتالیا", "استانبول"]);
   await destination.getByRole("button", { name: "استانبول", exact: true }).click();
@@ -55,26 +61,82 @@ test("concept previews keep their original headings and tour layout", async ({ p
   }
 });
 
-for (const width of [1440, 1024, 768, 390, 360]) {
-  test(`compact home layout at ${width}px`, async ({ page }, testInfo) => {
+for (const width of [1904, 1440, 1024, 768, 390, 360]) {
+  test(`original home structure with compact cards at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/home");
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: testInfo.outputPath(`hero-search-${width}.png`) });
     const hero = page.locator("[data-public-home] section").first();
-    expect((await hero.boundingBox())!.height).toBe(width <= 760 ? 560 : 600);
-    await expect(page.locator("[data-public-home] h2")).toHaveText(["مقصدها", "تورهای منتخب", "بودجهٔ سفر", "هتل‌ها", "شرایط پرداخت", "خدمات سفر", "دیدگاه مسافران", "راهنمای سفر", "پرسش‌های متداول", "مشاورهٔ سفر"]);
+    const heroMinHeight = width <= 760 ? 660 : 720;
+    expect(await hero.evaluate((element) => getComputedStyle(element).minHeight)).toBe(`${heroMinHeight}px`);
+    expect((await hero.boundingBox())!.height).toBeGreaterThanOrEqual(heroMinHeight);
+    await expect(page.locator("[data-public-home] h2")).toHaveText([
+      "سه مقصد برای شروع یک سفر تازه",
+      "همهٔ چیزهایی که برای تصمیم لازم داری",
+      "با ماهی چقدر می‌خواهی سفر کنی؟",
+      "هتل را مستقل یا داخل پکیج ببین",
+      "پرداخت را طوری بچین که غافلگیر نشوی",
+      "یک مسیر برای همهٔ نیازهای سفر",
+      "نظر ساختگی نشان نمی‌دهیم",
+      "قبل از تصمیم، آگاهانه بخوان",
+      "جواب‌ها، قبل از شروع روشن‌اند",
+      "با یک گفت‌وگوی کوتاه، مسیر مناسب را پیدا کن."
+    ]);
+    const captions = page.locator("[data-public-home] [class*='sectionTitle'] > span");
+    await expect(captions).toHaveText([
+      "کجا می‌خواهی بروی؟", "پکیج‌های منتخب", "شروع از توان پرداخت", "اقامت در مقصد",
+      "شفافیت پیش از تعهد", "خدمات سفر", "اعتماد بدون اغراق", "مجله و راهنمای سفر", "سؤال‌های رایج"
+    ]);
+    for (const caption of await captions.all()) {
+      expect(await caption.evaluate((element) => getComputedStyle(element).color)).toBe("rgb(181, 22, 77)");
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const containerWidth = Math.min(1220, width - (width <= 760 ? 28 : 48));
+    for (const container of await page.locator("[data-public-home] [class*='container']").all()) {
+      const bounds = (await container.boundingBox())!;
+      expect(bounds.width).toBeCloseTo(containerWidth, 0);
+      expect(bounds.x).toBeCloseTo((width - containerWidth) / 2, 0);
+    }
     const spacing = await page.locator("[data-public-home] #featured-tours").evaluate((element) => ({
       padding: getComputedStyle(element).paddingTop,
       headingGap: getComputedStyle(element.firstElementChild!.firstElementChild!).marginBottom
     }));
-    expect(spacing).toEqual({ padding: width <= 760 ? "32px" : "48px", headingGap: "20px" });
+    expect(Number.parseFloat(spacing.padding)).toBeCloseTo(width <= 760 ? 72 : Math.min(152, Math.max(104, width * 0.12)), 0);
+    expect(spacing.headingGap).toBe("34px");
+    for (const [layoutName, desktopGap] of [["budgetLayout", 74], ["installmentLayout", 76], ["reviewLayout", 74], ["faqLayout", 80]] as const) {
+      const layout = page.locator(`[data-public-home] [class*='${layoutName}']`);
+      const layoutStyle = await layout.evaluate((element) => ({
+        columns: getComputedStyle(element).gridTemplateColumns.split(" ").length,
+        gap: getComputedStyle(element).columnGap
+      }));
+      expect(layoutStyle).toEqual({ columns: width <= 1040 ? 1 : 2, gap: `${width <= 1040 ? 38 : desktopGap}px` });
+      const first = (await layout.locator(":scope > *").nth(0).boundingBox())!;
+      const second = (await layout.locator(":scope > *").nth(1).boundingBox())!;
+      if (width <= 1040) expect(second.y).toBeGreaterThanOrEqual(first.y + first.height);
+      else expect(first.x).toBeGreaterThanOrEqual(second.x + second.width);
+    }
     const section = page.locator("#featured-tours");
     await section.scrollIntoViewIfNeeded();
     for (const card of await section.getByRole("article").all()) {
-      expect((await card.boundingBox())!.width).toBeLessThanOrEqual(300);
+      const cardWidth = (await card.boundingBox())!.width;
+      expect(cardWidth).toBeLessThanOrEqual(width <= 760 ? 280 : width <= 1040 ? containerWidth / 2 : 400);
       expect((await card.getByRole("img").boundingBox())!.height).toBe(160);
+      const typeSize = await card.getByRole("heading").evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+      expect(typeSize).toBeGreaterThanOrEqual(16);
+      expect(typeSize).toBeLessThanOrEqual(18);
+      expect(await card.locator("p").evaluate((element) => getComputedStyle(element).fontSize)).toBe("12px");
+    }
+    const hotels = page.locator("[data-public-home] [class*='hotelGrid']").getByRole("article");
+    await expect(hotels).toHaveCount(3);
+    await expect(hotels.getByText("قیمت کل نمونه", { exact: true })).toHaveCount(3);
+    await expect(hotels.getByText("پیش‌پرداخت", { exact: true })).toHaveCount(3);
+    await expect(hotels.getByText("اقساط ۱۲ماهه", { exact: true })).toHaveCount(3);
+    await expect(hotels.getByText("مبالغ نمونهٔ طراحی", { exact: true })).toHaveCount(3);
+    for (const hotel of await hotels.all()) {
+      expect((await hotel.getByRole("img").boundingBox())!.height).toBe(160);
+      expect(await hotel.getByRole("heading").evaluate((element) => getComputedStyle(element).fontSize)).toBe("16px");
+      expect(await hotel.locator("p").evaluate((element) => getComputedStyle(element).fontSize)).toBe("11px");
     }
     const results = section.getByRole("region", { name: "تورهای نمایش‌داده‌شده" });
     if (width <= 760) {
@@ -86,9 +148,22 @@ for (const width of [1440, 1024, 768, 390, 360]) {
     }
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await page.screenshot({ path: testInfo.outputPath(`home-${width}.png`), fullPage: true });
-    await section.screenshot({ path: testInfo.outputPath(`tours-${width}.png`) });
+    await section.screenshot({ path: testInfo.outputPath(`tours-${width}.png`), style: "body > header, .skip-link { visibility: hidden !important; }" });
   });
 }
+
+test("all home images, including header and footer logos, use WebP sources", async ({ page }) => {
+  await page.goto("/home");
+  await expect(page.getByRole("banner").getByRole("img")).toHaveCount(1);
+  await expect(page.locator("[data-public-home] > footer").getByRole("img")).toHaveCount(1);
+  const sources = await page.locator("img").evaluateAll((images) => images.map((image) => {
+    const url = new URL(image.getAttribute("src")!, window.location.href);
+    const source = url.searchParams.get("url") ?? url.pathname;
+    return new URL(source, window.location.href).pathname;
+  }));
+  expect(sources.length).toBeGreaterThanOrEqual(11);
+  for (const source of sources) expect(source).toMatch(/\.webp$/i);
+});
 
 test("/home renders the current home page", async ({ page }) => {
   await page.goto("/home");

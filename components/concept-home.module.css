@@ -163,43 +163,14 @@
 .page :focus-visible { outline: 3px solid var(--action); outline-offset: 4px; }
 .page [dir="ltr"] { font-family: var(--font-inter), sans-serif; }
 
-/* Public home only: concept previews retain their original spacing and content. */
-.page[data-public-home] { --section-space: 48px; }
-.page[data-public-home] .hero, .page[data-public-home] .heroContent { min-height: 600px; }
-.page[data-public-home] .heroContent { padding-block: 64px 130px; }
-.page[data-public-home] .section { padding-block: var(--section-space); }
-.page[data-public-home] .sectionHeader { margin-bottom: 20px; }
-.page[data-public-home] .sampleNotice { margin: 0 0 16px; color: var(--text-secondary); font-size: 12px; }
-.page[data-public-home] .sectionTitle h2 { margin: 0; font-size: 30px; }
-.page[data-public-home] .budgetLayout,
-.page[data-public-home] .installmentLayout,
-.page[data-public-home] .reviewLayout,
-.page[data-public-home] .faqLayout { grid-template-columns: 1fr; gap: 20px; }
-.page[data-public-home] .budgetChoices { grid-template-columns: repeat(4, 1fr); }
-.page[data-public-home] .installmentLayout > div { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-.page[data-public-home] .installmentLayout > div > .primaryAction { margin-top: 0; }
-.page[data-public-home] .paymentCard { max-width: 680px; width: 100%; }
-.page[data-public-home] .serviceGrid a { min-height: 175px; gap: 14px; padding: 20px; }
-.page[data-public-home] .serviceGrid h3 { margin: 0; }
-.page[data-public-home] .reviewPlaceholder { padding: 20px; box-shadow: var(--soft-shadow); }
-.page[data-public-home] .reviewPlaceholder p { margin: 0; font-size: 14px; }
-.page[data-public-home] .articleGrid article { min-height: 210px; }
-.page[data-public-home] .consultCard { min-height: 160px; padding: 28px; gap: 20px; }
-.page[data-public-home] .consultCard h2 { margin: 0; font-size: 30px; }
-.page[data-public-home] .footer { margin-top: 0; padding-top: 40px; }
-
-@media (max-width: 760px) {
-  .page[data-public-home] { --section-space: 32px; }
-  .page[data-public-home] .hero, .page[data-public-home] .heroContent { min-height: 560px; }
-  .page[data-public-home] .heroContent { align-content: center; padding-block: 48px 110px; }
-  .page[data-public-home] .hero h1 { font-size: clamp(32px, 8.6vw, 40px); }
-  .page[data-public-home] .heroActions { gap: 16px; margin-top: 24px; }
-  .page[data-public-home] .sectionTitle h2, .page[data-public-home] .consultCard h2 { font-size: 26px; }
-  .page[data-public-home] .budgetChoices { grid-template-columns: repeat(2, 1fr); }
-  .page[data-public-home] .installmentLayout > div { align-items: stretch; flex-direction: column; }
-  .page[data-public-home] .destinationCard, .page[data-public-home] .destinationCard.destinationLead { min-height: 220px; }
-  .page[data-public-home] .consultCard { padding: 24px 20px; }
-}
+/* Public home keeps the original container, headings and split layouts. */
+.page[data-public-home] .sampleNotice { margin: -14px 0 18px; color: var(--text-secondary); font-size: 12px; }
+.page[data-public-home] .hotelImage { height: 160px; min-height: 160px; }
+.page[data-public-home] .hotelCard > div:last-child { padding: 16px; }
+.page[data-public-home] .hotelCard h3 { margin-top: 5px; font-size: 16px; }
+.page[data-public-home] .hotelCard p { min-height: 0; margin: 5px 0 10px; font-size: 11px; }
+.page[data-public-home] .hotelCard footer { padding-top: 10px; }
+.page[data-public-home] .hotelCard > div > a { margin-top: 10px; }
 
 @media (max-width: 1040px) {
   .searchForm { grid-template-columns: repeat(2, 1fr); }.searchForm > button { min-height: 54px; }
