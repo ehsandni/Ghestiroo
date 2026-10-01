@@ -4,10 +4,11 @@ import { appConfig, sessionSecret } from "@/lib/config";
 
 export type SessionPayload = {
   userId: string;
+  version: number;
   expiresAt: number;
 };
 
-const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
+const SESSION_TTL_SECONDS = 60 * 60 * 24;
 
 function encode(value: string): string {
   return Buffer.from(value, "utf8").toString("base64url");
@@ -21,7 +22,7 @@ function sign(payload: string): string {
   return createHmac("sha256", sessionSecret()).update(payload).digest("base64url");
 }
 
-export function createSession(user: Pick<SessionPayload, "userId">): {
+export function createSession(user: Pick<SessionPayload, "userId" | "version">): {
   value: string;
   payload: SessionPayload;
 } {

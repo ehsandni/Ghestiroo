@@ -1,20 +1,25 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { registerSchema, registerUser, sessionCookie, sessionForUser } from "@/lib/auth";
+import { authError, readAuthBody } from "@/lib/auth-request";
+import { hashPassword, registerSchema } from "@/lib/auth";
+import { issueOtp } from "@/lib/otp";
+import { fileUserRepository } from "@/lib/user-repository";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
-  const parsed = registerSchema.safeParse(await request.json());
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
   try {
-    const user = await registerUser(parsed.data);
-    const session = sessionForUser(user);
-    const cookieStore = await cookies();
-    cookieStore.set(sessionCookie.name, session.value, sessionCookie);
-    return NextResponse.json({ user: { id: user.id, name: user.name, email: user.email } }, { status: 201 });
+    const parsed = registerSchema.safeParse(await readAuthBody(request));
+    if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
+    const { firstName, lastName, email, phone, password } = parsed.data;
+    if (await fileUserRepository.findByEmail(email)) throw new Error("EMAIL_EXISTS");
+    if (await fileUserRepository.findByPhone(phone)) throw new Error("PHONE_EXISTS");
+    const passwordHash = await hashPassword(password);
+    const challenge = await issueOtp("register", phone, {
+      registration: { name: `${firstName} ${lastName}`, email, phone, passwordHash }
+    });
+    return NextResponse.json({ challengeId: challenge.id, expiresIn: challenge.expiresIn }, { status: 202, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    if (error instanceof Error && error.message === "EMAIL_EXISTS") return NextResponse.json({ error: "برای این ایمیل حسابی وجود دارد." }, { status: 409 });
-    return NextResponse.json({ error: "ساخت حساب ممکن نشد." }, { status: 500 });
+    const { message, status } = authError(error);
+    return NextResponse.json({ error: message }, { status });
   }
 }

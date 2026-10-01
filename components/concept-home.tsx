@@ -50,18 +50,6 @@ export function ConceptHome({ variant, preview = true }: { variant: HomeVisualVa
   return (
     <div className={styles.page} data-concept-home data-visual-theme={variant}>
       <ConceptViewTracker variant={variant} />
-      <header className={styles.header}>
-        <div className={styles.headerInner}>
-          <Link className={styles.brand} href="/" aria-label="قسطی روو، صفحه خانه"><Image alt="قسطی روو" priority src={logo} /></Link>
-          <nav aria-label="ناوبری نسخه مفهومی"><Link href="/tours">تورها</Link><Link href="/destinations">مقصدها</Link><Link href="/hotels">هتل</Link><Link href="/services">خدمات سفر</Link><Link href="/installments">خرید اقساطی</Link></nav>
-          <details className={styles.mobileNav}>
-            <summary aria-label="باز کردن منوی اصلی">☰</summary>
-            <div><Link href="/tours">تورها</Link><Link href="/destinations">مقصدها</Link><Link href="/hotels">هتل</Link><Link href="/services">خدمات سفر</Link><Link href="/installments">خرید اقساطی</Link><Link href="/contact">پشتیبانی</Link></div>
-          </details>
-          <div className={styles.headerActions}><Link href="/contact">پشتیبانی</Link><Link className={styles.accountButton} href="/account">حساب کاربری</Link></div>
-        </div>
-      </header>
-
       {preview ? (
         <aside className={styles.conceptSwitch} aria-label="تغییر نسخه طراحی">
           <span>نسخهٔ در حال نمایش</span><strong>{meta.label}</strong>
