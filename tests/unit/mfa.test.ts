@@ -18,7 +18,9 @@ describe("MFA secrets and codes", () => {
 
     expect(encrypted).not.toContain(original);
     expect(decryptMfaSecret(encrypted)).toBe(original);
-    expect(() => decryptMfaSecret(`${iv}.${tag}.${ciphertext.slice(0, -1)}A`)).toThrow();
+    const modifiedCiphertext = Buffer.from(ciphertext, "base64url");
+    modifiedCiphertext[0] ^= 1;
+    expect(() => decryptMfaSecret(`${iv}.${tag}.${modifiedCiphertext.toString("base64url")}`)).toThrow();
     expect(() => decryptMfaSecret("bad-value")).toThrow();
   });
 
