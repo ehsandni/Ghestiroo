@@ -122,6 +122,7 @@ function CloseIcon() {
 export function SiteHeader() {
   const pathname = usePathname();
   const router = useRouter();
+  const [accountUser, setAccountUser] = useState<{ name: string } | null | undefined>(undefined);
   const [navigationLocation, setNavigationLocation] = useState({ search: "", hash: "" });
   const [isScrolled, setIsScrolled] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<MenuId | null>(null);
@@ -133,6 +134,50 @@ export function SiteHeader() {
   const pendingDropdownFocusRef = useRef<{ menuId: MenuId; index: number } | null>(null);
   const triggerRefs = useRef<Partial<Record<MenuId, HTMLButtonElement | null>>>({});
   const menuRefs = useRef<Partial<Record<MenuId, HTMLDivElement | null>>>({});
+
+  useEffect(() => {
+    let controller: AbortController | undefined;
+    let timeout: number | undefined;
+    let disposed = false;
+
+    const refreshAccount = async () => {
+      controller?.abort();
+      window.clearTimeout(timeout);
+      const request = new AbortController();
+      controller = request;
+      timeout = window.setTimeout(() => request.abort(), 8000);
+      try {
+        const response = await fetch("/api/auth/me", { cache: "no-store", credentials: "same-origin", signal: request.signal });
+        if (!response.ok) throw new Error("Account unavailable");
+        const data: unknown = await response.json();
+        const user = data && typeof data === "object" && "user" in data ? data.user : null;
+        if (!disposed && controller === request && !request.signal.aborted) {
+          setAccountUser(user && typeof user === "object" && "name" in user && typeof user.name === "string" ? { name: user.name } : null);
+        }
+      } catch {
+        if (!disposed && controller === request) setAccountUser(null);
+      } finally {
+        if (controller === request) window.clearTimeout(timeout);
+      }
+    };
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void refreshAccount();
+    };
+    void refreshAccount();
+    window.addEventListener("focus", refreshWhenVisible);
+    window.addEventListener("pageshow", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    window.addEventListener("ghestiroo:auth-change", refreshWhenVisible);
+    return () => {
+      disposed = true;
+      controller?.abort();
+      window.clearTimeout(timeout);
+      window.removeEventListener("focus", refreshWhenVisible);
+      window.removeEventListener("pageshow", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      window.removeEventListener("ghestiroo:auth-change", refreshWhenVisible);
+    };
+  }, [pathname]);
 
   useEffect(() => {
     const updateScrolledState = () => setIsScrolled(window.scrollY > 12);
@@ -227,6 +272,21 @@ export function SiteHeader() {
   }, [isMobileMenuOpen]);
 
   if (pathname === "/concept") return null;
+
+  function renderAccountAction(mobile = false) {
+    const className = mobile ? styles.mobileAccountAction : styles.accountAction;
+    if (accountUser === undefined) {
+      return <span aria-label="در حال بررسی حساب کاربری" role="status" className={`${className} ${styles.accountLoading}`}><UserIcon /><span className={styles.accountSkeleton} /></span>;
+    }
+    const label = accountUser ? accountUser.name.trim() || "حساب کاربری" : "ورود / ثبت‌نام";
+    return (
+      <Link className={className} href={accountUser ? "/dashboard" : "/login"} title={label}
+        aria-label={accountUser ? `داشبورد ${label}` : label}
+        onClick={mobile ? () => setIsMobileMenuOpen(false) : undefined}>
+        <UserIcon /><span className={styles.accountLabel} dir="auto">{label}</span>
+      </Link>
+    );
+  }
 
   function isActive(href: string) {
     const targetPath = href.split(/[?#]/)[0];
@@ -433,10 +493,7 @@ export function SiteHeader() {
             <PhoneIcon />
             <span dir="ltr">{appConfig.supportPhoneDisplay}</span>
           </Link>
-          <Link className={styles.accountAction} href="/login">
-            <UserIcon />
-            <span>ورود / ثبت‌نام</span>
-          </Link>
+          {renderAccountAction()}
         </div>
 
         <div className={styles.mobileActions}>
@@ -478,10 +535,7 @@ export function SiteHeader() {
               <Link className={getNavigationLinkClassName(directNavigation[1])} href={directNavigation[1].href} onClick={() => setIsMobileMenuOpen(false)}>{directNavigation[1].label}</Link>
               <Link className={getNavigationLinkClassName(directNavigation[2])} href={directNavigation[2].href} onClick={() => setIsMobileMenuOpen(false)}>{directNavigation[2].label}</Link>
               {renderMobileDropdown(dropdownMenus.guide)}
-              <Link className={styles.mobileAccountAction} href="/login" onClick={() => setIsMobileMenuOpen(false)}>
-                <UserIcon />
-                <span>ورود / ثبت‌نام</span>
-              </Link>
+              {renderAccountAction(true)}
             </nav>
           </aside>
         </>

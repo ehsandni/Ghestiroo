@@ -214,9 +214,30 @@
 }
 
 .accountAction {
+  width: 142px;
   color: var(--surface);
   background: var(--pink);
   box-shadow: 0 10px 22px color-mix(in srgb, var(--pink) 22%, transparent);
+}
+
+.accountLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accountLoading {
+  cursor: default;
+  pointer-events: none;
+}
+
+.accountSkeleton {
+  width: 84px;
+  height: 12px;
+  border-radius: 6px;
+  background: currentColor;
+  opacity: 0.25;
 }
 
 .accountAction:hover {
@@ -444,6 +465,13 @@
   }
 
   .mobileAccountAction {
+    display: flex;
+    width: 100%;
+    min-height: 48px;
+    align-items: center;
+    border-radius: 13px;
+    padding: 10px 12px;
+    color: var(--navy);
     margin-top: 8px;
     border: 1px solid color-mix(in srgb, var(--navy) 14%, transparent) !important;
     background: var(--surface) !important;
