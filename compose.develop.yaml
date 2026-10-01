@@ -48,12 +48,14 @@ services:
   ghestiroo_dev:
     <<: *app-image
     restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
     environment:
       <<: *database-environment
       SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env.compose.local}
       MFA_ENABLED: ${MFA_ENABLED:-false}
       MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:-}
-      SMS_DRIVER: ${SMS_DRIVER:-disabled}
       PERSIAN_FONT_PATH: ${PERSIAN_FONT_PATH:-}
       SENTRY_DSN: ${SENTRY_DSN:-}
       SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-development}

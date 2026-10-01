@@ -45,6 +45,8 @@ export function authError(error: unknown): { message: string; status: number } {
     case "OTP_EXPIRED": return { message: "مهلت کد تمام شده است. کد تازه بگیرید.", status: 410 };
     case "OTP_INVALID": return { message: "کد واردشده درست نیست.", status: 400 };
     case "SMS_NOT_CONFIGURED": return { message: "ارسال پیامک هنوز فعال نشده است.", status: 503 };
+    case "SMS_PROVIDER_UNAVAILABLE": return { message: "سرویس پیامک موقتاً در دسترس نیست. کمی بعد دوباره امتحان کنید.", status: 503 };
+    case "SMS_PROVIDER_REJECTED": return { message: "ارسال پیامک انجام نشد. کمی بعد دوباره امتحان کنید.", status: 502 };
     default: return { message: "درخواست انجام نشد. دوباره تلاش کنید.", status: 500 };
   }
 }

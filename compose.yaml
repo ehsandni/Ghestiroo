@@ -49,6 +49,9 @@ services:
   app:
     <<: *app-image
     restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
     environment:
       <<: *database-environment
       SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env.compose.local}
