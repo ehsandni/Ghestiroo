@@ -20,6 +20,9 @@ async function post(path: string, payload: Record<string, string>): Promise<ApiR
   });
   const result = await response.json() as ApiResult;
   if (!response.ok) throw new Error(result.error || "درخواست انجام نشد. دوباره تلاش کنید.");
+  if (path === "/api/auth/login" || (path === "/api/auth/otp/verify" && payload.purpose !== "reset")) {
+    window.dispatchEvent(new Event("ghestiroo:auth-change"));
+  }
   return result;
 }
 
