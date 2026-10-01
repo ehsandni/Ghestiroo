@@ -2,11 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   useEffect,
+  Suspense,
   useRef,
   useState
 } from "react";
@@ -19,7 +20,6 @@ type MenuId = "tours" | "guide";
 type NavigationItem = {
   href: string;
   label: string;
-  isPageLink?: boolean;
 };
 
 type DropdownMenu = {
@@ -57,8 +57,26 @@ const dropdownMenus: Record<"tours" | "guide", DropdownMenu> = {
 const directNavigation: NavigationItem[] = [
   { href: "/", label: "خانه" },
   { href: "/destinations", label: "مقصد ها" },
-  { href: "/#featured-tours", label: "پیشنهادهای ویژه", isPageLink: false }
+  { href: "/#featured-tours", label: "پیشنهادهای ویژه" }
 ];
+
+function NavigationLocation({ onChange }: { onChange: (location: { search: string; hash: string }) => void }) {
+  const pathname = usePathname();
+  const search = useSearchParams().toString();
+
+  useEffect(() => {
+    const update = () => onChange({ search, hash: window.location.hash });
+    update();
+    window.addEventListener("hashchange", update);
+    window.addEventListener("popstate", update);
+    return () => {
+      window.removeEventListener("hashchange", update);
+      window.removeEventListener("popstate", update);
+    };
+  }, [pathname, search, onChange]);
+
+  return null;
+}
 
 function ChevronIcon({ open = false }: { open?: boolean }) {
   return (
@@ -104,6 +122,7 @@ function CloseIcon() {
 export function SiteHeader() {
   const pathname = usePathname();
   const router = useRouter();
+  const [navigationLocation, setNavigationLocation] = useState({ search: "", hash: "" });
   const [isScrolled, setIsScrolled] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<MenuId | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -219,7 +238,18 @@ export function SiteHeader() {
   }
 
   function getNavigationLinkClassName(item: NavigationItem) {
-    return item.isPageLink === false ? undefined : isActive(item.href) ? styles.active : undefined;
+    return isNavigationItemActive(item) ? styles.active : undefined;
+  }
+
+  function isNavigationItemActive(item: NavigationItem) {
+    if (!isActive(item.href)) return false;
+    const target = new URL(item.href, "https://ghestiroo.local");
+    const currentSearch = new URLSearchParams(navigationLocation.search);
+    if (Array.from(target.searchParams).some(([key, value]) => currentSearch.get(key) !== value)) return false;
+    if (target.hash) return navigationLocation.hash === target.hash;
+    // Select the section link rather than its general page link when a section is open.
+    const sectionLinks = [...directNavigation, ...dropdownMenus.guide.items];
+    return !sectionLinks.some((link) => link.href === `${target.pathname}${navigationLocation.hash}` && navigationLocation.hash);
   }
 
   function openDropdownWithKeyboard(menuId: MenuId, index: number) {
@@ -308,7 +338,7 @@ export function SiteHeader() {
             role="menu"
           >
             {menu.items.map((item, index) => (
-              <Link autoFocus={pendingFocus?.menuId === menu.id && pendingFocus.index === index} href={item.href} key={item.label} onKeyDown={(event) => handleDesktopMenuKeyDown(event, menu.id)} role="menuitem">
+              <Link aria-current={isNavigationItemActive(item) ? "page" : undefined} className={getNavigationLinkClassName(item)} autoFocus={pendingFocus?.menuId === menu.id && pendingFocus.index === index} href={item.href} key={item.label} onKeyDown={(event) => handleDesktopMenuKeyDown(event, menu.id)} role="menuitem">
                 {item.label}
               </Link>
             ))}
@@ -337,7 +367,7 @@ export function SiteHeader() {
         {isOpen ? (
           <div className={`${styles.mobileSubmenu} ${styles.mobileSubmenuOpen}`} id={`mobile-${menu.id}-menu`}>
             {menu.items.map((item) => (
-              <Link href={item.href} key={item.label} onClick={() => setIsMobileMenuOpen(false)}>
+              <Link aria-current={isNavigationItemActive(item) ? "page" : undefined} className={getNavigationLinkClassName(item)} href={item.href} key={item.label} onClick={() => setIsMobileMenuOpen(false)}>
                 {item.label}
               </Link>
             ))}
@@ -374,7 +404,15 @@ export function SiteHeader() {
   }
 
   return (
-    <header className={`${styles.header} ${isScrolled ? styles.scrolled : ""}`}>
+    <header className={`${styles.header} ${isScrolled ? styles.scrolled : ""}`} onClickCapture={(event) => {
+      if (event.target instanceof Element) {
+        const link = event.target.closest<HTMLAnchorElement>("a[href]");
+        if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+          setNavigationLocation({ search: link.search.slice(1), hash: link.hash });
+        }
+      }
+    }}>
+      <Suspense fallback={null}><NavigationLocation onChange={setNavigationLocation} /></Suspense>
       <div className={styles.inner}>
         <Link className={styles.brand} href="/" aria-label="قسطی روو، صفحه خانه">
           <Image alt="قسطی روو؛ سفرهای دنیا، قسطی مال شما" priority src={logo} />
