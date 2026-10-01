@@ -52,25 +52,53 @@ test("home tours filter locally, reset destinations, and open matching details",
 });
 
 test("concept previews keep their original headings and tour layout", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   for (const variant of ["luxury-minimal", "premium-vibrant"]) {
     await page.goto(`/concept/${variant}`);
     await expect(page.locator("[data-public-home]")).toHaveCount(0);
     await expect(page.locator("#featured-tours").getByRole("article")).toHaveCount(3);
     await expect(page.getByRole("heading", { name: "همهٔ چیزهایی که برای تصمیم لازم داری" })).toBeVisible();
     await expect(page.getByRole("group", { name: "نوع تور" })).toHaveCount(0);
+    const hero = page.locator("[data-concept-home] section").first();
+    expect(await hero.evaluate((element) => getComputedStyle(element).minHeight)).toBe("720px");
+    for (const container of await page.locator("[data-concept-home] [class*='container']").all()) {
+      expect((await container.boundingBox())!.width).toBeCloseTo(1220, 0);
+    }
   }
 });
 
 for (const width of [1904, 1440, 1024, 768, 390, 360]) {
-  test(`original home structure with compact cards at ${width}px`, async ({ page }, testInfo) => {
+  test(`narrow home with shorter hero at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/home");
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: testInfo.outputPath(`hero-search-${width}.png`) });
     const hero = page.locator("[data-public-home] section").first();
-    const heroMinHeight = width <= 760 ? 660 : 720;
+    const heroMinHeight = width <= 760 ? 330 : 360;
     expect(await hero.evaluate((element) => getComputedStyle(element).minHeight)).toBe(`${heroMinHeight}px`);
-    expect((await hero.boundingBox())!.height).toBeGreaterThanOrEqual(heroMinHeight);
+    const heroBounds = (await hero.boundingBox())!;
+    expect(heroBounds.height).toBeGreaterThanOrEqual(heroMinHeight);
+    expect(heroBounds.height).toBeLessThanOrEqual(width <= 760 ? 440 : 390);
+    const headlineBounds = (await hero.getByRole("heading", { level: 1 }).boundingBox())!;
+    expect(headlineBounds.y + headlineBounds.height).toBeLessThanOrEqual(heroBounds.y + heroBounds.height + 1);
+    const search = page.getByRole("region", { name: "جست‌وجوی سفر", exact: true });
+    const searchBounds = (await search.boundingBox())!;
+    const trustBounds = (await hero.locator("[class*='heroTrust']").boundingBox())!;
+    expect(trustBounds.y + trustBounds.height).toBeLessThanOrEqual(searchBounds.y + 1);
+    const firstInput = search.getByRole("textbox", { name: "مقصد", exact: true });
+    await expect(firstInput).toBeVisible();
+    await expect(firstInput).toBeInViewport();
+    const searchTabs = search.getByRole("tab");
+    await expect(searchTabs).toHaveCount(4);
+    for (const control of [firstInput, ...await searchTabs.all()]) {
+      await expect(control).toBeVisible();
+      const bounds = (await control.boundingBox())!;
+      expect(bounds.x).toBeGreaterThanOrEqual(searchBounds.x - 1);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(searchBounds.x + searchBounds.width + 1);
+      expect(bounds.y).toBeGreaterThanOrEqual(searchBounds.y - 1);
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(searchBounds.y + searchBounds.height + 1);
+    }
+    expect(await search.getByRole("tablist").evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
     await expect(page.locator("[data-public-home] h2")).toHaveText([
       "سه مقصد برای شروع یک سفر تازه",
       "همهٔ چیزهایی که برای تصمیم لازم داری",
@@ -92,7 +120,7 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
       expect(await caption.evaluate((element) => getComputedStyle(element).color)).toBe("rgb(181, 22, 77)");
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    const containerWidth = Math.min(1220, width - (width <= 760 ? 28 : 48));
+    const containerWidth = Math.min(1040, width - (width <= 760 ? 40 : 96));
     for (const container of await page.locator("[data-public-home] [class*='container']").all()) {
       const bounds = (await container.boundingBox())!;
       expect(bounds.width).toBeCloseTo(containerWidth, 0);

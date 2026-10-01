@@ -163,7 +163,16 @@
 .page :focus-visible { outline: 3px solid var(--action); outline-offset: 4px; }
 .page [dir="ltr"] { font-family: var(--font-inter), sans-serif; }
 
-/* Public home keeps the original container, headings and split layouts. */
+/* Public home uses narrower centered content and a shorter opening image. */
+.page[data-public-home] .container { width: min(1040px, calc(100% - 96px)); }
+.page[data-public-home] .hero, .page[data-public-home] .heroContent { min-height: 360px; }
+.page[data-public-home] .heroContent { padding-block: 24px 56px; }
+.page[data-public-home] .hero h1 { margin-top: 8px; font-size: clamp(32px, 3vw, 42px); line-height: 1.2; }
+.page[data-public-home] .hero p { max-width: 600px; margin-top: 8px; font-size: 14px; line-height: 1.75; }
+.page[data-public-home] .heroActions { gap: 16px; margin-top: 12px; }
+.page[data-public-home] .hero .primaryAction { min-height: 44px; }
+.page[data-public-home] .heroTrust { gap: 6px 16px; margin-top: 10px; font-size: 11px; }
+.page[data-public-home] .searchWrap { margin-top: -36px; }
 .page[data-public-home] .sampleNotice { margin: -14px 0 18px; color: var(--text-secondary); font-size: 12px; }
 .page[data-public-home] .hotelImage { height: 160px; min-height: 160px; }
 .page[data-public-home] .hotelCard > div:last-child { padding: 16px; }
@@ -189,6 +198,17 @@
   .tourGrid, .hotelGrid, .serviceGrid, .articleGrid { grid-template-columns: 1fr; }.tourCard:last-child, .hotelCard:last-child { max-width: none; grid-column: auto; }.tourImage { min-height: 220px; }.budgetChoices { gap: 9px; }.budgetChoices a { min-height: 100px; padding: 15px; }.budgetChoices strong { font-size: 21px; }.priceGrid { grid-template-columns: 1fr; }
   .installmentSection::before { inset: 0; }.paymentCard { padding: 19px; }.serviceGrid a { min-height: 215px; }.reviewPlaceholder { padding: 25px; }.consultCard { align-items: stretch; flex-direction: column; padding: 28px 22px; }.consultCard .primaryAction { margin-top: auto; }
   .footerGrid { grid-template-columns: 1fr 1fr; gap: 34px 24px; }.footerBrand { grid-column: 1 / -1; }.footerBottom { align-items: flex-start; flex-direction: column; }
+
+  .page[data-public-home] .container { width: min(700px, calc(100% - 40px)); }
+  .page[data-public-home] .hero, .page[data-public-home] .heroContent { min-height: 330px; }
+  .page[data-public-home] .heroContent { align-content: center; padding-block: 16px 48px; }
+  .page[data-public-home] .hero .eyebrow { font-size: 10px; }
+  .page[data-public-home] .hero h1 { font-size: 28px; }
+  .page[data-public-home] .hero p { font-size: 12.5px; line-height: 1.65; }
+  .page[data-public-home] .heroActions { gap: 8px; margin-top: 10px; }
+  .page[data-public-home] .hero .textAction { font-size: 12px; }
+  .page[data-public-home] .heroTrust { display: flex; gap: 4px 10px; font-size: 10px; }
+  .page[data-public-home] .searchWrap { margin-top: -24px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
