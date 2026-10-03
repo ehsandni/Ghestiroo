@@ -59,6 +59,7 @@ test("concept previews keep their original headings and tour layout", async ({ p
     await expect(page.locator("#featured-tours").getByRole("article")).toHaveCount(3);
     await expect(page.getByRole("heading", { name: "همهٔ چیزهایی که برای تصمیم لازم داری" })).toBeVisible();
     await expect(page.getByRole("group", { name: "نوع تور" })).toHaveCount(0);
+    await expect(page.getByRole("group", { name: "محدودهٔ سفر", exact: true })).toHaveCount(0);
     const hero = page.locator("[data-concept-home] section").first();
     expect(await hero.evaluate((element) => getComputedStyle(element).minHeight)).toBe("720px");
     for (const container of await page.locator("[data-concept-home] [class*='container']:not(footer *)").all()) {
@@ -240,6 +241,7 @@ test("home search keeps the selected service and destination", async ({ page }) 
   await expect(page).toHaveURL(/\/hotels\?/);
   const url = new URL(page.url());
   expect(url.searchParams.get("product")).toBe("hotel");
+  expect(url.searchParams.get("scope")).toBe("international");
   expect(url.searchParams.get("destination")).toBe("استانبول");
 });
 

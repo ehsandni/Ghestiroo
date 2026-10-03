@@ -79,7 +79,7 @@ export function ConceptHome({ variant, preview = true }: { variant: HomeVisualVa
           </div> : null}
         </section>
 
-        <div className={`${styles.container} ${styles.searchWrap}`}><ConceptSearch variant={variant} /></div>
+        <div className={`${styles.container} ${styles.searchWrap}`}><ConceptSearch variant={variant} showScopeSelector={!preview} /></div>
 
         <section className={`${styles.container} ${styles.trustRail}`} aria-label="اصول اعتماد قسطی روو">
           <article><span>۰۱</span><div><strong>اول، انتخاب آگاهانه</strong><p>جزئیات سفر را پیش از تصمیم مقایسه می‌کنی.</p></div></article>
