@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, KeyboardEvent, ReactNode, useEffect, useRef, useState } from "react";
+import { FormEvent, KeyboardEvent, ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { HomeVisualVariant } from "@/components/concept-home";
 import styles from "./concept-home.module.css";
+import { HomeSearchIcon } from "./home-search-icon";
+import { HomeSmartSearch } from "./home-smart-search";
 
 type ConceptEvent =
   | "theme_variant_viewed"
@@ -30,23 +32,26 @@ const productTypes = [
   { id: "visa", label: "ویزا" }
 ] as const;
 
-const domesticProductTypes = [
+const homeProductTypes = [
   productTypes[0],
+  { id: "smart", label: "پیشنهاد هوشمند" },
   productTypes[1],
   { id: "train", label: "قطار" },
   { id: "bus", label: "اتوبوس" },
-  productTypes[2]
+  productTypes[2],
+  productTypes[3]
 ] as const;
 
-type ProductType = (typeof productTypes)[number]["id"] | (typeof domesticProductTypes)[number]["id"];
+type ProductType = (typeof homeProductTypes)[number]["id"];
 type TravelScope = "international" | "domestic";
 const defaultBudget = "تا ۱۰ میلیون تومان";
-const productRoutes: Record<ProductType, string> = {
+const productRoutes: Record<Exclude<ProductType, "smart">, string> = {
   tour: "/tours", flight: "/flights", hotel: "/hotels", visa: "/services", train: "/contact", bus: "/contact"
 };
 
 export function ConceptSearch({ variant, showScopeSelector = false }: { variant: HomeVisualVariant; showScopeSelector?: boolean }) {
   const router = useRouter();
+  const searchId = useId();
   const started = useRef(false);
   const [scope, setScope] = useState<TravelScope>("international");
   const [product, setProduct] = useState<ProductType>("tour");
@@ -55,7 +60,7 @@ export function ConceptSearch({ variant, showScopeSelector = false }: { variant:
   const [travellers, setTravellers] = useState("۲ بزرگسال");
   const [budget, setBudget] = useState(defaultBudget);
   const destination = destinations[scope];
-  const visibleProducts = showScopeSelector && scope === "domestic" ? domesticProductTypes : productTypes;
+  const visibleProducts = showScopeSelector ? homeProductTypes.filter((item) => scope === "international" || item.id !== "visa") : productTypes;
   const inquiryLabel = product === "train" ? "قطار" : product === "bus" ? "اتوبوس" : null;
 
   function registerStart() {
@@ -78,8 +83,6 @@ export function ConceptSearch({ variant, showScopeSelector = false }: { variant:
     if (nextScope === "domestic" && product === "visa") {
       setProduct("tour");
       setBudget(defaultBudget);
-    } else if (nextScope === "international" && (product === "train" || product === "bus")) {
-      setProduct("flight");
     }
   }
 
@@ -97,6 +100,7 @@ export function ConceptSearch({ variant, showScopeSelector = false }: { variant:
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (product === "smart") return;
     const query = new URLSearchParams({ product, destination, date, travellers, monthlyBudget: budget });
     if (showScopeSelector) query.set("scope", scope);
     track("search_submitted", { variant, product, destination, ...(showScopeSelector ? { scope } : {}) });
@@ -108,14 +112,17 @@ export function ConceptSearch({ variant, showScopeSelector = false }: { variant:
       {visibleProducts.map((item, index) => (
         <button
           aria-selected={product === item.id}
+          aria-controls={`${searchId}-panel`}
           className={product === item.id ? styles.activeTab : undefined}
+          data-service={item.id}
+          id={`${searchId}-${item.id}`}
           key={item.id}
           onClick={() => selectProduct(item.id)}
           onKeyDown={(event) => navigateProducts(event, index)}
           role="tab"
           tabIndex={product === item.id ? 0 : -1}
           type="button"
-        >{item.label}</button>
+        >{showScopeSelector ? <HomeSearchIcon name={item.id} /> : null}{item.label}</button>
       ))}
     </div>
   );
@@ -126,12 +133,14 @@ export function ConceptSearch({ variant, showScopeSelector = false }: { variant:
         <div><span>جست‌وجوی سریع</span><strong>سفر مناسب را از همین‌جا پیدا کن</strong></div>
         {showScopeSelector ? <div className={styles.searchControls}>
           <div className={styles.searchScope} role="group" aria-label="محدودهٔ سفر">
-            <button type="button" aria-pressed={scope === "international"} onClick={() => selectScope("international")}>خارجی</button>
-            <button type="button" aria-pressed={scope === "domestic"} onClick={() => selectScope("domestic")}>داخلی</button>
+            <button type="button" aria-pressed={scope === "international"} onClick={() => selectScope("international")}><HomeSearchIcon name="international" />خارجی</button>
+            <button type="button" aria-pressed={scope === "domestic"} onClick={() => selectScope("domestic")}><HomeSearchIcon name="domestic" />داخلی</button>
           </div>
           {serviceTabs}
         </div> : serviceTabs}
       </div>
+      <div role="tabpanel" id={`${searchId}-panel`} aria-labelledby={`${searchId}-${product}`}>
+      {product === "smart" ? <HomeSmartSearch key={scope} scope={scope} /> : <>
       <form className={styles.searchForm} onFocus={registerStart} onSubmit={submit}>
         <label><span>مقصد</span><input aria-label="مقصد" onChange={(e) => setDestinations({ ...destinations, [scope]: e.target.value })} value={destination} /></label>
         <label><span>تاریخ سفر</span><select aria-label="تاریخ سفر" onChange={(e) => setDate(e.target.value)} value={date}><option>مهر ۱۴۰۵</option><option>آبان ۱۴۰۵</option><option>آذر ۱۴۰۵</option><option>تاریخ منعطف</option></select></label>
@@ -140,6 +149,8 @@ export function ConceptSearch({ variant, showScopeSelector = false }: { variant:
         <button type="submit">{inquiryLabel ? `استعلام ${inquiryLabel}` : "جست‌وجوی سفر"} <span aria-hidden="true">←</span></button>
       </form>
       <p className={styles.searchNote}><span aria-hidden="true">✓</span> {inquiryLabel ? `برای استعلام قیمت و ظرفیت ${inquiryLabel}، به صفحهٔ تماس با کارشناس می‌روی.` : "قیمت کل و نمونهٔ پرداخت ماهانه پیش از ادامهٔ رزرو نمایش داده می‌شود."}</p>
+      </>}
+      </div>
     </section>
   );
 }
