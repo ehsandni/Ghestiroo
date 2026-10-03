@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import logo from "../brand-logo.png";
-import homeLogo from "../brand-logo.webp";
+import { FooterContent } from "./site-footer";
 import { hotelSamples, travelArticles, travelServices } from "@/lib/travel-content";
 import { ConceptSearch, ConceptViewTracker, TrackedLink } from "./concept-interactions";
 import { HomeTourBrowser } from "./home-tour-browser";
@@ -147,7 +146,7 @@ export function ConceptHome({ variant, preview = true }: { variant: HomeVisualVa
         </section>
       </div>
 
-      <footer className={styles.footer}><div className={`${styles.container} ${styles.footerGrid}`}><div className={styles.footerBrand}><Image alt="قسطی روو" src={preview ? logo : homeLogo} /><p>سفرهای دنیا، با انتخاب آگاهانه و پرداخت شفاف.</p></div><div><strong>کشف سفر</strong><Link href="/tours">تورهای خارجی</Link><Link href="/destinations">مقصدها</Link><Link href="/hotels">هتل‌ها</Link></div><div><strong>قسطی روو</strong><Link href="/installments">خرید اقساطی</Link><Link href="/guide">راهنمای سفر</Link><Link href="/faq">سؤال‌های متداول</Link></div><div><strong>پشتیبانی</strong><Link href="/contact">تماس با ما</Link><Link href="/terms">شرایط استفاده</Link><Link href="/privacy">حریم خصوصی</Link></div></div><div className={`${styles.container} ${styles.footerBottom}`}><span>{preview ? "نسخهٔ مفهومی برای ارزیابی طراحی" : "© قسطی روو؛ انتخاب آگاهانه و پرداخت شفاف"}</span>{preview ? <Link href="/concept">مقایسهٔ دو نسخه</Link> : <Link href="/contact">پشتیبانی سفر</Link>}</div></footer>
+      {preview ? <FooterContent /> : null}
     </div>
   );
 }

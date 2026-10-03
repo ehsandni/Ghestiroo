@@ -13,6 +13,7 @@ export default defineConfig({
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     ...devices["Desktop Chrome"],
+    viewport: { width: 1440, height: 900 },
     baseURL,
     channel: process.env.PLAYWRIGHT_BROWSER_CHANNEL || undefined,
     trace: "on-first-retry",

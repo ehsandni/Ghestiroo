@@ -158,7 +158,6 @@
 
 .consultSection { padding-top: 40px; }.consultCard { position: relative; display: flex; min-height: 300px; align-items: center; justify-content: space-between; gap: 40px; overflow: hidden; padding: clamp(32px, 5vw, 64px); border-radius: var(--radius-lg); color: #fff; background: radial-gradient(circle at 10% 15%, rgb(244 12 92 / 36%), transparent 28%), radial-gradient(circle at 90% 90%, rgb(26 167 200 / 22%), transparent 32%), var(--navy); box-shadow: var(--card-shadow); }.consultCard::after { position: absolute; inset: -40%; opacity: .14; background: repeating-radial-gradient(circle, transparent 0 24px, #fff 25px 26px); content: ""; }.page[data-visual-theme="luxury-minimal"] .consultCard { background: radial-gradient(circle at 5% 20%, rgb(181 22 77 / 18%), transparent 28%), #071a33; }.consultCard > * { position: relative; z-index: 1; }.consultCard > div { max-width: 700px; }.consultCard span { color: #ffc5d8; font-size: 12px; font-weight: 700; }.consultCard h2 { margin: 8px 0 0; font-size: clamp(28px, 3.5vw, 42px); line-height: 1.4; }.consultCard p { margin: 9px 0 0; color: #cbd9e6; line-height: 1.9; }
 
-.footer { margin-top: var(--section-space); padding: 68px 0 25px; color: #c7d4e1; background: var(--navy); }.footerGrid { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: 48px; }.footerBrand img { width: 220px; height: 76px; padding: 2px 8px; border-radius: 13px; background: var(--canvas); object-fit: cover; object-position: center; }.footerBrand p { max-width: 300px; margin: 13px 0 0; color: #aebfd0; font-size: 12px; line-height: 1.8; }.footerGrid > div:not(.footerBrand) { display: grid; align-content: start; gap: 10px; }.footerGrid strong { margin-bottom: 7px; color: #fff; font-size: 14px; }.footerGrid a { color: #b9c9d8; font-size: 12px; }.footerGrid a:hover { color: #fff; }.footerBottom { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 45px; padding-top: 22px; border-top: 1px solid rgb(255 255 255 / 12%); color: #91a7ba; font-size: 10px; }.footerBottom a { color: #fff; }
 
 .page :focus-visible { outline: 3px solid var(--action); outline-offset: 4px; }
 .page [dir="ltr"] { font-family: var(--font-inter), sans-serif; }
@@ -211,7 +210,6 @@
   mask-image: linear-gradient(to bottom, transparent, #000 24%, #000 76%, transparent);
   content: "";
 }
-.page[data-public-home] .footer { margin-top: 20px; }
 .page[data-public-home] .sampleNotice { margin: -4px 0 16px; color: var(--text-secondary); font-size: 12px; }
 .page[data-public-home] .hotelImage { height: 160px; min-height: 160px; }
 .page[data-public-home] .hotelCard > div:last-child { padding: 16px; }
@@ -237,7 +235,6 @@
   .trustRail { grid-template-columns: 1fr; gap: 20px; padding-top: 36px; }.sectionHeader { align-items: flex-start; flex-direction: column; gap: 12px; }.sectionTitle h2 { font-size: 30px; }.destinationGrid { grid-template-columns: 1fr; grid-template-rows: none; }.destinationCard, .destinationCard.destinationLead { min-height: 265px; grid-row: auto; }.destinationLead strong { font-size: 30px; }
   .tourGrid, .hotelGrid, .serviceGrid, .articleGrid { grid-template-columns: 1fr; }.tourCard:last-child, .hotelCard:last-child { max-width: none; grid-column: auto; }.tourImage { min-height: 220px; }.budgetChoices { gap: 9px; }.budgetChoices a { min-height: 100px; padding: 15px; }.budgetChoices strong { font-size: 21px; }.priceGrid { grid-template-columns: 1fr; }
   .installmentSection::before { inset: 0; }.paymentCard { padding: 19px; }.serviceGrid a { min-height: 215px; }.reviewPlaceholder { padding: 25px; }.consultCard { align-items: stretch; flex-direction: column; padding: 28px 22px; }.consultCard .primaryAction { margin-top: auto; }
-  .footerGrid { grid-template-columns: 1fr 1fr; gap: 34px 24px; }.footerBrand { grid-column: 1 / -1; }.footerBottom { align-items: flex-start; flex-direction: column; }
 
   .page[data-public-home] { --section-space: 32px; }
   .page[data-public-home] .container { width: min(700px, calc(100% - 40px)); }
@@ -253,7 +250,6 @@
   .page[data-public-home] .serviceGrid h3 { margin-top: 20px; }
   .page[data-public-home] .articleGrid article { min-height: 200px; }
   .page[data-public-home] .consultCard { gap: 24px; padding: 28px 22px; }
-  .page[data-public-home] .footer { margin-top: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
