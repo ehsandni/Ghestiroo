@@ -187,18 +187,10 @@
 .page[data-public-home] .section::before { content: none; }
 .page[data-public-home] .sectionHeader { margin-bottom: 24px; }
 .page[data-public-home] .sectionTitle h2 { font-size: clamp(30px, 3vw, 38px); }
-.page[data-public-home] .budgetChoices { width: min(100%, 480px); justify-self: center; gap: 12px; }
-.page[data-public-home] .budgetChoices a { min-height: 104px; padding: 16px; }
-.page[data-public-home] .serviceGrid a { min-height: 204px; padding: 20px; }
-.page[data-public-home] .serviceGrid a > span { width: 42px; height: 42px; border-radius: 13px; }
-.page[data-public-home] .serviceGrid h3 { margin-top: 18px; font-size: 18px; }
-.page[data-public-home] .serviceGrid p { margin-bottom: 14px; }
-.page[data-public-home] .articleGrid article { min-height: 200px; padding: 20px; }
-.page[data-public-home] .articleGrid h3 { font-size: 18px; }
-.page[data-public-home] .articleGrid a { margin-top: 16px; }
-.page[data-public-home] .paymentCard { width: min(100%, 400px); justify-self: center; padding: 20px; box-shadow: var(--card-shadow); }
-.page[data-public-home] .paymentCard header { padding-bottom: 12px; }
-.page[data-public-home] .paymentCard > div, .page[data-public-home] .paymentCard footer { padding-block: 10px; }
+.page[data-public-home] .serviceGrid a { min-height: 216px; padding: 22px; }
+.page[data-public-home] .serviceGrid h3 { margin-top: 24px; font-size: 18px; }
+.page[data-public-home] .articleGrid article { min-height: 220px; }
+.page[data-public-home] .paymentCard { box-shadow: var(--card-shadow); }
 .page[data-public-home] .consultCard { min-height: 240px; padding: 36px; }
 .page[data-public-home] .budgetSection { --section-tint: rgb(232 215 190 / 48%); --section-tint-secondary: rgb(232 215 190 / 20%); }
 .page[data-public-home] .installmentSection { --section-tint: rgb(229 179 197 / 32%); --section-tint-secondary: rgb(232 215 190 / 26%); }
@@ -208,21 +200,15 @@
 .page[data-public-home] .faqSection { --section-tint: rgb(205 211 229 / 40%); --section-tint-secondary: rgb(220 206 225 / 24%); }
 .page[data-public-home] .consultSection { --section-tint: rgb(227 190 209 / 30%); --section-tint-secondary: rgb(210 216 232 / 24%); padding-top: 24px; }
 .page[data-public-home] :is(.budgetSection, .installmentSection, .serviceSection, .reviewSection, .journalSection, .faqSection, .consultSection)::before {
-  --edge-fade: 24px;
   position: absolute;
   z-index: -1;
-  inset: -4px 0;
-  width: min(1120px, calc(100% - 32px));
-  margin-inline: auto;
-  border-radius: 40px;
+  inset: 2% -6%;
+  border-radius: 0;
   opacity: 1;
   pointer-events: none;
-  background: linear-gradient(110deg, var(--section-tint-secondary), var(--section-tint));
-  filter: blur(16px);
-  mask-image:
-    linear-gradient(to bottom, transparent, #000 var(--edge-fade), #000 calc(100% - var(--edge-fade)), transparent),
-    linear-gradient(to right, transparent, #000 var(--edge-fade), #000 calc(100% - var(--edge-fade)), transparent);
-  mask-composite: intersect;
+  background: radial-gradient(ellipse at 65% 48%, var(--section-tint), transparent 66%), radial-gradient(ellipse at 25% 60%, var(--section-tint-secondary), transparent 58%);
+  filter: blur(40px);
+  mask-image: linear-gradient(to bottom, transparent, #000 24%, #000 76%, transparent);
   content: "";
 }
 .page[data-public-home] .footer { margin-top: 20px; }
@@ -263,12 +249,9 @@
   .page[data-public-home] .sectionHeader { margin-bottom: 20px; }
   .page[data-public-home] .sectionTitle h2 { font-size: 28px; }
   .page[data-public-home] :is(.budgetLayout, .installmentLayout, .reviewLayout, .faqLayout) { row-gap: 20px; }
-  .page[data-public-home] :is(.budgetSection, .installmentSection, .serviceSection, .reviewSection, .journalSection, .faqSection, .consultSection)::before { --edge-fade: 12px; width: calc(100% - 8px); border-radius: 28px; filter: blur(10px); }
-  .page[data-public-home] .budgetChoices { gap: 10px; }
-  .page[data-public-home] .budgetChoices a { min-height: 96px; padding: 14px; }
-  .page[data-public-home] .paymentCard { padding: 18px; }
   .page[data-public-home] .serviceGrid a { min-height: 192px; }
-  .page[data-public-home] .articleGrid article { min-height: 190px; }
+  .page[data-public-home] .serviceGrid h3 { margin-top: 20px; }
+  .page[data-public-home] .articleGrid article { min-height: 200px; }
   .page[data-public-home] .consultCard { gap: 24px; padding: 28px 22px; }
   .page[data-public-home] .footer { margin-top: 12px; }
 }
