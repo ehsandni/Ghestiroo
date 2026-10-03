@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { DashboardIcon, type DashboardIconName } from "./dashboard-icon";
 import { LogoutButton } from "./logout-button";
+import { InstallmentsPanel } from "./installments-panel";
 import styles from "./dashboard.module.css";
 
 export const dynamic = "force-dynamic";
@@ -16,14 +17,15 @@ export const metadata: Metadata = {
 
 const sections = [
   { id: "overview", label: "نمای کلی", icon: "overview" },
-  { id: "cart", label: "سبد خرید", icon: "bag" },
+  { id: "installments", label: "اقساط من", icon: "calendar" },
+  { id: "cart", label: "سفارش من", icon: "bag" },
   { id: "unpaid", label: "پرداخت‌نشده‌ها", icon: "wallet" },
   { id: "orders", label: "خریدهای قبلی", icon: "ticket" }
 ] as const satisfies ReadonlyArray<{ id: string; label: string; icon: DashboardIconName }>;
 
 type Section = (typeof sections)[number]["id"];
 
-const emptyStates: Record<Section, { icon: DashboardIconName; title: string; description: string; action: string; href: string }> = {
+const emptyStates: Record<Exclude<Section, "installments">, { icon: DashboardIconName; title: string; description: string; action: string; href: string }> = {
   overview: {
     icon: "luggage",
     title: "جای اولین سفر شما اینجاست",
@@ -33,15 +35,15 @@ const emptyStates: Record<Section, { icon: DashboardIconName; title: string; des
   },
   cart: {
     icon: "bag",
-    title: "انتخاب‌های سفر شما، در یک سبد",
-    description: "این بخش برای مرور سفرهای اضافه‌شده به سبد، پیش از نهایی‌کردن خرید است. فعلاً موردی برای نمایش در دسترس نیست.",
+    title: "سفارش شما، آغاز یک سفر تازه",
+    description: "انتخاب‌های سفر خود را پیش از نهایی‌کردن سفارش در این بخش مرور می‌کنید. فعلاً سفارشی برای نمایش در دسترس نیست.",
     action: "پیدا کردن سفر بعدی",
     href: "/tours"
   },
   unpaid: {
     icon: "wallet",
     title: "پیگیری پرداخت‌ها، با خیال آسوده",
-    description: "سفارش‌های نهایی‌نشده و در انتظار پرداخت در این بخش قرار می‌گیرند. فعلاً اطلاعات پرداختی برای نمایش در دسترس نیست.",
+    description: "سفارش‌هایی که پرداخت اولیهٔ آن‌ها کامل نشده اینجا قرار می‌گیرند. برای پرداخت ماهانهٔ خریدهای اقساطی، به «اقساط من» بروید.",
     action: "راهنمای خرید و پرداخت",
     href: "/guide"
   },
@@ -55,17 +57,18 @@ const emptyStates: Record<Section, { icon: DashboardIconName; title: string; des
 };
 
 function sectionHref(section: Section) {
+  if (section === "installments") return "/dashboard?section=installments#installments-heading";
   return section === "overview" ? "/dashboard" : `/dashboard?section=${section}#purchases-heading`;
 }
 
 export default async function DashboardPage({ searchParams }: {
-  searchParams: Promise<{ section?: string | string[] }>
+  searchParams: Promise<{ section?: string | string[]; view?: string | string[] }>
 }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const query = await searchParams;
   const activeSection = sections.find((section) => section.id === query.section)?.id ?? "overview";
-  const emptyState = emptyStates[activeSection];
+  const emptyState = activeSection === "installments" ? null : emptyStates[activeSection];
   const initials = user.name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => Array.from(part)[0]).join(" ") || "م";
 
   return (
@@ -92,7 +95,6 @@ export default async function DashboardPage({ searchParams }: {
                   </Link>
                 ))}
                 <Link className={styles.navItem} href="/account"><DashboardIcon name="user" /><span>پروفایل کاربر</span><DashboardIcon name="chevron" className={styles.navArrow} /></Link>
-                <Link className={styles.navItem} href="/dashboard/security"><DashboardIcon name="shield" /><span>امنیت حساب</span><DashboardIcon name="chevron" className={styles.navArrow} /></Link>
               </nav>
               <div className={styles.logoutArea}><LogoutButton /></div>
             </div>
@@ -105,10 +107,10 @@ export default async function DashboardPage({ searchParams }: {
           </aside>
           <div className={styles.content}>
             <header className={styles.heading}>
-              <div><span className={styles.eyebrow}>فضای شخصی سفر شما</span><h1>سفرهای من</h1><p>انتخاب‌ها، خریدها و مسیر سفر؛ همه در یک نگاه.</p></div>
+              <div><span className={styles.eyebrow}>فضای شخصی سفر شما</span><h1>{activeSection === "installments" ? "اقساط من" : "سفرهای من"}</h1><p>{activeSection === "installments" ? "سررسیدها، پرداخت ماهانه و رسیدهای شما؛ در یک نگاه." : "سفارش‌ها، خریدها و اقساط؛ همه در یک نگاه."}</p></div>
               <Link className={styles.outlineButton} href="/tours"><DashboardIcon name="plus" />یک سفر تازه</Link>
             </header>
-            <section className={styles.hero} aria-labelledby="journey-heading">
+            {activeSection !== "installments" && <section className={styles.hero} aria-labelledby="journey-heading">
               <div className={styles.heroImage}>
                 <Image src="/concepts/destination-phuket.png" alt="" fill sizes="(max-width: 600px) 100vw, (max-width: 900px) 60vw, 480px" preload />
                 <span className={styles.destination}><DashboardIcon name="pin" />پوکت، تایلند</span>
@@ -119,23 +121,23 @@ export default async function DashboardPage({ searchParams }: {
                 <p>قصهٔ بعدی شما می‌تواند از همین‌جا شروع شود.</p>
                 <Link href="/destinations">الهام برای سفر بعدی <DashboardIcon name="arrow" /></Link>
               </div>
-            </section>
+            </section>}
             <nav className={styles.quickLinks} aria-label="دسترسی سریع به خریدها">
               {sections.filter((section) => section.id !== "overview").map((section) => (
-                <Link href={sectionHref(section.id)} className={styles.quickLink} key={section.id} data-active={activeSection === section.id || undefined}>
+                <Link href={sectionHref(section.id)} className={styles.quickLink} key={section.id} data-active={activeSection === section.id || undefined} data-featured={section.id === "installments" || undefined}>
                   <span className={styles.quickIcon} data-tone={section.id}><DashboardIcon name={section.icon} /></span>
-                  <span className={styles.quickCopy}><strong>{section.label}</strong><small>{section.id === "cart" ? "انتخاب‌های پیش از خرید" : section.id === "unpaid" ? "سفارش‌های در انتظار پرداخت" : "تاریخچهٔ سفرهای خریداری‌شده"}</small></span>
+                  <span className={styles.quickCopy}><strong>{section.label}</strong><small>{section.id === "installments" ? "سررسید و پرداخت ماهانه" : section.id === "cart" ? "مرور و تکمیل سفارش" : section.id === "unpaid" ? "در انتظار پرداخت اولیه" : "تاریخچهٔ خریدها"}</small></span>
                   <DashboardIcon name="chevron" className={styles.quickArrow} />
                 </Link>
               ))}
             </nav>
-            <section className={styles.purchases} aria-labelledby="purchases-heading">
+            {activeSection === "installments" ? <InstallmentsPanel view={query.view === "history" ? "history" : "schedule"} /> : emptyState && <section className={styles.purchases} aria-labelledby="purchases-heading">
               <div className={styles.sectionHeading}>
                 <div><span className={styles.smallLabel}>از انتخاب تا خاطره</span><h2 id="purchases-heading" tabIndex={-1}>خریدها و انتخاب‌های شما</h2></div>
                 <span className={styles.sectionStamp}><DashboardIcon name="compass" /><span>مسیر سفر شما</span></span>
               </div>
               <nav className={styles.filters} aria-label="فیلتر خریدها">
-                {sections.map((section) => (
+                {sections.filter((section) => section.id !== "installments").map((section) => (
                   <Link href={sectionHref(section.id)} scroll={false} key={section.id} aria-current={activeSection === section.id ? "page" : undefined}>{section.id === "overview" ? "همه" : section.label}</Link>
                 ))}
               </nav>
@@ -149,13 +151,8 @@ export default async function DashboardPage({ searchParams }: {
                 <h3>{emptyState.title}</h3><p>{emptyState.description}</p>
                 <Link className={styles.primaryButton} href={emptyState.href}>{emptyState.action}<DashboardIcon name="arrow" /></Link>
               </div>
-              <p className={styles.availabilityNote}><DashboardIcon name="info" />نمایش سوابق سفارش و سبد خرید هنوز فعال نشده است.</p>
-            </section>
-            <div className={styles.helpGrid}>
-              <Link className={styles.helpCard} href="/installments"><span className={styles.helpIcon}><DashboardIcon name="wallet" /></span><span><strong>سفر دلخواه، پرداخت برنامه‌ریزی‌شده</strong><small>با شرایط و مراحل خرید اقساطی آشنا شوید.</small></span><DashboardIcon name="arrow" /></Link>
-              <Link className={styles.helpCard} href="/guide"><span className={styles.helpIcon}><DashboardIcon name="compass" /></span><span><strong>از انتخاب تا آماده‌شدن برای سفر</strong><small>راهنمای یک شروع ساده و مطمئن.</small></span><DashboardIcon name="arrow" /></Link>
-            </div>
-            <p className={styles.signoff}><DashboardIcon name="plane" />سفرهای دنیا، قسطی مال شما.</p>
+              <p className={styles.availabilityNote}><DashboardIcon name="info" />نمایش اطلاعات سفارش‌ها و سوابق خرید هنوز فعال نشده است.</p>
+            </section>}
           </div>
         </div>
       </div>

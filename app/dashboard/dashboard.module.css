@@ -68,9 +68,12 @@
 .heroCopy a svg { width: 17px; height: 17px; }
 .destination { position: absolute; left: 20px; bottom: 18px; display: flex; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 6px; background: #071a339e; color: #fff; font-size: 9px; }
 .destination svg { width: 13px; height: 13px; }
-.quickLinks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-block: 20px 26px; }
+.quickLinks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-block: 20px 26px; }
 .quickLink { display: flex; min-height: 94px; align-items: center; gap: 11px; padding: 16px 13px; border: 1px solid var(--dashboard-border); border-radius: 14px; background: #fff; transition: border-color .18s, box-shadow .18s; }
 .quickLink:hover, .quickLink[data-active] { border-color: #bbbec5; box-shadow: 0 5px 18px #071a3306; }
+.quickLink[data-featured] { background: #fbf5f7; border-color: #ead1da; }
+.quickLink[data-featured]:hover, .quickLink[data-featured][data-active] { border-color: var(--pink); }
+.quickIcon[data-tone="installments"] { color: #a11748; background: #f5e4eb; }
 .quickIcon { display: grid; width: 39px; height: 42px; flex-shrink: 0; place-items: center; border-radius: 12px; color: #786143; background: #f4efe7; }
 .quickIcon[data-tone="unpaid"] { color: #936130; background: #f9f1e5; }
 .quickIcon[data-tone="orders"] { color: #416d64; background: #edf4f0; }
@@ -106,25 +109,47 @@
 .primaryButton svg { width: 17px; height: 17px; }
 .availabilityNote { display: flex; align-items: center; justify-content: center; gap: 7px; margin: 0; padding: 12px 18px; border-top: 1px solid #f0f0ee; background: #fcfbf9; color: #68717d; font-size: 11px; line-height: 1.9; }
 .availabilityNote svg { width: 14px; height: 14px; }
-.helpGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 20px; }
-.helpCard { display: flex; align-items: center; gap: 12px; min-height: 98px; padding: 18px; border: 1px solid #e6e5e1; border-radius: 14px; background: #f1eee8; transition: border-color .18s; }
-.helpCard:nth-child(2) { background: #edf0f3; border-color: #e3e7ec; }
-.helpCard:hover { border-color: #b4afa6; }
-.helpIcon { display: grid; flex-shrink: 0; width: 36px; height: 36px; place-items: center; border-radius: 50%; background: #ffffffa8; color: #746653; }
-.helpIcon svg { width: 18px; height: 18px; }
-.helpCard strong { display: block; font-size: 12px; font-weight: 600; }
-.helpCard small { display: block; margin-top: 5px; color: #626b78; font-size: 11px; line-height: 1.9; }
-.helpCard > svg { width: 16px; height: 16px; margin-inline-start: auto; color: #6b7480; }
-.signoff { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 26px 0 0; color: #6b675f; font-size: 10px; }
-.signoff svg { width: 15px; height: 15px; }
+.installments { min-width: 0; }
+.installmentIntro { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+.installmentEmblem { display: grid; flex-shrink: 0; width: 50px; height: 50px; place-items: center; border: 1px solid #e6d9c9; border-radius: 15px; color: #806443; background: #f1ebe1; }
+.installmentIntro h2 { margin: 0 0 4px; font-size: 20px; font-weight: 650; scroll-margin-block-start: 120px; }
+.installmentIntro p { margin: 0; color: var(--dashboard-muted); font-size: 12px; line-height: 2; }
+.installmentStats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 18px; }
+.installmentStats > div { padding: 20px; border: 1px solid var(--dashboard-border); border-radius: 15px; background: #fff; }
+.installmentStats dt { display: flex; align-items: center; gap: 8px; color: #4c596b; font-size: 12px; }
+.installmentStats dt svg { width: 18px; height: 18px; color: #82694a; }
+.installmentStats dd { margin: 10px 0 3px; font-size: 27px; line-height: 1.5; }
+.installmentStats small { display: block; margin-top: 7px; color: var(--dashboard-muted); font-size: 10px; line-height: 1.9; }
+.nextPayment { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 26px; align-items: center; padding: 30px; border-radius: 19px; color: #fff; background: radial-gradient(ellipse at 0 0, #274057, transparent 65%), #0b2138; }
+.paymentLabel { display: inline-block; margin-bottom: 12px; color: #e8d7be; font-size: 11px; }
+.nextPaymentCopy h3 { margin: 0 0 10px; font-size: 25px; font-weight: 600; }
+.nextPaymentCopy p { max-width: 410px; margin: 0; color: #d1dbe5; font-size: 12px; line-height: 2.1; }
+.paymentStatus { display: inline-flex; align-items: center; gap: 7px; margin-top: 21px; color: #eddbc3; font-size: 11px; }
+.paymentStatus svg { width: 17px; height: 17px; }
+.paymentAction { display: flex; flex-direction: column; align-items: center; padding: 22px 18px; border: 1px solid #ffffff24; border-radius: 14px; background: #ffffff08; text-align: center; }
+.paymentAction > span { color: #e0e7ed; font-size: 11px; }
+.paymentAction strong { margin: 6px 0 17px; font-size: 30px; font-weight: 500; line-height: 1.5; }
+.paymentAction button { display: flex; min-height: 48px; width: 100%; align-items: center; justify-content: center; gap: 8px; border: 1px solid #ffffff21; border-radius: 9px; background: #ffffff12; color: #d9dfe6; font-size: 12px; cursor: not-allowed; }
+.paymentAction button svg { width: 18px; height: 18px; }
+.paymentAction small { margin-top: 10px; color: #cbd7e2; font-size: 10px; line-height: 1.9; }
+.installmentRecords { overflow: hidden; margin-top: 24px; border: 1px solid var(--dashboard-border); border-radius: 18px; background: #fff; }
+.recordsHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 23px 25px 13px; }
+.recordsHeading h3 { margin: 0; font-size: 16px; font-weight: 600; scroll-margin-block-start: 120px; }
+.recordsHeading > span { color: var(--dashboard-muted); font-size: 10px; }
+.recordsEmpty { display: flex; min-height: 230px; flex-direction: column; align-items: center; justify-content: center; padding: 25px; text-align: center; }
+.recordsIcon { display: grid; width: 48px; height: 48px; place-items: center; margin-bottom: 16px; border-radius: 14px; background: #f4f0e9; color: #856d4f; }
+.recordsEmpty h4 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+.recordsEmpty p { max-width: 450px; margin: 0; color: var(--dashboard-muted); font-size: 12px; line-height: 2; }
+.installmentNote { display: flex; gap: 8px; align-items: flex-start; margin: 18px 2px 0; color: #5e6875; font-size: 11px; line-height: 2; }
+.installmentNote svg { width: 16px; height: 16px; margin-top: 3px; }
 
 @media (min-width: 901px) and (max-width: 1150px) {
   .container { width: calc(100% - 40px); }
   .layout { grid-template-columns: 230px minmax(0, 1fr); gap: 20px; }
   .quickLink { gap: 9px; padding: 14px 10px; }
   .quickArrow { display: none; }
-  .helpCard { gap: 9px; padding: 14px; }
-  .helpCard > svg { display: none; }
+  .quickLinks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nextPayment { grid-template-columns: minmax(0, 1fr) 200px; padding: 23px; gap: 20px; }
 }
 
 @media (max-width: 900px) {
@@ -149,6 +174,7 @@
   .heroCopy { padding: 28px 32px; }
   .hero h2 { font-size: 28px; }
   .quickLink { padding: 16px; }
+  .quickLinks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 600px) {
@@ -195,9 +221,23 @@
   .primaryButton { font-size: 12px; }
   .availabilityNote { align-items: flex-start; padding: 12px 13px; font-size: 10px; }
   .availabilityNote svg { margin-top: 2px; }
-  .helpGrid { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 15px; }
-  .helpCard { min-height: 87px; padding: 16px; }
-  .signoff { margin-top: 22px; font-size: 9px; }
+  .installmentIntro { gap: 10px; margin-bottom: 18px; }
+  .installmentIntro h2 { font-size: 18px; }
+  .installmentIntro p { font-size: 11px; }
+  .installmentEmblem { width: 42px; height: 42px; }
+  .installmentStats { gap: 8px; }
+  .installmentStats > div { padding: 13px 8px; text-align: center; }
+  .installmentStats dt { flex-direction: column; gap: 7px; font-size: 10px; }
+  .installmentStats dd { font-size: 24px; }
+  .installmentStats small { font-size: 9px; }
+  .nextPayment { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 23px 20px; }
+  .nextPaymentCopy h3 { font-size: 23px; }
+  .paymentAction { padding: 18px; }
+  .recordsHeading { padding: 20px 16px 12px; }
+  .recordsHeading > span { display: none; }
+  .recordsEmpty { padding: 24px 18px; }
+  .installmentRecords .filters { justify-content: flex-start; gap: 24px; }
+  .installmentNote { font-size: 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
