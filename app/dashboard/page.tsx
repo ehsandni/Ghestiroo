@@ -122,25 +122,11 @@ export default async function DashboardPage({ searchParams }: {
                 <Link href="/destinations">الهام برای سفر بعدی <DashboardIcon name="arrow" /></Link>
               </div>
             </section>}
-            <nav className={styles.quickLinks} aria-label="دسترسی سریع به خریدها">
-              {sections.filter((section) => section.id !== "overview").map((section) => (
-                <Link href={sectionHref(section.id)} className={styles.quickLink} key={section.id} data-active={activeSection === section.id || undefined} data-featured={section.id === "installments" || undefined}>
-                  <span className={styles.quickIcon} data-tone={section.id}><DashboardIcon name={section.icon} /></span>
-                  <span className={styles.quickCopy}><strong>{section.label}</strong><small>{section.id === "installments" ? "سررسید و پرداخت ماهانه" : section.id === "cart" ? "مرور و تکمیل سفارش" : section.id === "unpaid" ? "در انتظار پرداخت اولیه" : "تاریخچهٔ خریدها"}</small></span>
-                  <DashboardIcon name="chevron" className={styles.quickArrow} />
-                </Link>
-              ))}
-            </nav>
             {activeSection === "installments" ? <InstallmentsPanel view={query.view === "history" ? "history" : "schedule"} /> : emptyState && <section className={styles.purchases} aria-labelledby="purchases-heading">
               <div className={styles.sectionHeading}>
                 <div><span className={styles.smallLabel}>از انتخاب تا خاطره</span><h2 id="purchases-heading" tabIndex={-1}>خریدها و انتخاب‌های شما</h2></div>
                 <span className={styles.sectionStamp}><DashboardIcon name="compass" /><span>مسیر سفر شما</span></span>
               </div>
-              <nav className={styles.filters} aria-label="فیلتر خریدها">
-                {sections.filter((section) => section.id !== "installments").map((section) => (
-                  <Link href={sectionHref(section.id)} scroll={false} key={section.id} aria-current={activeSection === section.id ? "page" : undefined}>{section.id === "overview" ? "همه" : section.label}</Link>
-                ))}
-              </nav>
               <div className={styles.emptyState} key={activeSection}>
                 <div className={styles.emptyIllustration} aria-hidden="true">
                   <span className={styles.orbit} />

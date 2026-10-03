@@ -68,21 +68,7 @@
 .heroCopy a svg { width: 17px; height: 17px; }
 .destination { position: absolute; left: 20px; bottom: 18px; display: flex; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 6px; background: #071a339e; color: #fff; font-size: 9px; }
 .destination svg { width: 13px; height: 13px; }
-.quickLinks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-block: 20px 26px; }
-.quickLink { display: flex; min-height: 94px; align-items: center; gap: 11px; padding: 16px 13px; border: 1px solid var(--dashboard-border); border-radius: 14px; background: #fff; transition: border-color .18s, box-shadow .18s; }
-.quickLink:hover, .quickLink[data-active] { border-color: #bbbec5; box-shadow: 0 5px 18px #071a3306; }
-.quickLink[data-featured] { background: #fbf5f7; border-color: #ead1da; }
-.quickLink[data-featured]:hover, .quickLink[data-featured][data-active] { border-color: var(--pink); }
-.quickIcon[data-tone="installments"] { color: #a11748; background: #f5e4eb; }
-.quickIcon { display: grid; width: 39px; height: 42px; flex-shrink: 0; place-items: center; border-radius: 12px; color: #786143; background: #f4efe7; }
-.quickIcon[data-tone="unpaid"] { color: #936130; background: #f9f1e5; }
-.quickIcon[data-tone="orders"] { color: #416d64; background: #edf4f0; }
-.quickIcon svg { width: 20px; height: 20px; }
-.quickCopy { min-width: 0; }
-.quickCopy strong { display: block; font-size: 13px; font-weight: 600; }
-.quickCopy small { display: block; margin-top: 5px; color: var(--dashboard-muted); font-size: 10px; line-height: 1.8; }
-.quickArrow { width: 14px; height: 14px; margin-inline-start: auto; color: #818a96; }
-.purchases { overflow: hidden; border: 1px solid var(--dashboard-border); border-radius: 18px; background: #fff; }
+.purchases { overflow: hidden; margin-top: 24px; border: 1px solid var(--dashboard-border); border-radius: 18px; background: #fff; }
 .sectionHeading { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 24px 25px 18px; }
 .sectionHeading h2 { margin: 5px 0 0; font-size: 17px; font-weight: 650; scroll-margin-block-start: 120px; }
 .sectionStamp { display: flex; align-items: center; gap: 7px; color: var(--dashboard-muted); font-size: 9px; }
@@ -114,24 +100,7 @@
 .installmentEmblem { display: grid; flex-shrink: 0; width: 50px; height: 50px; place-items: center; border: 1px solid #e6d9c9; border-radius: 15px; color: #806443; background: #f1ebe1; }
 .installmentIntro h2 { margin: 0 0 4px; font-size: 20px; font-weight: 650; scroll-margin-block-start: 120px; }
 .installmentIntro p { margin: 0; color: var(--dashboard-muted); font-size: 12px; line-height: 2; }
-.installmentStats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 18px; }
-.installmentStats > div { padding: 20px; border: 1px solid var(--dashboard-border); border-radius: 15px; background: #fff; }
-.installmentStats dt { display: flex; align-items: center; gap: 8px; color: #4c596b; font-size: 12px; }
-.installmentStats dt svg { width: 18px; height: 18px; color: #82694a; }
-.installmentStats dd { margin: 10px 0 3px; font-size: 27px; line-height: 1.5; }
-.installmentStats small { display: block; margin-top: 7px; color: var(--dashboard-muted); font-size: 10px; line-height: 1.9; }
-.nextPayment { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 26px; align-items: center; padding: 30px; border-radius: 19px; color: #fff; background: radial-gradient(ellipse at 0 0, #274057, transparent 65%), #0b2138; }
 .paymentLabel { display: inline-block; margin-bottom: 12px; color: #e8d7be; font-size: 11px; }
-.nextPaymentCopy h3 { margin: 0 0 10px; font-size: 25px; font-weight: 600; }
-.nextPaymentCopy p { max-width: 410px; margin: 0; color: #d1dbe5; font-size: 12px; line-height: 2.1; }
-.paymentStatus { display: inline-flex; align-items: center; gap: 7px; margin-top: 21px; color: #eddbc3; font-size: 11px; }
-.paymentStatus svg { width: 17px; height: 17px; }
-.paymentAction { display: flex; flex-direction: column; align-items: center; padding: 22px 18px; border: 1px solid #ffffff24; border-radius: 14px; background: #ffffff08; text-align: center; }
-.paymentAction > span { color: #e0e7ed; font-size: 11px; }
-.paymentAction strong { margin: 6px 0 17px; font-size: 30px; font-weight: 500; line-height: 1.5; }
-.paymentAction button { display: flex; min-height: 48px; width: 100%; align-items: center; justify-content: center; gap: 8px; border: 1px solid #ffffff21; border-radius: 9px; background: #ffffff12; color: #d9dfe6; font-size: 12px; cursor: not-allowed; }
-.paymentAction button svg { width: 18px; height: 18px; }
-.paymentAction small { margin-top: 10px; color: #cbd7e2; font-size: 10px; line-height: 1.9; }
 .installmentRecords { overflow: hidden; margin-top: 24px; border: 1px solid var(--dashboard-border); border-radius: 18px; background: #fff; }
 .recordsHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 23px 25px 13px; }
 .recordsHeading h3 { margin: 0; font-size: 16px; font-weight: 600; scroll-margin-block-start: 120px; }
@@ -142,14 +111,76 @@
 .recordsEmpty p { max-width: 450px; margin: 0; color: var(--dashboard-muted); font-size: 12px; line-height: 2; }
 .installmentNote { display: flex; gap: 8px; align-items: flex-start; margin: 18px 2px 0; color: #5e6875; font-size: 11px; line-height: 2; }
 .installmentNote svg { width: 16px; height: 16px; margin-top: 3px; }
+.previewButton { display: inline-flex; min-height: 44px; align-items: center; gap: 14px; margin-top: 20px; padding: 10px 16px; border: 1px solid #d8caba; border-radius: 10px; background: #faf6f0; color: #715739; font-size: 12px; }
+.previewButton:hover { background: #f0e7dc; }
+.previewButton svg { width: 17px; }
+.monthlySchedule { padding: 24px; }
+.previewNotice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; padding: 10px 14px; border: 1px dashed #d7c5ac; border-radius: 10px; background: #fbf8f2; color: #735b3b; font-size: 10px; line-height: 1.9; }
+.previewNotice > div { display: flex; align-items: center; gap: 9px; }
+.previewNotice svg { width: 17px; }
+.previewNotice strong { display: block; font-weight: 650; }
+.previewNotice button { flex-shrink: 0; min-height: 44px; padding: 8px; border: 0; border-radius: 6px; background: transparent; color: #715739; font-size: 11px; text-decoration: underline; text-underline-offset: 4px; }
+.planSummary { display: grid; gap: 25px; padding: 27px; border-radius: 16px; color: #fff; background: radial-gradient(ellipse at left top, #304c5f, transparent 65%), #10283f; }
+.planSummary h4 { margin: 0 0 6px; font-size: 21px; font-weight: 600; }
+.planSummary p { margin: 0; color: #d3dfe6; font-size: 11px; line-height: 2; }
+.planSummary .paymentLabel { margin-bottom: 10px; }
+.planSummary dl { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 14px; margin: 0; padding-top: 20px; border-top: 1px solid #ffffff20; }
+.planSummary dl > div + div { border-inline-start: 1px solid #ffffff20; padding-inline-start: 18px; }
+.planSummary dt { font-size: 11px; color: #d3dfe6; }
+.planSummary dd { margin: 6px 0 0; font-size: 25px; overflow-wrap: anywhere; }
+.planSummary small { font-size: 10px; font-weight: 400; color: #d3dfe6; }
+.scheduleCaption { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 27px 0 16px; }
+.scheduleCaption h4 { margin: 0; font-size: 14px; font-weight: 600; }
+.scheduleCaption > span { display: flex; align-items: center; gap: 6px; color: var(--dashboard-muted); font-size: 10px; }
+.scheduleCaption > span > span { width: 8px; height: 8px; border-radius: 50%; background: #ac496a; }
+.monthGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.monthCard { --ring-color: #a52b55; min-width: 0; padding: 18px 20px; border: 1px solid #e6d1d9; border-radius: 16px; background: linear-gradient(160deg, #fff8fa, #fff 55%); text-align: center; }
+.monthCard[data-state="upcoming"] { --ring-color: #819994; border-color: #e4e9e6; background: #fff; }
+.monthCard[data-state="overdue"], .monthCard[data-state="due"] { --ring-color: #a25120; border-color: #ead3bd; background: linear-gradient(160deg, #fff8ee, #fff 55%); }
+.monthCard > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; color: #687381; font-size: 10px; }
+.monthStatus { padding: 4px 8px; border-radius: 6px; background: #f5e7ed; color: #91294d; }
+.monthCard[data-state="upcoming"] .monthStatus { background: #edf3f0; color: #48675e; }
+.monthCard[data-state="overdue"] .monthStatus, .monthCard[data-state="due"] .monthStatus { background: #f8ecdf; color: #91481b; }
+.timeRing { position: relative; width: 156px; height: 156px; margin: 18px auto 9px; }
+.timeRing > svg { display: block; width: 100%; height: 100%; fill: none; }
+.ringTrack { stroke: #ece7e8; stroke-width: 7; }
+.ringValue { stroke: var(--ring-color); stroke-width: 7; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 80px 80px; transition: stroke-dashoffset .6s ease; }
+.ringInner { stroke: #e9e4df; stroke-width: .6; stroke-dasharray: 1 5; }
+.ringText { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.ringText strong { font-size: 37px; font-weight: 550; font-variant-numeric: tabular-nums; line-height: 1.6; }
+.ringText span { color: #677180; font-size: 10px; }
+.monthCard h5 { margin: 0; font-size: 18px; font-weight: 650; }
+.monthAmount { min-height: 26px; margin: 8px 0 19px; color: var(--dashboard-muted); font-size: 11px; }
+.monthAmount > strong { font-size: 19px; color: var(--navy); font-weight: 600; }
+.monthAmount > span { font-size: 10px; }
+.monthDates { display: grid; gap: 11px; margin: 0; padding: 15px 0; border-block: 1px solid #ece9e5; text-align: start; }
+.monthDates > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px 10px; font-size: 10px; }
+.monthDates dt { color: #687381; }
+.monthDates dd { margin: 0; font-weight: 550; }
+.monthHint { min-height: 36px; margin: 12px 0; color: #687381; font-size: 10px; line-height: 1.9; }
+.monthPay { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; width: 100%; padding: 9px; border: 1px solid #e3e5e7; border-radius: 9px; background: #f3f4f5; color: #636d7a; font-size: 11px; cursor: not-allowed; }
+.monthPay[data-next] { border-color: #e7c5d1; background: #f7eaf0; color: #893450; }
+.monthPay svg { width: 17px; height: 17px; }
+
+@media (max-width: 600px) {
+  .monthlySchedule { padding: 14px; }
+  .previewNotice { align-items: flex-start; gap: 5px; padding: 8px; }
+  .planSummary { padding: 20px 16px; gap: 18px; }
+  .planSummary h4 { font-size: 19px; }
+  .planSummary dl { gap: 8px; }
+  .planSummary dl > div + div { padding-inline-start: 9px; }
+  .planSummary dt { font-size: 10px; }
+  .planSummary dd { font-size: 21px; }
+  .planSummary small { display: block; font-size: 9px; }
+  .scheduleCaption { align-items: flex-start; flex-direction: column; gap: 9px; margin-top: 23px; }
+  .monthGrid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .monthCard { padding: 17px; }
+}
+@media (prefers-reduced-motion: reduce) { .ringValue { transition: none; } }
 
 @media (min-width: 901px) and (max-width: 1150px) {
   .container { width: calc(100% - 40px); }
   .layout { grid-template-columns: 230px minmax(0, 1fr); gap: 20px; }
-  .quickLink { gap: 9px; padding: 14px 10px; }
-  .quickArrow { display: none; }
-  .quickLinks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .nextPayment { grid-template-columns: minmax(0, 1fr) 200px; padding: 23px; gap: 20px; }
 }
 
 @media (max-width: 900px) {
@@ -173,8 +204,6 @@
   .concierge { display: none; }
   .heroCopy { padding: 28px 32px; }
   .hero h2 { font-size: 28px; }
-  .quickLink { padding: 16px; }
-  .quickLinks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 600px) {
@@ -204,12 +233,6 @@
   .heroEyebrow { font-size: 9px; }
   .heroCopy a { margin-top: 8px; font-size: 12px; }
   .destination { left: 10px; bottom: 10px; font-size: 8px; }
-  .quickLinks { gap: 8px; margin-block: 14px 20px; }
-  .quickLink { min-height: 105px; flex-direction: column; justify-content: center; gap: 9px; padding: 13px 6px; text-align: center; border-radius: 12px; }
-  .quickIcon { width: 34px; height: 34px; border-radius: 10px; }
-  .quickIcon svg { width: 18px; height: 18px; }
-  .quickCopy strong { font-size: 11px; }
-  .quickCopy small, .quickArrow { display: none; }
   .sectionHeading { gap: 10px; padding: 20px 16px 13px; }
   .sectionHeading h2 { margin-top: 4px; font-size: 15px; }
   .sectionStamp span { display: none; }
@@ -225,14 +248,6 @@
   .installmentIntro h2 { font-size: 18px; }
   .installmentIntro p { font-size: 11px; }
   .installmentEmblem { width: 42px; height: 42px; }
-  .installmentStats { gap: 8px; }
-  .installmentStats > div { padding: 13px 8px; text-align: center; }
-  .installmentStats dt { flex-direction: column; gap: 7px; font-size: 10px; }
-  .installmentStats dd { font-size: 24px; }
-  .installmentStats small { font-size: 9px; }
-  .nextPayment { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 23px 20px; }
-  .nextPaymentCopy h3 { font-size: 23px; }
-  .paymentAction { padding: 18px; }
   .recordsHeading { padding: 20px 16px 12px; }
   .recordsHeading > span { display: none; }
   .recordsEmpty { padding: 24px 18px; }
