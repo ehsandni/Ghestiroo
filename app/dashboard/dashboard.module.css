@@ -158,9 +158,53 @@
 .monthDates dt { color: #687381; }
 .monthDates dd { margin: 0; font-weight: 550; }
 .monthHint { min-height: 36px; margin: 12px 0; color: #687381; font-size: 10px; line-height: 1.9; }
-.monthPay { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; width: 100%; padding: 9px; border: 1px solid #e3e5e7; border-radius: 9px; background: #f3f4f5; color: #636d7a; font-size: 11px; cursor: not-allowed; }
-.monthPay[data-next] { border-color: #e7c5d1; background: #f7eaf0; color: #893450; }
-.monthPay svg { width: 17px; height: 17px; }
+.selectionPanel { min-width: 0; margin: 26px 0 0; padding: 18px; border: 1px solid #e3d9cc; border-radius: 13px; background: #fcfaf7; }
+.selectionPanel legend { padding-inline: 7px; font-size: 14px; font-weight: 650; }
+.selectionPanel p { margin: 0 0 16px; color: var(--dashboard-muted); font-size: 11px; line-height: 2; }
+.selectionControls { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 9px; }
+.selectionControls label { display: grid; gap: 6px; font-size: 11px; }
+.selectionControls select { min-height: 44px; min-width: 150px; padding: 8px 12px; border: 1px solid #d7cdc1; border-radius: 8px; color: var(--navy); background: white; font: inherit; }
+.selectionControls button { min-height: 44px; padding: 9px 12px; border: 1px solid #dcdfe3; border-radius: 8px; background: white; color: #455469; font-size: 11px; }
+.selectionControls button:disabled { opacity: .5; cursor: not-allowed; }
+.selectionControls button:hover:not(:disabled) { border-color: var(--pink); color: var(--pink); }
+.monthCard[data-selected] { border-color: #b94d74; box-shadow: 0 0 0 1px #b94d7420; }
+.monthSelect { display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 10px; border: 1px solid #dfe3e6; border-radius: 9px; color: #455469; background: #f7f8f9; cursor: pointer; font-size: 12px; text-align: start; }
+.monthSelect input { width: 19px; height: 19px; margin: 0; accent-color: var(--pink); flex-shrink: 0; cursor: pointer; }
+.monthSelect small { margin-inline-start: auto; font-size: 10px; }
+.monthCard[data-selected] .monthSelect { border-color: #e4b9ca; color: #922850; background: #faedf2; }
+.page input:focus-visible, .page select:focus-visible, .page summary:focus-visible { outline: 3px solid var(--pink); outline-offset: 4px; }
+.checkoutSummary { position: sticky; z-index: 2; bottom: 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-top: 22px; padding: 20px; border: 1px solid #d4b5c0; border-radius: 14px; background: #fffafc; box-shadow: 0 6px 30px #15203816; }
+.checkoutDetails { flex: 1; min-width: 0; }
+.checkoutDetails h4 { margin: 0 0 8px; font-size: 14px; }
+.checkoutDetails p { margin: 0; color: #606e7e; font-size: 11px; line-height: 2; }
+.checkoutDetails summary { display: list-item; min-height: 44px; padding-block: 12px; color: #873b57; font-size: 11px; cursor: pointer; }
+.checkoutDetails ul, .paymentDialog ul { max-height: 180px; overflow: auto; list-style: none; padding: 0; margin: 0; }
+.checkoutDetails li, .paymentDialog li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-block: 10px; border-bottom: 1px solid #e8e2e5; font-size: 11px; line-height: 1.8; }
+.checkoutAction { display: grid; justify-items: center; gap: 9px; min-width: 185px; }
+.checkoutAction > strong { font-size: 24px; font-weight: 650; }
+.checkoutAction small { font-size: 10px; font-weight: 400; }
+.checkoutAction button, .reviewActions button { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 48px; padding: 10px 16px; border: 1px solid var(--pink); border-radius: 9px; background: var(--pink); color: white; font-size: 12px; }
+.checkoutAction button:disabled, .reviewActions button:disabled { border-color: #d9dce1; background: #e8e9ec; color: #626c79; cursor: not-allowed; }
+.checkoutAction button svg { width: 18px; height: 18px; }
+.paymentResult { margin: 20px 0 0; padding: 15px; border: 1px solid #bfd7ca; border-radius: 10px; color: #245842; background: #edf8f1; font-size: 12px; line-height: 2; scroll-margin: 120px; }
+.paymentDialog { width: min(480px, calc(100% - 32px)); max-height: calc(100dvh - 40px); margin: auto; padding: 27px; overflow-y: auto; border: 1px solid #e4d9d1; border-radius: 20px; color: var(--navy); background: #fffdfb; box-shadow: 0 20px 70px #071a3330; }
+.paymentDialog::backdrop { background: #071a3399; backdrop-filter: blur(4px); }
+.paymentDialog .paymentLabel { color: #856747; }
+.paymentDialog h3 { margin: 0 0 12px; font-size: 21px; }
+.paymentDialog > p { margin: 0 0 16px; color: var(--dashboard-muted); font-size: 12px; line-height: 2; }
+.reviewTotal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-block: 18px; font-size: 13px; }
+.reviewActions { display: grid; gap: 9px; }
+.reviewActions button:last-child { border-color: #dce0e4; color: #47596d; background: white; }
+
+@media (max-width: 600px) {
+  .selectionPanel { padding: 13px; }
+  .selectionControls { gap: 8px; }
+  .selectionControls label, .selectionControls select { width: 100%; }
+  .selectionControls button { flex: 1 1 auto; }
+  .checkoutSummary { position: static; padding: 15px; gap: 12px; }
+  .checkoutAction { width: 100%; }
+  .paymentDialog { padding: 20px; }
+}
 
 @media (max-width: 600px) {
   .monthlySchedule { padding: 14px; }

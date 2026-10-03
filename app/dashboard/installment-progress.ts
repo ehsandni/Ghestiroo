@@ -33,5 +33,28 @@ export function remainingInstallments(plan: InstallmentPlan) {
     ...installment,
     // Actual preceding payment takes priority; future periods use the agreed schedule.
     periodStartsAt: index === 0 ? plan.startedAt : ordered[index - 1].paidAt ?? ordered[index - 1].dueAt
-  }]);
+  }]).sort((a, b) => {
+    const first = Date.parse(a.dueAt);
+    const second = Date.parse(b.dueAt);
+    if (!Number.isFinite(first)) return Number.isFinite(second) ? 1 : a.sequence - b.sequence;
+    if (!Number.isFinite(second)) return -1;
+    return first - second || a.sequence - b.sequence;
+  });
+}
+
+/** UI estimate only. The eventual payment API must independently quote and validate IDs. */
+export function installmentTotal(items: readonly Installment[]) {
+  let total = 0;
+  for (const item of items) {
+    if (item.amountToman === null || !Number.isSafeInteger(item.amountToman) || item.amountToman <= 0) return null;
+    total += item.amountToman;
+    if (!Number.isSafeInteger(total)) return null;
+  }
+  return total;
+}
+
+export function selectInstallments(plan: InstallmentPlan, count: number) {
+  const remaining = remainingInstallments(plan);
+  const selected = remaining.slice(0, Number.isSafeInteger(count) ? Math.max(0, count) : 0);
+  return { selected, total: installmentTotal(selected) };
 }
