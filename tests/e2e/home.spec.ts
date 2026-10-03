@@ -68,30 +68,31 @@ test("concept previews keep their original headings and tour layout", async ({ p
 });
 
 for (const width of [1904, 1440, 1024, 768, 390, 360]) {
-  test(`narrow home with shorter hero at ${width}px`, async ({ page }, testInfo) => {
+  test(`home with photo hero and soft sections at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/home");
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: testInfo.outputPath(`hero-search-${width}.png`) });
     const hero = page.locator("[data-public-home] section").first();
-    const heroMinHeight = width <= 760 ? 330 : 360;
+    const heroMinHeight = width <= 760 ? 380 : 420;
     expect(await hero.evaluate((element) => getComputedStyle(element).minHeight)).toBe(`${heroMinHeight}px`);
     const heroBounds = (await hero.boundingBox())!;
     expect(heroBounds.height).toBeGreaterThanOrEqual(heroMinHeight);
-    expect(heroBounds.height).toBeLessThanOrEqual(width <= 760 ? 440 : 390);
-    const headlineBounds = (await hero.getByRole("heading", { level: 1 }).boundingBox())!;
-    expect(headlineBounds.y + headlineBounds.height).toBeLessThanOrEqual(heroBounds.y + heroBounds.height + 1);
+    expect(heroBounds.height).toBeLessThanOrEqual(heroMinHeight + 1);
+    await expect(hero.getByRole("img", { name: "چشم‌انداز یک سفر بین‌المللی" })).toBeVisible();
+    await expect(hero).toHaveText("");
+    await expect(hero.locator("h1, a, button")).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("قسطی روو؛ انتخاب سفر و پرداخت اقساطی");
     const search = page.getByRole("region", { name: "جست‌وجوی سفر", exact: true });
     const searchBounds = (await search.boundingBox())!;
-    const trustBounds = (await hero.locator("[class*='heroTrust']").boundingBox())!;
-    expect(trustBounds.y + trustBounds.height).toBeLessThanOrEqual(searchBounds.y + 1);
     const firstInput = search.getByRole("textbox", { name: "مقصد", exact: true });
     await expect(firstInput).toBeVisible();
     await expect(firstInput).toBeInViewport();
     const searchTabs = search.getByRole("tab");
     await expect(searchTabs).toHaveCount(4);
-    for (const control of [firstInput, ...await searchTabs.all()]) {
+    for (const control of [firstInput, ...await searchTabs.all(), ...await search.getByRole("combobox").all(), search.getByRole("button", { name: /جست‌وجوی سفر/ })]) {
       await expect(control).toBeVisible();
+      await expect(control).toBeEnabled();
       const bounds = (await control.boundingBox())!;
       expect(bounds.x).toBeGreaterThanOrEqual(searchBounds.x - 1);
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(searchBounds.x + searchBounds.width + 1);
@@ -130,7 +131,7 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
       padding: getComputedStyle(element).paddingTop,
       headingGap: getComputedStyle(element.firstElementChild!.firstElementChild!).marginBottom
     }));
-    expect(Number.parseFloat(spacing.padding)).toBeCloseTo(width <= 760 ? 72 : Math.min(152, Math.max(104, width * 0.12)), 0);
+    expect(Number.parseFloat(spacing.padding)).toBeCloseTo(width <= 760 ? 56 : Math.min(112, Math.max(80, width * 0.08)), 0);
     expect(spacing.headingGap).toBe("34px");
     for (const [layoutName, desktopGap] of [["budgetLayout", 74], ["installmentLayout", 76], ["reviewLayout", 74], ["faqLayout", 80]] as const) {
       const layout = page.locator(`[data-public-home] [class*='${layoutName}']`);
@@ -177,6 +178,14 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await page.screenshot({ path: testInfo.outputPath(`home-${width}.png`), fullPage: true });
     await section.screenshot({ path: testInfo.outputPath(`tours-${width}.png`), style: "body > header, .skip-link { visibility: hidden !important; }" });
+    if (width === 1440 || width === 390) {
+      for (const [name, sectionClass] of [["budget", "budgetSection"], ["services", "serviceSection"], ["faq", "faqSection"]] as const) {
+        await page.locator(`[data-public-home] [class*='${sectionClass}']`).screenshot({
+          path: testInfo.outputPath(`${name}-${width}.png`),
+          style: "body > header, .skip-link { visibility: hidden !important; }"
+        });
+      }
+    }
   });
 }
 
@@ -197,7 +206,7 @@ test("/home renders the current home page", async ({ page }) => {
   await page.goto("/home");
 
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("سفر خوب را انتخاب کن");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("قسطی روو؛ انتخاب سفر و پرداخت اقساطی");
 });
 
 test("the root permanently redirects to /home", async ({ page, request }) => {

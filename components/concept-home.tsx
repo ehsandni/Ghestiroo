@@ -63,11 +63,12 @@ export function ConceptHome({ variant, preview = true }: { variant: HomeVisualVa
       ) : null}
 
       <div>
+        {!preview ? <h1 className={styles.pageTitle}>قسطی روو؛ انتخاب سفر و پرداخت اقساطی</h1> : null}
         <section className={styles.hero}>
           <Image alt="چشم‌انداز یک سفر بین‌المللی" className={styles.heroImage} fill priority sizes="100vw" src={preview ? meta.hero : meta.hero.replace(".png", ".webp")} />
           <div className={styles.heroScrim} />
           <div className={styles.heroGlow} />
-          <div className={`${styles.container} ${styles.heroContent}`}>
+          {preview ? <div className={`${styles.container} ${styles.heroContent}`}>
             <span className={styles.eyebrow}>{meta.eyebrow}</span>
             <h1>سفر خوب را انتخاب کن؛<br /><em>پرداختش را مدیریت کن.</em></h1>
             <p>پکیج‌های کامل سفر را مقایسه کن، قیمت کل را شفاف ببین و روش پرداخت مناسب خودت را پیش از رزرو انتخاب کن.</p>
@@ -76,7 +77,7 @@ export function ConceptHome({ variant, preview = true }: { variant: HomeVisualVa
               <Link className={styles.textAction} href="/installments">پرداخت اقساطی چطور کار می‌کند؟</Link>
             </div>
             <ul className={styles.heroTrust}><li>قیمت کل و ماهانه کنار هم</li><li>خدمات پکیج در یک نگاه</li><li>پشتیبانی تا زمان سفر</li></ul>
-          </div>
+          </div> : null}
         </section>
 
         <div className={`${styles.container} ${styles.searchWrap}`}><ConceptSearch variant={variant} /></div>
