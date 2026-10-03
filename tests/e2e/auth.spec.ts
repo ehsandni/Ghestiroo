@@ -13,7 +13,8 @@ test("a new user can register and reach the dashboard", async ({ page }) => {
   await auth.register("CI", "User", `09${randomInt(100_000_000, 1_000_000_000)}`, `browser-${randomUUID()}@example.test`, "StrongPassword123");
 
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("CI User");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("سفرهای من");
+  await expect(page.getByRole("complementary", { name: "حساب شخصی" }).getByRole("heading", { name: "CI User", exact: true })).toBeVisible();
 });
 
 test("invalid credentials show an error without leaving the login page", async ({ page }) => {
