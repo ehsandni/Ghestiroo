@@ -179,7 +179,7 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
     await page.screenshot({ path: testInfo.outputPath(`home-${width}.png`), fullPage: true });
     await section.screenshot({ path: testInfo.outputPath(`tours-${width}.png`), style: "body > header, .skip-link { visibility: hidden !important; }" });
     if (width === 1440 || width === 390) {
-      for (const [name, sectionClass] of [["budget", "budgetSection"], ["services", "serviceSection"], ["faq", "faqSection"]] as const) {
+      for (const [name, sectionClass] of [["budget", "budgetSection"], ["payments", "installmentSection"], ["services", "serviceSection"], ["journal", "journalSection"], ["faq", "faqSection"]] as const) {
         await page.locator(`[data-public-home] [class*='${sectionClass}']`).screenshot({
           path: testInfo.outputPath(`${name}-${width}.png`),
           style: "body > header, .skip-link { visibility: hidden !important; }"
