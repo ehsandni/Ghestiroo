@@ -163,35 +163,68 @@
 .page [dir="ltr"] { font-family: var(--font-inter), sans-serif; }
 
 /* Public home: photo-led opening and soft, borderless section color. */
-.page[data-public-home] { --section-space: clamp(80px, 8vw, 112px); background: #faf9f7; }
+.page[data-public-home] { --section-space: clamp(44px, 4.2vw, 64px); --card-shadow: 0 18px 48px rgb(7 26 51 / 7%); --soft-shadow: 0 10px 28px rgb(7 26 51 / 5%); background: #faf9f7; }
 .pageTitle { position: absolute; width: 1px; height: 1px; overflow: hidden; padding: 0; margin: -1px; border: 0; clip-path: inset(50%); white-space: nowrap; }
 .page[data-public-home] .container { width: min(1040px, calc(100% - 96px)); }
-.page[data-public-home] .hero { min-height: 420px; }
-.page[data-public-home] .heroScrim { background: linear-gradient(180deg, transparent 55%, rgb(250 249 247 / 20%)); }
-.page[data-public-home] .heroGlow { inset: 0; width: auto; height: auto; border-radius: 0; opacity: 1; filter: none; pointer-events: none; background: radial-gradient(ellipse 65% 100% at 100% 100%, rgb(211 38 97 / 26%) 0%, rgb(211 38 97 / 10%) 42%, transparent 76%); }
-.page[data-public-home] .searchWrap { margin-top: -36px; }
+.page[data-public-home] .hero { min-height: 560px; background: #faf9f7; }
+.page[data-public-home] .heroScrim {
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent 26%, rgb(250 249 247 / 8%) 44%, rgb(250 249 247 / 38%) 65%, rgb(250 249 247 / 82%) 86%, #faf9f7 100%),
+    linear-gradient(180deg, transparent 76%, rgb(250 249 247 / 74%) 100%);
+}
+.page[data-public-home] .heroGlow { z-index: -2; inset: 0; width: auto; height: auto; border-radius: 0; opacity: 1; filter: none; pointer-events: none; background: radial-gradient(ellipse 58% 85% at 84% 100%, rgb(211 38 97 / 23%) 0%, rgb(211 38 97 / 8%) 42%, transparent 76%); }
+.page[data-public-home] .searchWrap { margin-top: -56px; }
+.page[data-public-home] .searchShell { border: 1px solid rgb(255 255 255 / 88%); border-radius: 22px; background: rgb(255 253 250 / 96%); }
+.page[data-public-home] .searchTabs button { min-height: 44px; }
+.page[data-public-home] .searchForm label { min-height: 62px; }
+.page[data-public-home] .searchForm > button { min-height: 62px; transition: background .2s ease, box-shadow .2s ease; }
+.page[data-public-home] .searchForm > button:hover { background: var(--action-hover); box-shadow: 0 8px 20px rgb(181 22 77 / 18%); }
+.page[data-public-home] .trustRail { padding-block: 28px 8px; }
 .page[data-public-home] .section { padding-block: var(--section-space); isolation: isolate; }
 .page[data-public-home] .section::before { content: none; }
+.page[data-public-home] .sectionHeader { margin-bottom: 24px; }
+.page[data-public-home] .sectionTitle h2 { font-size: clamp(30px, 3vw, 38px); }
+.page[data-public-home] .budgetChoices { width: min(100%, 480px); justify-self: center; gap: 12px; }
+.page[data-public-home] .budgetChoices a { min-height: 104px; padding: 16px; }
+.page[data-public-home] .serviceGrid a { min-height: 204px; padding: 20px; }
+.page[data-public-home] .serviceGrid a > span { width: 42px; height: 42px; border-radius: 13px; }
+.page[data-public-home] .serviceGrid h3 { margin-top: 18px; font-size: 18px; }
+.page[data-public-home] .serviceGrid p { margin-bottom: 14px; }
+.page[data-public-home] .articleGrid article { min-height: 200px; padding: 20px; }
+.page[data-public-home] .articleGrid h3 { font-size: 18px; }
+.page[data-public-home] .articleGrid a { margin-top: 16px; }
+.page[data-public-home] .paymentCard { width: min(100%, 400px); justify-self: center; padding: 20px; box-shadow: var(--card-shadow); }
+.page[data-public-home] .paymentCard header { padding-bottom: 12px; }
+.page[data-public-home] .paymentCard > div, .page[data-public-home] .paymentCard footer { padding-block: 10px; }
+.page[data-public-home] .consultCard { min-height: 240px; padding: 36px; }
 .page[data-public-home] .budgetSection { --section-tint: rgb(232 215 190 / 48%); --section-tint-secondary: rgb(232 215 190 / 20%); }
 .page[data-public-home] .installmentSection { --section-tint: rgb(229 179 197 / 32%); --section-tint-secondary: rgb(232 215 190 / 26%); }
 .page[data-public-home] .serviceSection { --section-tint: rgb(189 215 220 / 36%); --section-tint-secondary: rgb(210 223 228 / 24%); }
 .page[data-public-home] .reviewSection { --section-tint: rgb(210 221 207 / 40%); --section-tint-secondary: rgb(230 224 205 / 24%); }
 .page[data-public-home] .journalSection { --section-tint: rgb(232 215 190 / 42%); --section-tint-secondary: rgb(229 190 202 / 15%); }
 .page[data-public-home] .faqSection { --section-tint: rgb(205 211 229 / 40%); --section-tint-secondary: rgb(220 206 225 / 24%); }
-.page[data-public-home] .consultSection { --section-tint: rgb(227 190 209 / 30%); --section-tint-secondary: rgb(210 216 232 / 24%); padding-top: 40px; }
+.page[data-public-home] .consultSection { --section-tint: rgb(227 190 209 / 30%); --section-tint-secondary: rgb(210 216 232 / 24%); padding-top: 24px; }
 .page[data-public-home] :is(.budgetSection, .installmentSection, .serviceSection, .reviewSection, .journalSection, .faqSection, .consultSection)::before {
+  --edge-fade: 24px;
   position: absolute;
   z-index: -1;
-  inset: 2% -6%;
-  border-radius: 0;
+  inset: -4px 0;
+  width: min(1120px, calc(100% - 32px));
+  margin-inline: auto;
+  border-radius: 40px;
   opacity: 1;
   pointer-events: none;
-  background: radial-gradient(ellipse at 65% 48%, var(--section-tint), transparent 66%), radial-gradient(ellipse at 25% 60%, var(--section-tint-secondary), transparent 58%);
-  filter: blur(40px);
-  mask-image: linear-gradient(to bottom, transparent, #000 24%, #000 76%, transparent);
+  background: linear-gradient(110deg, var(--section-tint-secondary), var(--section-tint));
+  filter: blur(16px);
+  mask-image:
+    linear-gradient(to bottom, transparent, #000 var(--edge-fade), #000 calc(100% - var(--edge-fade)), transparent),
+    linear-gradient(to right, transparent, #000 var(--edge-fade), #000 calc(100% - var(--edge-fade)), transparent);
+  mask-composite: intersect;
   content: "";
 }
-.page[data-public-home] .sampleNotice { margin: -14px 0 18px; color: var(--text-secondary); font-size: 12px; }
+.page[data-public-home] .sampleNotice { margin: -4px 0 16px; color: var(--text-secondary); font-size: 12px; }
 .page[data-public-home] .hotelImage { height: 160px; min-height: 160px; }
 .page[data-public-home] .hotelCard > div:last-child { padding: 16px; }
 .page[data-public-home] .hotelCard h3 { margin-top: 5px; font-size: 16px; }
@@ -203,6 +236,7 @@
   .searchForm { grid-template-columns: repeat(2, 1fr); }.searchForm > button { min-height: 54px; }
   .tourGrid, .hotelGrid { grid-template-columns: repeat(2, 1fr); }.tourCard:last-child, .hotelCard:last-child { max-width: calc(50% - 9px); grid-column: 1 / -1; }
   .serviceGrid { grid-template-columns: repeat(2, 1fr); }.budgetLayout, .installmentLayout, .reviewLayout, .faqLayout { grid-template-columns: 1fr; gap: 38px; }
+  .page[data-public-home] :is(.budgetLayout, .installmentLayout, .reviewLayout, .faqLayout) { row-gap: 24px; }
 }
 
 @media (max-width: 760px) {
@@ -216,10 +250,23 @@
   .tourGrid, .hotelGrid, .serviceGrid, .articleGrid { grid-template-columns: 1fr; }.tourCard:last-child, .hotelCard:last-child { max-width: none; grid-column: auto; }.tourImage { min-height: 220px; }.budgetChoices { gap: 9px; }.budgetChoices a { min-height: 100px; padding: 15px; }.budgetChoices strong { font-size: 21px; }.priceGrid { grid-template-columns: 1fr; }
   .installmentSection::before { inset: 0; }.paymentCard { padding: 19px; }.serviceGrid a { min-height: 215px; }.reviewPlaceholder { padding: 25px; }.consultCard { align-items: stretch; flex-direction: column; padding: 28px 22px; }.consultCard .primaryAction { margin-top: auto; }
 
-  .page[data-public-home] { --section-space: 56px; }
+  .page[data-public-home] { --section-space: 32px; }
   .page[data-public-home] .container { width: min(700px, calc(100% - 40px)); }
-  .page[data-public-home] .hero { min-height: 380px; }
+  .page[data-public-home] .hero { min-height: 440px; }
   .page[data-public-home] .searchWrap { margin-top: -24px; }
+  .page[data-public-home] .searchShell { border-radius: 20px; }
+  .page[data-public-home] .searchForm label, .page[data-public-home] .searchForm > button { min-height: 60px; }
+  .page[data-public-home] .trustRail { gap: 16px; padding-block: 24px 8px; }
+  .page[data-public-home] .sectionHeader { margin-bottom: 20px; }
+  .page[data-public-home] .sectionTitle h2 { font-size: 28px; }
+  .page[data-public-home] :is(.budgetLayout, .installmentLayout, .reviewLayout, .faqLayout) { row-gap: 20px; }
+  .page[data-public-home] :is(.budgetSection, .installmentSection, .serviceSection, .reviewSection, .journalSection, .faqSection, .consultSection)::before { --edge-fade: 12px; width: calc(100% - 8px); border-radius: 28px; filter: blur(10px); }
+  .page[data-public-home] .budgetChoices { gap: 10px; }
+  .page[data-public-home] .budgetChoices a { min-height: 96px; padding: 14px; }
+  .page[data-public-home] .paymentCard { padding: 18px; }
+  .page[data-public-home] .serviceGrid a { min-height: 192px; }
+  .page[data-public-home] .articleGrid article { min-height: 190px; }
+  .page[data-public-home] .consultCard { gap: 24px; padding: 28px 22px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

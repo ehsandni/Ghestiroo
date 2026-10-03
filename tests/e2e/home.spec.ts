@@ -74,7 +74,7 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: testInfo.outputPath(`hero-search-${width}.png`) });
     const hero = page.locator("[data-public-home] section").first();
-    const heroMinHeight = width <= 760 ? 380 : 420;
+    const heroMinHeight = width <= 760 ? 440 : 560;
     expect(await hero.evaluate((element) => getComputedStyle(element).minHeight)).toBe(`${heroMinHeight}px`);
     const heroBounds = (await hero.boundingBox())!;
     expect(heroBounds.height).toBeGreaterThanOrEqual(heroMinHeight);
@@ -131,8 +131,8 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
       padding: getComputedStyle(element).paddingTop,
       headingGap: getComputedStyle(element.firstElementChild!.firstElementChild!).marginBottom
     }));
-    expect(Number.parseFloat(spacing.padding)).toBeCloseTo(width <= 760 ? 56 : Math.min(112, Math.max(80, width * 0.08)), 0);
-    expect(spacing.headingGap).toBe("34px");
+    expect(Number.parseFloat(spacing.padding)).toBeCloseTo(width <= 760 ? 32 : Math.min(64, Math.max(44, width * 0.042)), 0);
+    expect(spacing.headingGap).toBe(`${width <= 760 ? 20 : 24}px`);
     for (const [layoutName, desktopGap] of [["budgetLayout", 74], ["installmentLayout", 76], ["reviewLayout", 74], ["faqLayout", 80]] as const) {
       const layout = page.locator(`[data-public-home] [class*='${layoutName}']`);
       const layoutStyle = await layout.evaluate((element) => ({
@@ -179,7 +179,7 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
     await page.screenshot({ path: testInfo.outputPath(`home-${width}.png`), fullPage: true });
     await section.screenshot({ path: testInfo.outputPath(`tours-${width}.png`), style: "body > header, .skip-link { visibility: hidden !important; }" });
     if (width === 1440 || width === 390) {
-      for (const [name, sectionClass] of [["budget", "budgetSection"], ["services", "serviceSection"], ["faq", "faqSection"]] as const) {
+      for (const [name, sectionClass] of [["budget", "budgetSection"], ["payments", "installmentSection"], ["services", "serviceSection"], ["journal", "journalSection"], ["faq", "faqSection"]] as const) {
         await page.locator(`[data-public-home] [class*='${sectionClass}']`).screenshot({
           path: testInfo.outputPath(`${name}-${width}.png`),
           style: "body > header, .skip-link { visibility: hidden !important; }"
