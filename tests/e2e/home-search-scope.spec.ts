@@ -1,6 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+const domesticServices = ["تور", "پیشنهاد هوشمند", "پرواز", "قطار", "اتوبوس", "هتل"];
+const internationalServices = [...domesticServices, "ویزا"];
+
 function searchControls(page: Page) {
   const search = page.getByRole("region", { name: "جست‌وجوی سفر", exact: true });
   const scope = search.getByRole("group", { name: "محدودهٔ سفر", exact: true });
@@ -19,7 +22,7 @@ test("home search changes available services and remembers each scope's destinat
 
   await expect(international).toHaveAttribute("aria-pressed", "true");
   await expect(domestic).toHaveAttribute("aria-pressed", "false");
-  await expect(tabs.getByRole("tab")).toHaveText(["تور", "پرواز", "هتل", "ویزا"]);
+  await expect(tabs.getByRole("tab")).toHaveText(internationalServices);
   await expect(destination).toHaveValue("ترکیه");
   await destination.fill("استانبول");
   await tabs.getByRole("tab", { name: "ویزا", exact: true }).click();
@@ -29,7 +32,7 @@ test("home search changes available services and remembers each scope's destinat
   await domestic.click();
   await expect(domestic).toHaveAttribute("aria-pressed", "true");
   await expect(international).toHaveAttribute("aria-pressed", "false");
-  await expect(tabs.getByRole("tab")).toHaveText(["تور", "پرواز", "قطار", "اتوبوس", "هتل"]);
+  await expect(tabs.getByRole("tab")).toHaveText(domesticServices);
   await expect(tabs.getByRole("tab", { selected: true })).toHaveText("تور");
   await expect(budget).toHaveValue("تا ۱۰ میلیون تومان");
   await expect(destination).toHaveValue("مشهد");
@@ -39,7 +42,7 @@ test("home search changes available services and remembers each scope's destinat
   await international.click();
   await expect(tabs.getByRole("tab", { selected: true })).toHaveText("هتل");
   await expect(destination).toHaveValue("استانبول");
-  await expect(tabs.getByRole("tab")).toHaveText(["تور", "پرواز", "هتل", "ویزا"]);
+  await expect(tabs.getByRole("tab")).toHaveText(internationalServices);
   await domestic.click();
   await expect(tabs.getByRole("tab", { selected: true })).toHaveText("هتل");
   await expect(destination).toHaveValue("شیراز");
@@ -69,36 +72,39 @@ test("domestic hotel search retains scope and trip choices in the existing hotel
 });
 
 for (const [product, label] of [["train", "قطار"], ["bus", "اتوبوس"]] as const) {
-  test(`${product} inquiry preserves trip details and resets to flight when changing to international`, async ({ page }) => {
-    await page.goto("/home");
-    const { search, domestic, international, tabs, destination } = searchControls(page);
-    await domestic.click();
-    await tabs.getByRole("tab", { name: label, exact: true }).click();
-    await destination.fill("تبریز");
-    await international.click();
-    await expect(tabs.getByRole("tab", { selected: true })).toHaveText("پرواز");
-    await expect(tabs.getByRole("tab", { name: label, exact: true })).toHaveCount(0);
-    await domestic.click();
-    await expect(tabs.getByRole("tab", { selected: true })).toHaveText("پرواز");
-    await expect(destination).toHaveValue("تبریز");
-    await tabs.getByRole("tab", { name: label, exact: true }).click();
-    await search.getByRole("combobox", { name: "تاریخ سفر", exact: true }).selectOption("تاریخ منعطف");
-    await search.getByRole("combobox", { name: "تعداد مسافران", exact: true }).selectOption("۲ بزرگسال، ۱ کودک");
-    await search.getByRole("combobox", { name: "بودجه یا نوع درخواست", exact: true }).selectOption("تا ۵ میلیون تومان");
-    await expect(search.locator("p")).toContainText(/تماس/);
-    await search.getByRole("button", { name: `استعلام ${label}`, exact: true }).click();
+  for (const targetScope of ["domestic", "international"] as const) {
+    test(`${targetScope} ${product} inquiry preserves its selection across scopes and sends trip details`, async ({ page }) => {
+      await page.goto("/home");
+      const { search, domestic, international, tabs, destination } = searchControls(page);
+      await domestic.click();
+      await tabs.getByRole("tab", { name: label, exact: true }).click();
+      await destination.fill("تبریز");
+      await international.click();
+      await expect(tabs.getByRole("tab", { selected: true })).toHaveText(label);
+      await expect(tabs.getByRole("tab", { name: label, exact: true })).toBeVisible();
+      await destination.fill("استانبول");
+      await domestic.click();
+      await expect(tabs.getByRole("tab", { selected: true })).toHaveText(label);
+      await expect(destination).toHaveValue("تبریز");
+      if (targetScope === "international") await international.click();
+      await search.getByRole("combobox", { name: "تاریخ سفر", exact: true }).selectOption("تاریخ منعطف");
+      await search.getByRole("combobox", { name: "تعداد مسافران", exact: true }).selectOption("۲ بزرگسال، ۱ کودک");
+      await search.getByRole("combobox", { name: "بودجه یا نوع درخواست", exact: true }).selectOption("تا ۵ میلیون تومان");
+      await expect(search.locator("p")).toContainText(/تماس/);
+      await search.getByRole("button", { name: `استعلام ${label}`, exact: true }).click();
 
-    await expect(page).toHaveURL(/\/contact\?/);
-    expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({
-      scope: "domestic",
-      product,
-      destination: "تبریز",
-      date: "تاریخ منعطف",
-      travellers: "۲ بزرگسال، ۱ کودک",
-      monthlyBudget: "تا ۵ میلیون تومان"
+      await expect(page).toHaveURL(/\/contact\?/);
+      expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({
+        scope: targetScope,
+        product,
+        destination: targetScope === "domestic" ? "تبریز" : "استانبول",
+        date: "تاریخ منعطف",
+        travellers: "۲ بزرگسال، ۱ کودک",
+        monthlyBudget: "تا ۵ میلیون تومان"
+      });
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("کنارت هستیم تا انتخابت روشن باشد");
     });
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("کنارت هستیم تا انتخابت روشن باشد");
-  });
+  }
 }
 
 for (const width of [1440, 360]) {
@@ -110,7 +116,7 @@ for (const width of [1440, 360]) {
     await domestic.press("Space");
     await expect(domestic).toBeFocused();
     await expect(domestic).toHaveAttribute("aria-pressed", "true");
-    await expect(tabs.getByRole("tab")).toHaveText(["تور", "پرواز", "قطار", "اتوبوس", "هتل"]);
+    await expect(tabs.getByRole("tab")).toHaveText(domesticServices);
     await tabs.scrollIntoViewIfNeeded();
     for (const tab of await tabs.getByRole("tab").all()) {
       await expect(tab).toBeVisible();
@@ -124,7 +130,7 @@ for (const width of [1440, 360]) {
     }
     for (const [key, expectedLabel] of [
       ["Home", "تور"],
-      ["ArrowLeft", "پرواز"],
+      ["ArrowLeft", "پیشنهاد هوشمند"],
       ["ArrowRight", "تور"],
       ["ArrowRight", "هتل"],
       ["ArrowLeft", "تور"],
@@ -156,6 +162,6 @@ for (const width of [1440, 360]) {
     await international.press("Enter");
     await expect(international).toBeFocused();
     await expect(international).toHaveAttribute("aria-pressed", "true");
-    await expect(tabs.getByRole("tab")).toHaveText(["تور", "پرواز", "هتل", "ویزا"]);
+    await expect(tabs.getByRole("tab")).toHaveText(internationalServices);
   });
 }

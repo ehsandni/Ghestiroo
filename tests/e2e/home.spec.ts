@@ -60,6 +60,7 @@ test("concept previews keep their original headings and tour layout", async ({ p
     await expect(page.getByRole("heading", { name: "همهٔ چیزهایی که برای تصمیم لازم داری" })).toBeVisible();
     await expect(page.getByRole("group", { name: "نوع تور" })).toHaveCount(0);
     await expect(page.getByRole("group", { name: "محدودهٔ سفر", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("tablist", { name: "نوع خدمت سفر", exact: true }).getByRole("tab")).toHaveText(["تور", "پرواز", "هتل", "ویزا"]);
     const hero = page.locator("[data-concept-home] section").first();
     expect(await hero.evaluate((element) => getComputedStyle(element).minHeight)).toBe("720px");
     for (const container of await page.locator("[data-concept-home] [class*='container']:not(footer *)").all()) {
@@ -90,7 +91,7 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
     await expect(firstInput).toBeVisible();
     await expect(firstInput).toBeInViewport();
     const searchTabs = search.getByRole("tab");
-    await expect(searchTabs).toHaveCount(4);
+    await expect(searchTabs).toHaveCount(7);
     for (const control of [firstInput, ...await searchTabs.all(), ...await search.getByRole("combobox").all(), search.getByRole("button", { name: /جست‌وجوی سفر/ })]) {
       await expect(control).toBeVisible();
       await expect(control).toBeEnabled();
