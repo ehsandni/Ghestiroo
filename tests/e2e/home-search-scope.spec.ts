@@ -102,7 +102,7 @@ for (const [product, label] of [["train", "قطار"], ["bus", "اتوبوس"]] 
         travellers: "۲ بزرگسال، ۱ کودک",
         monthlyBudget: "تا ۵ میلیون تومان"
       });
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText("کنارت هستیم تا انتخابت روشن باشد");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(/هر سفر،\s*با یک گفت‌وگو\s*شروع می‌شود\./);
     });
   }
 }
