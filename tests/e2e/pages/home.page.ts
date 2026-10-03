@@ -5,7 +5,7 @@ export class HomePage {
 
   async open() {
     await this.page.goto("/home");
-    await expect(this.page.getByRole("heading", { level: 1 })).toContainText("سفر خوب را انتخاب کن");
+    await expect(this.page.getByRole("heading", { level: 1 })).toHaveText("قسطی روو؛ انتخاب سفر و پرداخت اقساطی");
   }
 
   async searchHotels(destination: string) {
