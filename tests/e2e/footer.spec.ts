@@ -7,10 +7,12 @@ test("shared footer has working service, support and legal destinations", async 
   await page.goto("/home");
   const footer = page.getByRole("contentinfo", { name: footerName });
   await expect(footer).toHaveCount(1);
-  await expect(footer.getByRole("navigation")).toHaveCount(4);
-  await expect(footer.getByRole("link", { name: "تورهای خارجی", exact: true })).toHaveAttribute("href", "/tours?type=international");
-  await expect(footer.getByRole("link", { name: "تورهای داخلی", exact: true })).toHaveAttribute("href", "/tours?type=domestic");
-  await expect(footer.getByRole("link", { name: "داشبورد من", exact: true })).toHaveAttribute("href", "/dashboard");
+  await expect(footer.getByRole("navigation")).toHaveCount(3);
+  await expect(footer.getByRole("link")).toHaveCount(14);
+  await expect(footer.getByRole("link", { name: "تور ها", exact: true })).toHaveAttribute("href", "/tours");
+  await expect(footer.getByRole("link", { name: "محاسبه‌گر اقساط", exact: true })).toHaveAttribute("href", "/installments#installment-calculator");
+  await expect(footer.getByText("قدم بعدی سفرتان را آگاهانه بردارید.")).toHaveCount(0);
+  await expect(footer.getByRole("link", { name: "مشاوره و پشتیبانی سفر" })).toHaveCount(0);
   const hrefs = await footer.getByRole("link").evaluateAll((links) => [...new Set(links.map((link) => link.getAttribute("href")!))]);
   for (const href of hrefs) {
     if (href.startsWith("#")) continue;
@@ -28,6 +30,7 @@ test("footer remains unique, accessible and usable on desktop and narrow screens
     for (const width of [1440, 768, 390, 360]) {
       await page.setViewportSize({ width, height: 900 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      expect((await footer.boundingBox())!.height).toBeLessThanOrEqual(width > 760 ? 380 : 680);
       for (const link of await footer.getByRole("link").all()) {
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       }
