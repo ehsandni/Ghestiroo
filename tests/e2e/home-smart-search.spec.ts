@@ -110,7 +110,7 @@ for (const width of [1440, 390, 360]) {
     }
 
     await tabs.getByRole("tab", { name: "تور", exact: true }).focus();
-    await tabs.getByRole("tab", { selected: true }).press("ArrowLeft");
+    await tabs.getByRole("tab", { selected: true }).press("ArrowRight");
     await expect(tabs.getByRole("tab", { name: "پیشنهاد هوشمند", exact: true })).toBeFocused();
     await expect(tabs.getByRole("tab", { selected: true })).toHaveText("پیشنهاد هوشمند");
     await prompt.focus();
