@@ -1,8 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
-import logo from "../brand-logo.png";
+import { FooterContent } from "./site-footer";
 import { hotelSamples, travelArticles, travelServices } from "@/lib/travel-content";
 import { ConceptSearch, ConceptViewTracker, TrackedLink } from "./concept-interactions";
+import { HomeTourBrowser } from "./home-tour-browser";
+import { HomePaymentSample } from "./home-payment-sample";
+import { hotelPaymentSamples } from "@/lib/home-payment-samples";
 import styles from "./concept-home.module.css";
 
 export type HomeVisualVariant = "premium-vibrant" | "luxury-minimal";
@@ -48,20 +51,8 @@ export function ConceptHome({ variant, preview = true }: { variant: HomeVisualVa
   const alternate = variant === "premium-vibrant" ? "luxury-minimal" : "premium-vibrant";
 
   return (
-    <div className={styles.page} data-concept-home data-visual-theme={variant}>
+    <div className={styles.page} data-concept-home data-public-home={!preview || undefined} data-visual-theme={variant}>
       <ConceptViewTracker variant={variant} />
-      <header className={styles.header}>
-        <div className={styles.headerInner}>
-          <Link className={styles.brand} href="/" aria-label="قسطی روو، صفحه خانه"><Image alt="قسطی روو" priority src={logo} /></Link>
-          <nav aria-label="ناوبری نسخه مفهومی"><Link href="/tours">تورها</Link><Link href="/destinations">مقصدها</Link><Link href="/hotels">هتل</Link><Link href="/services">خدمات سفر</Link><Link href="/installments">خرید اقساطی</Link></nav>
-          <details className={styles.mobileNav}>
-            <summary aria-label="باز کردن منوی اصلی">☰</summary>
-            <div><Link href="/tours">تورها</Link><Link href="/destinations">مقصدها</Link><Link href="/hotels">هتل</Link><Link href="/services">خدمات سفر</Link><Link href="/installments">خرید اقساطی</Link><Link href="/contact">پشتیبانی</Link></div>
-          </details>
-          <div className={styles.headerActions}><Link href="/contact">پشتیبانی</Link><Link className={styles.accountButton} href="/account">حساب کاربری</Link></div>
-        </div>
-      </header>
-
       {preview ? (
         <aside className={styles.conceptSwitch} aria-label="تغییر نسخه طراحی">
           <span>نسخهٔ در حال نمایش</span><strong>{meta.label}</strong>
@@ -71,11 +62,12 @@ export function ConceptHome({ variant, preview = true }: { variant: HomeVisualVa
       ) : null}
 
       <div>
+        {!preview ? <h1 className={styles.pageTitle}>قسطی روو؛ انتخاب سفر و پرداخت اقساطی</h1> : null}
         <section className={styles.hero}>
-          <Image alt="چشم‌انداز یک سفر بین‌المللی" className={styles.heroImage} fill priority sizes="100vw" src={meta.hero} />
+          <Image alt="چشم‌انداز یک سفر بین‌المللی" className={styles.heroImage} fill priority sizes="100vw" src={preview ? meta.hero : meta.hero.replace(".png", ".webp")} />
           <div className={styles.heroScrim} />
           <div className={styles.heroGlow} />
-          <div className={`${styles.container} ${styles.heroContent}`}>
+          {preview ? <div className={`${styles.container} ${styles.heroContent}`}>
             <span className={styles.eyebrow}>{meta.eyebrow}</span>
             <h1>سفر خوب را انتخاب کن؛<br /><em>پرداختش را مدیریت کن.</em></h1>
             <p>پکیج‌های کامل سفر را مقایسه کن، قیمت کل را شفاف ببین و روش پرداخت مناسب خودت را پیش از رزرو انتخاب کن.</p>
@@ -84,7 +76,7 @@ export function ConceptHome({ variant, preview = true }: { variant: HomeVisualVa
               <Link className={styles.textAction} href="/installments">پرداخت اقساطی چطور کار می‌کند؟</Link>
             </div>
             <ul className={styles.heroTrust}><li>قیمت کل و ماهانه کنار هم</li><li>خدمات پکیج در یک نگاه</li><li>پشتیبانی تا زمان سفر</li></ul>
-          </div>
+          </div> : null}
         </section>
 
         <div className={`${styles.container} ${styles.searchWrap}`}><ConceptSearch variant={variant} /></div>
@@ -98,14 +90,16 @@ export function ConceptHome({ variant, preview = true }: { variant: HomeVisualVa
         <section className={`${styles.section} ${styles.ambientSection}`}>
           <div className={styles.container}>
             <div className={styles.sectionHeader}><SectionTitle eyebrow="کجا می‌خواهی بروی؟" title="سه مقصد برای شروع یک سفر تازه" description="انتخاب‌ها محدود و روشن‌اند تا سریع‌تر به گزینهٔ مناسب برسی." /><Link href="/destinations">همهٔ مقصدها ←</Link></div>
-            <div className={styles.destinationGrid}>{destinations.map((destination, index) => <Link className={`${styles.destinationCard} ${index === 0 ? styles.destinationLead : ""}`} href={`/tours?destination=${encodeURIComponent(destination.name)}`} key={destination.name}><Image alt={`نمایی از ${destination.name}`} fill sizes={index === 0 ? "(max-width: 760px) 100vw, 50vw" : "(max-width: 760px) 100vw, 25vw"} src={destination.image} /><span className={styles.imageShade} /><div><small>{destination.country}</small><strong>{destination.name}</strong><p>{destination.note}</p><b>مشاهدهٔ سفرها ←</b></div></Link>)}</div>
+            <div className={styles.destinationGrid}>{destinations.map((destination, index) => <Link className={`${styles.destinationCard} ${index === 0 ? styles.destinationLead : ""}`} href={`/tours?destination=${encodeURIComponent(destination.name)}`} key={destination.name}><Image alt={`نمایی از ${destination.name}`} fill sizes={index === 0 ? "(max-width: 760px) 100vw, 50vw" : "(max-width: 760px) 100vw, 25vw"} src={preview ? destination.image : destination.image.replace(".png", ".webp")} /><span className={styles.imageShade} /><div><small>{destination.country}</small><strong>{destination.name}</strong><p>{destination.note}</p><b>مشاهدهٔ سفرها ←</b></div></Link>)}</div>
           </div>
         </section>
 
         <section className={`${styles.section} ${styles.tourSection}`} id="featured-tours">
           <div className={styles.container}>
             <div className={styles.sectionHeader}><SectionTitle eyebrow="پکیج‌های منتخب" title="همهٔ چیزهایی که برای تصمیم لازم داری" description="قیمت‌ها در این نسخه نمایشی‌اند و برای نشان‌دادن ساختار تجربه استفاده می‌شوند." /><Link href="/tours">مشاهدهٔ همهٔ تورها ←</Link></div>
+            {preview ? (
             <div className={styles.tourGrid}>{tours.map((tour, index) => <article className={`${styles.tourCard} ${index === 0 ? styles.featuredTour : ""}`} key={tour.title}><div className={styles.tourImage}><Image alt={tour.title} fill sizes="(max-width: 760px) 100vw, 33vw" src={tour.image} /><span>{index === 0 ? "پیشنهاد طراحی" : "پکیج کامل"}</span></div><div className={styles.tourBody}><small>{tour.destination}</small><h3>{tour.title}</h3><p>{tour.duration} · {tour.hotel}</p><ul><li>پرواز</li><li>هتل</li><li>ترانسفر</li><li>بیمه</li></ul><div className={styles.priceGrid}><div><span>قیمت کل</span><strong>{tour.total} <small>تومان</small></strong></div><div><span>نمونهٔ پرداخت ماهانه</span><strong>{tour.monthly} <small>تومان</small></strong></div></div><TrackedLink className={styles.cardAction} event="tour_card_opened" href="/tours" variant={variant}>مشاهدهٔ جزئیات <span aria-hidden="true">←</span></TrackedLink></div></article>)}</div>
+            ) : <HomeTourBrowser variant={variant} />}
           </div>
         </section>
 
@@ -119,7 +113,8 @@ export function ConceptHome({ variant, preview = true }: { variant: HomeVisualVa
         <section className={`${styles.section} ${styles.hotelSection}`}>
           <div className={styles.container}>
             <div className={styles.sectionHeader}><SectionTitle eyebrow="اقامت در مقصد" title="هتل را مستقل یا داخل پکیج ببین" description="موقعیت، سطح هتل و نوع اقامت پیش از استعلام ظرفیت روشن است." /><Link href="/hotels">همهٔ هتل‌ها ←</Link></div>
-            <div className={styles.hotelGrid}>{hotelSamples.slice(0, 3).map((hotel, index) => <article className={styles.hotelCard} key={hotel.name}><div className={styles.hotelImage}><Image alt={`هتل نمونه در ${hotel.city}`} fill sizes="(max-width: 760px) 100vw, 33vw" src={destinations[index].image} /></div><div><small>{hotel.city}، {hotel.country}</small><h3 dir="ltr">{hotel.name}</h3><p>{hotel.feature}</p><footer><span>{hotel.stars} ستاره</span><strong>{hotel.price}</strong></footer><Link href="/hotels">بررسی هتل ←</Link></div></article>)}</div>
+            {!preview ? <p className={styles.sampleNotice}>هتل‌ها و مبالغ پرداخت نمونه‌اند.</p> : null}
+            <div className={styles.hotelGrid}>{hotelSamples.slice(0, 3).map((hotel, index) => <article className={styles.hotelCard} key={hotel.name}><div className={styles.hotelImage}><Image alt={`هتل نمونه در ${hotel.city}`} fill sizes="(max-width: 760px) 100vw, 33vw" src={preview ? destinations[index].image : destinations[index].image.replace(".png", ".webp")} /></div><div><small>{hotel.city}، {hotel.country}</small><h3 dir="ltr">{hotel.name}</h3><p>{hotel.feature}</p><footer><span>{hotel.stars} ستاره</span>{preview ? <strong>{hotel.price}</strong> : null}</footer>{!preview ? <HomePaymentSample sample={hotelPaymentSamples[hotel.name]} /> : null}<Link href="/hotels">بررسی هتل ←</Link></div></article>)}</div>
           </div>
         </section>
 
@@ -151,7 +146,7 @@ export function ConceptHome({ variant, preview = true }: { variant: HomeVisualVa
         </section>
       </div>
 
-      <footer className={styles.footer}><div className={`${styles.container} ${styles.footerGrid}`}><div className={styles.footerBrand}><Image alt="قسطی روو" src={logo} /><p>سفرهای دنیا، با انتخاب آگاهانه و پرداخت شفاف.</p></div><div><strong>کشف سفر</strong><Link href="/tours">تورهای خارجی</Link><Link href="/destinations">مقصدها</Link><Link href="/hotels">هتل‌ها</Link></div><div><strong>قسطی روو</strong><Link href="/installments">خرید اقساطی</Link><Link href="/guide">راهنمای سفر</Link><Link href="/faq">سؤال‌های متداول</Link></div><div><strong>پشتیبانی</strong><Link href="/contact">تماس با ما</Link><Link href="/terms">شرایط استفاده</Link><Link href="/privacy">حریم خصوصی</Link></div></div><div className={`${styles.container} ${styles.footerBottom}`}><span>{preview ? "نسخهٔ مفهومی برای ارزیابی طراحی" : "© قسطی روو؛ انتخاب آگاهانه و پرداخت شفاف"}</span>{preview ? <Link href="/concept">مقایسهٔ دو نسخه</Link> : <Link href="/contact">پشتیبانی سفر</Link>}</div></footer>
+      {preview ? <FooterContent /> : null}
     </div>
   );
 }

@@ -8,7 +8,7 @@ export function InstallmentPlanner() {
   const [months, setMonths] = useState<(typeof installmentDurations)[number]>(6);
 
   return (
-    <section className="installment-planner" aria-labelledby="planner-title">
+    <section className="installment-planner" id="installment-calculator" aria-labelledby="planner-title">
       <div className="planner-heading">
         <span>ساختار پرداخت</span>
         <h2 id="planner-title">یک پیش‌پرداخت، سپس اقساط ماهانه</h2>

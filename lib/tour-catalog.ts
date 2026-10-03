@@ -2,6 +2,7 @@ export type Tour = {
   slug: string;
   name: string;
   destination: string;
+  scope: "international" | "domestic";
   duration: string;
   payment: string;
   total: string;
@@ -20,6 +21,7 @@ export const tours: Tour[] = [
     slug: "antalya-beach-stay",
     name: "آنتالیا؛ ساحل و اقامت",
     destination: "آنتالیا",
+    scope: "international",
     duration: "۷ شب · دو بزرگسال · هتل ۵ ستاره",
     payment: "یک پیش‌پرداخت + اقساط ۳، ۴، ۶ یا ۹ ماهه",
     total: "مبلغ‌ها پس از انتخاب مدت و اعمال فرمول نهایی محاسبه می‌شوند.",
@@ -32,6 +34,7 @@ export const tours: Tour[] = [
     slug: "istanbul-city-shopping",
     name: "استانبول؛ شهر و خرید",
     destination: "استانبول",
+    scope: "international",
     duration: "۵ شب · دو بزرگسال · پرواز و هتل",
     payment: "یک پیش‌پرداخت + اقساط ۳، ۴، ۶ یا ۹ ماهه",
     total: "مبلغ‌ها پس از انتخاب مدت و اعمال فرمول نهایی محاسبه می‌شوند.",
@@ -44,6 +47,7 @@ export const tours: Tour[] = [
     slug: "kish-seaside-rest",
     name: "کیش؛ آرامش کنار دریا",
     destination: "کیش",
+    scope: "domestic",
     duration: "۴ شب · دو بزرگسال · ترانسفر",
     payment: "یک پیش‌پرداخت + اقساط ۳، ۴، ۶ یا ۹ ماهه",
     total: "مبلغ‌ها پس از انتخاب مدت و اعمال فرمول نهایی محاسبه می‌شوند.",

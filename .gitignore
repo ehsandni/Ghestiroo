@@ -4,7 +4,14 @@ node_modules/
 .codex/
 .python-packages/
 data/users.json
+data/auth-challenges.json
+data/auth-throttle.json
 .env.local
 .env*.local
 *.log
 *.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+__pycache__/
+*.pyc
