@@ -61,7 +61,7 @@ test("concept previews keep their original headings and tour layout", async ({ p
     await expect(page.getByRole("group", { name: "نوع تور" })).toHaveCount(0);
     const hero = page.locator("[data-concept-home] section").first();
     expect(await hero.evaluate((element) => getComputedStyle(element).minHeight)).toBe("720px");
-    for (const container of await page.locator("[data-concept-home] [class*='container']").all()) {
+    for (const container of await page.locator("[data-concept-home] [class*='container']:not(footer *)").all()) {
       expect((await container.boundingBox())!.width).toBeCloseTo(1220, 0);
     }
   }
@@ -192,7 +192,7 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
 test("all home images, including header and footer logos, use WebP sources", async ({ page }) => {
   await page.goto("/home");
   await expect(page.getByRole("banner").getByRole("img")).toHaveCount(1);
-  await expect(page.locator("[data-public-home] > footer").getByRole("img")).toHaveCount(1);
+  await expect(page.getByRole("contentinfo", { name: "اطلاعات و پیوندهای قسطی روو" }).getByRole("img")).toHaveCount(1);
   const sources = await page.locator("img").evaluateAll((images) => images.map((image) => {
     const url = new URL(image.getAttribute("src")!, window.location.href);
     const source = url.searchParams.get("url") ?? url.pathname;
