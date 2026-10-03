@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
+import { FormEvent, KeyboardEvent, ReactNode, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { HomeVisualVariant } from "@/components/concept-home";
 import styles from "./concept-home.module.css";
@@ -30,60 +30,116 @@ const productTypes = [
   { id: "visa", label: "ویزا" }
 ] as const;
 
-type ProductType = (typeof productTypes)[number]["id"];
+const domesticProductTypes = [
+  productTypes[0],
+  productTypes[1],
+  { id: "train", label: "قطار" },
+  { id: "bus", label: "اتوبوس" },
+  productTypes[2]
+] as const;
 
-export function ConceptSearch({ variant }: { variant: HomeVisualVariant }) {
+type ProductType = (typeof productTypes)[number]["id"] | (typeof domesticProductTypes)[number]["id"];
+type TravelScope = "international" | "domestic";
+const defaultBudget = "تا ۱۰ میلیون تومان";
+const productRoutes: Record<ProductType, string> = {
+  tour: "/tours", flight: "/flights", hotel: "/hotels", visa: "/services", train: "/contact", bus: "/contact"
+};
+
+export function ConceptSearch({ variant, showScopeSelector = false }: { variant: HomeVisualVariant; showScopeSelector?: boolean }) {
   const router = useRouter();
   const started = useRef(false);
+  const [scope, setScope] = useState<TravelScope>("international");
   const [product, setProduct] = useState<ProductType>("tour");
-  const [destination, setDestination] = useState("ترکیه");
+  const [destinations, setDestinations] = useState<Record<TravelScope, string>>({ international: "ترکیه", domestic: "مشهد" });
   const [date, setDate] = useState("مهر ۱۴۰۵");
   const [travellers, setTravellers] = useState("۲ بزرگسال");
-  const [budget, setBudget] = useState("تا ۱۰ میلیون تومان");
+  const [budget, setBudget] = useState(defaultBudget);
+  const destination = destinations[scope];
+  const visibleProducts = showScopeSelector && scope === "domestic" ? domesticProductTypes : productTypes;
+  const inquiryLabel = product === "train" ? "قطار" : product === "bus" ? "اتوبوس" : null;
 
   function registerStart() {
     if (started.current) return;
     started.current = true;
-    track("search_started", { variant, product });
+    track("search_started", { variant, product, ...(showScopeSelector ? { scope } : {}) });
+  }
+
+  function selectProduct(nextProduct: ProductType) {
+    registerStart();
+    setProduct(nextProduct);
+    if (nextProduct === "visa") setBudget("ویزای توریستی");
+    else if (product === "visa") setBudget(defaultBudget);
+  }
+
+  function selectScope(nextScope: TravelScope) {
+    if (scope === nextScope) return;
+    registerStart();
+    setScope(nextScope);
+    if (nextScope === "domestic" && product === "visa") {
+      setProduct("tour");
+      setBudget(defaultBudget);
+    } else if (nextScope === "international" && (product === "train" || product === "bus")) {
+      setProduct("flight");
+    }
+  }
+
+  function navigateProducts(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let nextIndex: number;
+    if (event.key === "ArrowLeft") nextIndex = (index + 1) % visibleProducts.length;
+    else if (event.key === "ArrowRight") nextIndex = (index - 1 + visibleProducts.length) % visibleProducts.length;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = visibleProducts.length - 1;
+    else return;
+    event.preventDefault();
+    selectProduct(visibleProducts[nextIndex].id);
+    event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus();
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const route = product === "flight" ? "/flights" : product === "hotel" ? "/hotels" : product === "visa" ? "/services" : "/tours";
     const query = new URLSearchParams({ product, destination, date, travellers, monthlyBudget: budget });
-    track("search_submitted", { variant, product, destination });
-    router.push(`${route}?${query.toString()}`);
+    if (showScopeSelector) query.set("scope", scope);
+    track("search_submitted", { variant, product, destination, ...(showScopeSelector ? { scope } : {}) });
+    router.push(`${productRoutes[product]}?${query.toString()}`);
   }
+
+  const serviceTabs = (
+    <div className={styles.searchTabs} role="tablist" aria-label="نوع خدمت سفر">
+      {visibleProducts.map((item, index) => (
+        <button
+          aria-selected={product === item.id}
+          className={product === item.id ? styles.activeTab : undefined}
+          key={item.id}
+          onClick={() => selectProduct(item.id)}
+          onKeyDown={(event) => navigateProducts(event, index)}
+          role="tab"
+          tabIndex={product === item.id ? 0 : -1}
+          type="button"
+        >{item.label}</button>
+      ))}
+    </div>
+  );
 
   return (
     <section className={styles.searchShell} aria-label="جست‌وجوی سفر">
       <div className={styles.searchTopline}>
         <div><span>جست‌وجوی سریع</span><strong>سفر مناسب را از همین‌جا پیدا کن</strong></div>
-        <div className={styles.searchTabs} role="tablist" aria-label="نوع خدمت سفر">
-          {productTypes.map((item) => (
-            <button
-              aria-selected={product === item.id}
-              className={product === item.id ? styles.activeTab : undefined}
-              key={item.id}
-              onClick={() => {
-                registerStart();
-                setProduct(item.id);
-                setBudget(item.id === "visa" ? "ویزای توریستی" : "تا ۱۰ میلیون تومان");
-              }}
-              role="tab"
-              type="button"
-            >{item.label}</button>
-          ))}
-        </div>
+        {showScopeSelector ? <div className={styles.searchControls}>
+          <div className={styles.searchScope} role="group" aria-label="محدودهٔ سفر">
+            <button type="button" aria-pressed={scope === "international"} onClick={() => selectScope("international")}>خارجی</button>
+            <button type="button" aria-pressed={scope === "domestic"} onClick={() => selectScope("domestic")}>داخلی</button>
+          </div>
+          {serviceTabs}
+        </div> : serviceTabs}
       </div>
       <form className={styles.searchForm} onFocus={registerStart} onSubmit={submit}>
-        <label><span>مقصد</span><input aria-label="مقصد" onChange={(e) => setDestination(e.target.value)} value={destination} /></label>
+        <label><span>مقصد</span><input aria-label="مقصد" onChange={(e) => setDestinations({ ...destinations, [scope]: e.target.value })} value={destination} /></label>
         <label><span>تاریخ سفر</span><select aria-label="تاریخ سفر" onChange={(e) => setDate(e.target.value)} value={date}><option>مهر ۱۴۰۵</option><option>آبان ۱۴۰۵</option><option>آذر ۱۴۰۵</option><option>تاریخ منعطف</option></select></label>
         <label><span>مسافران</span><select aria-label="تعداد مسافران" onChange={(e) => setTravellers(e.target.value)} value={travellers}><option>۱ بزرگسال</option><option>۲ بزرگسال</option><option>۲ بزرگسال، ۱ کودک</option><option>خانوادگی</option></select></label>
         <label><span>{product === "visa" ? "نوع درخواست" : "بودجهٔ ماهانه"}</span><select aria-label="بودجه یا نوع درخواست" onChange={(e) => setBudget(e.target.value)} value={budget}>{product === "visa" ? <><option>ویزای توریستی</option><option>بررسی مدارک</option><option>مشاوره ویزا</option></> : <><option>تا ۵ میلیون تومان</option><option>تا ۱۰ میلیون تومان</option><option>تا ۱۵ میلیون تومان</option><option>بیش از ۲۰ میلیون تومان</option></>}</select></label>
-        <button type="submit">جست‌وجوی سفر <span aria-hidden="true">←</span></button>
+        <button type="submit">{inquiryLabel ? `استعلام ${inquiryLabel}` : "جست‌وجوی سفر"} <span aria-hidden="true">←</span></button>
       </form>
-      <p className={styles.searchNote}><span aria-hidden="true">✓</span> قیمت کل و نمونهٔ پرداخت ماهانه پیش از ادامهٔ رزرو نمایش داده می‌شود.</p>
+      <p className={styles.searchNote}><span aria-hidden="true">✓</span> {inquiryLabel ? `برای استعلام قیمت و ظرفیت ${inquiryLabel}، به صفحهٔ تماس با کارشناس می‌روی.` : "قیمت کل و نمونهٔ پرداخت ماهانه پیش از ادامهٔ رزرو نمایش داده می‌شود."}</p>
     </section>
   );
 }
