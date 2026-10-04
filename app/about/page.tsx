@@ -1,3 +1,29 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "درباره ما",
+  description: "آشنایی با قسطی روو؛ انتخاب آگاهانهٔ سفر با اطلاعات روشن و بررسی شرایط پرداخت اقساطی."
+};
+
 export default function AboutPage() {
-  return <section className="page-section"><div className="container two-column"><div className="page-heading"><span className="eyebrow">درباره قسطی روو</span><h1>سفرهای دنیا، قسطی مال شما</h1><p>قسطی روو برای ساده‌تر کردن انتخاب و خرید سفر ساخته شده است؛ با اطلاعات مالی واضح، تصمیم مطمئن‌تر می‌شود.</p></div><div className="feature-list"><article><b>✓</b><span><strong>شفافیت پیش از تصمیم</strong><small>هزینه‌ها را کنار هم ببین، نه پشت چند مرحله مبهم.</small></span></article><article><b>✓</b><span><strong>همراهی در مسیر خرید</strong><small>از انتخاب تور تا بررسی مدارک، وضعیت درخواست قابل‌پیگیری است.</small></span></article><article><b>✓</b><span><strong>انتخاب منعطف</strong><small>روش پرداخت متناسب با شرایط هر تور پیش روی توست.</small></span></article></div></div></section>;
+  return (
+    <section className="page-section" aria-labelledby="about-title">
+      <div className="container narrow">
+        <div className="page-heading">
+          <span className="eyebrow">درباره قسطی روو</span>
+          <h1 id="about-title">سفرهای دنیا، قسطی مال شما</h1>
+          <p>قسطی روو با هدف ساده‌تر کردن انتخاب و برنامه‌ریزی سفر شکل گرفته است.</p>
+          <p>ما باور داریم شروع یک سفر خوب، شناخت دقیق مقصد و هزینه‌های آن است.</p>
+          <p>اینجا می‌توانید با مقصدهای داخلی و خارجی و گزینه‌های سفر آشنا شوید.</p>
+          <p>اطلاعات تور، پرواز و هتل را کنار هم می‌آوریم تا مقایسه آسان‌تر شود.</p>
+          <p>هدف ما کمک به انتخاب سفری متناسب با سلیقه، زمان و بودجهٔ شماست.</p>
+          <p>در نگاه ما، پرداخت اقساطی بخشی از برنامه‌ریزی هزینهٔ سفر است.</p>
+          <p>قیمت کل، پیش‌پرداخت و شرایط اقساط باید پیش از تصمیم‌گیری روشن باشند.</p>
+          <p>برای بررسی جزئیات سفر و شرایط پرداخت، می‌توانید با ما در تماس باشید.</p>
+          <p>قیمت، ظرفیت و امکان پرداخت اقساطی هر سفر به تأیید نهایی نیاز دارد.</p>
+          <p>قسطی روو برای انتخاب آگاهانه‌تر و برنامه‌ریزی آسوده‌تر سفر کنار شماست.</p>
+        </div>
+      </div>
+    </section>
+  );
 }
