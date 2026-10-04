@@ -234,6 +234,30 @@ test("home navigation and featured offers use the canonical route", async ({ pag
   await expect(page.locator("#featured-tours")).toBeInViewport();
 });
 
+for (const mobile of [false, true]) {
+  test(`reservation and payment navigation opens /terms without a fragment (${mobile ? "mobile" : "desktop"})`, async ({ page }) => {
+    await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 });
+    await page.goto("/home", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("header").getByRole("status")).toHaveCount(0);
+
+    if (mobile) {
+      await page.getByRole("button", { name: "باز کردن منو", exact: true }).click();
+    }
+    const navigation = mobile
+      ? page.getByRole("dialog", { name: "ناوبری موبایل", exact: true })
+      : page.getByRole("navigation", { name: "ناوبری اصلی", exact: true });
+    const guide = navigation.getByRole("button", { name: "راهنمای سفر و خرید اقساطی", exact: true });
+    if (mobile) await guide.click();
+    else await guide.press("ArrowDown");
+
+    const terms = navigation.getByRole(mobile ? "link" : "menuitem", { name: "قوانین رزرو و پرداخت", exact: true });
+    await expect(terms).toHaveAttribute("href", "/terms");
+    await terms.click();
+    await expect(page).toHaveURL(/\/terms$/);
+    if (mobile) await expect(navigation).not.toBeVisible();
+  });
+}
+
 test("home search keeps the selected service and destination", async ({ page }) => {
   const home = new HomePage(page);
   await home.open();
