@@ -59,6 +59,7 @@ function rethrowRepositoryError(error: unknown): never {
     if (error.constraint === "users_phone_unique") throw new Error("PHONE_EXISTS");
   }
   if (error instanceof Error && error.message === "USER_NOT_FOUND") throw new Error("USER_NOT_FOUND");
+  if (error instanceof Error && error.message === "USER_VERSION_CONFLICT") throw new Error("USER_VERSION_CONFLICT");
   // PostgreSQL error details may contain rejected rows, hashes or encrypted secrets.
   throw new Error("USER_REPOSITORY_UNAVAILABLE");
 }
@@ -116,10 +117,10 @@ export class PostgresUserRepository implements UserRepository {
     try {
       const result = await this.pool.query<UserRow>(
         `UPDATE users SET email = $2, name = $3, phone = $4, password_hash = $5, session_version = $6, mfa_secret = $7, mfa_enabled = $8, created_at = $9
-         WHERE id = $1 RETURNING ${userColumns}`,
+         WHERE id = $1 AND session_version = $6 RETURNING ${userColumns}`,
         [user.id, user.email.trim().toLowerCase(), user.name, user.phone ?? null, user.passwordHash, user.sessionVersion ?? 0, user.mfaSecret ?? null, user.mfaEnabled, user.createdAt]
       );
-      if (!result.rows[0]) throw new Error("USER_NOT_FOUND");
+      if (!result.rows[0]) throw new Error("USER_VERSION_CONFLICT");
       return toUser(result.rows[0]);
     } catch (error) {
       return rethrowRepositoryError(error);
