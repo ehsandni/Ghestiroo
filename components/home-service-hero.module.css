@@ -28,6 +28,8 @@
   /* Keep the same panorama alignment between services on desktop. The artwork's
      ivory lower edge continues into the stable Hero area above the search box. */
   .image { height: min(100%, 33.333333vw) !important; object-position: center; }
+  /* The airplane is near the top edge of the panorama on short, wide screens. */
+  .image[data-hero-image="flight"] { object-position: center top; }
 }
 
 @media (prefers-reduced-motion: reduce) {

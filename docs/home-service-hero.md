@@ -43,8 +43,10 @@ Reduced-motion disables the opacity animation and immediately finishes its clean
 
 ## Framing and limitations
 
-The outer Hero remains 560px tall (440px at ≤760px), preserving search overlap and
-every section below it. At ≥1200px, artwork shares a common panoramic alignment;
+The outer Hero is half the stable viewport height (`50svh`) at every width. The search
+box follows it with the existing 56px desktop / 24px mobile overlap. At ≥1200px,
+artwork shares a panoramic alignment, with the airplane aligned to the top to avoid
+clipping it in a short, wide frame;
 its baked-in ivory edge continues into the neutral bottom of the Hero. At narrower
 widths, cover cropping uses a service-specific focal point so the selected airplane,
 hotel, train, bus, passport or compass stays visible without stretching.

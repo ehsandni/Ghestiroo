@@ -34,13 +34,13 @@ const productTypes = [
 ] as const;
 
 const homeProductTypes = [
-  { id: "smart", label: "پیشنهاد هوشمند" },
-  productTypes[0],
   productTypes[1],
+  productTypes[0],
   { id: "train", label: "قطار" },
   { id: "bus", label: "اتوبوس" },
   productTypes[2],
-  productTypes[3]
+  productTypes[3],
+  { id: "smart", label: "پیشنهاد هوشمند" }
 ] as const;
 
 type ProductType = (typeof homeProductTypes)[number]["id"];
