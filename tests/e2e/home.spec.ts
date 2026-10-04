@@ -56,6 +56,7 @@ test("concept previews keep their original headings and tour layout", async ({ p
   for (const variant of ["luxury-minimal", "premium-vibrant"]) {
     await page.goto(`/concept/${variant}`);
     await expect(page.locator("[data-public-home]")).toHaveCount(0);
+    await expect(page.locator("[data-home-hero]")).toHaveCount(0);
     await expect(page.locator("#featured-tours").getByRole("article")).toHaveCount(3);
     await expect(page.getByRole("heading", { name: "همهٔ چیزهایی که برای تصمیم لازم داری" })).toBeVisible();
     await expect(page.getByRole("group", { name: "نوع تور" })).toHaveCount(0);
@@ -81,7 +82,9 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
     const heroBounds = (await hero.boundingBox())!;
     expect(heroBounds.height).toBeGreaterThanOrEqual(heroMinHeight);
     expect(heroBounds.height).toBeLessThanOrEqual(heroMinHeight + 1);
-    await expect(hero.getByRole("img", { name: "چشم‌انداز یک سفر بین‌المللی" })).toBeVisible();
+    await expect(hero).toHaveAttribute("aria-hidden", "true");
+    await expect(hero.locator('img[data-hero-image="tour-international"]')).toBeVisible();
+    await expect(hero.locator("img")).toHaveAttribute("alt", "");
     await expect(hero).toHaveText("");
     await expect(hero.locator("h1, a, button")).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("قسطی روو؛ انتخاب سفر و پرداخت اقساطی");
