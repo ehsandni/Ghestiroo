@@ -1,4 +1,5 @@
 import "server-only";
+import { postgresUserRepository } from "@/lib/postgres-user-repository";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
@@ -50,7 +51,7 @@ function enqueueWrite<T>(operation: () => Promise<T>): Promise<T> {
   return next;
 }
 
-export const fileUserRepository: UserRepository = {
+const jsonUserRepository: UserRepository = {
   async findByEmail(email) {
     const store = await readStore();
     return store.users.find((user) => user.email === email.toLowerCase()) ?? null;
@@ -96,3 +97,8 @@ export const fileUserRepository: UserRepository = {
     });
   }
 };
+
+// Use the configured database for every authentication flow, not just login.
+export const fileUserRepository: UserRepository = process.env.PGHOST || process.env.DATABASE_URL
+  ? postgresUserRepository
+  : jsonUserRepository;
