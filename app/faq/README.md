@@ -4,7 +4,7 @@ Updated: 2026-10-04 (12 Mehr 1405).
 
 ## Scope and branch
 
-By the owner's explicit instruction, `page/faq` is based on `origin/develop`, not `main`. The clean, previously unused branch was fast-forwarded to `2f428d8` before implementation, then to `5ade341` after a fresh upstream update during verification. All new implementation, content and verification files remain inside `app/faq/`; shared pages, APIs, authentication, payment, environment settings and global styles are unchanged relative to that base.
+By the owner's explicit instruction, `page/faq` is based on `origin/develop`, not `main`. The clean, previously unused branch was fast-forwarded to `2f428d8` before implementation, then to `5ade341` after a fresh upstream update during verification. Before delivery, develop's `6235c44` was merged to preserve the shared 12-month installment update; its overlapping FAQ edit is reflected in the new content module. All FAQ-specific implementation, content and verification files remain inside `app/faq/`; shared pages, APIs, authentication, payment, environment settings and global styles are unchanged relative to that base.
 
 This page-specific record documents the FAQ change without editing the root `PROJECT_CONTEXT.md`, in accordance with the owner's stricter route-only write boundary. It supersedes the generic main-based branch guidance for this chat only.
 
@@ -20,7 +20,7 @@ This page-specific record documents the FAQ change without editing the root `PRO
 
 Product statements were checked against `PROJECT_CONTEXT.md`, `/installments`, the installment planner, the home payment samples, the dashboard, the login flow and `/contact` at the develop base above. The FAQ describes the current demo state: no live inventory, actual online booking, financial balance or real payment. The updated base supports SMS.ir delivery and PostgreSQL accounts when configured, so the login answer describes the existing recovery flow without claiming that delivery is universally unavailable or guaranteed.
 
-The installment page presents 3/4/6/9-month periods and one guarantee cheque; the home cards also show 12-month illustrative examples. The FAQ explains this distinction rather than presenting either as an approved offer. No deposit percentage, financing rate, guarantee formula, refund deadline or cancellation charge is invented.
+The installment page presents 3/4/6/9/12-month periods and one guarantee cheque. The FAQ reads the period label from the existing shared `lib/installment-options.ts` so that it stays consistent with the installment page. Home payment amounts remain illustrative examples. No deposit percentage, financing rate, guarantee formula, refund deadline or cancellation charge is invented.
 
 Travel guidance was checked on 2026-10-04 against these primary sources, linked beside the relevant answers:
 

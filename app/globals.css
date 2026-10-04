@@ -129,7 +129,7 @@ h1, h2, h3, p { margin-top: 0; }
 .planner-heading p { margin: 7px 0 0; color: var(--muted); font-size: 14px; font-weight: 700; }
 .duration-field { margin-top: 30px; }
 .duration-field > span { display: block; margin-bottom: 9px; font-size: 14px; font-weight: 800; }
-.duration-options { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.duration-options { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 .duration-options button { display: flex; min-height: 78px; align-items: baseline; justify-content: center; gap: 6px; border: 1px solid var(--border); border-radius: var(--radius-md); color: var(--navy); background: var(--canvas); transition: border-color .18s ease, background .18s ease, transform .18s ease; }
 .duration-options button:hover { border-color: #e4a4bd; transform: translateY(-2px); }
 .duration-options button[aria-pressed="true"] { border-color: var(--pink); color: white; background: var(--pink); box-shadow: 0 10px 24px rgb(194 29 91 / 18%); }

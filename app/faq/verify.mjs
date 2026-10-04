@@ -59,6 +59,7 @@ try {
   for (const query of ["۱۲", "١٢", "12"]) {
     await search.fill(query);
     await expect(page.locator("#faq-installment-duration")).toBeVisible();
+    await expect(page.locator("#faq-installment-duration")).toContainText("۳، ۴، ۶، ۹ یا ۱۲");
     const current = await details.locator("summary").allTextContents();
     if (digitResults) assert.deepEqual(current, digitResults);
     digitResults = current;
