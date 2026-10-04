@@ -4,8 +4,9 @@ node_modules
 .pnpm-store
 .python-packages
 data
-.env.local
-.env*.local
+.env
+.env.*
+!.env.example
 *.log
 *.tsbuildinfo
 design_system

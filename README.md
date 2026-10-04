@@ -72,3 +72,21 @@ NEXT_PUBLIC_DASHBOARD_URL=https://dashboard.example.com
 ```
 
 دکمهٔ «حساب و سبد خرید» و صفحهٔ `/account` بدون تغییر در صفحه‌های عمومی، کاربر را به آن پنل هدایت می‌کنند. جایگزین کردن فهرست نمونهٔ تورها با API داشبورد فقط به تغییر منبع `lib/tour-catalog.ts` نیاز دارد.
+# اجرای محلی Docker روی پورت 3030
+
+```powershell
+docker compose --env-file .env.compose.local -f compose.develop.yaml -p ghestiroo_develop up -d --build --wait
+```
+
+در صورت تنظیم `PGHOST` یا `DATABASE_URL`، همهٔ مسیرهای حساب از PostgreSQL استفاده می‌کنند؛
+Compose پورت 3030 همین حالت را فعال می‌کند. دیتابیس موجود و کاربرانش حفظ می‌شوند.
+JSON کاربران فقط برای اجرای مستقل بدون تنظیم دیتابیس است و خودکار به PostgreSQL منتقل نمی‌شود.
+چالش‌های تأیید همچنان در `/app/data` و volume با نام `ghestiroo_develop_app_data` حفظ می‌شوند.
+
+برای بررسی مبدأ درخواست، `AUTH_ALLOWED_ORIGINS` در Compose فقط
+`http://127.0.0.1:3030` و `http://localhost:3030` را مجاز می‌کند. آدرس داخلی کانتینر
+با آدرس مرورگر متفاوت است؛ هدرهای forwarded مبنای اعتماد نیستند.
+برای محیط دیگری این فهرست را با مبدأهای دقیق همان محیط تنظیم کنید.
+
+ارسال پیامک واقعی با `SMS_DRIVER=smsir` و کلید و قالب‌های SMS.ir در فایل محلی `.env`
+فعال می‌شود. `SMS_DRIVER=console` همراه `SMS_TEST_MODE=true` فقط برای تست جداگانه است.
