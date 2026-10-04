@@ -7,6 +7,7 @@ import type { HomeVisualVariant } from "@/components/concept-home";
 import styles from "./concept-home.module.css";
 import { HomeSearchIcon } from "./home-search-icon";
 import { HomeSmartSearch } from "./home-smart-search";
+import { HomeServiceHero } from "./home-service-hero";
 
 type ConceptEvent =
   | "theme_variant_viewed"
@@ -49,7 +50,7 @@ const productRoutes: Record<Exclude<ProductType, "smart">, string> = {
   tour: "/tours", flight: "/flights", hotel: "/hotels", visa: "/services", train: "/contact", bus: "/contact"
 };
 
-export function ConceptSearch({ variant, showScopeSelector = false }: { variant: HomeVisualVariant; showScopeSelector?: boolean }) {
+export function ConceptSearch({ variant, showScopeSelector = false, withHero = false }: { variant: HomeVisualVariant; showScopeSelector?: boolean; withHero?: boolean }) {
   const router = useRouter();
   const searchId = useId();
   const started = useRef(false);
@@ -127,7 +128,7 @@ export function ConceptSearch({ variant, showScopeSelector = false }: { variant:
     </div>
   );
 
-  return (
+  const search = (
     <section className={styles.searchShell} aria-label="جست‌وجوی سفر">
       <div className={styles.searchTopline}>
         <div><span>جست‌وجوی سریع</span><strong>سفر مناسب را از همین‌جا پیدا کن</strong></div>
@@ -153,6 +154,12 @@ export function ConceptSearch({ variant, showScopeSelector = false }: { variant:
       </div>
     </section>
   );
+
+  // The public Hero reads these exact selections; search and form state stay mounted.
+  return withHero ? <>
+    <HomeServiceHero product={product} scope={scope} />
+    <div className={`${styles.container} ${styles.searchWrap}`}>{search}</div>
+  </> : search;
 }
 
 export function TrackedLink({

@@ -63,7 +63,7 @@ export function ConceptHome({ variant, preview = true }: { variant: HomeVisualVa
 
       <div>
         {!preview ? <h1 className={styles.pageTitle}>قسطی روو؛ انتخاب سفر و پرداخت اقساطی</h1> : null}
-        <section className={styles.hero}>
+        {preview ? <><section className={styles.hero}>
           <Image alt="چشم‌انداز یک سفر بین‌المللی" className={styles.heroImage} fill priority sizes="100vw" src={preview ? meta.hero : meta.hero.replace(".png", ".webp")} />
           <div className={styles.heroScrim} />
           <div className={styles.heroGlow} />
@@ -79,7 +79,8 @@ export function ConceptHome({ variant, preview = true }: { variant: HomeVisualVa
           </div> : null}
         </section>
 
-        <div className={`${styles.container} ${styles.searchWrap}`}><ConceptSearch variant={variant} showScopeSelector={!preview} /></div>
+        <div className={`${styles.container} ${styles.searchWrap}`}><ConceptSearch variant={variant} /></div>
+        </> : <ConceptSearch variant={variant} showScopeSelector withHero />}
 
         <section className={`${styles.container} ${styles.trustRail}`} aria-label="اصول اعتماد قسطی روو">
           <article><span>۰۱</span><div><strong>اول، انتخاب آگاهانه</strong><p>جزئیات سفر را پیش از تصمیم مقایسه می‌کنی.</p></div></article>
