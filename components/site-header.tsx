@@ -49,7 +49,7 @@ const dropdownMenus: Record<"tours" | "guide", DropdownMenu> = {
       { href: "/installments#installment-calculator", label: "محاسبه‌گر اقساط" },
       { href: "/faq", label: "پرسش‌های متداول" },
       { href: "/articles", label: "مجله گردشگری" },
-      { href: "/terms#reservation-payment", label: "قوانین رزرو و پرداخت" }
+      { href: "/terms", label: "قوانین رزرو و پرداخت" }
     ]
   }
 };
