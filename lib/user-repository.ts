@@ -79,6 +79,8 @@ const jsonUserRepository: UserRepository = {
       const store = await readStore();
       const index = store.users.findIndex((existing) => existing.id === user.id);
       if (index === -1) throw new Error("USER_NOT_FOUND");
+      // A stale MFA/profile snapshot must never restore an old password or session.
+      if ((store.users[index].sessionVersion ?? 0) !== (user.sessionVersion ?? 0)) throw new Error("USER_VERSION_CONFLICT");
       store.users[index] = user;
       await writeStore(store);
       return user;
