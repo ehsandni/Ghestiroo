@@ -21,6 +21,7 @@ export function LogoutButton() {
         signal: AbortSignal.timeout(15000)
       });
       if (!response.ok) throw new Error("Logout failed");
+      window.dispatchEvent(new Event("ghestiroo:auth-change"));
       // Older page branches still serve the home page at /.
       const homeResponse = await fetch("/home", {
         method: "HEAD",

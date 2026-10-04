@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { SupportChat } from "@/components/support-chat";
 
 const estedad = localFont({
   src: "../node_modules/@fontsource-variable/estedad/files/estedad-arabic-wght-normal.woff2",
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <SiteHeader />
         <main id="main-content">{children}</main>
         <SiteFooter />
+        <SupportChat />
       </body>
     </html>
   );

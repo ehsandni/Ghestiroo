@@ -15,7 +15,7 @@ import logo from "../brand-logo-wordmark.webp";
 import { appConfig } from "@/lib/config";
 import styles from "./site-header.module.css";
 
-type MenuId = "tours" | "guide";
+type MenuId = "tours" | "tickets" | "guide";
 
 type NavigationItem = {
   href: string;
@@ -29,7 +29,7 @@ type DropdownMenu = {
   items: NavigationItem[];
 };
 
-const dropdownMenus: Record<"tours" | "guide", DropdownMenu> = {
+const dropdownMenus: Record<MenuId, DropdownMenu> = {
   tours: {
     id: "tours",
     label: "تور ها",
@@ -39,17 +39,28 @@ const dropdownMenus: Record<"tours" | "guide", DropdownMenu> = {
       { href: "/tours?type=domestic", label: "تورهای داخلی" }
     ]
   },
+  tickets: {
+    id: "tickets",
+    label: "نوع بلیط",
+    activePaths: ["/flights"],
+    items: [
+      { href: "/flights", label: "هواپیما" },
+      { href: "/contact?product=train", label: "قطار" },
+      { href: "/contact?product=bus", label: "اتوبوس" }
+    ]
+  },
   guide: {
     id: "guide",
     label: "راهنمای سفر و خرید اقساطی",
-    activePaths: ["/guide", "/installments", "/faq", "/articles", "/terms"],
+    activePaths: ["/guide", "/installments", "/faq", "/articles", "/terms", "/about"],
     items: [
       { href: "/guide", label: "راهنمای انتخاب تور" },
       { href: "/installments", label: "شرایط خرید اقساطی" },
       { href: "/installments#installment-calculator", label: "محاسبه‌گر اقساط" },
       { href: "/faq", label: "پرسش‌های متداول" },
       { href: "/articles", label: "مجله گردشگری" },
-      { href: "/terms#reservation-payment", label: "قوانین رزرو و پرداخت" }
+      { href: "/terms", label: "قوانین رزرو و پرداخت" },
+      { href: "/about", label: "درباره ما" }
     ]
   }
 };
@@ -197,6 +208,8 @@ export function SiteHeader() {
     const pendingFocus = pendingDropdownFocusRef.current;
     if (!pendingFocus || openDropdown !== pendingFocus.menuId) return;
 
+    const items = menuRefs.current[pendingFocus.menuId]?.querySelectorAll<HTMLAnchorElement>('[role="menuitem"]');
+    items?.[pendingFocus.index]?.focus();
     pendingDropdownFocusRef.current = null;
   }, [openDropdown]);
 
@@ -294,7 +307,7 @@ export function SiteHeader() {
   }
 
   function isMenuActive(menu: DropdownMenu) {
-    return menu.activePaths.some((path) => isActive(path));
+    return menu.activePaths.some((path) => isActive(path)) || menu.items.some(isNavigationItemActive);
   }
 
   function getNavigationLinkClassName(item: NavigationItem) {
@@ -363,7 +376,6 @@ export function SiteHeader() {
 
   function renderDesktopDropdown(menu: DropdownMenu) {
     const isOpen = openDropdown === menu.id;
-    const pendingFocus = pendingDropdownFocusRef.current;
 
     return (
       <div
@@ -397,8 +409,8 @@ export function SiteHeader() {
             }}
             role="menu"
           >
-            {menu.items.map((item, index) => (
-              <Link aria-current={isNavigationItemActive(item) ? "page" : undefined} className={getNavigationLinkClassName(item)} autoFocus={pendingFocus?.menuId === menu.id && pendingFocus.index === index} href={item.href} key={item.label} onKeyDown={(event) => handleDesktopMenuKeyDown(event, menu.id)} role="menuitem">
+            {menu.items.map((item) => (
+              <Link aria-current={isNavigationItemActive(item) ? "page" : undefined} className={getNavigationLinkClassName(item)} href={item.href} key={item.label} onClick={() => setOpenDropdown(null)} onKeyDown={(event) => handleDesktopMenuKeyDown(event, menu.id)} role="menuitem">
                 {item.label}
               </Link>
             ))}
@@ -481,7 +493,7 @@ export function SiteHeader() {
         <nav className={styles.desktopNav} aria-label="ناوبری اصلی" ref={desktopNavigationRef}>
           <Link className={getNavigationLinkClassName(directNavigation[0])} href={directNavigation[0].href}>{directNavigation[0].label}</Link>
           {renderDesktopDropdown(dropdownMenus.tours)}
-          <Link className={isActive("/flights") ? styles.active : undefined} href="/flights">نوع بلیط</Link>
+          {renderDesktopDropdown(dropdownMenus.tickets)}
           <Link className={isActive("/hotels") ? styles.active : undefined} href="/hotels">هتل</Link>
           <Link className={getNavigationLinkClassName(directNavigation[1])} href={directNavigation[1].href}>{directNavigation[1].label}</Link>
           <Link className={getNavigationLinkClassName(directNavigation[2])} href={directNavigation[2].href}>{directNavigation[2].label}</Link>
@@ -530,7 +542,7 @@ export function SiteHeader() {
                 <span dir="ltr">{appConfig.supportPhoneDisplay}</span>
               </Link>
               {renderMobileDropdown(dropdownMenus.tours)}
-              <Link className={isActive("/flights") ? styles.active : undefined} href="/flights" onClick={() => setIsMobileMenuOpen(false)}>نوع بلیط</Link>
+              {renderMobileDropdown(dropdownMenus.tickets)}
               <Link className={isActive("/hotels") ? styles.active : undefined} href="/hotels" onClick={() => setIsMobileMenuOpen(false)}>هتل</Link>
               <Link className={getNavigationLinkClassName(directNavigation[1])} href={directNavigation[1].href} onClick={() => setIsMobileMenuOpen(false)}>{directNavigation[1].label}</Link>
               <Link className={getNavigationLinkClassName(directNavigation[2])} href={directNavigation[2].href} onClick={() => setIsMobileMenuOpen(false)}>{directNavigation[2].label}</Link>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { installmentDurationLabel } from "@/lib/installment-options";
 import guideImage from "@/public/concepts/destination-istanbul.png";
 import { GuideChecklist } from "./guide-checklist";
 import { GuideIcon, type GuideIconName } from "./guide-icon";
@@ -419,7 +420,7 @@ export default function GuidePage() {
                 </dl>
                 <div className={styles.costFooter}>
                   <p>
-                    دوره‌های معرفی‌شده در ساختار فعلی: ۳، ۴، ۶ و ۹ ماهه. مبلغ‌ها
+                    دوره‌های معرفی‌شده در ساختار فعلی: {installmentDurationLabel} ماهه. مبلغ‌ها
                     و شرایط نهایی باید برای پکیج انتخابی تأیید شوند.
                   </p>
                   <Link className={styles.inlineLink} href="/installments">

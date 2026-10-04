@@ -1,15 +1,12 @@
 .page {
   min-height: 70vh;
   color: #071a33;
-  background:
-    radial-gradient(52rem 32rem at 90% 8%, rgb(181 22 77 / 5%), transparent 70%),
-    radial-gradient(48rem 30rem at 8% 42%, rgb(232 215 190 / 22%), transparent 72%),
-    linear-gradient(180deg, #fffdfb 0%, #f4f5f6 56%, #fbf8f4 100%);
+  background: var(--page-background);
   font-family: var(--font-estedad), sans-serif;
 }
 
 .container { width: min(1180px, calc(100% - 48px)); margin-inline: auto; }
-.hero { position: relative; overflow: hidden; padding: clamp(82px, 9vw, 126px) 0 74px; color: #071a33; background: radial-gradient(circle at 12% 24%, rgb(232 215 190 / 62%), transparent 30%), radial-gradient(circle at 88% 76%, rgb(181 22 77 / 7%), transparent 32%), #fbf8f4; isolation: isolate; }
+.hero { position: relative; overflow: hidden; padding: clamp(82px, 9vw, 126px) 0 74px; color: #071a33; background: radial-gradient(circle at 12% 24%, rgb(232 215 190 / 62%), transparent 30%), radial-gradient(circle at 88% 76%, rgb(181 22 77 / 7%), transparent 32%), var(--page-background); isolation: isolate; }
 .hero::after { position: absolute; z-index: -1; inset: -35%; opacity: .035; background: repeating-radial-gradient(circle, transparent 0 34px, #071a33 35px 36px); content: ""; }
 .eyebrow { display: inline-flex; align-items: center; gap: 9px; color: #b5164d; font-size: 12px; font-weight: 700; }
 .eyebrow::before, .sectionTag::before { width: 28px; height: 1px; background: currentColor; content: ""; }

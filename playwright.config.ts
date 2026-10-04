@@ -29,6 +29,7 @@ export default defineConfig({
       MFA_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
       MFA_ENABLED: "true",
       SMS_DRIVER: "console",
+      SMS_TEST_MODE: "true",
       TRAVEL_SUPPLIER_URL: "",
       PERSIAN_FONT_PATH: resolve("public/fonts/b-nazanin.ttf"),
       PYTHON_BIN: process.env.PYTHON_BIN || (process.platform === "win32" ? "python" : "python3"),

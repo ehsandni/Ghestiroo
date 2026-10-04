@@ -1,0 +1,177 @@
+.page {
+  font-variation-settings: normal;
+  padding: 26px 0 88px;
+  background: var(--page-background);
+}
+
+.container { width: min(1180px, calc(100% - 64px)); margin-inline: auto; }
+.breadcrumb { display: flex; align-items: center; gap: 13px; min-height: 44px; color: #637082; font-size: 11px; }
+.breadcrumb a { display: inline-flex; min-height: 44px; align-items: center; }
+.breadcrumb a:hover { color: var(--pink); }
+.breadcrumb [aria-current] { color: var(--navy); }
+.breadcrumb > span[aria-hidden] { color: #b5b7bd; }
+
+.hero { display: grid; grid-template-columns: 1.2fr 1fr; align-items: center; gap: clamp(32px, 6vw, 88px); padding: 44px 0 72px; }
+.intro { padding-block: 6px; }
+.eyebrow { display: inline-flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 650; }
+.eyebrow > span { width: 26px; height: 1px; background: #9c8262; }
+.intro h1 { margin: 19px 0 20px; font-size: clamp(30px, 3.4vw, 48px); font-weight: 760; line-height: 1.65; letter-spacing: -1.7px; }
+.intro h1 > span { color: var(--pink); }
+.mobileBreak { display: none; }
+.intro > p { margin: 0; color: #566273; font-size: 14px; line-height: 2.2; }
+.officeJump { display: flex; width: fit-content; min-height: 52px; align-items: center; gap: 12px; margin-top: 28px; font-size: 12px; font-weight: 600; }
+.smallIcon { display: grid; width: 43px; height: 43px; place-items: center; border: 1px solid #e4ddd2; border-radius: 50%; }
+.smallIcon svg { width: 19px; height: 19px; }
+.officeJump > svg { width: 17px; height: 17px; margin-inline-start: 10px; transition: transform .2s ease; }
+.officeJump:hover > svg { transform: translateY(3px); }
+.jumpCaption { display: block; margin-top: 1px; color: #667080; font-size: 10px; font-weight: 450; }
+
+.phoneCard { position: relative; isolation: isolate; min-width: 0; overflow: hidden; padding: 32px 34px 29px; border: 1px solid #22384f; border-radius: 24px; color: #fff; background: linear-gradient(135deg, #152e48, #071a33 72%); box-shadow: 0 22px 45px -20px rgb(7 26 51 / 40%); }
+.phoneHeader { display: flex; align-items: center; gap: 12px; }
+.phoneIcon { display: grid; width: 45px; height: 45px; flex-shrink: 0; place-items: center; border: 1px solid rgb(232 215 190 / 25%); border-radius: 14px; color: #e8d7be; background: rgb(232 215 190 / 6%); }
+.phoneIcon svg { width: 21px; height: 21px; }
+.cardLabel { color: #d2d9e1; font-size: 11px; }
+.phoneCard h2 { margin: 27px 0 5px; color: #dee4ec; font-size: 14px; font-weight: 450; }
+.phoneNumber { display: block; width: fit-content; max-width: 100%; font-size: clamp(28px, 3.3vw, 42px); font-weight: 620; line-height: 1.8; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.phoneNumber:hover { color: #e8d7be; }
+.phoneHours { display: flex; align-items: center; gap: 8px; margin-top: 7px; color: #c1cbd6; font-size: 12px; }
+.phoneHours svg { width: 16px; height: 16px; }
+.phoneActions { position: relative; display: flex; gap: 10px; margin-top: 28px; padding-bottom: 38px; }
+.callButton { display: flex; min-width: 0; min-height: 50px; flex: 1; align-items: center; justify-content: center; gap: 10px; padding: 10px 18px; border-radius: 10px; color: #fff; background: var(--pink); font-size: 12px; font-weight: 600; transition: background .2s ease; }
+.callButton:hover { background: var(--pink-dark); }
+.callButton > svg { width: 18px; height: 18px; }
+.callButton > svg:last-child { margin-inline-start: auto; }
+.copyControl { flex: 0 0 auto; }
+.copyButton { display: grid; width: 50px; height: 50px; place-items: center; border: 1px solid #607085; border-radius: 10px; color: #e2e8ee; background: rgb(255 255 255 / 4%); transition: background .2s ease; }
+.copyButton:hover { background: rgb(255 255 255 / 13%); }
+.copyButton svg { width: 20px; height: 20px; }
+.copyStatus { position: absolute; inset-inline: 0; bottom: 0; color: #e8d7be; font-size: 10px; line-height: 1.8; }
+.phoneFootnote { display: block; border-top: 1px solid rgb(255 255 255 / 13%); padding-top: 13px; color: #b9c7d4; font-size: 10px; }
+.phoneCard :focus-visible { outline-color: #e8d7be; }
+.orbit { position: absolute; z-index: -1; top: -90px; left: -160px; width: 350px; height: 350px; pointer-events: none; }
+.orbit span { position: absolute; inset: 0; border: 1px solid rgb(232 215 190 / 9%); border-radius: 50%; }
+.orbit span:nth-child(2) { inset: 35px; }
+.orbit span:nth-child(3) { inset: 70px; background: radial-gradient(circle, rgb(232 215 190 / 5%), transparent 70%); }
+
+.channels { min-width: 0; }
+.sectionHeading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 26px; }
+.kicker { display: block; margin-bottom: 8px; color: #6b5c49; font-size: 10px; font-weight: 600; }
+.sectionHeading h2 { margin: 0; font-size: clamp(20px, 2vw, 27px); font-weight: 700; letter-spacing: -.7px; line-height: 1.7; }
+.sectionHeading > p { margin: 0 0 3px; color: #637082; font-size: 11px; }
+.channelGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.channelCard { display: flex; min-width: 0; flex-direction: column; padding: 25px 25px 21px; border: 1px solid #e9e6e2; border-radius: 18px; background: #fffdfb; box-shadow: 0 6px 18px rgb(7 26 51 / 2%); transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease; }
+.channelCard:hover { transform: translateY(-4px); border-color: #c7b9a6; box-shadow: 0 14px 28px rgb(7 26 51 / 6%); }
+.staticChannel:hover { transform: none; border-color: #e9e6e2; box-shadow: 0 6px 18px rgb(7 26 51 / 2%); }
+.channelTop { display: flex; align-items: center; justify-content: space-between; }
+.channelTop > svg { width: 18px; height: 18px; color: #748092; }
+.channelIcon { display: grid; width: 45px; height: 45px; place-items: center; border-radius: 13px; color: #324c65; background: #eef1f4; }
+.whatsappIcon { color: #356452; background: #edf4ef; }
+.instagramIcon { color: #844e5e; background: #f6edef; }
+.channelIcon svg { width: 23px; height: 23px; }
+.channelCard h3 { margin: 22px 0 7px; font-size: 15px; font-weight: 650; }
+.channelCard p { margin: 0; color: #616c7b; font-size: 12px; line-height: 1.9; }
+.channelCard .email, .channelCard .socialHandle { width: fit-content; max-width: 100%; font-family: var(--font-inter), sans-serif; font-size: 13px; overflow-wrap: anywhere; }
+.channelAction { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 26px; border-top: 1px solid #edeae6; padding-top: 16px; color: #243d58; font-size: 11px; font-weight: 600; }
+.channelAction svg { width: 17px; height: 17px; transition: transform .2s ease; }
+.channelCard:hover .channelAction svg { transform: translateX(-4px); }
+
+.officeSection { margin-top: 68px; scroll-margin-top: 115px; }
+.cityTag { display: inline-flex; min-height: 33px; align-items: center; gap: 6px; padding: 4px 12px; border: 1px solid #e5dfd7; border-radius: 24px; color: #5c605f; font-size: 10px; }
+.cityTag svg { width: 14px; height: 14px; }
+.officePanel { display: grid; grid-template-columns: .9fr 1.25fr; overflow: hidden; border: 1px solid #e9e6e2; border-radius: 22px; background: #fffdfb; }
+.officeDetails { padding: 33px; }
+.officeIcon { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 13px; color: #72614b; background: #f4eee5; }
+.officeIcon svg { width: 23px; height: 23px; }
+.officeDetails h3 { margin: 19px 0 10px; font-size: 19px; font-weight: 650; }
+.officeDetails address { max-width: 355px; color: #586474; font-size: 14px; font-style: normal; line-height: 2.2; }
+.officeHours { display: flex; align-items: center; gap: 11px; margin-block: 23px; border-top: 1px solid #ece7e0; padding-top: 21px; }
+.officeHours > svg { width: 20px; height: 20px; color: #667080; }
+.officeHours span { display: block; margin-bottom: 3px; color: #637082; font-size: 10px; }
+.officeHours strong { display: block; font-size: 13px; font-weight: 550; }
+.directions { display: flex; min-height: 48px; align-items: center; justify-content: center; gap: 8px; padding: 10px; border: 1px solid #ced3d8; border-radius: 10px; color: #203952; font-size: 11px; font-weight: 600; transition: background .2s ease, border-color .2s ease; }
+.directions:hover { border-color: #9caab6; background: #f3f5f7; }
+.directions svg { width: 18px; height: 18px; }
+.directions svg:last-child { width: 16px; height: 16px; margin-inline-start: auto; }
+.mapPanel { display: flex; min-width: 0; min-height: 380px; flex-direction: column; border-inline-start: 1px solid #e9e6e2; background: #eceee8; }
+.map { display: block; width: 100%; min-height: 345px; flex: 1; border: 0; }
+.mapCaption { display: flex; align-items: center; gap: 7px; padding: 12px 18px; border-top: 1px solid #e1e4dc; color: #566273; background: #f7f8f3; font-size: 10px; }
+.mapCaption svg { width: 15px; height: 15px; }
+.mapCaption > span:last-child { margin-inline-start: auto; color: #596858; font-family: var(--font-inter), sans-serif; font-size: 10px; }
+
+@media (max-width: 1050px) {
+  .hero { gap: 32px; }
+  .intro h1 { font-size: 37px; }
+  .phoneCard { padding-inline: 25px; }
+  .phoneNumber { font-size: 34px; }
+  .channelCard { padding-inline: 21px; }
+  .officeDetails { padding: 28px; }
+}
+
+@media (max-width: 800px) {
+  .container { width: calc(100% - 40px); }
+  .hero { grid-template-columns: 1fr 1fr; gap: 24px; padding-top: 27px; padding-bottom: 52px; }
+  .intro h1 { font-size: 30px; letter-spacing: -1px; }
+  .intro > p { font-size: 13px; }
+  .phoneCard { padding: 25px 23px 23px; }
+  .phoneNumber { font-size: 29px; }
+  .phoneHeader { gap: 9px; }
+  .cardLabel { font-size: 9px; }
+  .phoneIcon { width: 38px; height: 38px; }
+  .phoneHours { font-size: 10px; }
+  .callButton { padding-inline: 12px; font-size: 11px; }
+  .channelGrid { gap: 12px; }
+  .channelCard { padding: 20px 16px 17px; }
+  .channelCard h3 { font-size: 13px; }
+  .channelCard .email { font-size: 11px; }
+  .sectionHeading > p { display: none; }
+  .officePanel { grid-template-columns: 1fr 1.1fr; }
+  .officeDetails { padding: 25px; }
+}
+
+@media (max-width: 620px) {
+  .page { padding-top: 13px; padding-bottom: 48px; }
+  .hero { grid-template-columns: 1fr; gap: 28px; padding-top: 22px; padding-bottom: 43px; }
+  .intro h1 { margin-block: 14px 16px; font-size: clamp(30px, 7.5vw, 40px); line-height: 1.65; }
+  .intro > p { font-size: 13px; }
+  .officeJump { margin-top: 20px; }
+  .phoneCard { padding: 25px 26px 22px; }
+  .phoneCard h2 { margin-top: 24px; }
+  .phoneNumber { font-size: clamp(30px, 8.5vw, 42px); }
+  .cardLabel { font-size: 10px; }
+  .phoneHours { font-size: 11px; }
+  .phoneActions { margin-top: 22px; padding-bottom: 36px; }
+  .callButton { font-size: 12px; }
+  .sectionHeading { align-items: flex-start; gap: 16px; margin-bottom: 21px; }
+  .sectionHeading h2 { font-size: 20px; }
+  .channelGrid { grid-template-columns: 1fr; gap: 12px; }
+  .channelCard { position: relative; padding: 23px 83px 23px 23px; }
+  .channelTop { position: absolute; inset-inline-start: 22px; top: 24px; }
+  .channelTop > svg { display: none; }
+  .channelIcon { width: 43px; height: 43px; }
+  .channelCard h3 { margin: 0 0 8px; font-size: 14px; }
+  .channelCard .email { font-size: 12px; }
+  .channelAction { margin-top: 18px; padding-top: 12px; }
+  .officeSection { margin-top: 43px; scroll-margin-top: 90px; }
+  .cityTag { display: none; }
+  .officePanel { grid-template-columns: 1fr; border-radius: 18px; }
+  .officeDetails { padding: 26px; }
+  .officeDetails address { max-width: none; }
+  .mapPanel { min-height: 310px; border-inline-start: 0; border-top: 1px solid #e9e6e2; }
+  .map { min-height: 290px; }
+  .mapCaption { padding-inline: 13px; }
+}
+
+@media (max-width: 380px) {
+  .container { width: calc(100% - 32px); }
+  .intro h1 { font-size: 31px; }
+  .mobileBreak { display: initial; }
+  .phoneCard { padding-inline: 22px; }
+  .channelCard { padding-inline-start: 78px; padding-inline-end: 18px; }
+  .channelCard .email { font-size: 11px; }
+  .officeDetails { padding: 23px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page a, .page button, .page svg { transition: none; }
+  .channelCard:hover, .channelCard:hover .channelAction svg, .officeJump:hover > svg { transform: none; }
+}

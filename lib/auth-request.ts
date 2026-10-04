@@ -2,7 +2,12 @@ import "server-only";
 
 export async function readAuthBody(request: Request): Promise<unknown> {
   const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) throw new Error("BAD_ORIGIN");
+  // Standalone Docker servers see their internal hostname/port in request.url.
+  // Trust only explicitly configured browser origins, never forwarded headers.
+  const allowedOrigins = process.env.AUTH_ALLOWED_ORIGINS === undefined
+    ? [new URL(request.url).origin]
+    : process.env.AUTH_ALLOWED_ORIGINS.split(",").map((value) => value.trim());
+  if (origin && !allowedOrigins.includes(origin)) throw new Error("BAD_ORIGIN");
   if (!request.headers.get("content-type")?.startsWith("application/json")) throw new Error("BAD_BODY");
   const raw = await request.text();
   if (raw.length > 8192) throw new Error("BAD_BODY");
@@ -22,6 +27,9 @@ export function authError(error: unknown): { message: string; status: number } {
     case "OTP_EXPIRED": return { message: "مهلت کد تمام شده است. کد تازه بگیرید.", status: 410 };
     case "OTP_INVALID": return { message: "کد واردشده درست نیست.", status: 400 };
     case "SMS_NOT_CONFIGURED": return { message: "ارسال پیامک هنوز فعال نشده است.", status: 503 };
+    case "USER_REPOSITORY_UNAVAILABLE": return { message: "دسترسی به حساب‌ها موقتاً ممکن نیست. کمی بعد دوباره تلاش کنید.", status: 503 };
+    case "SMS_PROVIDER_UNAVAILABLE": return { message: "سرویس پیامک در دسترس نیست. کمی بعد دوباره تلاش کنید.", status: 503 };
+    case "SMS_PROVIDER_REJECTED": return { message: "ارسال کد تأیید انجام نشد. کمی بعد دوباره تلاش کنید.", status: 502 };
     default: return { message: "درخواست انجام نشد. دوباره تلاش کنید.", status: 500 };
   }
 }

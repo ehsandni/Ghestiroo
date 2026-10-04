@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PurchaseButton } from "@/app/account/purchase-button";
 import { getTour, tours } from "@/lib/tour-catalog";
 
 export function generateStaticParams() {
@@ -33,7 +34,7 @@ export default async function TourDetailsPage({ params }: { params: Promise<{ sl
           <p>{tour.total}</p>
           <div className="tour-guarantee"><b>۱ فقره</b><span>چک تضمین؛ مبلغ وابسته به مدت انتخابی</span></div>
           <small>فرمول مبلغ چک هنوز نهایی نشده است و پس از اعلام شما به محاسبه‌گر متصل خواهد شد.</small>
-          <Link className="primary-button" href="/account">ادامه و انتخاب تور</Link>
+          <PurchaseButton className="primary-button">ادامه و انتخاب تور</PurchaseButton>
         </aside>
       </div>
     </section>

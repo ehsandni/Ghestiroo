@@ -1,0 +1,76 @@
+name: ghestiroo_develop
+
+x-app-image: &app-image
+  image: ghestiroo-dev:local
+  build:
+    context: .
+    args:
+      NEXT_PUBLIC_APP_URL: http://localhost:3030
+
+x-database-environment: &database-environment
+  PGHOST: db
+  PGPORT: "5432"
+  PGDATABASE: ${POSTGRES_DB:-ghestiroo}
+  PGUSER: ${POSTGRES_USER:-ghestiroo}
+  PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.compose.local}
+
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ghestiroo}
+      POSTGRES_USER: ${POSTGRES_USER:-ghestiroo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.compose.local}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - database
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  ghestiroo_dev:
+    <<: *app-image
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *database-environment
+      AUTH_ALLOWED_ORIGINS: "http://127.0.0.1:3030,http://localhost:3030"
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env.compose.local}
+      MFA_ENABLED: ${MFA_ENABLED:-false}
+      MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:-}
+      PERSIAN_FONT_PATH: ${PERSIAN_FONT_PATH:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-development}
+      TRAVEL_SUPPLIER_URL: ${TRAVEL_SUPPLIER_URL:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - app_data:/app/data
+    ports:
+      - "127.0.0.1:3030:3000"
+    networks:
+      - default
+      - database
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+volumes:
+  app_data:
+    name: ghestiroo_develop_app_data
+  postgres_data:
+
+networks:
+  database:
+    internal: true
