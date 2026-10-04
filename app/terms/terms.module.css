@@ -3,7 +3,7 @@
   --terms-muted: #526071;
   --terms-border: #e5e6e7;
   color: var(--terms-ink);
-  background: radial-gradient(ellipse 700px 440px at 8% 5%, #ece6db80, transparent 80%), #fbf9f6;
+  background: var(--page-background);
   padding-bottom: 26px;
 }
 

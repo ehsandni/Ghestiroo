@@ -3,7 +3,7 @@
   z-index: 50;
   top: 0;
   border-bottom: 1px solid transparent;
-  background: var(--canvas);
+  background: var(--page-background);
   font-family: var(--font-estedad), sans-serif;
   transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }

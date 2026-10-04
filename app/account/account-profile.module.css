@@ -1,4 +1,4 @@
-.page { padding: 28px 0 80px; background: radial-gradient(ellipse at 100% 0, #e8d7be26, transparent 45%), #f8f9fb; color: #132d4b; }
+.page { padding: 28px 0 80px; background: var(--page-background); color: #132d4b; }
 .container { width: min(1180px, calc(100% - 48px)); margin-inline: auto; }
 .breadcrumb { display: flex; align-items: center; gap: 12px; font-size: 11px; color: #657286; }
 .breadcrumb a:hover { color: #b5164d; }

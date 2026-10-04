@@ -2,10 +2,7 @@
   padding: 22px 0 30px;
   color: var(--navy);
   font-variation-settings: normal;
-  background:
-    radial-gradient(ellipse 560px 330px at 62% 190px, rgb(232 215 190 / 30%), transparent 80%),
-    radial-gradient(ellipse 440px 340px at 25% 360px, rgb(206 214 230 / 23%), transparent 80%),
-    #fbf9f6;
+  background: var(--page-background);
 }
 .container { width: min(1080px, calc(100% - 64px)); margin-inline: auto; }
 .breadcrumb { display: flex; align-items: center; gap: 13px; min-height: 44px; color: #667080; font-size: 11px; }

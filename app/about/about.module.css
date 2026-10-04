@@ -1,6 +1,6 @@
 .page {
   padding: 56px 0 64px;
-  background: var(--canvas);
+  background: var(--page-background);
   font-variation-settings: normal;
 }
 

@@ -4,7 +4,7 @@
   min-height: 80vh;
   padding: 28px 0 48px;
   color: var(--navy);
-  background: linear-gradient(145deg, #f8f7f4, #f5f6f8 55%, #faf8f5);
+  background: var(--page-background);
 }
 
 .container { width: min(1280px, calc(100% - 64px)); margin-inline: auto; }
