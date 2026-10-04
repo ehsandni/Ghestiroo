@@ -1,3 +1,5 @@
+import { installmentDurationLabel } from "./installment-options";
+
 export type Tour = {
   slug: string;
   name: string;
@@ -23,7 +25,7 @@ export const tours: Tour[] = [
     destination: "آنتالیا",
     scope: "international",
     duration: "۷ شب · دو بزرگسال · هتل ۵ ستاره",
-    payment: "یک پیش‌پرداخت + اقساط ۳، ۴، ۶ یا ۹ ماهه",
+    payment: `یک پیش‌پرداخت + اقساط ${installmentDurationLabel} ماهه`,
     total: "مبلغ‌ها پس از انتخاب مدت و اعمال فرمول نهایی محاسبه می‌شوند.",
     featured: true,
     visual: "sea",
@@ -36,7 +38,7 @@ export const tours: Tour[] = [
     destination: "استانبول",
     scope: "international",
     duration: "۵ شب · دو بزرگسال · پرواز و هتل",
-    payment: "یک پیش‌پرداخت + اقساط ۳، ۴، ۶ یا ۹ ماهه",
+    payment: `یک پیش‌پرداخت + اقساط ${installmentDurationLabel} ماهه`,
     total: "مبلغ‌ها پس از انتخاب مدت و اعمال فرمول نهایی محاسبه می‌شوند.",
     featured: true,
     visual: "city",
@@ -49,7 +51,7 @@ export const tours: Tour[] = [
     destination: "کیش",
     scope: "domestic",
     duration: "۴ شب · دو بزرگسال · ترانسفر",
-    payment: "یک پیش‌پرداخت + اقساط ۳، ۴، ۶ یا ۹ ماهه",
+    payment: `یک پیش‌پرداخت + اقساط ${installmentDurationLabel} ماهه`,
     total: "مبلغ‌ها پس از انتخاب مدت و اعمال فرمول نهایی محاسبه می‌شوند.",
     featured: false,
     visual: "island",

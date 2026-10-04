@@ -1,9 +1,25 @@
-import Link from "next/link";
+import type { Metadata } from "next";
+import { getCurrentUser } from "@/lib/auth";
+import { AccountProfile } from "./account-profile";
+import { EMPTY_PROFILE } from "./profile-model";
+import { getProfile } from "./profile-repository";
 
-const configuredDashboardUrl = process.env.NEXT_PUBLIC_DASHBOARD_URL;
-const hasExternalDashboard = Boolean(configuredDashboardUrl && /^https?:\/\//.test(configuredDashboardUrl));
+export const metadata: Metadata = { title: "پروفایل کاربری", robots: { index: false, follow: false } };
+export const dynamic = "force-dynamic";
 
-export default function AccountEntryPage() {
-  const href = hasExternalDashboard ? configuredDashboardUrl! : "/login";
-  return <section className="page-section"><div className="container account-entry"><div><span className="eyebrow">حساب و سبد خرید</span><h1>نقطهٔ ورود سایت به داشبورد شما</h1><p>فرانت سایت مستقل است و صفحه‌های عمومی را کامل نمایش می‌دهد. با قراردادن آدرس پنل آمادهٔ شما در <code>NEXT_PUBLIC_DASHBOARD_URL</code>، این دکمه کاربر را مستقیم به همان پنل می‌برد؛ تا آن زمان، مسیر ورود داخلی نمایش داده می‌شود.</p></div><div className="account-entry-card"><span>{hasExternalDashboard ? "اتصال داشبورد فعال است" : "آمادهٔ اتصال به داشبورد"}</span><strong>حساب، سفارش‌ها و سبد خرید</strong><p>{hasExternalDashboard ? "برای مدیریت درخواست‌ها وارد پنل شوید." : "این بخش در مرحلهٔ اتصال، با داشبورد موجود شما جایگزین می‌شود."}</p><Link className="primary-button" href={href} {...(hasExternalDashboard ? { target: "_blank", rel: "noreferrer" } : {})}>{hasExternalDashboard ? "ورود به داشبورد" : "ورود به حساب"}</Link></div></div></section>;
+function safeReturnPath(value: string | string[] | undefined) {
+  if (typeof value !== "string") return null;
+  return /^\/(hotels|flights|tours)(\/[a-z0-9-]+)?$/.test(value) ? value : null;
+}
+
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ returnTo?: string | string[] }> }) {
+  const [user, query] = await Promise.all([getCurrentUser(), searchParams]);
+  let profile = { ...EMPTY_PROFILE };
+  let loadError = false;
+  if (user) {
+    try { profile = await getProfile(user.id); } catch { loadError = true; }
+  }
+  const dashboardUrl = process.env.NEXT_PUBLIC_DASHBOARD_URL;
+  const externalDashboard = dashboardUrl && /^https?:\/\//.test(dashboardUrl) ? dashboardUrl : null;
+  return <AccountProfile key={user?.id ?? "guest"} user={user ? { id: user.id, name: user.name, email: user.email } : null} initialProfile={profile} loadError={loadError} returnTo={safeReturnPath(query.returnTo)} externalDashboard={externalDashboard} />;
 }

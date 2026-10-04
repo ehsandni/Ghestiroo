@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PurchaseButton } from "@/app/account/purchase-button";
 import { hotelSamples } from "@/lib/travel-content";
 import styles from "@/components/travel-directory.module.css";
 
@@ -25,7 +26,7 @@ export default function HotelsPage() {
         <div className={styles.sectionHead}><div><span className={styles.sectionTag}>فهرست اقامت‌ها</span><h2>هتل‌های پیشنهادی</h2><p>داده‌ها در این نسخه نمایشی‌اند و برای نمایش ساختار تجربهٔ کاربری آماده شده‌اند.</p></div></div>
         <div className={styles.filters}><button className={styles.active} type="button">همه مقصدها</button><button type="button">ترکیه</button><button type="button">تایلند</button><button type="button">امارات</button><button type="button">۵ ستاره</button></div>
         <div className={styles.grid}>
-          {hotelSamples.map((hotel) => <article className={styles.card} key={hotel.name}><div className={styles.visual}><span>{hotel.city}، {hotel.country}</span></div><div className={styles.content}><h2 dir="ltr">{hotel.name}</h2><p>{hotel.feature}</p><ul className={styles.meta}><li>{hotel.stars} ستاره</li><li>امتیاز {hotel.rating}</li></ul><div className={styles.price}><div><span>قیمت نمونه اقامت</span><strong>{hotel.price}</strong></div><Link className={styles.link} href="/contact">بررسی ظرفیت ←</Link></div></div></article>)}
+          {hotelSamples.map((hotel) => <article className={styles.card} key={hotel.name}><div className={styles.visual}><span>{hotel.city}، {hotel.country}</span></div><div className={styles.content}><h2 dir="ltr">{hotel.name}</h2><p>{hotel.feature}</p><ul className={styles.meta}><li>{hotel.stars} ستاره</li><li>امتیاز {hotel.rating}</li></ul><div className={styles.price}><div><span>قیمت نمونه اقامت</span><strong>{hotel.price}</strong></div><Link className={styles.link} href="/contact">بررسی ظرفیت ←</Link></div><PurchaseButton /></div></article>)}
         </div>
       </section>
     </div>
