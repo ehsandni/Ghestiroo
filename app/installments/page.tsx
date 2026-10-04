@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { InstallmentPlanner } from "@/components/installment-planner";
+import { installmentDurationLabel } from "@/lib/installment-options";
 
 export default function InstallmentsPage() {
   return (
@@ -11,12 +12,12 @@ export default function InstallmentsPage() {
           <p>روش پرداخت قسطی روو یک ساختار مشخص دارد: ابتدا یک پیش‌پرداخت، سپس اقساط ماهانه و تنها یک فقره چک تضمین.</p>
           <div className="intro-actions">
             <Link className="primary-button" href="/tours">انتخاب تور</Link>
-            <span>دوره‌های قابل انتخاب: ۳، ۴، ۶ و ۹ ماهه</span>
+            <span>دوره‌های قابل انتخاب: {installmentDurationLabel} ماهه</span>
           </div>
         </div>
         <div className="installment-principles" aria-label="اصول خرید اقساطی">
           <article><b>۰۱</b><span><strong>یک پیش‌پرداخت</strong><small>پیش از شروع اقساط</small></span></article>
-          <article><b>۰۲</b><span><strong>چند قسط ماهانه</strong><small>۳، ۴، ۶ یا ۹ ماهه</small></span></article>
+          <article><b>۰۲</b><span><strong>چند قسط ماهانه</strong><small>{installmentDurationLabel} ماهه</small></span></article>
           <article><b>۰۳</b><span><strong>یک چک تضمین</strong><small>مبلغ وابسته به مدت انتخابی</small></span></article>
         </div>
       </div>

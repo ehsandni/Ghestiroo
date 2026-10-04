@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-
-const installmentDurations = [3, 4, 6, 9] as const;
+import { installmentDurations } from "@/lib/installment-options";
 
 export function InstallmentPlanner() {
   const [months, setMonths] = useState<(typeof installmentDurations)[number]>(6);
