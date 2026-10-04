@@ -45,8 +45,25 @@ export function SupportChat() {
   useEffect(() => {
     // A different account must not inherit another person's in-memory draft.
     const clear = () => { setMessage(""); setEntries([]); };
-    window.addEventListener("ghestiroo:auth-change", clear);
-    return () => window.removeEventListener("ghestiroo:auth-change", clear);
+    let channel: BroadcastChannel | undefined;
+    try {
+      channel = new BroadcastChannel("ghestiroo:auth-change");
+      channel.onmessage = (event: MessageEvent<unknown>) => { if (event.data === "auth-change") clear(); };
+    } catch {
+      // If cross-tab messaging is unavailable, do not retain drafts in a hidden tab.
+    }
+    const clearAndNotify = () => {
+      clear();
+      channel?.postMessage("auth-change");
+    };
+    const clearWhenHidden = () => { if (!channel && document.visibilityState === "hidden") clear(); };
+    window.addEventListener("ghestiroo:auth-change", clearAndNotify);
+    document.addEventListener("visibilitychange", clearWhenHidden);
+    return () => {
+      window.removeEventListener("ghestiroo:auth-change", clearAndNotify);
+      document.removeEventListener("visibilitychange", clearWhenHidden);
+      channel?.close();
+    };
   }, []);
 
   useEffect(() => {

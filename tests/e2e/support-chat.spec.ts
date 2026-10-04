@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { randomInt, randomUUID } from "node:crypto";
+import { AuthPage } from "./pages/auth.page";
 
 const launcherName = "باز کردن گفت‌وگوی پشتیبانی";
 const dialogName = "پشتیبانی قسطی روو";
@@ -135,6 +137,43 @@ test("drafts survive close and client navigation without reloading the page", as
   await openSupport(page);
   await expect(dialog.getByText(message, { exact: true })).toBeVisible();
   expect(documentRequests).toEqual([]);
+});
+
+test("drafts clear across tabs after successful logout and login", async ({ page, context }) => {
+  const email = `support-${randomUUID()}@example.test`;
+  const password = "StrongPassword123";
+  const auth = new AuthPage(page);
+  await auth.openRegistration();
+  await auth.register("Support", "User", `09${randomInt(100_000_000, 1_000_000_000)}`, email, password);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  const dialog = await openSupport(page);
+  const input = dialog.getByRole("textbox", { name: "پیام شما", exact: true });
+  const fillDrafts = async () => {
+    await input.fill("پیش‌نویس آماده‌شدهٔ خصوصی");
+    await dialog.getByRole("button", { name: "آماده‌کردن پیام", exact: true }).click();
+    await input.fill("متن ناتمام خصوصی");
+  };
+  const expectCleared = async () => {
+    await expect(input).toHaveValue("");
+    await expect(dialog.getByText("پیش‌نویس آماده‌شدهٔ خصوصی", { exact: true })).toHaveCount(0);
+  };
+  await fillDrafts();
+  const otherTab = await context.newPage();
+  try {
+    await otherTab.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await otherTab.getByRole("button", { name: "خروج از حساب", exact: true }).click();
+    await expect(otherTab).toHaveURL(/\/home$/);
+    await expectCleared();
+
+    await fillDrafts();
+    const otherAuth = new AuthPage(otherTab);
+    await otherAuth.openLogin();
+    await otherAuth.login(email, password);
+    await expect(otherTab).toHaveURL(/\/dashboard$/);
+    await expectCleared();
+  } finally {
+    await otherTab.close();
+  }
 });
 
 test("support fits narrow screens with reachable touch controls", async ({ page }) => {
