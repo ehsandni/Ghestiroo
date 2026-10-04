@@ -270,7 +270,7 @@ test("an initial image failure leaves a stable decorative fallback with working 
   const { hero, tabs } = controls(page);
   await expect(hero).toHaveAttribute("data-hero-error", "true");
   await expect(hero.locator("img")).toBeHidden();
-  expect((await hero.boundingBox())!.height).toBe(560);
+  expect((await hero.boundingBox())!.height).toBe(page.viewportSize()!.height / 2);
   expect(await hero.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
   await tabs.getByRole("tab", { name: "هتل", exact: true }).click();
   await expectFrame(page, "hotel");
@@ -282,8 +282,9 @@ test("keyboard selection updates Hero without moving focus, including reduced mo
   const { hero, search, tabs, domestic } = controls(page);
   await tabs.getByRole("tab", { name: "تور", exact: true }).focus();
   for (const [key, label, image] of [
-    ["ArrowLeft", "پرواز", "flight"], ["ArrowLeft", "قطار", "train"],
-    ["End", "ویزا", "visa"], ["Home", "پیشنهاد هوشمند", "smart"]
+    ["ArrowLeft", "قطار", "train"], ["Home", "پرواز", "flight"],
+    ["End", "پیشنهاد هوشمند", "smart"], ["ArrowRight", "ویزا", "visa"],
+    ["ArrowLeft", "پیشنهاد هوشمند", "smart"]
   ] as const) {
     await tabs.getByRole("tab", { selected: true }).press(key);
     await expectFrame(page, image);
@@ -321,7 +322,7 @@ for (const width of [1440, 1024, 768, 390, 360]) {
     await expectFrame(page, "tour-international");
     const originalHeroBounds = (await hero.boundingBox())!;
     const originalSearchTop = (await search.boundingBox())!.y;
-    expect(originalHeroBounds.height).toBe(width <= 760 ? 440 : 560);
+    expect(originalHeroBounds.height).toBe(page.viewportSize()!.height / 2);
 
     for (const [product, label] of services) {
       await tabs.getByRole("tab", { name: label, exact: true }).click();

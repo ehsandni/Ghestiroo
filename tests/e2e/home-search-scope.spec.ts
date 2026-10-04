@@ -1,8 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const domesticServices = ["پیشنهاد هوشمند", "تور", "پرواز", "قطار", "اتوبوس", "هتل"];
-const internationalServices = [...domesticServices, "ویزا"];
+const domesticServices = ["پرواز", "تور", "قطار", "اتوبوس", "هتل", "پیشنهاد هوشمند"];
+const internationalServices = ["پرواز", "تور", "قطار", "اتوبوس", "هتل", "ویزا", "پیشنهاد هوشمند"];
 
 function searchControls(page: Page) {
   const search = page.getByRole("region", { name: "جست‌وجوی سفر", exact: true });
@@ -129,12 +129,12 @@ for (const width of [1440, 360]) {
       await expect(tabs.getByRole("tab", { selected: true })).toHaveCount(1);
     }
     for (const [key, expectedLabel] of [
-      ["Home", "پیشنهاد هوشمند"],
+      ["Home", "پرواز"],
       ["ArrowLeft", "تور"],
+      ["ArrowRight", "پرواز"],
       ["ArrowRight", "پیشنهاد هوشمند"],
-      ["ArrowRight", "هتل"],
-      ["ArrowLeft", "پیشنهاد هوشمند"],
-      ["End", "هتل"]
+      ["ArrowLeft", "پرواز"],
+      ["End", "پیشنهاد هوشمند"]
     ] as const) {
       await tabs.getByRole("tab", { selected: true }).press(key);
       const activeTab = tabs.getByRole("tab", { name: expectedLabel, exact: true });

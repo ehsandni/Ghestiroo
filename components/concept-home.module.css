@@ -160,7 +160,7 @@
 .page[data-public-home] { --section-space: clamp(44px, 4.2vw, 64px); --card-shadow: 0 18px 48px rgb(7 26 51 / 7%); --soft-shadow: 0 10px 28px rgb(7 26 51 / 5%); background: var(--page-background); }
 .pageTitle { position: absolute; width: 1px; height: 1px; overflow: hidden; padding: 0; margin: -1px; border: 0; clip-path: inset(50%); white-space: nowrap; }
 .page[data-public-home] .container { width: min(1040px, calc(100% - 96px)); }
-.page[data-public-home] .hero { min-height: 560px; background: var(--page-background); }
+.page[data-public-home] .hero { height: 50svh; min-height: 0; background: var(--page-background); }
 .page[data-public-home] .heroScrim {
   z-index: -1;
   pointer-events: none;
@@ -250,7 +250,6 @@
 
   .page[data-public-home] { --section-space: 32px; }
   .page[data-public-home] .container { width: min(700px, calc(100% - 40px)); }
-  .page[data-public-home] .hero { min-height: 440px; }
   .page[data-public-home] .searchWrap { margin-top: -24px; }
   .page[data-public-home] .searchShell { border-radius: 20px; }
   .page[data-public-home] .searchTopline { gap: 14px; margin-bottom: 18px; }
