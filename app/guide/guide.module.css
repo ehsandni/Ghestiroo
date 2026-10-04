@@ -7,13 +7,7 @@
   --guide-border: rgb(7 26 51 / 10%);
   padding: 28px 0 88px;
   color: var(--guide-navy);
-  background:
-    radial-gradient(
-      ellipse 620px 420px at 94% 6%,
-      rgb(232 215 190 / 28%),
-      transparent 74%
-    ),
-    linear-gradient(180deg, #fbf8f4 0%, #fffdfa 38%, #f6f7f7 70%, #fbf8f4 100%);
+  background: var(--page-background);
   direction: rtl;
   font-variation-settings: normal;
   font-size: 16px;

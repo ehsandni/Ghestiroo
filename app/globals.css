@@ -1,9 +1,9 @@
 @charset "UTF-8";
 
-:root { --navy: #071a33; --navy-2: #132d4b; --pink: #b5164d; --pink-dark: #97103e; --pink-soft: #faedf1; --canvas: #fbf8f4; --surface: #fffdfa; --surface-soft: #f3f5f7; --border: rgb(7 26 51 / 14%); --muted: #3c4d60; --muted-soft: #6b7280; --success: #54756b; --travel: #8b765c; --champagne: #e8d7be; --radius-sm: 12px; --radius-md: 18px; --radius-lg: 24px; --radius-xl: 30px; --shadow-sm: 0 14px 40px rgb(7 26 51 / 6%); --shadow-md: 0 24px 70px rgb(7 26 51 / 9%); }
+:root { --navy: #071a33; --navy-2: #132d4b; --pink: #b5164d; --pink-dark: #97103e; --pink-soft: #faedf1; --page-background: #fff; --canvas: #fbf8f4; --surface: #fffdfa; --surface-soft: #f3f5f7; --border: rgb(7 26 51 / 14%); --muted: #3c4d60; --muted-soft: #6b7280; --success: #54756b; --travel: #8b765c; --champagne: #e8d7be; --radius-sm: 12px; --radius-md: 18px; --radius-lg: 24px; --radius-xl: 30px; --shadow-sm: 0 14px 40px rgb(7 26 51 / 6%); --shadow-md: 0 24px 70px rgb(7 26 51 / 9%); }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; background: var(--canvas); }
-body { min-width: 320px; margin: 0; color: var(--navy); background: radial-gradient(54rem 32rem at 88% 10%, rgb(181 22 77 / 6%), transparent 70%), radial-gradient(48rem 30rem at 10% 38%, rgb(232 215 190 / 18%), transparent 72%), linear-gradient(180deg, #fffdfb 0%, #f6f7f8 55%, #fbf8f4 100%); font-family: var(--font-estedad), sans-serif; font-size: 16px; line-height: 1.75; }
+html { scroll-behavior: smooth; background: var(--page-background); }
+body { min-width: 320px; margin: 0; color: var(--navy); background: var(--page-background); font-family: var(--font-estedad), sans-serif; font-size: 16px; line-height: 1.75; }
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
@@ -208,18 +208,12 @@ h1, h2, h3, p { margin-top: 0; }
 /* Luxury minimal production theme — selected concept B */
 body {
   color: var(--navy);
-  background:
-    radial-gradient(54rem 32rem at 88% 10%, rgb(181 22 77 / 5%), transparent 70%),
-    radial-gradient(48rem 30rem at 10% 38%, rgb(232 215 190 / 22%), transparent 72%),
-    linear-gradient(180deg, #fffdfb 0%, #f3f5f7 56%, #fbf8f4 100%);
+  background: var(--page-background);
   font-variation-settings: "wght" 450;
 }
 
 .page-section, .auth-page {
-  background:
-    radial-gradient(52rem 30rem at 90% 6%, rgb(181 22 77 / 5%), transparent 72%),
-    radial-gradient(44rem 28rem at 8% 44%, rgb(232 215 190 / 24%), transparent 70%),
-    linear-gradient(180deg, #fffdfb 0%, #f3f5f7 58%, #fbf8f4 100%);
+  background: var(--page-background);
 }
 
 .hero-section {
@@ -227,7 +221,7 @@ body {
   background:
     radial-gradient(circle at 12% 24%, rgb(232 215 190 / 62%), transparent 31%),
     radial-gradient(circle at 88% 76%, rgb(181 22 77 / 7%), transparent 32%),
-    var(--canvas);
+    var(--page-background);
 }
 .hero-section .eyebrow { color: var(--pink); }
 .hero-section h1 { font-variation-settings: "wght" 760; letter-spacing: -.035em; }
