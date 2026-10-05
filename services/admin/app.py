@@ -1,0 +1,718 @@
+import hashlib
+import io
+import json
+import os
+import secrets
+from contextlib import asynccontextmanager
+from datetime import date, timedelta
+from pathlib import Path
+from urllib.parse import quote
+from fastapi import FastAPI, Request, Depends, HTTPException
+from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse, JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from sqlalchemy import select, func, or_, delete
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm.exc import StaleDataError
+from openpyxl import Workbook, load_workbook
+from .db import ROOT, Base, engine, SessionLocal, session
+from .models import *
+from .catalog import CATALOG, ROLES, PERMISSIONS, STATES
+from .catalog_service import save_record, integer, digits, safe_link
+from .security import require, current_staff, form_data, authenticate, passwords, hash_token, COOKIE, bridge_customer
+from .storage import save_upload, UPLOADS
+from .spreadsheets import read_sheets
+from .finance import audit, fail, lock_case, deposited, latest_guarantee, deposit_gate, review_payment, review_guarantee, approve_case, accept_contract, notify
+
+HERE=Path(__file__).parent
+templates=Jinja2Templates(directory=HERE/"templates")
+templates.env.globals.update(CATALOG=CATALOG,ROLES=ROLES,STATES=STATES,can=lambda user,p: user and p in PERMISSIONS.get(user.role,set()))
+templates.env.filters["money"]=lambda n: f"{int(n or 0):,}".translate(str.maketrans("0123456789,","۰۱۲۳۴۵۶۷۸۹٬"))
+templates.env.filters["fa"]=lambda n: str(n).translate(str.maketrans("0123456789","۰۱۲۳۴۵۶۷۸۹"))
+
+@asynccontextmanager
+async def lifespan(app):
+    from alembic.config import Config
+    from alembic import command
+    config=Config(str(HERE/"alembic.ini"))
+    config.set_main_option("script_location",str(HERE/"migrations"))
+    command.upgrade(config,"head")
+    with SessionLocal.begin() as db:
+        if not db.scalar(select(Staff.id).limit(1)):
+            password=os.getenv("ADMIN_BOOTSTRAP_PASSWORD","")
+            if len(password)<14: raise RuntimeError("Set ADMIN_BOOTSTRAP_PASSWORD (at least 14 characters) before first startup.")
+            db.add(Staff(username=os.getenv("ADMIN_BOOTSTRAP_USER","admin"),name="مدیر قسطی‌رو",role="owner",password_hash=passwords.hash(password)))
+        if not db.scalar(select(Policy.id).limit(1)):
+            for months in [3,4,6,9,12]: db.add(Policy(name=f"اقساط {months} ماهه",months=months,terms="مبلغ پیش‌پرداخت، هزینه اقساط و ضمانت در پیشنهاد قطعی هر پرونده تعیین می‌شود."))
+    yield
+
+app=FastAPI(title="Ghestiroo administration",version="1.0.0",lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
+app.mount("/admin/static",StaticFiles(directory=HERE/"static"),name="static")
+
+@app.middleware("http")
+async def security_headers(request,call_next):
+    try: content_length=int(request.headers.get("content-length","0") or 0)
+    except ValueError: return JSONResponse({"detail":"اندازه درخواست معتبر نیست."},400)
+    if content_length>30*1024*1024:
+        return JSONResponse({"detail":"حجم درخواست بیش از حد مجاز است."},413)
+    if request.method not in {"GET","HEAD","OPTIONS"} and not request.url.path.startswith("/internal/"):
+        allowed=set(os.getenv("ADMIN_ALLOWED_ORIGINS","http://127.0.0.1:8040,http://localhost:8040,http://localhost:3040,http://127.0.0.1:3040").split(","))
+        origin=request.headers.get("origin")
+        if origin and origin not in allowed: return JSONResponse({"detail":"مبدأ درخواست مجاز نیست."},403)
+    response=await call_next(request)
+    response.headers["X-Content-Type-Options"]="nosniff"
+    response.headers["X-Frame-Options"]="DENY"
+    response.headers["Referrer-Policy"]="same-origin"
+    response.headers["Content-Security-Policy"]="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+    if not request.url.path.startswith("/admin/static/"): response.headers["Cache-Control"]="no-store"
+    return response
+
+def render(request,db,name,**ctx):
+    user=ctx.pop("user",None) or current_staff(request,db)
+    return templates.TemplateResponse(request=request,name=name,context=dict(user=user,csrf=getattr(getattr(request.state,"login",None),"csrf",""),active=ctx.pop("active",""),notice=request.query_params.get("notice",""),**ctx))
+
+def redirect(path,notice=""):
+    return RedirectResponse(path+("&" if "?" in path else "?")+"notice="+quote(notice) if notice else path,status_code=303)
+
+@app.exception_handler(HTTPException)
+async def http_error(request,exc):
+    if exc.status_code==401 and request.url.path.startswith("/admin"):
+        return redirect("/admin/login")
+    if request.url.path.startswith("/internal") or "application/json" in request.headers.get("accept",""):
+        return JSONResponse({"detail":str(exc.detail)},exc.status_code)
+    with SessionLocal() as db:
+        response=render(request,db,"error.html",message=str(exc.detail),status=exc.status_code,title="بررسی درخواست")
+        response.status_code=exc.status_code; return response
+
+@app.exception_handler(IntegrityError)
+async def integrity_error(request,exc): return await http_error(request,HTTPException(409,"این شناسه یا تراکنش قبلاً ثبت شده، یا رکورد به پرونده دیگری متصل است."))
+
+@app.exception_handler(StaleDataError)
+async def stale_error(request,exc): return await http_error(request,HTTPException(409,"رکورد هم‌زمان تغییر کرده است؛ صفحه را تازه کنید."))
+
+@app.get("/admin/health")
+def health(db=Depends(session,scope="function")):
+    db.execute(select(1)); return {"status":"ok","service":"ghestiroo-admin","database":engine.dialect.name}
+
+@app.get("/admin/assets/{name}")
+def brand(name):
+    paths={"font.woff2":ROOT/"node_modules/@fontsource-variable/estedad/files/estedad-arabic-wght-normal.woff2","logo.webp":ROOT/"brand-logo-wordmark.webp"}
+    if name not in paths or not paths[name].is_file(): raise HTTPException(404)
+    return FileResponse(paths[name])
+
+@app.get("/admin/login",response_class=HTMLResponse)
+def login_page(request:Request,db=Depends(session,scope="function")):
+    if current_staff(request,db): return redirect("/admin")
+    nonce=secrets.token_urlsafe(32)
+    response=render(request,db,"login.html",title="ورود به پنل مدیریت",login_csrf=nonce,error="")
+    response.set_cookie("admin_login_csrf",nonce,httponly=True,samesite="strict",secure=os.getenv("ADMIN_SECURE_COOKIES")=="true",path="/admin",max_age=900)
+    return response
+
+@app.post("/admin/login")
+async def login(request:Request,db=Depends(session,scope="function")):
+    data=await request.form()
+    if not secrets.compare_digest(str(data.get("csrf","")),request.cookies.get("admin_login_csrf","missing")): raise HTTPException(403,"فرم ورود منقضی شده است.")
+    user=authenticate(db,str(data.get("username",""))[:100].strip(),str(data.get("password",""))[:512],request.client.host)
+    if not user:
+        response=render(request,db,"login.html",title="ورود به پنل مدیریت",login_csrf=data.get("csrf"),error="نام کاربری یا رمز عبور صحیح نیست.")
+        response.status_code=400; return response
+    token=secrets.token_urlsafe(48)
+    db.add(LoginSession(token_hash=hash_token(token),staff_id=user.id,csrf=secrets.token_urlsafe(32),expires_at=now()+timedelta(hours=8)))
+    audit(db,user.username,"session.login",user.id)
+    response=redirect("/admin")
+    response.set_cookie(COOKIE,token,httponly=True,samesite="strict",secure=os.getenv("ADMIN_SECURE_COOKIES")=="true",max_age=28800,path="/admin")
+    return response
+
+@app.post("/admin/logout")
+async def logout(request:Request,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db); db.delete(request.state.login)
+    audit(db,user.username,"session.logout",user.id)
+    response=redirect("/admin/login"); response.delete_cookie(COOKIE,path="/admin"); return response
+
+@app.get("/admin",response_class=HTMLResponse)
+def dashboard(request:Request,db=Depends(session,scope="function")):
+    user=require(request,db)
+    counts=dict(db.execute(select(Catalog.kind,func.count()).where(Catalog.status!="archived").group_by(Catalog.kind)).all())
+    cases=dict(db.execute(select(Case.state,func.count()).group_by(Case.state)).all())
+    recent=list(db.scalars(select(Case).order_by(Case.created_at.desc()).limit(5))) if user.role!="content" else []
+    return render(request,db,"dashboard.html",title="داشبورد مدیریت",active="dashboard",counts=counts,case_counts=cases,recent=recent,staff_count=db.scalar(select(func.count()).select_from(Staff)))
+
+@app.get("/admin/catalog/{kind}",response_class=HTMLResponse)
+def catalog_page(request:Request,kind:str,db=Depends(session,scope="function")):
+    require(request,db,"catalog")
+    if kind not in CATALOG: raise HTTPException(404)
+    item=db.get(Catalog,request.query_params.get("edit",""))
+    if item and item.kind!=kind: raise HTTPException(404)
+    q=request.query_params.get("q","")[:100]
+    page=max(1,min(10000,integer(request.query_params.get("page","1"))))
+    query=select(Catalog).where(Catalog.kind==kind,Catalog.status!="archived")
+    if q: query=query.where(Catalog.title.ilike("%"+q+"%"))
+    total=db.scalar(select(func.count()).select_from(query.subquery()))
+    items=list(db.scalars(query.order_by(Catalog.sort_order,Catalog.created_at.desc()).offset((page-1)*30).limit(30)))
+    relations={field["target"]:list(db.scalars(select(Catalog).where(Catalog.kind==field["target"],Catalog.status!="archived").order_by(Catalog.title))) for field in CATALOG[kind]["fields"] if field.get("target")}
+    values={**item.details,"title":item.title,"external_id":item.external_id or "","price":item.price,"currency":item.currency,"status":item.status,"sort_order":item.sort_order} if item else {"status":"draft","currency":"IRT"}
+    return render(request,db,"catalog.html",title=CATALOG[kind]["title"],active=kind,kind=kind,config=CATALOG[kind],items=items,item=item,values=values,relations=relations,q=q,page=page,total=total)
+
+@app.post("/admin/catalog/{kind}/save")
+async def catalog_save(request:Request,kind:str,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"catalog")
+    if kind not in CATALOG: raise HTTPException(404)
+    item=db.get(Catalog,data.get("id")) if data.get("id") else None
+    if data.get("id") and (not item or item.kind!=kind): raise HTTPException(404)
+    await save_record(db,user,kind,data,item)
+    return redirect("/admin/catalog/"+kind,"محتوا با موفقیت ذخیره شد.")
+
+@app.post("/admin/catalog/{kind}/{item_id}/archive")
+async def catalog_archive(request:Request,kind:str,item_id:str,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"catalog"); item=db.get(Catalog,item_id)
+    if not item or item.kind!=kind: raise HTTPException(404)
+    item.status="archived"; audit(db,user.username,"catalog.archived",item.id,item.title)
+    return redirect("/admin/catalog/"+kind,"محتوا بایگانی شد؛ سوابق مرتبط حفظ شدند.")
+
+def cases_access(request,db):
+    user=require(request,db)
+    if user.role=="content": raise HTTPException(403,"دسترسی به پرونده‌های مشتریان مجاز نیست.")
+    return user
+
+@app.get("/admin/cases",response_class=HTMLResponse)
+def case_list(request:Request,db=Depends(session,scope="function")):
+    cases_access(request,db)
+    state=request.query_params.get("state",""); q=request.query_params.get("q","")[:100]
+    query=select(Case,Customer).join(Customer,Customer.id==Case.customer_id)
+    if state: query=query.where(Case.state==state)
+    if q: query=query.where(or_(Case.code.ilike("%"+q+"%"),Customer.name.ilike("%"+q+"%"),Customer.phone.ilike("%"+q+"%")))
+    rows=db.execute(query.order_by(Case.created_at.desc()).limit(100)).all()
+    return render(request,db,"cases.html",title="پرونده‌های خرید اقساطی",active="cases",rows=rows,state=state,q=q,customers=list(db.scalars(select(Customer).order_by(Customer.name))),products=list(db.scalars(select(Catalog).where(Catalog.kind.in_(["tours","hotels","tickets","visas"]),Catalog.status=="published"))),policies=list(db.scalars(select(Policy).where(Policy.active==True))))
+
+@app.post("/admin/cases")
+async def create_case(request:Request,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"sales")
+    customer=db.get(Customer,data.get("customer_id")); policy=db.get(Policy,data.get("policy_id"))
+    if not customer or not policy or not policy.active: fail("مشتری و طرح اقساط معتبر انتخاب کنید.")
+    title=str(data.get("title","")).strip(); terms=str(data.get("terms","")).strip()
+    total=integer(data.get("total")); down=integer(data.get("down_payment")); guarantee=integer(data.get("guarantee_amount")); fee=integer(data.get("fee"))
+    if not title or not terms or not 0<down<total or guarantee<=0 or total-down+fee<policy.months: fail("عنوان، شرایط، مبلغ ضمانت و مبلغ معتبر پیش‌پرداخت الزامی‌اند.")
+    try: first_due=date.fromisoformat(str(data.get("first_due")))
+    except ValueError: fail("تاریخ اولین سررسید معتبر نیست.")
+    product_id=data.get("product_id") or None
+    if product_id:
+        product=db.get(Catalog,product_id)
+        if not product or product.status!="published": fail("خدمت قابل فروش نیست.")
+    item=Case(code="QR-"+now().strftime("%y%m%d")+"-"+secrets.token_hex(3).upper(),customer_id=customer.id,product_id=product_id,title=title[:240],total=total,down_payment=down,fee=fee,months=policy.months,guarantee_amount=guarantee,original_required=policy.original_required,first_due=first_due,terms=terms,travel_date=str(data.get("travel_date","")))
+    db.add(item); db.flush(); audit(db,user.username,"case.created",item.id,item.code)
+    notify(db,item,"پیشنهاد خرید اقساطی شما آماده است. پیش از پرداخت، شرایط پرونده را بررسی کنید.")
+    return redirect("/admin/cases/"+item.id,"پرونده ایجاد شد.")
+
+@app.get("/admin/cases/{case_id}",response_class=HTMLResponse)
+def case_detail(request:Request,case_id:str,db=Depends(session,scope="function")):
+    cases_access(request,db); item=db.get(Case,case_id)
+    if not item: raise HTTPException(404)
+    return render(request,db,"case.html",title=item.code,active="cases",case=item,customer=db.get(Customer,item.customer_id),payments=list(db.scalars(select(Payment).where(Payment.case_id==case_id).order_by(Payment.created_at.desc()))),guarantees=list(db.scalars(select(Guarantee).where(Guarantee.case_id==case_id).order_by(Guarantee.revision.desc()))),installments=list(db.scalars(select(Installment).where(Installment.case_id==case_id).order_by(Installment.number))),events=list(db.scalars(select(Activity).where(Activity.target==case_id).order_by(Activity.created_at.desc()).limit(60))),notes=list(db.scalars(select(Note).where(Note.case_id==case_id).order_by(Note.created_at.desc()))),received=deposited(db,item),refunds=list(db.scalars(select(Refund).where(Refund.case_id==case_id))))
+
+async def submit_payment(db,case,data,actor):
+    kind=str(data.get("kind","deposit")); amount=integer(data.get("amount")); reference=str(data.get("reference","")).strip()
+    if case.state=="cancelled" or kind not in {"deposit","installment"} or not amount or len(reference)<4 or len(reference)>160: fail("نوع، مبلغ و شماره پیگیری معتبر لازم است.")
+    if kind=="deposit" and case.state not in {"awaiting_deposit","deposit_review"}: fail("مرحله پیش‌پرداخت این پرونده بسته است.")
+    if kind=="installment" and not case.contract_accepted_at: fail("قرارداد و برنامه اقساط هنوز فعال نشده‌اند.")
+    file_id=await save_upload(db,data.get("file"),True,case.id)
+    if not file_id: fail("رسید پرداخت را بارگذاری کنید.")
+    db.add(Payment(case_id=case.id,kind=kind,amount=amount,reference=reference,file_id=file_id))
+    if kind=="deposit": case.state="deposit_review"
+    audit(db,actor,"payment.submitted",case.id,"رسید برای تطبیق بانکی ثبت شد.")
+
+@app.post("/admin/cases/{case_id}/payment")
+async def payment_submit(request:Request,case_id:str,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"finance"); case=lock_case(db,case_id)
+    await submit_payment(db,case,data,user.username)
+    return redirect("/admin/cases/"+case_id,"رسید ثبت شد و منتظر تأیید وصول است.")
+
+@app.post("/admin/payments/{payment_id}/review")
+async def payment_review(request:Request,payment_id:str,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"finance")
+    review_payment(db,user,payment_id,str(data.get("decision")),str(data.get("note","")))
+    return redirect("/admin/cases/"+db.get(Payment,payment_id).case_id,"نتیجه بررسی پرداخت ثبت شد.")
+
+async def submit_guarantee(db,case,data,actor):
+    deposit_gate(db,case)
+    if case.state not in {"awaiting_guarantee","correction","guarantee_rejected"}: fail("ارسال چک در این مرحله مجاز نیست.")
+    sayad=digits(data.get("sayad","")); national_id=digits(data.get("national_id","")); amount=integer(data.get("amount"))
+    required={key:str(data.get(key,"")).strip() for key in ["holder","bank","due","beneficiary"]}
+    if any(not v for v in required.values()) or not sayad.isdigit() or len(sayad)!=16 or not national_id.isdigit() or len(national_id)!=10 or not amount: fail("مشخصات کامل چک، کد ملی ۱۰ رقمی و شناسه صیادی ۱۶ رقمی لازم است.")
+    try: date.fromisoformat(required["due"])
+    except ValueError: fail("تاریخ سررسید چک معتبر نیست.")
+    if len(required["holder"])>160 or len(required["bank"])>100 or len(required["beneficiary"])>160: fail("مشخصات چک بیش از حد طولانی است.")
+    existing=db.scalar(select(Guarantee).where(Guarantee.active_sayad==sayad,Guarantee.case_id!=case.id))
+    if existing: fail("این چک در پرونده دیگری استفاده شده است.")
+    file_id=await save_upload(db,data.get("file"),True,case.id)
+    if not file_id: fail("تصویر چک را بارگذاری کنید.")
+    previous=latest_guarantee(db,case)
+    if previous:
+        previous.active_sayad=None
+        db.flush()
+    db.add(Guarantee(case_id=case.id,revision=previous.revision+1 if previous else 1,sayad=sayad,active_sayad=sayad,national_id=national_id,amount=amount,file_id=file_id,**required))
+    case.state="guarantee_review"; case.financial_approved_by=None
+    audit(db,actor,"guarantee.submitted",case.id,"نسخه جدید ضمانت برای بررسی مالی ارسال شد.")
+
+@app.post("/admin/cases/{case_id}/guarantee")
+async def guarantee_submit(request:Request,case_id:str,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"finance"); case=lock_case(db,case_id)
+    await submit_guarantee(db,case,data,user.username)
+    return redirect("/admin/cases/"+case_id,"چک برای بررسی ثبت شد.")
+
+@app.post("/admin/guarantees/{item_id}/review")
+async def guarantee_review(request:Request,item_id:str,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"finance")
+    review_guarantee(db,user,item_id,str(data.get("decision")),str(data.get("note","")),data.get("original")=="on",data.get("registry")=="on")
+    return redirect("/admin/cases/"+db.get(Guarantee,item_id).case_id,"نتیجه بررسی ضمانت ثبت شد.")
+
+@app.post("/admin/cases/{case_id}/approve")
+async def final_approval(request:Request,case_id:str,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"approve"); approve_case(db,user,case_id)
+    return redirect("/admin/cases/"+case_id,"تأیید نهایی مالی ثبت شد؛ ادامه برای مشتری باز است.")
+
+@app.post("/admin/cases/{case_id}/issue")
+async def issue(request:Request,case_id:str,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"operations"); case=lock_case(db,case_id)
+    if not case.financial_approved_by or not case.contract_accepted_at or case.booking_state!="pending" or case.state not in {"contracted","settled"}: fail("صدور به تأیید مالی و پذیرش قرارداد توسط خود مشتری نیاز دارد.")
+    reference=str(data.get("reference","")).strip()
+    if not reference: fail("شماره رزرو تأمین‌کننده را وارد کنید.")
+    document=await save_upload(db,data.get("file"),True,case.id)
+    if not document: fail("سند رزرو یا واچر را بارگذاری کنید.")
+    case.booking_state="issued"; case.supplier_reference=reference
+    if case.state!="settled": case.state="active"
+    audit(db,user.username,"booking.issued",case.id,reference)
+    notify(db,case,"اسناد سفر شما صادر شد.")
+    return redirect("/admin/cases/"+case_id,"صدور ثبت شد.")
+
+@app.post("/admin/cases/{case_id}/note")
+async def add_note(request:Request,case_id:str,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db); cases_access(request,db); case=lock_case(db,case_id)
+    if user.role=="auditor": raise HTTPException(403)
+    body=str(data.get("body","")).strip()
+    if not body or len(body)>5000: fail("متن یادداشت معتبر نیست.")
+    internal=data.get("internal")=="on"
+    db.add(Note(case_id=case_id,actor=user.name,body=body,internal=internal))
+    if not internal: notify(db,case,body)
+    audit(db,user.username,"case.note",case_id,"یادداشت داخلی" if internal else "پیام به مشتری")
+    return redirect("/admin/cases/"+case_id,"یادداشت ثبت شد.")
+
+@app.post("/admin/cases/{case_id}/refund")
+async def request_refund(request:Request,case_id:str,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"finance"); case=lock_case(db,case_id)
+    amount=integer(data.get("amount")); reason=str(data.get("reason","")).strip()
+    received=db.scalar(select(func.coalesce(func.sum(Payment.amount),0)).where(Payment.case_id==case_id,Payment.status=="approved"))
+    allocated=db.scalar(select(func.coalesce(func.sum(Refund.amount),0)).where(Refund.case_id==case_id,Refund.status!="rejected"))
+    if not reason or amount<=0 or amount>received-allocated: fail("علت و مبلغ استرداد تا سقف وجوه وصول‌شده الزامی است.")
+    if case.contract_accepted_at: fail("استرداد قرارداد فعال نیازمند تعیین تکلیف تعهدات و الحاقیه است؛ از لغو مستقیم جلوگیری شد.")
+    db.add(Refund(case_id=case_id,amount=amount,reason=reason)); case.state="cancelled"
+    audit(db,user.username,"refund.requested",case_id,reason)
+    notify(db,case,"پرونده متوقف و درخواست استرداد برای رسیدگی مالی ثبت شد.")
+    return redirect("/admin/cases/"+case_id,"درخواست استرداد ثبت شد.")
+
+@app.post("/admin/refunds/{item_id}/review")
+async def refund_review(request:Request,item_id:str,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"approve"); item=db.get(Refund,item_id)
+    if not item: raise HTTPException(404)
+    case=lock_case(db,item.case_id); db.refresh(item)
+    decision=data.get("decision")
+    if decision=="approved" and item.status=="pending": item.status="approved"
+    elif decision=="paid" and item.status=="approved":
+        reference=str(data.get("reference","")).strip()
+        if len(reference)<4: fail("شناسه انتقال واقعی وجه لازم است.")
+        item.status="paid"; item.reference=reference
+        notify(db,case,"بازپرداخت وجه انجام شد؛ شناسه انتقال: "+reference)
+    else: fail("گذار وضعیت استرداد مجاز نیست.")
+    item.reviewed_by=user.id; audit(db,user.username,"refund."+item.status,case.id,str(item.amount))
+    return redirect("/admin/cases/"+case.id,"وضعیت استرداد ثبت شد.")
+
+@app.post("/admin/guarantees/{item_id}/release")
+async def release(request:Request,item_id:str,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"approve"); item=db.get(Guarantee,item_id)
+    if not item: raise HTTPException(404)
+    case=lock_case(db,item.case_id)
+    cancellation_complete=case.state=="cancelled" and db.scalar(select(func.count()).select_from(Refund).where(Refund.case_id==case.id,Refund.status!="paid"))==0
+    if (case.state!="settled" and not cancellation_complete) or item.released_at: fail("آزادسازی پس از تسویه کامل یا تکمیل استرداد پرونده لغوشده و فقط یک بار مجاز است.")
+    note=str(data.get("note","")).strip()
+    if not note: fail("مشخصات تحویل و رسید را ثبت کنید.")
+    item.released_at=now(); item.active_sayad=None; audit(db,user.username,"guarantee.released",case.id,note)
+    return redirect("/admin/cases/"+case.id,"تحویل ضمانت ثبت شد.")
+
+@app.get("/admin/customers",response_class=HTMLResponse)
+def customers(request:Request,db=Depends(session,scope="function")):
+    cases_access(request,db); q=request.query_params.get("q","")[:100]
+    query=select(Customer)
+    if q: query=query.where(or_(Customer.name.ilike("%"+q+"%"),Customer.phone.ilike("%"+q+"%")))
+    return render(request,db,"customers.html",title="مشتریان و فروش",active="customers",items=list(db.scalars(query.order_by(Customer.created_at.desc()).limit(100))),q=q)
+
+@app.post("/admin/customers")
+async def customer_create(request:Request,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"sales")
+    name=str(data.get("name","")).strip(); phone=digits(data.get("phone",""))
+    if not name or not phone.startswith("09") or not phone.isdigit() or len(phone)!=11: fail("نام و شماره موبایل معتبر وارد کنید.")
+    customer=Customer(name=name[:160],phone=phone,national_id=digits(data.get("national_id","")),address=str(data.get("address","")),external_user_id=str(data.get("external_user_id","")).strip() or None)
+    if customer.external_user_id: customer.external_user_id=verify_website_account(db,customer,customer.external_user_id)
+    if customer.national_id and (len(customer.national_id)!=10 or not customer.national_id.isdigit()): fail("کد ملی باید ۱۰ رقم باشد.")
+    db.add(customer); db.flush(); audit(db,user.username,"customer.created",customer.id)
+    return redirect("/admin/customers","مشتری ثبت شد.")
+
+def verify_website_account(db,customer,identifier):
+    from uuid import UUID
+    try: identifier=str(UUID(identifier))
+    except (ValueError,TypeError): fail("شناسه حساب سایت معتبر نیست.")
+    account=db.get(WebsiteUser,identifier)
+    if not account or not account.phone or account.phone!=customer.phone: fail("حساب سایت باید وجود داشته باشد و شماره موبایل آن با مشتری یکسان باشد.")
+    return identifier
+
+@app.post("/admin/customers/{customer_id}/link")
+async def customer_link(request:Request,customer_id:str,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"sales")
+    customer=db.scalar(select(Customer).where(Customer.id==customer_id).with_for_update())
+    if not customer: raise HTTPException(404)
+    if customer.external_user_id: fail("این مشتری قبلاً متصل شده است؛ اتصال حساب مالی قابل جایگزینی نیست.")
+    customer.external_user_id=verify_website_account(db,customer,str(data.get("external_user_id","")))
+    audit(db,user.username,"customer.linked",customer.id)
+    return redirect("/admin/customers","حساب مشتری متصل شد.")
+
+@app.get("/admin/queue/{kind}",response_class=HTMLResponse)
+def queue(request:Request,kind:str,db=Depends(session,scope="function")):
+    require(request,db,"finance")
+    if kind=="deposits": rows=db.execute(select(Payment,Case,Customer).join(Case,Case.id==Payment.case_id).join(Customer,Customer.id==Case.customer_id).where(Payment.status=="pending").order_by(Payment.created_at)).all(); title="بررسی واریزها"
+    elif kind=="guarantees": rows=db.execute(select(Guarantee,Case,Customer).join(Case,Case.id==Guarantee.case_id).join(Customer,Customer.id==Case.customer_id).where(Guarantee.status=="pending").order_by(Guarantee.created_at)).all(); title="چک‌های ضمانت"
+    else: raise HTTPException(404)
+    return render(request,db,"queue.html",title=title,active=kind,rows=rows,kind=kind)
+
+@app.get("/admin/installments",response_class=HTMLResponse)
+def installments_page(request:Request,db=Depends(session,scope="function")):
+    require(request,db,"finance")
+    rows=db.execute(select(Installment,Case,Customer).join(Case,Case.id==Installment.case_id).join(Customer,Customer.id==Case.customer_id).order_by(Installment.due).limit(200)).all()
+    return render(request,db,"installments.html",title="اقساط و وصول مطالبات",active="installments",rows=rows,today=date.today())
+
+@app.get("/admin/files/{file_id}")
+def download_file(request:Request,file_id:str,db=Depends(session,scope="function")):
+    user=require(request,db); item=db.get(ManagedFile,file_id)
+    if not item: raise HTTPException(404)
+    if item.private and not (PERMISSIONS.get(user.role,set()) & {"finance","approve","operations","reports"}): raise HTTPException(403,"دسترسی به مدارک خصوصی مجاز نیست.")
+    audit(db,user.username,"file.downloaded",item.case_id or item.id,item.id)
+    return FileResponse(UPLOADS/item.path,media_type=item.mime,filename=item.name if item.private else item.id+".webp",content_disposition_type="attachment" if item.private else "inline")
+
+@app.get("/admin/media",response_class=HTMLResponse)
+def media(request:Request,db=Depends(session,scope="function")):
+    require(request,db,"catalog")
+    return render(request,db,"media.html",title="کتابخانه تصاویر",active="media",items=list(db.scalars(select(ManagedFile).where(ManagedFile.private==False).order_by(ManagedFile.created_at.desc()).limit(100))))
+
+@app.get("/admin/reports",response_class=HTMLResponse)
+def reports(request:Request,db=Depends(session,scope="function")):
+    require(request,db,"reports")
+    received=db.scalar(select(func.coalesce(func.sum(Payment.amount),0)).where(Payment.status=="approved"))
+    balance=db.scalar(select(func.coalesce(func.sum(Installment.amount-Installment.paid),0)))
+    overdue=db.scalar(select(func.coalesce(func.sum(Installment.amount-Installment.paid),0)).where(Installment.due<date.today()))
+    refunds=db.scalar(select(func.coalesce(func.sum(Refund.amount),0)).where(Refund.status=="paid"))
+    return render(request,db,"reports.html",title="گزارش مدیریتی و مالی",active="reports",received=received,balance=balance,overdue=overdue,refunds=refunds,states=dict(db.execute(select(Case.state,func.count()).group_by(Case.state)).all()))
+
+@app.get("/admin/audit",response_class=HTMLResponse)
+def audit_page(request:Request,db=Depends(session,scope="function")):
+    require(request,db,"reports")
+    return render(request,db,"audit.html",title="تاریخچه اقدامات",active="audit",items=list(db.scalars(select(Activity).order_by(Activity.created_at.desc()).limit(200))))
+
+@app.get("/admin/staff",response_class=HTMLResponse)
+def staff_page(request:Request,db=Depends(session,scope="function")):
+    require(request,db,"staff")
+    return render(request,db,"staff.html",title="کاربران و دسترسی‌ها",active="staff",items=list(db.scalars(select(Staff).order_by(Staff.created_at))))
+
+@app.get("/admin/password",response_class=HTMLResponse)
+def password_page(request:Request,db=Depends(session,scope="function")):
+    require(request,db)
+    return render(request,db,"password.html",title="تغییر رمز عبور",active="password")
+
+@app.post("/admin/password")
+async def password_change(request:Request,db=Depends(session,scope="function")):
+    from argon2.exceptions import VerificationError
+    user,data=await form_data(request,db)
+    try: valid=passwords.verify(user.password_hash,str(data.get("current","")))
+    except VerificationError: valid=False
+    new=str(data.get("password",""))
+    if not valid: fail("رمز فعلی صحیح نیست.")
+    if not 14<=len(new)<=512 or new!=data.get("confirmation"): fail("رمز جدید و تکرار آن یکسان و حداقل ۱۴ کاراکتر باشند.")
+    user.password_hash=passwords.hash(new)
+    db.execute(delete(LoginSession).where(LoginSession.staff_id==user.id))
+    audit(db,user.username,"staff.password_changed",user.id)
+    response=redirect("/admin/login"); response.delete_cookie(COOKIE,path="/admin"); return response
+
+@app.post("/admin/staff")
+async def staff_create(request:Request,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"staff"); role=data.get("role"); username=str(data.get("username","")).lower().strip(); password=str(data.get("password","")); name=str(data.get("name","")).strip()
+    if role not in ROLES or not username or not name or len(password)<14: fail("نام، نقش و رمز عبور حداقل ۱۴ کاراکتری لازم است.")
+    item=Staff(username=username[:100],name=name[:160],role=role,password_hash=passwords.hash(password)); db.add(item); db.flush()
+    audit(db,user.username,"staff.created",item.id,role)
+    return redirect("/admin/staff","حساب کارمند ایجاد شد.")
+
+@app.post("/admin/staff/{staff_id}/toggle")
+async def staff_toggle(request:Request,staff_id:str,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"staff"); item=db.get(Staff,staff_id)
+    if not item or item.id==user.id: fail("حساب فعلی را نمی‌توانید غیرفعال کنید.")
+    item.active=not item.active
+    db.execute(delete(LoginSession).where(LoginSession.staff_id==item.id))
+    audit(db,user.username,"staff.toggled",item.id,str(item.active))
+    return redirect("/admin/staff","وضعیت دسترسی تغییر کرد.")
+
+@app.get("/admin/settings",response_class=HTMLResponse)
+def settings(request:Request,db=Depends(session,scope="function")):
+    require(request,db,"settings")
+    return render(request,db,"settings.html",title="شرایط اقساط و تنظیمات",active="settings",policies=list(db.scalars(select(Policy).order_by(Policy.months))),bank=db.get(Setting,"bank"))
+
+@app.post("/admin/settings")
+async def settings_save(request:Request,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"settings")
+    if data.get("section")=="bank":
+        value={key:str(data.get(key,""))[:200] for key in ["bank","holder","iban","account"]}
+        item=db.get(Setting,"bank")
+        if item: item.value=value
+        else: db.add(Setting(key="bank",value=value))
+    else:
+        months=integer(data.get("months"))
+        if months not in {3,4,6,9,12}: fail("دوره انتخابی معتبر نیست.")
+        db.add(Policy(name=str(data.get("name",""))[:160] or f"طرح {months} ماهه",months=months,original_required=data.get("original")=="on",terms=str(data.get("terms",""))))
+    audit(db,user.username,"settings.saved","settings",str(data.get("section")))
+    return redirect("/admin/settings","تنظیمات برای پرونده‌های بعدی ذخیره شد.")
+
+@app.get("/admin/pricing",response_class=HTMLResponse)
+def pricing(request:Request,db=Depends(session,scope="function")):
+    require(request,db,"finance")
+    return render(request,db,"pricing.html",title="نرخ ارز و مدیریت قیمت‌ها",active="pricing",rates=db.get(Setting,"exchange"),products=list(db.scalars(select(Catalog).where(Catalog.kind.in_(["tours","hotels","tickets","visas"]),Catalog.status!="archived").order_by(Catalog.title))))
+
+@app.post("/admin/pricing")
+async def pricing_save(request:Request,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"finance")
+    if data.get("section")=="currency":
+        value={key:integer(data.get(key)) for key in ["USD","EUR","TRY"]}
+        value["updated_at"]=now().isoformat(); item=db.get(Setting,"exchange")
+        if item: item.value=value
+        else: db.add(Setting(key="exchange",value=value))
+        audit(db,user.username,"exchange.updated","exchange",json.dumps(value))
+    else:
+        ids=set(data.getlist("products")); change=integer(data.get("amount")); method=data.get("method"); direction=data.get("direction")
+        if not ids or method not in {"percent","fixed"} or direction not in {"increase","decrease"}: fail("محصول و روش تغییر معتبر انتخاب کنید.")
+        if method=="percent" and change>100: fail("درصد باید حداکثر ۱۰۰ باشد.")
+        items=list(db.scalars(select(Catalog).where(Catalog.id.in_(ids)).with_for_update()))
+        for item in items:
+            old=item.price; delta=(old*change+50)//100 if method=="percent" else change
+            item.price=max(0,old+delta*(1 if direction=="increase" else -1))
+            audit(db,user.username,"price.changed",item.id,f"{old} → {item.price} {item.currency}")
+    return redirect("/admin/pricing","قیمت‌های کاتالوگ به‌روز شدند؛ قراردادهای قبلی ثابت می‌مانند.")
+
+@app.get("/admin/imports",response_class=HTMLResponse)
+def imports(request:Request,db=Depends(session,scope="function")):
+    require(request,db,"catalog")
+    batch=db.get(ImportBatch,request.query_params.get("batch",""))
+    cities=sorted({city for city in db.scalars(select(Catalog.details["city"].as_string()).where(Catalog.kind=="hotels",Catalog.status!="archived")) if city})
+    return render(request,db,"imports.html",title="ورود و همگام‌سازی Excel",active="imports",batch=batch,sources=list(db.scalars(select(Integration).order_by(Integration.created_at.desc()))),cities=cities)
+
+def workbook_response(book,name):
+    stream=io.BytesIO(); book.save(stream); stream.seek(0)
+    return StreamingResponse(stream,media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",headers={"Content-Disposition":f'attachment; filename="{name}.xlsx"'})
+
+@app.get("/admin/imports/template/{kind}")
+def import_template(request:Request,kind:str,db=Depends(session,scope="function")):
+    require(request,db,"catalog")
+    if kind not in CATALOG: raise HTTPException(404)
+    wb=Workbook(); ws=wb.active; ws.title="Data"
+    fields=[field["key"] for field in CATALOG[kind]["fields"] if field["type"] not in {"file","files","repeat"}]
+    if "external_id" not in fields: fields.insert(0,"external_id")
+    ws.append(fields)
+    help_sheet=wb.create_sheet("Guide"); help_sheet.append(["شناسه external_id اجباری و یکتا است. ورود دوباره، رکورد همان شناسه را به‌روز می‌کند."])
+    help_sheet.append(["برای ستون‌های ارتباطی از شناسه همگام‌سازی رکورد مرتبط استفاده کنید. چند شناسه را با | جدا کنید."])
+    for field in CATALOG[kind]["fields"]:
+        if field["key"] in fields: help_sheet.append([field["key"],field["label"],str(field.get("options") or "")])
+        if field["type"]=="repeat":
+            child=wb.create_sheet(field["key"])
+            child.append(["parent_id",*[c[0] for c in field["options"]]])
+    help_sheet.append(["در شیت جزئیات، parent_id همان external_id ردیف اصلی است. وجود شیت جزئیات به معنی جایگزینی کامل همان جزئیات برای ردیف‌های فایل است؛ حذف شیت از فایل یعنی حفظ جزئیات قبلی."])
+    return workbook_response(wb,"ghestiroo-"+kind)
+
+@app.get("/admin/imports/export/{kind}")
+def export_catalog(request:Request,kind:str,db=Depends(session,scope="function")):
+    require(request,db,"catalog")
+    if kind not in CATALOG: raise HTTPException(404)
+    fields=[f for f in CATALOG[kind]["fields"] if f["type"] not in {"file","files","repeat"}]
+    keys=[f["key"] for f in fields]
+    if "external_id" not in keys: keys.insert(0,"external_id")
+    wb=Workbook(); ws=wb.active; ws.title="Data"; ws.append(keys)
+    repeats={}
+    for field in CATALOG[kind]["fields"]:
+        if field["type"]=="repeat":
+            sheet=wb.create_sheet(field["key"]); sheet.append(["parent_id",*[c[0] for c in field["options"]]])
+            repeats[field["key"]]=(sheet,field)
+    query=select(Catalog).where(Catalog.kind==kind,Catalog.status!="archived").order_by(Catalog.created_at)
+    items=list(db.scalars(query.limit(1001)))
+    if len(items)>1000: fail("حداکثر ۱۰۰۰ رکورد را در یک خروجی دریافت کنید.")
+    city=request.query_params.get("city","").strip()
+    for item in items:
+        if city and item.details.get("city")!=city: continue
+        values={**item.details,"external_id":item.external_id or item.id,"title":item.title,"price":item.price,"currency":item.currency,"status":item.status,"sort_order":item.sort_order}
+        for field in fields:
+            if field["type"] not in {"relation","multirelation"}: continue
+            identifiers=values.get(field["key"]) or []
+            if isinstance(identifiers,str): identifiers=[identifiers]
+            values[field["key"]]="|".join((r.external_id or r.id) for identifier in identifiers if (r:=db.get(Catalog,identifier)))
+        ws.append([values.get(key,"") for key in keys])
+        for key,(sheet,field) in repeats.items():
+            for row in item.details.get(key,[]): sheet.append([values["external_id"],*[row.get(c[0],"") for c in field["options"]]])
+    # Treat all exported text as literal cells, including strings beginning with '='.
+    for sheet in wb:
+        for row in sheet:
+            for cell in row:
+                if isinstance(cell.value,str): cell.data_type="s"
+    return workbook_response(wb,"ghestiroo-export-"+kind)
+
+@app.post("/admin/imports/preview")
+async def import_preview(request:Request,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"catalog"); kind=str(data.get("kind")); upload=data.get("file")
+    if kind not in CATALOG or not getattr(upload,"filename","").lower().endswith(".xlsx"): fail("فایل XLSX و نوع اطلاعات معتبر انتخاب کنید.")
+    sheets=await read_sheets(upload)
+    rows=sheets.get("Data",next(iter(sheets.values()),[])); seen=set()
+    for index,row in enumerate(rows,2):
+        if not row.get("external_id") or not row.get("title") or row["external_id"] in seen: fail(f"ردیف {index}: عنوان یا شناسه خالی / تکراری است.")
+        seen.add(row["external_id"])
+    if not rows: fail("فایل فاقد ردیف اطلاعات است.")
+    by_id={row["external_id"]:row for row in rows}
+    for field in CATALOG[kind]["fields"]:
+        if field["type"]!="repeat" or field["key"] not in sheets: continue
+        key=field["key"]; allowed={c[0] for c in field["options"]}
+        for row in rows: row[key]=[]
+        for child in sheets[key]:
+            target=by_id.get(child.get("parent_id"))
+            if target is None or set(child)-allowed-{"parent_id"}: fail("شناسه یا ستون شیت جزئیات معتبر نیست: "+key)
+            target[key].append({k:v for k,v in child.items() if k!="parent_id"})
+    batch=ImportBatch(kind=kind,actor=user.id,rows=rows); db.add(batch); db.flush()
+    audit(db,user.username,"import.preview",batch.id,str(len(rows)))
+    return redirect("/admin/imports?batch="+batch.id)
+
+@app.post("/admin/imports/{batch_id}/apply")
+async def import_apply(request:Request,batch_id:str,db=Depends(session,scope="function")):
+    from starlette.datastructures import FormData
+    user,data=await form_data(request,db,"catalog")
+    batch=db.scalar(select(ImportBatch).where(ImportBatch.id==batch_id).with_for_update())
+    if not batch or batch.status!="preview" or batch.actor!=user.id: fail("این پیش‌نمایش قابل ثبت نیست.")
+    for row in batch.rows:
+        item=db.scalar(select(Catalog).where(Catalog.kind==batch.kind,or_(Catalog.external_id==row["external_id"],Catalog.id==row["external_id"])).with_for_update())
+        values={}
+        for field in CATALOG[batch.kind]["fields"]:
+            key=field["key"]
+            if field["type"] in {"file","files"}: continue
+            existing=getattr(item,key,None) if key in {"title","status","currency","price","sort_order","external_id"} and item else (item.details.get(key) if item else None)
+            value=row.get(key,existing)
+            if field["type"]=="repeat": value=json.dumps(value or [])
+            elif field["type"] in {"relation","multirelation"}:
+                candidates=value if isinstance(value,list) else ([part.strip() for part in str(value or "").split("|") if part.strip()])
+                resolved=[]
+                for candidate in candidates:
+                    related=db.get(Catalog,candidate)
+                    if not related: related=db.scalar(select(Catalog).where(Catalog.kind==field["target"],Catalog.external_id==candidate))
+                    if not related or related.kind!=field["target"]: fail("شناسه مرتبط در اکسل یافت نشد: "+str(candidate))
+                    resolved.append(related.id)
+                value=resolved if field["type"]=="multirelation" else (resolved[0] if resolved else "")
+            elif field["type"]=="checkbox": value="on" if str(value).lower() in {"on","true","1"} else ""
+            elif field["type"]=="select" and not value: value=field["options"][0][0]
+            values[key]=value if value is not None else ""
+        values["version"]=str(item.version) if item else "0"
+        values["external_id"]=row["external_id"]
+        pairs=[]
+        for key,value in values.items():
+            if isinstance(value,list): pairs.extend((key,v) for v in value)
+            else: pairs.append((key,value))
+        await save_record(db,user,batch.kind,FormData(pairs),item)
+    batch.status="applied"; audit(db,user.username,"import.applied",batch.id,str(len(batch.rows)))
+    return redirect("/admin/imports","تمام ردیف‌ها در یک تراکنش ثبت شدند.")
+
+@app.post("/admin/integrations")
+async def integration_save(request:Request,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"settings")
+    name=str(data.get("name","")).strip(); kind=str(data.get("kind","")); url=safe_link(str(data.get("url","")))
+    if not name or kind not in {"sheet","api","link"}: fail("نام و نوع منبع معتبر وارد کنید.")
+    db.add(Integration(name=name[:160],kind=kind,url=url,status="configured")); audit(db,user.username,"integration.configured",name,"اتصال ثبت شد؛ دریافت خودکار فعال نشده است.")
+    return redirect("/admin/imports","منبع اتصال ثبت شد؛ داده‌های آن از مسیر ورود فایل قابل همگام‌سازی‌اند.")
+
+@app.get("/admin/posters",response_class=HTMLResponse)
+def posters(request:Request,db=Depends(session,scope="function")):
+    require(request,db,"catalog")
+    return render(request,db,"posters.html",title="ساخت پوستر قیمت",active="posters",products=list(db.scalars(select(Catalog).where(Catalog.kind.in_(["tours","hotels"]),Catalog.status!="archived"))))
+
+@app.post("/admin/posters")
+async def poster_build(request:Request,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"catalog"); ids=data.getlist("products")
+    upload=data.get("file")
+    products=list(db.scalars(select(Catalog).where(Catalog.id.in_(ids))))
+    if getattr(upload,"filename",""):
+        sheets=await read_sheets(upload); products=sheets.get("Data",[])
+        if len(products)>100: fail("هر پوستر حداکثر ۱۰۰ ردیف داشته باشد.")
+        for row in products:
+            if not row.get("title") or row.get("currency") not in {"IRT","USD","EUR","TRY"}: fail("نام هتل / تور و واحد پول معتبر لازم است.")
+            row["price"]=integer(row.get("price"))
+            if row["price"]<=0: fail("قیمت هر ردیف باید بیشتر از صفر باشد.")
+    if not products: fail("حداقل یک تور یا هتل انتخاب کنید.")
+    return render(request,db,"poster-print.html",title="پوستر پیشنهادهای سفر",heading=str(data.get("heading","")).strip() or "سفر بعدی، قسطی مال شما",date_label=str(data.get("date_label","")),products=products)
+
+@app.get("/admin/posters/template")
+def poster_template(request:Request,db=Depends(session,scope="function")):
+    require(request,db,"catalog")
+    wb=Workbook(); ws=wb.active; ws.title="Data"; ws.append(["title","price","currency"])
+    guide=wb.create_sheet("Guide"); guide.append(["نام هتل یا تور، قیمت پایه و واحد پول IRT / USD / EUR / TRY را وارد کنید. مبالغ و شروط اقساط در پرونده تعیین می‌شود."])
+    return workbook_response(wb,"ghestiroo-poster")
+
+@app.get("/admin/contract/{case_id}",response_class=HTMLResponse)
+def contract_print(request:Request,case_id:str,db=Depends(session,scope="function")):
+    cases_access(request,db); case=db.get(Case,case_id)
+    if not case: raise HTTPException(404)
+    return render(request,db,"contract-print.html",title="قرارداد خرید اقساطی",case=case,customer=db.get(Customer,case.customer_id),installments=list(db.scalars(select(Installment).where(Installment.case_id==case_id).order_by(Installment.number))))
+
+def customer_case(request,db,case_id):
+    identifier=bridge_customer(request)
+    customer=db.scalar(select(Customer).where(Customer.external_user_id==identifier))
+    case=lock_case(db,case_id)
+    if not customer or case.customer_id!=customer.id: raise HTTPException(404,"پرونده پیدا نشد.")
+    return identifier,case
+
+@app.get("/internal/customer/cases")
+def my_cases(request:Request,db=Depends(session,scope="function")):
+    identifier=bridge_customer(request)
+    customer=db.scalar(select(Customer).where(Customer.external_user_id==identifier))
+    if not customer: return {"cases":[],"notifications":[],"bank":{}}
+    items=list(db.scalars(select(Case).where(Case.customer_id==customer.id).order_by(Case.created_at.desc())))
+    records=[]
+    for case in items:
+        guarantee=latest_guarantee(db,case)
+        payments=list(db.scalars(select(Payment).where(Payment.case_id==case.id).order_by(Payment.created_at.desc())))
+        installments=list(db.scalars(select(Installment).where(Installment.case_id==case.id).order_by(Installment.number)))
+        files=list(db.scalars(select(ManagedFile).where(ManagedFile.case_id==case.id)))
+        records.append(dict(id=case.id,code=case.code,title=case.title,state=case.state,state_label=STATES[case.state],total=case.total,down_payment=case.down_payment,fee=case.fee,months=case.months,guarantee_amount=case.guarantee_amount,original_required=case.original_required,terms=case.terms,received=deposited(db,case),first_due=case.first_due.isoformat(),contract_accepted=bool(case.contract_accepted_at),booking_state=case.booking_state,guarantee_note=guarantee.note if guarantee else "",payments=[dict(id=p.id,kind=p.kind,amount=p.amount,status=p.status,note=p.note) for p in payments],installments=[dict(number=i.number,due=i.due.isoformat(),amount=i.amount,paid=i.paid) for i in installments],files=[dict(id=f.id,name=f.name) for f in files]))
+    bank=db.get(Setting,"bank")
+    notifications=list(db.scalars(select(Notification).where(Notification.customer_id==customer.id).order_by(Notification.created_at.desc()).limit(30)))
+    return {"cases":records,"bank":bank.value if bank else {},"notifications":[n.text for n in notifications]}
+
+@app.post("/internal/customer/cases/{case_id}/{action}")
+async def customer_action(request:Request,case_id:str,action:str,db=Depends(session,scope="function")):
+    identifier,case=customer_case(request,db,case_id); data=await request.form(max_files=2,max_fields=40,max_part_size=10*1024*1024)
+    actor="customer:"+identifier
+    if action=="payment":
+        if data.get("terms_accepted")!="yes": fail("پذیرش شرایط پرونده پیش از پرداخت لازم است.")
+        await submit_payment(db,case,data,actor)
+    elif action=="guarantee": await submit_guarantee(db,case,data,actor)
+    elif action=="accept":
+        if data.get("accepted")!="yes": fail("پذیرش صریح شرایط قرارداد لازم است.")
+        accept_contract(db,case,actor)
+    else: raise HTTPException(404)
+    return {"ok":True}
+
+@app.get("/internal/customer/files/{file_id}")
+def customer_file(request:Request,file_id:str,db=Depends(session,scope="function")):
+    bridge_customer(request); item=db.get(ManagedFile,file_id)
+    if not item or not item.case_id: raise HTTPException(404)
+    identifier,case=customer_case(request,db,item.case_id)
+    audit(db,"customer:"+identifier,"file.downloaded",case.id,item.id)
+    return FileResponse(UPLOADS/item.path,filename=item.name,media_type=item.mime)
+
+@app.get("/internal/published/{kind}")
+def published(kind:str,db=Depends(session,scope="function")):
+    if kind not in CATALOG or kind=="suppliers": raise HTTPException(404)
+    items=db.scalars(select(Catalog).where(Catalog.kind==kind,Catalog.status=="published").order_by(Catalog.sort_order))
+    return [{"id":i.id,"title":i.title,"price":i.price,"currency":i.currency,"details":{k:v for k,v in i.details.items() if k!="internal_note"}} for i in items]

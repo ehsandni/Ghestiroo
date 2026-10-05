@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { DashboardIcon, type DashboardIconName } from "./dashboard-icon";
 import { LogoutButton } from "./logout-button";
-import { InstallmentsPanel } from "./installments-panel";
+import { FinanceRequests } from "./requests/requests";
 import styles from "./dashboard.module.css";
 
 export const dynamic = "force-dynamic";
@@ -94,6 +94,7 @@ export default async function DashboardPage({ searchParams }: {
                     <DashboardIcon name={section.icon} /><span>{section.label}</span><span className={styles.navIndicator} aria-hidden="true" />
                   </Link>
                 ))}
+                <Link className={styles.navItem} href="/dashboard/requests"><DashboardIcon name="bag" /><span>پرونده‌ها و پرداخت اقساط</span><DashboardIcon name="chevron" className={styles.navArrow} /></Link>
                 <Link className={styles.navItem} href="/account"><DashboardIcon name="user" /><span>پروفایل کاربر</span><DashboardIcon name="chevron" className={styles.navArrow} /></Link>
               </nav>
               <div className={styles.logoutArea}><LogoutButton /></div>
@@ -122,7 +123,7 @@ export default async function DashboardPage({ searchParams }: {
                 <Link href="/destinations">الهام برای سفر بعدی <DashboardIcon name="arrow" /></Link>
               </div>
             </section>}
-            {activeSection === "installments" ? <InstallmentsPanel view={query.view === "history" ? "history" : "schedule"} /> : emptyState && <section className={styles.purchases} aria-labelledby="purchases-heading">
+            {activeSection === "installments" ? <FinanceRequests /> : emptyState && <section className={styles.purchases} aria-labelledby="purchases-heading">
               <div className={styles.sectionHeading}>
                 <div><span className={styles.smallLabel}>از انتخاب تا خاطره</span><h2 id="purchases-heading" tabIndex={-1}>خریدها و انتخاب‌های شما</h2></div>
                 <span className={styles.sectionStamp}><DashboardIcon name="compass" /><span>مسیر سفر شما</span></span>
@@ -137,7 +138,7 @@ export default async function DashboardPage({ searchParams }: {
                 <h3>{emptyState.title}</h3><p>{emptyState.description}</p>
                 <Link className={styles.primaryButton} href={emptyState.href}>{emptyState.action}<DashboardIcon name="arrow" /></Link>
               </div>
-              <p className={styles.availabilityNote}><DashboardIcon name="info" />نمایش اطلاعات سفارش‌ها و سوابق خرید هنوز فعال نشده است.</p>
+              <p className={styles.availabilityNote}><DashboardIcon name="info" />پرونده‌های خرید، رسیدها و اقساط را در بخش «پرونده‌ها و پرداخت اقساط» پیگیری کنید.</p>
             </section>}
           </div>
         </div>

@@ -3,50 +3,66 @@ import { expect, test } from "@playwright/test";
 import { AuthPage } from "./pages/auth.page";
 import { DashboardPage } from "./pages/dashboard.page";
 
-for (const width of [1440, 390]) test(`sequential installment selection and preview settlement at ${width}px`, async ({ page }) => {
+for (const width of [1440, 390]) test(`customer finance stages wait for financial approval at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 1000 });
   const auth = new AuthPage(page);
   await auth.openRegistration();
   await auth.register("Dashboard", "User", `09${randomInt(100_000_000, 1_000_000_000)}`, `dashboard-${randomUUID()}@example.test`, "StrongPassword123");
   const dashboard = new DashboardPage(page);
-  const paymentRequests: string[] = [];
-  page.on("request", request => { if (request.method() === "POST") paymentRequests.push(request.url()); });
-  await expect(page.getByRole("navigation", { name: "دسترسی سریع به خریدها" })).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "فیلتر خریدها" })).toHaveCount(0);
-  await dashboard.openPreview();
-  await expect(dashboard.rings).toHaveCount(4);
-  await dashboard.expectSelection(1, "۲٬۵۰۰٬۰۰۰");
-  await dashboard.checkboxes.nth(2).check();
-  await dashboard.expectSelection(3, "۷٬۵۰۰٬۰۰۰");
-  await dashboard.checkboxes.nth(1).uncheck();
-  await dashboard.expectSelection(1, "۲٬۵۰۰٬۰۰۰");
-  await dashboard.count.selectOption("0");
-  await expect(dashboard.pay).toBeDisabled();
-  await dashboard.count.selectOption("2");
-  await dashboard.expectSelection(2, "۵٬۰۰۰٬۰۰۰");
+  const financeCase = {
+    id: "a".repeat(32), code: "TEST-001", title: "سفر آزمایشی اقساطی",
+    state: "awaiting_deposit", state_label: "در انتظار پیش‌پرداخت",
+    total: 10000000, down_payment: 3000000, fee: 0, months: 3,
+    guarantee_amount: 7000000, original_required: true, terms: "شرایط پرونده آزمایشی",
+    received: 0, first_due: "2027-01-01", contract_accepted: false,
+    booking_state: "pending", guarantee_note: "", payments: [], installments: [], files: []
+  };
+  let hasCase = false;
+  let receiptBody = "";
+  // Financial transitions and access checks use a real database in test_admin.py.
+  // These fixtures isolate the customer's display and upload behavior.
+  await page.route("**/api/finance/cases", route => route.fulfill({ json: {
+    cases: hasCase ? [financeCase] : [], notifications: [], bank: {}
+  } }));
+  await page.route(`**/api/finance/cases/${financeCase.id}/payment`, async route => {
+    receiptBody = route.request().postData() || "";
+    financeCase.state = "deposit_review";
+    financeCase.state_label = "در انتظار بررسی مالی";
+    await route.fulfill({ json: { ok: true } });
+  });
+  await dashboard.openInstallments();
+  await expect(page.getByRole("heading", { name: "هنوز پرونده‌ای به حساب تو متصل نشده" })).toBeVisible();
+  hasCase = true;
+  await page.reload();
+  await expect(page.getByRole("heading", { name: financeCase.title })).toBeVisible();
+  await expect(dashboard.guaranteeStep).toHaveCount(0);
+  await expect(dashboard.acceptContract).toHaveCount(0);
+  await expect(page.getByLabel("مبلغ واریزشده به تومان")).toHaveValue("3000000");
+  await page.getByLabel("شماره پیگیری بانکی").fill("TEST-BANK-REF-123");
+  await page.getByLabel("رسید واریز", { exact: true }).setInputFiles({ name: "receipt.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 test fixture") });
+  await page.getByRole("checkbox", { name: "شرایط پرونده و استرداد وجه را خواندم و می‌پذیرم." }).check();
+  await page.getByRole("button", { name: "ثبت رسید برای بررسی مالی" }).click();
+  await expect(page.getByText("مدارک ثبت شد و منتظر بررسی واحد مالی است.", { exact: true })).toBeVisible();
+  expect(receiptBody).toContain("TEST-BANK-REF-123");
+  expect(receiptBody).toContain("receipt.pdf");
+  await expect(dashboard.guaranteeStep).toHaveCount(0);
+  await expect(dashboard.acceptContract).toHaveCount(0);
+
+  financeCase.state = "awaiting_guarantee";
+  financeCase.state_label = "در انتظار ضمانت";
+  financeCase.received = financeCase.down_payment;
+  await page.reload();
+  await expect(dashboard.guaranteeStep).toBeVisible();
+  await expect(page.getByRole("heading", { name: "۱. ثبت رسید پیش‌پرداخت" })).toHaveCount(0);
+  await expect(dashboard.acceptContract).toHaveCount(0);
+
+  financeCase.state = "approved";
+  financeCase.state_label = "تأیید نهایی مالی";
+  await page.reload();
+  await expect(dashboard.acceptContract).toBeVisible();
+  await expect(dashboard.guaranteeStep).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await dashboard.pay.click();
-  await expect(dashboard.dialog).toContainText("این پنجره درگاه بانکی نیست");
-  await expect(dashboard.dialog.getByRole("listitem")).toHaveCount(2);
-  await dashboard.cancel();
-  await expect(dashboard.rings).toHaveCount(4);
-  await dashboard.expectSelection(2, "۵٬۰۰۰٬۰۰۰");
-  await dashboard.pay.click();
-  await page.keyboard.press("Escape");
-  await expect(dashboard.dialog).not.toBeVisible();
-  await expect(dashboard.rings).toHaveCount(4);
-  await dashboard.pay.click();
-  await dashboard.confirm();
-  await expect(dashboard.rings).toHaveCount(2);
-  await expect(dashboard.count).toHaveValue("0");
-  await expect(page.getByRole("status").filter({ hasText: "فقط در نمونه" })).toBeFocused();
-  await dashboard.count.selectOption("2");
-  await dashboard.pay.click();
-  await dashboard.confirm();
-  await expect(dashboard.rings).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "برنامهٔ نمونه تسویه شد", exact: true })).toBeVisible();
-  expect(paymentRequests).toEqual([]);
-  await page.getByRole("button", { name: "بستن نمونه" }).click();
-  await page.getByRole("button", { name: "دیدن نمونهٔ برنامهٔ اقساط" }).click();
-  await expect(dashboard.rings).toHaveCount(4);
+  await page.goto("/dashboard/requests");
+  await expect(page.getByRole("heading", { name: "پرونده‌های خرید اقساطی من", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: financeCase.title })).toBeVisible();
 });
