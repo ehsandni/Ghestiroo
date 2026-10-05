@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import { z } from "zod";
 import { appConfig } from "@/lib/config";
-import { decryptMfaSecret, encryptMfaSecret } from "@/lib/mfa-crypto";
+import { decryptMfaSecret } from "@/lib/mfa-crypto";
 import { createSession, readSession, sessionCookie, type SessionPayload } from "@/lib/session";
 import { verifyTotp } from "@/lib/totp";
 import { fileUserRepository, type User } from "@/lib/user-repository";
@@ -81,9 +81,5 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
   const user = await fileUserRepository.findById(session.userId);
   return user && (user.sessionVersion ?? 0) === (session.version ?? 0) ? user : null;
 });
-
-export async function saveMfaEnrollment(user: User, secret: string): Promise<void> {
-  await fileUserRepository.update({ ...user, mfaEnabled: true, mfaSecret: encryptMfaSecret(secret) });
-}
 
 export { sessionCookie };

@@ -78,7 +78,7 @@ export function PasswordChangeForm({ userId }: { userId: string }) {
   return (
     <form className={styles.card} onSubmit={submit} aria-labelledby="password-change-title" aria-busy={isPending}>
       <h2 id="password-change-title">تغییر رمز عبور</h2>
-      <p id="password-requirements" className={styles.description}>رمز جدید باید ۸ تا ۱۲۸ کاراکتر و شامل حداقل یک حرف و یک عدد انگلیسی باشد.</p>
+      <p id="password-requirements" className={styles.description}>رمز جدید باید حداقل ۸ کاراکتر و شامل یک حرف و یک عدد انگلیسی باشد.</p>
       <fieldset className={styles.fields} disabled={isPending}>
         <legend className={styles.visuallyHidden}>رمز فعلی و رمز جدید</legend>
         {fields.map(({ name, label, autoComplete }) => (
