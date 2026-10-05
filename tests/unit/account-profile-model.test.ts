@@ -88,7 +88,8 @@ describe("account profile validation", () => {
       expect(getProfileFieldErrors({ ...completeProfile, address }, { now }).address).toBeTruthy();
     }
     expect(getProfileFieldErrors({ ...completeProfile, gender: "unknown" }, { now }).gender).toBeTruthy();
-    for (const gender of ["male", "female", "other"]) {
+    expect(getProfileFieldErrors({ ...completeProfile, gender: "other" }, { now }).gender).toBeTruthy();
+    for (const gender of ["male", "female"]) {
       expect(getProfileFieldErrors({ ...completeProfile, gender }, { now }).gender).toBeUndefined();
     }
   });
