@@ -7,12 +7,12 @@ import { contactDetails } from "@/app/contact/contact-details";
 import styles from "./support-chat.module.css";
 
 const topics = [
-  { id: "tour", title: "انتخاب تور", icon: "compass", text: "برای انتخاب سفر، مقصد، زمان سفر و بودجه‌تان را مشخص کنید. در راهنمای انتخاب تور می‌توانید خدمات و شرایط هر پیشنهاد را قدم‌به‌قدم مقایسه کنید.", href: "/guide", link: "راهنمای انتخاب تور" },
-  { id: "payment", title: "خرید اقساطی", icon: "wallet", text: "خرید اقساطی شامل یک پیش‌پرداخت و چند قسط است. پیش از رزرو، مبلغ پیش‌پرداخت، تعداد اقساط و شرایط ضمانت همان سفر را بررسی کنید. مبلغ نهایی نیاز به تأیید دارد.", href: "/installments", link: "شرایط و محاسبه‌گر اقساط" },
-  { id: "account", title: "رزرو و حساب کاربری", icon: "ticket", text: "از داشبورد، بخش‌های سفارش و اقساط حساب خود را ببینید. برای بررسی یک رزرو با پشتیبانی تماس بگیرید؛ در این راهنما امکان استعلام وضعیت رزرو وجود ندارد.", href: "/dashboard", link: "رفتن به داشبورد" }
+  { id: "tour", title: "انتخاب تور", text: "مقصد، تاریخ و بودجه‌تان را مشخص کنید و گزینه‌ها را در راهنمای سفر مقایسه کنید.", href: "/guide", link: "راهنمای سفر" },
+  { id: "payment", title: "خرید اقساطی", text: "پیش‌پرداخت و مبلغ قسط به شرایط همان سفر بستگی دارد. جزئیات را پیش از رزرو بررسی کنید.", href: "/installments", link: "شرایط اقساط" },
+  { id: "account", title: "رزرو و حساب کاربری", text: "سفارش‌ها و اقساطتان را در داشبورد ببینید؛ برای پیگیری رزرو با پشتیبانی تماس بگیرید.", href: "/dashboard", link: "رفتن به داشبورد" }
 ] as const;
 
-type IconName = "chat" | "close" | "arrow" | "phone" | "mail" | "draft" | "compass" | "wallet" | "ticket";
+type IconName = "chat" | "close" | "arrow" | "chevron" | "phone" | "mail" | "draft";
 type Entry = { id: number; kind: "guide"; topic: (typeof topics)[number] } | { id: number; kind: "draft"; text: string };
 
 function SupportIcon({ name }: { name: IconName }) {
@@ -20,12 +20,10 @@ function SupportIcon({ name }: { name: IconName }) {
     chat: <><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H8l-5 3V8.5A5.5 5.5 0 0 1 8.5 3h4A7.5 7.5 0 0 1 20 10.5Z" /><path d="M7.5 9h8M7.5 13h5" /></>,
     close: <path d="m6 6 12 12M18 6 6 18" />,
     arrow: <path d="M19 12H5m6-6-6 6 6 6" />,
+    chevron: <path d="m6 9 6 6 6-6" />,
     phone: <path d="m8 3 3 5-3 2a15 15 0 0 0 6 6l2-3 5 3-1 4c-8 3-19-8-16-16Z" />,
     mail: <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="m4 7 8 6 8-6" /></>,
-    draft: <><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" /><path d="M14 3v6h6M8 13h8M8 17h5" /></>,
-    compass: <><circle cx="12" cy="12" r="9" /><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z" /></>,
-    wallet: <><rect x="3" y="5" width="18" height="15" rx="3" /><path d="M17 5V3H6a3 3 0 0 0-3 3m18 5h-5v5h5" /><path d="M17 13.5h.01" /></>,
-    ticket: <><path d="M4 5h16v5a2 2 0 0 0 0 4v5H4v-5a2 2 0 0 0 0-4Z" /><path d="M15 8v2m0 4v2" /></>
+    draft: <><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" /><path d="M14 3v6h6M8 13h8M8 17h5" /></>
   };
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }
@@ -128,11 +126,11 @@ export function SupportChat() {
             <div className={styles.welcome}>
               <span className={styles.eyebrow}>راهنمای خودکار</span>
               <h3>سلام، از کجا شروع کنیم؟</h3>
-              <p>از انتخاب مقصد تا شرایط پرداخت، راهنمای قدم بعدی شما اینجاست.</p>
+              <p>برای سفر و پرداخت اقساطی، سریع راهنمایی‌تان می‌کنیم.</p>
             </div>
             <div className={styles.topics} aria-label="موضوع‌های راهنمای فوری">
               {topics.map((topic) => <button type="button" key={topic.id} onClick={() => addEntry({ id: ++sequence.current, kind: "guide", topic })}>
-                <span className={styles.topicIcon}><SupportIcon name={topic.icon} /></span><span>{topic.title}</span><SupportIcon name="arrow" />
+                <span>{topic.title}</span><SupportIcon name="chevron" />
               </button>)}
             </div>
             <div className={styles.messages} role="log" aria-label="گفتگو و پیش‌نویس‌های شما" aria-live="polite" aria-relevant="additions">
@@ -153,7 +151,7 @@ export function SupportChat() {
           </div>
 
           <form className={styles.composer} onSubmit={prepareMessage}>
-            <div className={styles.composerHeading}><label htmlFor="support-message">پیام شما</label><span>گفت‌وگوی زنده فعلاً فعال نیست</span></div>
+            <div className={styles.composerHeading}><label htmlFor="support-message">پیام شما</label></div>
             <div className={styles.inputBox}>
               <textarea id="support-message" value={message} onChange={(event) => setMessage(event.target.value)} rows={2} maxLength={1000} placeholder="برای چه چیزی راهنمایی می‌خواهید؟" aria-describedby="support-draft-note" />
               <div className={styles.inputActions}>
@@ -161,7 +159,7 @@ export function SupportChat() {
                 <button type="submit" disabled={!message.trim()}>آماده‌کردن پیام<SupportIcon name="arrow" /></button>
               </div>
             </div>
-            <p id="support-draft-note" className={styles.draftNote}>پیش‌نویس موقت است؛ پیام برای پشتیبانی ارسال نمی‌شود.</p>
+            <p id="support-draft-note" className={styles.draftNote}>پیام در ایمیل باز می‌شود؛ ارسال با شماست.</p>
           </form>
           <div className={styles.contactBar}>
             <a href={contactDetails.phoneHref} aria-label="تماس با پشتیبانی"><SupportIcon name="phone" /><span dir="ltr">{contactDetails.phoneDisplay}</span></a>
