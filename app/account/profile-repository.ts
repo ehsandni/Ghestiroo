@@ -31,7 +31,11 @@ export async function getProfile(userId: string): Promise<Profile> {
     if (!stored || typeof stored !== "object" || Array.isArray(stored) || !("version" in stored) || stored.version !== 1 || !("profile" in stored)) {
       throw new Error("INVALID_PROFILE_STORE");
     }
-    const result = validateProfile(stored.profile, { allowPartial: true });
+    // Previously saved "other" is now an unselected gender, preserving all
+    // remaining fields so the owner can choose one of the two current options.
+    const legacy = stored.profile;
+    const input = legacy && typeof legacy === "object" && !Array.isArray(legacy) && "gender" in legacy && legacy.gender === "other" ? { ...legacy, gender: "" } : legacy;
+    const result = validateProfile(input, { allowPartial: true });
     if (!result.success) throw new Error("INVALID_PROFILE_STORE");
     return result.profile;
   } catch {

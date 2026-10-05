@@ -1,3 +1,5 @@
+import { calendarToDate, dateString } from "./birth-date-calendar";
+
 export type Profile = {
   address: string;
   postalCode: string;
@@ -55,9 +57,6 @@ const fieldLimits: Record<ProfileField, number> = {
   nationalId: 10
 };
 
-const utcPersianCalendar = new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn", {
-  timeZone: "UTC", year: "numeric", month: "numeric", day: "numeric"
-});
 const tehranPersianCalendar = new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn", {
   timeZone: "Asia/Tehran", year: "numeric", month: "numeric", day: "numeric"
 });
@@ -89,19 +88,8 @@ function canonicalBirthDate(value: string, now: Date): string | null {
   const target = dateOrdinal([year, month, day]);
   if (target > dateOrdinal(today)) return null;
 
-  // Intl is the calendar authority: a bounded day search verifies leap days
-  // and month lengths without imposing an approximate leap-year formula.
-  const millisecondsPerDay = 86_400_000;
-  let first = Math.floor(Date.UTC(year + 621, 0, 1) / millisecondsPerDay);
-  let last = Math.floor(Date.UTC(year + 622, 11, 31) / millisecondsPerDay);
-  while (first <= last) {
-    const middle = Math.floor((first + last) / 2);
-    const actual = dateOrdinal(calendarParts(utcPersianCalendar, new Date(middle * millisecondsPerDay)));
-    if (actual === target) return `${year}/${String(month).padStart(2, "0")}/${String(day).padStart(2, "0")}`;
-    if (actual < target) first = middle + 1;
-    else last = middle - 1;
-  }
-  return null;
+  // The picker and server validation share the same Intl calendar authority.
+  return calendarToDate({ year, month, day }, "persian") ? dateString({ year, month, day }) : null;
 }
 
 function validNationalId(value: string): boolean {
@@ -155,7 +143,7 @@ export function validateProfile(input: unknown, options: ProfileValidationOption
         if (!validNationalId(value)) errors.nationalId = "کد ملی ۱۰ رقمی معتبر وارد کنید.";
         break;
       case "gender":
-        if (!["female", "male", "other"].includes(value)) errors.gender = "جنسیت را از گزینه‌های موجود انتخاب کنید.";
+        if (!["female", "male"].includes(value)) errors.gender = "جنسیت را از گزینه‌های مرد یا زن انتخاب کنید.";
         break;
       case "birthDate": {
         const birthDate = canonicalBirthDate(value, options.now ?? new Date());

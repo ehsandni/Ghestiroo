@@ -51,6 +51,13 @@ describe("account profile file repository", () => {
     expect(fs.close).toHaveBeenCalledOnce();
   });
 
+  it("preserves a legacy profile while asking the owner to reselect gender", async () => {
+    fs.readFile.mockResolvedValue(JSON.stringify({ version: 1, profile: { ...profile, gender: "other" } }));
+    expect(await getProfile("account-a")).toEqual({ ...profile, gender: "" });
+    expect(fs.writeFile).not.toHaveBeenCalled();
+    expect(fs.close).toHaveBeenCalledOnce();
+  });
+
   it.each(["not JSON", "null", "[]", "{}", JSON.stringify({ version: 2, profile }), JSON.stringify({ version: 1, profile: { ...profile, nationalId: "123" } })])("fails closed for corrupt or invalid storage", async (contents) => {
     fs.readFile.mockResolvedValue(contents);
     await expect(getProfile("account-a")).rejects.toThrow(/^PROFILE_READ_FAILED$/);

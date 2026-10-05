@@ -101,7 +101,8 @@ test("checks address and gender with field-specific feedback", () => {
   assert.ok(getProfileFieldErrors({ ...completeProfile, address: "تهران" }, { now }).address);
   assert.ok(getProfileFieldErrors({ ...completeProfile, address: "آدرس نمونه\u0000 نامعتبر" }, { now }).address);
   assert.ok(getProfileFieldErrors({ ...completeProfile, gender: "unknown" }, { now }).gender);
-  for (const gender of ["male", "female", "other"]) {
+  assert.ok(getProfileFieldErrors({ ...completeProfile, gender: "other" }, { now }).gender);
+  for (const gender of ["male", "female"]) {
     assert.equal(getProfileFieldErrors({ ...completeProfile, gender }, { now }).gender, undefined);
   }
 });
