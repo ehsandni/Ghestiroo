@@ -1,0 +1,36 @@
+import { getCurrentUser } from "@/lib/auth";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+async function forward(request: Request, context: { params: Promise<{ path: string[] }> }) {
+  const user = await getCurrentUser();
+  if (!user) return Response.json({ detail: "ابتدا وارد حساب خود شوید." }, { status: 401 });
+  const { path } = await context.params;
+  const allowed = (request.method === "GET" && (path.join("/") === "cases" || /^files\/[a-f0-9]{32}$/.test(path.join("/")))) ||
+    (request.method === "POST" && /^cases\/[a-f0-9]{32}\/(payment|guarantee|accept)$/.test(path.join("/")));
+  if (!allowed) return Response.json({ detail: "مسیر معتبر نیست." }, { status: 404 });
+  if (request.method === "POST") {
+    const origin = request.headers.get("origin");
+    const origins = (process.env.AUTH_ALLOWED_ORIGINS || new URL(request.url).origin).split(",").map(x => x.trim());
+    if (!origin || !origins.includes(origin)) return Response.json({ detail: "مبدأ درخواست معتبر نیست." }, { status: 403 });
+    if (Number(request.headers.get("content-length") || 0) > 10 * 1024 * 1024) return Response.json({ detail: "فایل بیش از حد بزرگ است." }, { status: 413 });
+  }
+  const backend = process.env.ADMIN_API_ORIGIN;
+  const secret = process.env.ADMIN_BRIDGE_SECRET;
+  if (!backend || !secret) return Response.json({ detail: "اتصال بخش مالی هنوز تنظیم نشده است." }, { status: 503 });
+  const headers: Record<string, string> = { authorization: `Bearer ${secret}`, "x-customer-id": user.id, accept: "application/json" };
+  if (request.headers.get("content-type")) headers["content-type"] = request.headers.get("content-type")!;
+  try {
+    const body = request.method === "POST" ? await request.arrayBuffer() : undefined;
+    if (body && body.byteLength > 10 * 1024 * 1024) return Response.json({ detail: "حداکثر حجم درخواست ۱۰ مگابایت است." }, { status: 413 });
+    const response = await fetch(`${backend}/internal/customer/${path.join("/")}`, { method: request.method, headers, body, cache: "no-store", signal: AbortSignal.timeout(30000) });
+    const outgoing = new Headers({ "Content-Type": response.headers.get("content-type") || "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+    const disposition = response.headers.get("content-disposition");
+    if (disposition) outgoing.set("Content-Disposition", disposition);
+    return new Response(response.body, { status: response.status, headers: outgoing });
+  } catch { return Response.json({ detail: "ارتباط با واحد مالی موقتاً در دسترس نیست؛ دوباره تلاش کنید." }, { status: 503 }); }
+}
+
+export const GET = forward;
+export const POST = forward;

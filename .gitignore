@@ -20,3 +20,7 @@ playwright-report/
 test-results/
 __pycache__/
 *.pyc
+.venv-admin/
+data/admin/
+.admin-runtime/
+.pytest_cache/
