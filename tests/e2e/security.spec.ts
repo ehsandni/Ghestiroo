@@ -86,6 +86,8 @@ test("changing a password logs out the user and invalidates the old password and
 
 test("the password-change form fits responsive widths and exposes accessible password inputs", async ({ page }, testInfo) => {
   await registerSecurityUser(page);
+  await expect(page.getByRole("heading", { name: "احراز هویت چندمرحله‌ای" })).toHaveCount(0);
+  await expect(page.locator("#password-requirements")).not.toContainText(/128|۱۲۸/);
   const form = page.getByRole("form", { name: "تغییر رمز عبور", exact: true });
   const current = form.getByLabel("رمز عبور فعلی", { exact: true });
   const next = form.getByLabel("رمز عبور جدید", { exact: true });

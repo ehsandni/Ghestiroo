@@ -1,6 +1,5 @@
 import { execFileSync } from "node:child_process";
 import { randomInt, randomUUID } from "node:crypto";
-import * as OTPAuth from "otpauth";
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { smsCode } from "./helpers/sms";
 
@@ -41,8 +40,6 @@ test("health endpoint returns a non-cached service contract", async ({ request }
 test("protected endpoints reject unauthenticated requests", async ({ request }) => {
   const responses = await Promise.all([
     request.get("/api/integrations/supplier"),
-    request.post("/api/auth/mfa/enroll"),
-    request.post("/api/auth/mfa/confirm", { data: { secret: "not-a-real-secret", code: "123456" } }),
     request.post("/api/process/pdf", { data: { title: "Report", lines: ["line"] } }),
     request.post("/api/process/image", { multipart: { file: { name: "a.png", mimeType: "image/png", buffer: Buffer.from("x") } } }),
     request.post("/api/process/excel", { multipart: { file: { name: "a.xlsx", mimeType: "application/octet-stream", buffer: Buffer.from("x") } } })
@@ -146,28 +143,21 @@ test("SMS login and password reset enforce one-time codes and invalidate old ses
   expect(newPassword.status()).toBe(200);
 });
 
-test("MFA enrollment, confirmation, and login require a valid code", async ({ request }) => {
-  const { email, cookie } = await register(request);
-  const enrollment = await request.post("/api/auth/mfa/enroll", { headers: { Cookie: cookie } });
-  expect(enrollment.status()).toBe(200);
-  expect(enrollment.headers()["cache-control"]).toContain("no-store");
-  const { secret, otpauthUrl } = await enrollment.json();
-  expect(secret).toEqual(expect.any(String));
-  expect(otpauthUrl).toContain("otpauth://totp/");
+test("MFA enrollment routes are unavailable to guests and signed-in users", async ({ request }) => {
+  const paths = ["/api/auth/mfa/enroll", "/api/auth/mfa/confirm"];
+  for (const path of paths) {
+    const response = await request.post(path, { data: { secret: "not-a-real-secret", code: "123456" } });
+    expect(response.status(), path).toBe(404);
+  }
 
-  const invalid = await request.post("/api/auth/mfa/confirm", { headers: { Cookie: cookie }, data: { secret, code: "12345" } });
-  expect(invalid.status()).toBe(400);
-  const code = new OTPAuth.TOTP({ issuer: "Ghestiroo", label: email, secret }).generate();
-  const confirmed = await request.post("/api/auth/mfa/confirm", { headers: { Cookie: cookie }, data: { secret, code } });
-  expect(confirmed.status()).toBe(200);
-  expect(await confirmed.json()).toEqual({ ok: true });
-
-  await request.post("/api/auth/logout", { headers: { Cookie: cookie } });
-  const withoutCode = await request.post("/api/auth/login", { data: { identifier: email, password } });
-  expect(withoutCode.status()).toBe(401);
-  expect((await withoutCode.json()).mfaRequired).toBe(true);
-  const withCode = await request.post("/api/auth/login", { data: { identifier: email, password, code } });
-  expect(withCode.status()).toBe(200);
+  const { cookie } = await register(request);
+  for (const path of paths) {
+    const response = await request.post(path, {
+      headers: { Cookie: cookie },
+      data: { secret: "not-a-real-secret", code: "123456" }
+    });
+    expect(response.status(), path).toBe(404);
+  }
 });
 
 test("file routes validate boundaries and process supported files", async ({ request }) => {
