@@ -103,4 +103,39 @@ describe("file user repository session-version guard", () => {
     expect(fs.writeFile).not.toHaveBeenCalled();
     expect(fs.rename).not.toHaveBeenCalled();
   });
+
+  it("changes normalized email and advances the version without overwriting password, MFA or phone", async () => {
+    store.users[0] = { ...originalUser, phone: "09123456789", mfaEnabled: true, mfaSecret: "encrypted-secret" };
+    expect(await repository.updateEmailIfVersion(originalUser.id, 3, " NEW@Example.test ")).toEqual({
+      ...store.users[0], email: "new@example.test", sessionVersion: 4
+    });
+    expect(store.users[0]).toMatchObject({ passwordHash: "old-password-hash", phone: "09123456789", mfaEnabled: true, mfaSecret: "encrypted-secret", email: "new@example.test", sessionVersion: 4 });
+    expect(await repository.findByEmail(originalUser.email)).toBeNull();
+    expect(await repository.findByEmail("new@example.test")).toMatchObject({ id: originalUser.id });
+  });
+
+  it("allows exactly one email/password mutation with the same session version", async () => {
+    const results = await Promise.all([
+      repository.updateEmailIfVersion(originalUser.id, 3, "new@example.test"),
+      repository.updatePasswordIfVersion(originalUser.id, 3, "new-password-hash")
+    ]);
+    expect(results[0]).toMatchObject({ email: "new@example.test", sessionVersion: 4 });
+    expect(results[1]).toBeNull();
+    await expect(repository.update({ ...originalUser, mfaEnabled: true })).rejects.toThrow("USER_VERSION_CONFLICT");
+    expect(fs.writeFile).toHaveBeenCalledOnce();
+  });
+
+  it("rejects a duplicate email case-insensitively without writing or advancing the version", async () => {
+    store.users.push({ ...originalUser, id: "another-owner", email: "Other@Example.test" });
+    await expect(repository.updateEmailIfVersion(originalUser.id, 3, " OTHER@example.test ")).rejects.toThrow("EMAIL_EXISTS");
+    expect(store.users[0]).toEqual(originalUser);
+    expect(fs.writeFile).not.toHaveBeenCalled();
+    expect(await repository.updateEmailIfVersion(originalUser.id, 3, "available@example.test")).toMatchObject({ sessionVersion: 4 });
+  });
+
+  it.each(["stale", "missing"])("does not write email for a %s owner snapshot", async (kind) => {
+    if (kind === "missing") store.users = [];
+    expect(await repository.updateEmailIfVersion(originalUser.id, 2, "new@example.test")).toBeNull();
+    expect(fs.writeFile).not.toHaveBeenCalled();
+  });
 });

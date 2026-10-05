@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { saveProfile } from "./actions";
+import { BirthDatePicker } from "./birth-date-picker";
+import { EmailEditor } from "./email-editor";
 import { EMPTY_PROFILE, getProfileCompletion, getProfileFieldErrors, normalizeDigits, PROFILE_FIELDS, validateProfile, type Profile, type ProfileField } from "./profile-model";
 import styles from "./account-profile.module.css";
 
@@ -23,29 +25,30 @@ function Icon({ name }: { name: IconName }) {
   };
   return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }
-const months = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
 const fa = (value: number) => value.toLocaleString("fa-IR");
 
-export function AccountProfile({ user, initialProfile, loadError, returnTo, externalDashboard }: {
+export function AccountProfile({ user, initialProfile, loadError, returnTo, externalDashboard, today }: {
   user: { id: string; name: string; email: string } | null;
   initialProfile: Profile; loadError: boolean; returnTo: string | null; externalDashboard: string | null;
+  today: string;
 }) {
   const [draft, setDraft] = useState<Profile>(initialProfile);
   const [saved, setSaved] = useState<Profile>(initialProfile);
   const [errors, setErrors] = useState<Partial<Record<ProfileField, string>>>({});
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
   const [pending, startTransition] = useTransition();
+  const [emailPending, setEmailPending] = useState(false);
   const [sessionExpired, setSessionExpired] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const leavingForLogin = useRef(false);
   const router = useRouter();
   const completion = getProfileCompletion(saved);
   const dirty = PROFILE_FIELDS.some(({ key }) => draft[key] !== saved[key]);
   const blocked = !user || loadError || sessionExpired;
-  const [year = "", month = "", day = ""] = draft.birthDate.split("/");
 
   useEffect(() => {
     if (!dirty) return;
-    const warnBeforeLeaving = (event: BeforeUnloadEvent) => { event.preventDefault(); };
+    const warnBeforeLeaving = (event: BeforeUnloadEvent) => { if (!leavingForLogin.current) event.preventDefault(); };
     window.addEventListener("beforeunload", warnBeforeLeaving);
     return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
   }, [dirty]);
@@ -54,10 +57,6 @@ export function AccountProfile({ user, initialProfile, loadError, returnTo, exte
     setDraft((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
     setNotice(null);
-  }
-  function updateDate(part: "year" | "month" | "day", value: string) {
-    const parts = { year, month, day, [part]: normalizeDigits(value) };
-    update("birthDate", parts.year || parts.month || parts.day ? `${parts.year}/${parts.month}/${parts.day}` : "");
   }
   function validateField(field: ProfileField) {
     const message = getProfileFieldErrors(draft, { allowPartial: true })[field];
@@ -69,7 +68,7 @@ export function AccountProfile({ user, initialProfile, loadError, returnTo, exte
   }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending || blocked || !user) return;
+    if (pending || emailPending || blocked || !user) return;
     const result = validateProfile(draft, { allowPartial: true });
     if (!result.success) {
       setErrors(result.errors);
@@ -116,22 +115,21 @@ export function AccountProfile({ user, initialProfile, loadError, returnTo, exte
           <div className={styles.identityCard}><div className={styles.avatar}>{user ? user.name.trim().slice(0, 1) : <Icon name="user" />}</div><strong>{user ? user.name : "به قسطی روو خوش آمدید"}</strong><span>{user ? "همراه سفرهای شما" : "شروع یک سفر به‌یادماندنی"}</span><div className={styles.memberDetail}><Icon name="shield" /><span>{user ? "حساب شخصی شما" : "برای تکمیل پروفایل وارد شوید"}</span></div></div>
           <nav className={styles.accountNav} aria-label="بخش‌های حساب"><a href="#profile" aria-current="page"><Icon name="user" />پروفایل کاربری<span className={styles.navDot} /></a><Link href="/dashboard"><Icon name="bag" />سفرها و درخواست‌ها<Icon name="arrow" /></Link><Link href="/dashboard/security"><Icon name="lock" />امنیت حساب<Icon name="arrow" /></Link></nav>
           <section className={styles.checklist} aria-labelledby="completion-title"><div className={styles.checklistTitle}><h2 id="completion-title">وضعیت پروفایل</h2><span>{fa(completion.completed)} از {fa(completion.total)}</span></div><progress className={styles.progress} value={completion.completed} max={completion.total} aria-label="اطلاعات معتبر ذخیره‌شده" /><ul>{PROFILE_FIELDS.map(({ key, label }) => { const complete = !completion.missing.includes(key); return <li key={key}><span className={complete ? styles.doneMarker : styles.emptyMarker}>{complete ? <Icon name="check" /> : null}</span><span>{label}</span><span className={complete ? styles.doneLabel : styles.pendingLabel}>{complete ? "تکمیل" : "باقی مانده"}</span></li>; })}</ul><p>این وضعیت بر اساس اطلاعات ذخیره‌شدهٔ شماست.</p></section>
-          <Link className={styles.helpLink} href="/contact"><Icon name="help" /><span>برای تکمیل اطلاعات کمک می‌خواهید؟<strong>گفت‌وگو با پشتیبانی <span aria-hidden="true">←</span></strong></span></Link>
           {externalDashboard ? <a className={styles.externalLink} href={externalDashboard} target="_blank" rel="noreferrer">ورود به پنل متصل <span aria-hidden="true">↗</span></a> : null}
         </aside>
         <div className={styles.mainColumn}>
           <section className={`${styles.readiness} ${completion.isComplete ? styles.ready : ""}`} aria-label="آمادگی برای رزرو"><span className={styles.readinessIcon}><Icon name={completion.isComplete ? "check" : "bag"} /></span><div><strong>{completion.isComplete ? "یک قدم نزدیک‌تر به سفر بعدی" : "پیش از رزرو، کمی بیشتر از شما بدانیم"}</strong><p>{completion.isComplete ? "اطلاعات لازم ذخیره شده است. به انتخابتان برگردید و دوباره اقدام کنید." : "مشاهدهٔ سفرها و قیمت‌ها آزاد است؛ برای اقدام به رزرو، این ۵ مورد را تکمیل کنید."}</p></div><span className={styles.readinessCount}>{fa(completion.completed)}<span> / {fa(completion.total)}</span></span></section>
           <section className={styles.formCard} id="profile" aria-labelledby="profile-title">
             <div className={styles.formHeading}><div><span className={styles.eyebrow}>اطلاعات حساب</span><h2 id="profile-title">پروفایل کاربری</h2><p>اطلاعات هویتی را مطابق مدارک خود وارد کنید.</p></div><span className={`${styles.statusPill} ${completion.isComplete ? styles.completePill : ""}`}><span />{completion.isComplete ? "پروفایل تکمیل است" : "نیازمند تکمیل"}</span></div>
-            {user ? <div className={styles.ownerSummary}><div><span>نام و نام خانوادگی</span><strong>{user.name}</strong></div><div><span>ایمیل حساب</span><strong dir="ltr">{user.email}</strong></div></div> : <div className={styles.signInNotice}><Icon name="lock" /><p>برای ذخیرهٔ اطلاعات در پروفایل شخصی، ابتدا <Link href="/login">وارد حساب شوید</Link> یا <Link href="/register">ثبت‌نام کنید</Link>.</p></div>}
+            {user ? <><div className={styles.ownerSummary}><div><span>نام و نام خانوادگی</span><strong>{user.name}</strong></div><span className={styles.ownerBadge}><Icon name="shield" />حساب شخصی</span></div><EmailEditor user={user} disabled={blocked || pending} hasUnsavedProfile={dirty} onPendingChange={setEmailPending} onSignedOut={() => { leavingForLogin.current = true; setSessionExpired(true); setDraft({ ...EMPTY_PROFILE }); setSaved({ ...EMPTY_PROFILE }); setErrors({}); setNotice(null); }} /></> : <div className={styles.signInNotice}><Icon name="lock" /><p>برای ذخیرهٔ اطلاعات در پروفایل شخصی، ابتدا <Link href="/login?next=%2Faccount">وارد حساب شوید</Link> یا <Link href="/register">ثبت‌نام کنید</Link>.</p></div>}
             {loadError ? <div className={styles.loadError} role="alert">دریافت اطلاعات ممکن نشد. برای جلوگیری از جایگزینی اطلاعات قبلی، فرم موقتاً غیرفعال است. <a href="/account">بارگذاری دوباره</a></div> : null}
-            <form ref={formRef} onSubmit={submit} noValidate aria-busy={pending}>
-              <fieldset className={styles.formFields} disabled={blocked || pending}><legend className={styles.srOnly}>اطلاعات لازم برای رزرو</legend>
+            <form ref={formRef} onSubmit={submit} noValidate aria-busy={pending || emailPending}>
+              <fieldset className={styles.formFields} disabled={blocked || pending || emailPending}><legend className={styles.srOnly}>اطلاعات لازم برای رزرو</legend>
                 <div className={styles.sectionTitle}><span className={styles.sectionIcon}><Icon name="user" /></span><div><h3>اطلاعات هویتی</h3><p>برای ثبت درست مشخصات مسافر</p></div><span className={styles.sectionNumber}>۰۱</span></div>
                 <div className={styles.fieldsGrid}>
                   <div className={styles.field}><label htmlFor="profile-nationalId">کد ملی <span>*</span></label><input {...fieldProps("nationalId")} name="nationalId" value={draft.nationalId} onChange={(e) => update("nationalId", normalizeDigits(e.target.value))} onBlur={() => validateField("nationalId")} placeholder="کد ملی ۱۰ رقمی" inputMode="numeric" maxLength={10} autoComplete="off" spellCheck={false} className={styles.numericInput} /><small id="nationalId-hint">۱۰ رقم، بدون خط تیره؛ صفر ابتدای کد را هم بنویسید.</small>{fieldError("nationalId")}</div>
-                  <div className={styles.field}><span className={styles.fieldLabel} id="gender-label">جنسیت <span>*</span></span><div className={styles.genderGroup} role="radiogroup" aria-labelledby="gender-label" aria-describedby={`gender-hint${errors.gender ? " gender-error" : ""}`} aria-invalid={Boolean(errors.gender)}>{[{ value: "female", label: "زن" }, { value: "male", label: "مرد" }, { value: "other", label: "سایر" }].map((option, index) => <label className={draft.gender === option.value ? styles.selectedGender : undefined} key={option.value}><input id={index === 0 ? "profile-gender" : undefined} type="radio" name="gender" value={option.value} checked={draft.gender === option.value} onChange={() => update("gender", option.value)} /><span>{option.label}</span>{draft.gender === option.value ? <Icon name="check" /> : null}</label>)}</div><small id="gender-hint">گزینهٔ منطبق با اطلاعات خود را انتخاب کنید.</small>{fieldError("gender")}</div>
-                  <div className={`${styles.field} ${styles.birthField}`}><span className={styles.fieldLabel} id="birthdate-label">تاریخ تولد <span>*</span><span className={styles.calendarLabel}>تقویم شمسی</span></span><div className={styles.dateGroup} role="group" aria-labelledby="birthdate-label" aria-describedby={`birthDate-hint${errors.birthDate ? " birthDate-error" : ""}`} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) validateField("birthDate"); }}><input aria-label="روز تولد" value={day} onChange={(e) => updateDate("day", e.target.value)} placeholder="روز" inputMode="numeric" maxLength={2} aria-invalid={Boolean(errors.birthDate)} autoComplete="off" /><select aria-label="ماه تولد" value={month ? String(Number(month)) : ""} onChange={(e) => updateDate("month", e.target.value)} aria-invalid={Boolean(errors.birthDate)}><option value="">ماه</option>{months.map((name, index) => <option value={index + 1} key={name}>{name}</option>)}</select><input {...fieldProps("birthDate")} aria-label="سال تولد" value={year} onChange={(e) => updateDate("year", e.target.value)} placeholder="سال، مثلاً ۱۳۷۵" inputMode="numeric" maxLength={4} autoComplete="off" /><Icon name="calendar" /></div><small id="birthDate-hint">روز، ماه و سال تولد مطابق شناسنامه؛ برای مثال ۱۵ شهریور ۱۳۷۵.</small>{fieldError("birthDate")}</div>
+                  <div className={styles.field}><span className={styles.fieldLabel} id="gender-label">جنسیت <span>*</span></span><div className={styles.genderGroup} role="radiogroup" aria-labelledby="gender-label" aria-describedby={`gender-hint${errors.gender ? " gender-error" : ""}`} aria-invalid={Boolean(errors.gender)}>{[{ value: "male", label: "مرد" }, { value: "female", label: "زن" }].map((option, index) => <label className={draft.gender === option.value ? styles.selectedGender : undefined} key={option.value}><input id={index === 0 ? "profile-gender" : undefined} type="radio" name="gender" value={option.value} checked={draft.gender === option.value} onChange={() => update("gender", option.value)} /><span className={styles.genderDot} aria-hidden="true">{draft.gender === option.value ? <Icon name="check" /> : null}</span><span>{option.label}</span></label>)}</div><small id="gender-hint">مطابق مشخصات شناسنامه انتخاب کنید.</small>{fieldError("gender")}</div>
+                  <div className={`${styles.field} ${styles.birthField}`}><span className={styles.fieldLabel} id="birthdate-label">تاریخ تولد <span>*</span><span className={styles.calendarLabel}>شمسی / میلادی</span></span><BirthDatePicker value={draft.birthDate} onChange={(value) => update("birthDate", value)} today={today} disabled={blocked || pending || emailPending} invalid={Boolean(errors.birthDate)} describedBy={`birthDate-hint${errors.birthDate ? " birthDate-error" : ""}`} /><small id="birthDate-hint">از تقویم، سال و ماه تولد را انتخاب کنید و سپس روی روز بزنید.</small>{fieldError("birthDate")}</div>
                 </div>
                 <div className={`${styles.sectionTitle} ${styles.addressTitle}`}><span className={styles.sectionIcon}><Icon name="pin" /></span><div><h3>نشانی و کد پستی</h3><p>نشانی محل سکونت شما</p></div><span className={styles.sectionNumber}>۰۲</span></div>
                 <div className={styles.fieldsGrid}>
@@ -141,7 +139,7 @@ export function AccountProfile({ user, initialProfile, loadError, returnTo, exte
                 </div>
               </fieldset>
               <div className={notice ? (notice.error ? styles.errorNotice : styles.successNotice) : styles.srOnly} role={notice?.error ? "alert" : "status"} aria-live="polite">{notice ? <><Icon name={notice.error ? "help" : "check"} /><span>{notice.text}{sessionExpired ? <> <Link href="/login">ورود دوباره به حساب</Link></> : null}</span></> : null}</div>
-              <div className={styles.formFooter}><div><Icon name="lock" /><span>{dirty ? "تغییرات شما هنوز ذخیره نشده است." : "همهٔ ۵ مورد برای اقدام به رزرو الزامی‌اند."}</span></div>{user && !sessionExpired ? <button className={styles.saveButton} type="submit" disabled={pending || blocked || !dirty}>{pending ? "در حال ذخیره…" : "ذخیرهٔ اطلاعات"}<Icon name="check" /></button> : <Link className={styles.saveButton} href="/login">ورود و تکمیل پروفایل<Icon name="arrow" /></Link>}</div>
+              <div className={styles.formFooter}><div><Icon name="lock" /><span>{dirty ? "تغییرات شما هنوز ذخیره نشده است." : "همهٔ ۵ مورد برای اقدام به رزرو الزامی‌اند."}</span></div>{user && !sessionExpired ? <button className={styles.saveButton} type="submit" disabled={pending || emailPending || blocked || !dirty}>{pending ? "در حال ذخیره…" : "ذخیرهٔ اطلاعات"}<Icon name="check" /></button> : <Link className={styles.saveButton} href="/login">ورود و تکمیل پروفایل<Icon name="arrow" /></Link>}</div>
             </form>
           </section>
           <div className={styles.privacyNote}><Icon name="shield" /><p>اطلاعات پروفایل برای تکمیل مشخصات حساب و درخواست رزرو استفاده می‌شود. <Link href="/privacy">حریم خصوصی</Link></p></div>

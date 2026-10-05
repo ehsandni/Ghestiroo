@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { AccountProfile } from "./account-profile";
 import { EMPTY_PROFILE } from "./profile-model";
 import { getProfile } from "./profile-repository";
+import { todayInTehran } from "./birth-date-calendar";
 
 export const metadata: Metadata = { title: "پروفایل کاربری", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -21,5 +22,5 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   }
   const dashboardUrl = process.env.NEXT_PUBLIC_DASHBOARD_URL;
   const externalDashboard = dashboardUrl && /^https?:\/\//.test(dashboardUrl) ? dashboardUrl : null;
-  return <AccountProfile key={user?.id ?? "guest"} user={user ? { id: user.id, name: user.name, email: user.email } : null} initialProfile={profile} loadError={loadError} returnTo={safeReturnPath(query.returnTo)} externalDashboard={externalDashboard} />;
+  return <AccountProfile key={user?.id ?? "guest"} user={user ? { id: user.id, name: user.name, email: user.email } : null} initialProfile={profile} loadError={loadError} returnTo={safeReturnPath(query.returnTo)} externalDashboard={externalDashboard} today={todayInTehran()} />;
 }

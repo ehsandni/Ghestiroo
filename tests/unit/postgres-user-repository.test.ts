@@ -57,4 +57,32 @@ describe("database user update session-version guard", () => {
     const query = vi.fn().mockRejectedValue(new Error("private row: password_hash and mfa_secret"));
     await expect(new PostgresUserRepository({ query }).update(user)).rejects.toThrow(/^USER_REPOSITORY_UNAVAILABLE$/);
   });
+
+  it("atomically changes email and increments the session version in a parameterized query", async () => {
+    const query = vi.fn().mockResolvedValue({ rows: [{ ...row, email: "new@example.test", session_version: 5 }] });
+    expect(await new PostgresUserRepository({ query }).updateEmailIfVersion(user.id, 4, " NEW@Example.test ")).toEqual({ ...user, email: "new@example.test", sessionVersion: 5 });
+    const [statement, parameters] = query.mock.calls[0];
+    expect(statement).toMatch(/SET email = \$3, session_version = session_version \+ 1\s+WHERE id = \$1 AND session_version = \$2 RETURNING/);
+    expect(parameters).toEqual([user.id, 4, "new@example.test"]);
+    expect(statement).not.toMatch(/SET password_hash|SET mfa_secret/);
+  });
+
+  it("returns no mutation for stale or deleted email owners", async () => {
+    const query = vi.fn().mockResolvedValue({ rows: [] });
+    expect(await new PostgresUserRepository({ query }).updateEmailIfVersion(user.id, 3, "new@example.test")).toBeNull();
+  });
+
+  it("does not query PostgreSQL for malformed email owner IDs", async () => {
+    const query = vi.fn();
+    expect(await new PostgresUserRepository({ query }).updateEmailIfVersion("not-a-uuid", 4, "new@example.test")).toBeNull();
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it("maps email conflicts to field feedback and sanitizes other database failures", async () => {
+    const query = vi.fn().mockRejectedValue({ code: "23505", constraint: "users_email_key", detail: "private rejected row" });
+    const repository = new PostgresUserRepository({ query });
+    await expect(repository.updateEmailIfVersion(user.id, 4, "new@example.test")).rejects.toThrow(/^EMAIL_EXISTS$/);
+    query.mockRejectedValue(new Error("private database details"));
+    await expect(repository.updateEmailIfVersion(user.id, 4, "new@example.test")).rejects.toThrow(/^USER_REPOSITORY_UNAVAILABLE$/);
+  });
 });

@@ -24,6 +24,7 @@ export interface UserRepository {
   create(user: User): Promise<User>;
   update(user: User): Promise<User>;
   updatePasswordIfVersion(userId: string, version: number, passwordHash: string): Promise<User | null>;
+  updateEmailIfVersion(userId: string, version: number, email: string): Promise<User | null>;
 }
 
 const storePath = join(process.cwd(), "data", "users.json");
@@ -84,6 +85,20 @@ const jsonUserRepository: UserRepository = {
       store.users[index] = user;
       await writeStore(store);
       return user;
+    });
+  },
+  updateEmailIfVersion(userId, version, email) {
+    return enqueueWrite(async () => {
+      const store = await readStore();
+      const index = store.users.findIndex((user) => user.id === userId);
+      const user = store.users[index];
+      if (!user || (user.sessionVersion ?? 0) !== version) return null;
+      const normalizedEmail = email.trim().toLowerCase();
+      if (store.users.some((other) => other.id !== userId && other.email.toLowerCase() === normalizedEmail)) throw new Error("EMAIL_EXISTS");
+      const updated = { ...user, email: normalizedEmail, sessionVersion: version + 1 };
+      store.users[index] = updated;
+      await writeStore(store);
+      return updated;
     });
   },
   updatePasswordIfVersion(userId, version, passwordHash) {

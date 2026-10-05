@@ -22,6 +22,7 @@ export interface UserRepository {
   create(user: User): Promise<User>;
   update(user: User): Promise<User>;
   updatePasswordIfVersion(userId: string, version: number, passwordHash: string): Promise<User | null>;
+  updateEmailIfVersion(userId: string, version: number, email: string): Promise<User | null>;
 }
 
 type UserRow = {
@@ -122,6 +123,20 @@ export class PostgresUserRepository implements UserRepository {
       );
       if (!result.rows[0]) throw new Error("USER_VERSION_CONFLICT");
       return toUser(result.rows[0]);
+    } catch (error) {
+      return rethrowRepositoryError(error);
+    }
+  }
+
+  async updateEmailIfVersion(userId: string, version: number, email: string): Promise<User | null> {
+    if (!uuidPattern.test(userId)) return null;
+    try {
+      const result = await this.pool.query<UserRow>(
+        `UPDATE users SET email = $3, session_version = session_version + 1
+         WHERE id = $1 AND session_version = $2 RETURNING ${userColumns}`,
+        [userId, version, email.trim().toLowerCase()]
+      );
+      return result.rows[0] ? toUser(result.rows[0]) : null;
     } catch (error) {
       return rethrowRepositoryError(error);
     }
