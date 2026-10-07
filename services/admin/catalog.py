@@ -1,6 +1,6 @@
 """Form definitions are also the validation and spreadsheet contract."""
-def f(key, label, kind="text", required=False, options=None, target=None):
-    return dict(key=key, label=label, type=kind, required=required, options=options, target=target)
+def f(key, label, kind="text", required=False, options=None, target=None, **rules):
+    return dict(key=key, label=label, type=kind, required=required, options=options, target=target, **rules)
 
 STATUS = [("draft", "پیش‌نویس"), ("published", "انتشار"), ("archived", "بایگانی")]
 CURRENCIES = [("IRT", "تومان"), ("USD", "دلار آمریکا"), ("EUR", "یورو"), ("TRY", "لیر ترکیه")]
@@ -22,6 +22,110 @@ CATALOG = {
 }
 for key, title in [("tour-content","متن صفحه تورها"),("flight-content","متن صفحه هواپیما"),("train-content","متن صفحه قطار"),("bus-content","متن صفحه اتوبوس"),("hotel-content","متن صفحه هتل"),("about","درباره ما"),("articles","مجله گردشگری"),("guide","راهنمای سفر"),("faq","پرسش‌های متداول"),("terms","قوانین و حریم خصوصی")]:
     CATALOG[key] = dict(title=title,singular="بخش محتوایی",group="مدیریت محتوا",icon="document",fields=content)
+
+AVAILABILITY = [("available","قابل درخواست"),("on_request","نیازمند استعلام"),("sold_out","تکمیل ظرفیت"),("closed","بسته")]
+# The same columns drive forms and Excel import/export.
+for field in CATALOG["hotels"]["fields"]:
+    if field["key"]=="rates":
+        field["options"]=[("external_id","شناسه نرخ","text"),("starts","شروع بازه","date"),("ends","پایان بازه","date"),("room","نوع اتاق","text"),("board","خدمات؛ BB / ALL / UALL","text"),("amount","مبلغ بزرگسال / دوتخته","number"),("single","یک‌تخته","number"),("extra","تخت اضافه","number"),("child_bed","کودک با تخت","number"),("child_no_bed","کودک بدون تخت","number"),("infant","نوزاد","number"),("currency","واحد پول","currency"),("availability","وضعیت ظرفیت","availability")]
+for field in CATALOG["tours"]["fields"]:
+    if field["key"]=="departures":
+        field["options"] += [("availability","وضعیت ظرفیت","availability"),("booking_deadline","آخرین مهلت درخواست","date"),("price_set_id","شناسه مجموعه قیمت","text"),("arrival_time","ساعت رسیدن رفت","time"),("return_flight_number","شماره پرواز برگشت","text"),("return_departure_time","ساعت حرکت برگشت","time"),("return_arrival_time","ساعت رسیدن برگشت","time")]
+    if field["key"]=="itinerary":
+        field["options"] += [("duration_minutes","مدت مسیر به دقیقه","number"),("transport_class","کلاس حمل‌ونقل","text"),("luggage","بار مجاز به کیلوگرم","number")]
+
+# Conditional fields share one contract between HTML, validation and spreadsheets.
+SCOPED_KINDS = {"tours", "hotels", "tickets"}
+SCOPES = {"domestic": "داخلی", "international": "خارجی"}
+TRANSPORTS = [("flight", "هواپیما"), ("train", "قطار"), ("bus", "اتوبوس")]
+DOMESTIC = {"scope": ["domestic"]}
+INTERNATIONAL = {"scope": ["international"]}
+FLIGHT = {"transport": ["flight"]}
+TRAIN = {"transport": ["train"]}
+BUS = {"transport": ["bus"]}
+
+def matches(conditions, values):
+    return all(str(values.get(key, "")) in choices for key, choices in (conditions or {}).items())
+
+def field_active(field, values):
+    return matches(field.get("when"), values)
+
+def field_required(field, values):
+    return field_active(field, values) and (field["required"] or bool(field.get("publish_required") and values.get("status")=="published"))
+
+def defaults(kind, values=None):
+    # No inferred scope for old records: the operator must classify them explicitly.
+    return {**{field["key"]:field["options"][0][0] for field in CATALOG[kind]["fields"] if field["type"]=="select"}, **(values or {})}
+
+def scope_label(value):
+    return SCOPES.get(value, "محدوده تعیین نشده")
+
+def classification_fields():
+    return [f("scope", "محدوده خدمت", "select", options=[("", "داخلی یا خارجی را انتخاب کنید…"), *SCOPES.items()], publish_required=True)]
+
+def international_fields():
+    return [
+        f("latin_title", "نام لاتین خدمت", when=INTERNATIONAL),
+        f("passport_notes", "شرایط گذرنامه و مدارک مسافر", "textarea", when=INTERNATIONAL,
+          help="شرایط تأمین‌کننده و مقصد، از جمله اعتبار لازم گذرنامه را ثبت کنید."),
+        f("entry_requirements", "شرایط ویزا، ورود و ترانزیت", "textarea", when=INTERNATIONAL,
+          help="شرایط را متناسب با ملیت مسافر و مسیر ثبت کنید؛ ویزا برای همه مقصدها یکسان نیست."),
+    ]
+
+# Keep existing rate/room data for both scopes; domestic hotels also have child rates.
+hotel_fields=CATALOG["hotels"]["fields"]
+CATALOG["hotels"]["fields"]=[*classification_fields(), *hotel_fields[:3],
+    f("country", "کشور هتل", "relation", target="countries", when=INTERNATIONAL, publish_required=True),
+    f("province", "استان", when=DOMESTIC), *hotel_fields[3:],
+    f("check_in", "ساعت تحویل اتاق", "time"), f("check_out", "ساعت تخلیه اتاق", "time"),
+    f("reception_documents", "مدارک مورد نیاز پذیرش", "textarea", when=DOMESTIC),
+    *international_fields(), f("local_charges", "مالیات و هزینه‌های محلی خارج از قیمت", "textarea", when=INTERNATIONAL)]
+for field in CATALOG["hotels"]["fields"]:
+    if field["key"] in {"city", "address"}: field["publish_required"]=True
+
+tour_fields=[field for field in CATALOG["tours"]["fields"] if field["key"]!="scope"]
+CATALOG["tours"]["fields"]=[*classification_fields(),
+    f("transport", "شیوه سفر تور", "select", options=[*TRANSPORTS, ("own", "بدون حمل‌ونقل / وسیله شخصی"), ("mixed", "ترکیبی")]),
+    *tour_fields[:3], f("country", "کشور اصلی مقصد", "relation", target="countries", when=INTERNATIONAL, publish_required=True),
+    f("province", "استان مقصد", when=DOMESTIC), *tour_fields[3:], *international_fields()]
+for field in CATALOG["tours"]["fields"]:
+    if field["key"] in {"origin", "destination", "duration"}: field["publish_required"]=True
+    if field["key"] in {"origin_airport", "flight_included", "flight_price", "transfer"}:
+        field["when"]={"transport":["flight", "mixed"]}
+    if field["key"]=="airline":
+        field["label"]="شرکت حمل‌ونقل اصلی"; field["when"]={"transport":["flight", "train", "bus", "mixed"]}
+    if field["key"]=="departures":
+        field["column_rules"]={key:{"transport":["flight", "mixed"]} for key in ["flight_number", "return_flight_number"]}
+        field["options"] += [("service_number", "شماره قطار / سرویس اتوبوس", "text")]
+        field["column_rules"]["service_number"]={"transport":["train", "bus", "mixed"]}
+
+CATALOG["tickets"]["fields"]=[*classification_fields(),
+    f("transport", "نوع بلیط", "select", options=TRANSPORTS), *common,
+    f("airline", "شرکت حمل‌ونقل", "relation", target="airlines"),
+    f("origin", "شهر مبدأ", required=True), f("destination_text", "شهر مقصد", required=True),
+    f("origin_country", "کشور مبدأ", "relation", target="countries", when=INTERNATIONAL, publish_required=True),
+    f("destination_country", "کشور مقصد", "relation", target="countries", when=INTERNATIONAL, publish_required=True),
+    f("departure", "تاریخ حرکت", "date", publish_required=True), f("time", "ساعت حرکت (محلی مبدأ)", "time", publish_required=True),
+    f("arrival_date", "تاریخ رسیدن", "date"), f("arrival", "ساعت رسیدن (محلی مقصد)", "time"),
+    f("origin_timezone", "منطقه زمانی مبدأ؛ مانند Asia/Tehran", when=INTERNATIONAL),
+    f("destination_timezone", "منطقه زمانی مقصد؛ مانند Europe/Istanbul", when=INTERNATIONAL),
+    f("origin_airport", "کد فرودگاه مبدأ (سه حرف)", when=FLIGHT, publish_required=True),
+    f("destination_airport", "کد فرودگاه مقصد (سه حرف)", when=FLIGHT, publish_required=True),
+    f("flight_number", "شماره پرواز", when=FLIGHT),
+    f("vehicle", "مدل هواپیما", when=FLIGHT), f("class", "کلاس پرواز", when=FLIGHT),
+    f("origin_station", "ایستگاه مبدأ", when=TRAIN, publish_required=True),
+    f("destination_station", "ایستگاه مقصد", when=TRAIN, publish_required=True),
+    f("train_number", "شماره قطار", when=TRAIN), f("train_type", "نوع قطار", when=TRAIN),
+    f("compartment", "نوع واگن / کوپه", "select", options=[("", "انتخاب کنید…"), ("seat", "سالنی / صندلی"), ("4", "کوپه چهار نفره"), ("6", "کوپه شش نفره"), ("sleeper", "خواب‌دار / سایر")], when=TRAIN),
+    f("private_compartment", "امکان رزرو کوپه دربست", "checkbox", when=TRAIN),
+    f("origin_terminal", "پایانه مبدأ", when=BUS, publish_required=True),
+    f("destination_terminal", "پایانه مقصد", when=BUS, publish_required=True),
+    f("bus_type", "نوع اتوبوس؛ معمولی / VIP", when=BUS), f("bus_seats", "تعداد صندلی اتوبوس", "number", when=BUS),
+    f("service_number", "شماره سرویس اتوبوس", when=BUS),
+    f("border_crossing", "مرز عبوری", when={"scope":["international"], "transport":["train", "bus"]}),
+    f("luggage", "بار مجاز به کیلوگرم", "number"), f("capacity", "ظرفیت قابل فروش", "number"),
+    *price, f("refund_rules", "قوانین استرداد", "textarea"), *international_fields(),
+    f("featured", "نمایش در پرفروش‌ها", "checkbox")]
 
 ROLES = {"owner":"مدیر کل", "finance":"مدیر مالی", "reviewer":"کارشناس مالی", "sales":"کارشناس فروش", "operations":"عملیات سفر", "content":"مدیر محتوا", "support":"پشتیبانی", "auditor":"ناظر"}
 PERMISSIONS = {

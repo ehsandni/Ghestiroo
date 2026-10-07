@@ -1,0 +1,45 @@
+"""Bulk changes affect catalog quotations only, never signed or proposed cases."""
+from copy import deepcopy
+from sqlalchemy import select
+from .models import Catalog, Rate
+from .catalog import CURRENCIES
+from .catalog_service import integer
+from .finance import fail, audit
+
+PRICE_FIELDS={"price":"قیمت پایه", "flight_price":"هزینه جداگانه پرواز", "amount":"بزرگسال در بازه‌های هتل", "single":"یک‌تخته", "extra":"تخت اضافه", "child_bed":"کودک با تخت", "child_no_bed":"کودک بدون تخت", "infant":"نوزاد"}
+
+def change_prices(db, user, data):
+    ids=set(data.getlist("products")); fields=set(data.getlist("fields"))
+    amount=integer(data.get("amount")); method=data.get("method"); direction=data.get("direction")
+    currency=data.get("currency","IRT")
+    if not ids or not fields or not fields<=set(PRICE_FIELDS) or method not in {"percent","fixed"} or direction not in {"increase","decrease"}: fail("محصول، فیلد و روش تغییر معتبر انتخاب کنید.")
+    if amount<=0 or (method=="percent" and amount>100): fail("مقدار تغییر باید مثبت و درصد حداکثر ۱۰۰ باشد.")
+    if currency not in {c[0] for c in CURRENCIES}: fail("واحد پول معتبر انتخاب کنید.")
+    items=list(db.scalars(select(Catalog).where(Catalog.id.in_(ids),Catalog.kind.in_(["tours","hotels","tickets","visas"]),Catalog.status!="archived").order_by(Catalog.id).with_for_update()))
+    if len(items)!=len(ids): fail("همه محصولات انتخابی باید فعال و قابل قیمت‌گذاری باشند.")
+    changed=0
+    for item in items:
+        details=deepcopy(item.details); changes=[]
+        def adjust(old, unit, label):
+            if method=="fixed" and unit!=currency: return old
+            delta=(old*amount+50)//100 if method=="percent" else amount
+            new=max(0,old+delta*(1 if direction=="increase" else -1))
+            if new>9_000_000_000_000: fail("قیمت حاصل بیش از سقف مجاز است.")
+            if new!=old: changes.append(f"{label}: {old} → {new} {unit}")
+            return new
+        if "price" in fields: item.price=adjust(item.price,item.currency,"price")
+        for key in fields-{"price","amount"}:
+            if key in details and isinstance(details[key],int): details[key]=adjust(details[key],item.currency,key)
+        if item.kind=="hotels":
+            for rate in db.scalars(select(Rate).where(Rate.record_id==item.id).with_for_update()):
+                values=deepcopy(rate.details)
+                for key in fields-{"price","flight_price"}:
+                    if key in values: values[key]=adjust(integer(values[key]),rate.currency,rate.starts+":"+key)
+                rate.details=values; rate.amount=integer(values.get("amount",rate.amount))
+            db.flush()
+            details["rates"]=[r.details for r in db.scalars(select(Rate).where(Rate.record_id==item.id).order_by(Rate.starts,Rate.id))]
+        if changes:
+            item.details=details; changed+=len(changes)
+            audit(db,user.username,"price.changed",item.id,"; ".join(changes)[:12000])
+    if not changed: fail("هیچ قیمت منطبق با فیلدها و واحد پول انتخابی پیدا نشد.")
+    return changed

@@ -1,5 +1,6 @@
 """Isolated integration tests: never connect to the shared development database."""
 import io
+import json
 import os
 import re
 import tempfile
@@ -70,7 +71,7 @@ def cheque():
     return {"holder":"مشتری آزمون","national_id":"0123456789","bank":"بانک نمونه","sayad":str(int(uuid4().hex[:13],16)).zfill(16),"amount":"900000","due":"2027-01-01","beneficiary":"قسطی‌رو"}
 
 def test_all_admin_pages_render(client):
-    pages=["", "/customers","/cases","/queue/deposits","/queue/guarantees","/installments","/pricing","/imports","/posters","/reports","/audit","/settings","/staff","/password","/media"]
+    pages=["", "/customers","/cases","/requests","/passengers","/queue/deposits","/queue/guarantees","/installments","/pricing","/imports","/posters","/reports","/audit","/settings","/staff","/password","/media"]
     pages += ["/catalog/"+kind for kind in CATALOG]
     for page in pages:
         r=client.get("/admin"+page)
@@ -243,3 +244,289 @@ def test_excel_export_roundtrip_preserves_rates_and_departures(client):
             assert record.details['featured'] is True
             assert len(record.details[key])==1
             assert record.details[key][0][columns[0]]==str(values[0])
+
+def portal_account():
+    from .models import WebsiteUser
+    identifier=str(uuid4())
+    with SessionLocal.begin() as db:
+        db.add(WebsiteUser(id=identifier,email=identifier+'@test.example',name='مشتری گفتگو',phone='09'+str(int(uuid4().hex[:12],16))[:9],password_hash='not-used-by-bridge'))
+    return {"Authorization":"Bearer "+os.environ["ADMIN_BRIDGE_SECRET"],"x-customer-id":identifier}
+
+def test_requests_conversations_ownership_and_conversion(client):
+    from .models import TravelRequest
+    headers=portal_account(); other=portal_account()
+    data={'submission_key':uuid4().hex,'title':'سفر خانوادگی','body':'دو نفر، سفر اقساطی','travelers':'2','destination':'مقصد آزمون'}
+    r=client.post('/internal/customer/requests',headers=headers,data=data); assert r.status_code==200,r.text
+    rid=r.json()['id']
+    assert client.post('/internal/customer/requests',headers=headers,data=data).json()['id']==rid
+    assert client.get('/internal/customer/requests',headers=other).json()=={'requests':[]}
+    assert client.post(f'/internal/customer/requests/{rid}/message',headers=other,data={'body':'wrong account'}).status_code==404
+    with SessionLocal() as db:
+        request=db.get(TravelRequest,rid); version=request.version; customer_id=request.customer_id
+        policy=db.scalar(select(Policy).where(Policy.months==3)).id
+    assert client.get('/admin/requests/'+rid).status_code==200
+    r=post(client,'/admin/requests/'+rid,{'version':version,'status':'contacted','body':'یادداشت خصوصی آزمون','internal':'on','follow_up':'2030-01-01'}); assert r.status_code==303,r.text
+    assert post(client,'/admin/requests/'+rid,{'version':version,'status':'closed'}).status_code==409
+    public=client.get('/internal/customer/requests',headers=headers).json()['requests'][0]
+    assert len(public['messages'])==1 and 'خصوصی' not in json.dumps(public,ensure_ascii=False)
+    assert client.post(f'/internal/customer/requests/{rid}/message',headers=headers,data={'body':'لطفاً پیشنهاد را ارسال کنید'}).status_code==200
+    case_data={'request_id':rid,'customer_id':customer_id,'policy_id':policy,'title':data['title'],'traveler_count':'2','total':'1000000','down_payment':'300000','guarantee_amount':'900000','fee':'0','first_due':'2030-01-01','terms':'شرایط قطعی'}
+    r=post(client,'/admin/cases',case_data); assert r.status_code==303,r.text
+    assert post(client,'/admin/cases',case_data).status_code==400
+    public=client.get('/internal/customer/requests',headers=headers).json()['requests'][0]
+    assert public['status']=='quoted' and public['case_id']
+    assert client.get('/internal/customer/cases',headers=headers).json()['cases'][0]['passenger_submission']['count']==2
+
+def approve_finance(client,case,headers):
+    assert customer_post(client,case,headers,'payment',{'amount':'300000','reference':uuid4().hex,'terms_accepted':'yes'},image()).status_code==200
+    assert post(client,f'/admin/payments/{ids(case,Payment)[0]}/review',{'decision':'approved','note':'تطبیق وصول'}).status_code==303
+    assert customer_post(client,case,headers,'guarantee',cheque(),image()).status_code==200
+    assert post(client,f'/admin/guarantees/{ids(case,Guarantee)[0]}/review',{'decision':'approved','note':'تطبیق اصل','registry':'on','original':'on'}).status_code==303
+    assert post(client,f'/admin/cases/{case}/approve').status_code==303
+
+def test_passenger_revision_finance_gate_and_issue(client):
+    from .models import PassengerSubmission
+    case,headers=new_case(client)
+    person={'first_name':'نام','last_name':'آزمون','birth_date':'1990-01-01','nationality':'IR','document_type':'national_id','document_number':'0123456789'}
+    data={'revision':'0','passengers':json.dumps([person])}; upload={'document_0':image()['file']}
+    assert customer_post(client,case,headers,'passengers',data,upload).status_code==400
+    approve_finance(client,case,headers)
+    assert customer_post(client,case,headers,'accept',{'accepted':'yes'}).status_code==200
+    assert post(client,f'/admin/cases/{case}/issue',{'reference':'REF'},image()).status_code==400
+    assert customer_post(client,case,headers,'passengers',data,upload).status_code==200
+    assert customer_post(client,case,headers,'passengers',data,upload).status_code==409
+    assert client.get('/admin/passengers').status_code==200
+    assert client.get('/admin/cases/'+case).status_code==200
+    review=f'/admin/cases/{case}/passengers/review'
+    assert post(client,review,{'revision':'1','decision':'correction','note':'تصحیح نام'}).status_code==303
+    with SessionLocal() as db: fid=db.get(PassengerSubmission,ids(case,PassengerSubmission)[0]).passengers[0]['file_id']
+    other,other_headers=new_case(client)
+    assert client.get('/internal/customer/files/'+fid,headers=other_headers).status_code==404
+    person.update(first_name='نام اصلاح‌شده',file_id=fid); data.update(revision='1',passengers=json.dumps([person]))
+    assert customer_post(client,case,headers,'passengers',data).status_code==200
+    assert post(client,review,{'revision':'1','decision':'approved','note':'نسخه قدیمی'}).status_code==409
+    assert post(client,review,{'revision':'2','decision':'approved','note':'همه مدارک تطبیق داده شد'}).status_code==303
+    assert post(client,f'/admin/cases/{case}/issue',{'reference':'REF'},image()).status_code==303
+    assert post(client,review,{'revision':'2','decision':'correction','note':'پس از صدور'}).status_code==400
+    with SessionLocal() as db:
+        assert db.get(Case,case).booking_state=='issued'
+        assert len(ids(case,PassengerSubmission))==2
+
+def catalog_form(kind, **extra):
+    result={f['key']:f['options'][0][0] for f in CATALOG[kind]['fields'] if f['type']=='select'}
+    scope=extra.get('scope','international')
+    with SessionLocal.begin() as db:
+        countries={}
+        for code in ['IR','TR']:
+            country=db.scalar(select(Catalog).where(Catalog.external_id=='test-country-'+code))
+            if not country:
+                country=Catalog(kind='countries',title=code,external_id='test-country-'+code,status='published',details={'flag':code}); db.add(country); db.flush()
+            countries[code]=country.id
+        code='IR' if scope=='domestic' else 'TR'
+        destination=db.scalar(select(Catalog).where(Catalog.external_id=='test-city-'+code))
+        if not destination:
+            destination=Catalog(kind='destinations',title='شهر آزمون '+code,external_id='test-city-'+code,status='published',details={'country':countries[code]}); db.add(destination); db.flush()
+        details={'scope':scope,'country':countries[code],'destination':destination.id,'origin_country':countries['IR'],'destination_country':countries[code]}
+    return {**result,'title':'خدمت آزمون','external_id':uuid4().hex,'status':'published',**details,'city':'شهر آزمون','address':'آدرس هتل','origin':'تهران','destination_text':'مقصد آزمون','duration':'3','departure':'2030-01-10','time':'12:00','origin_airport':'IKA','destination_airport':'IST','origin_station':'ایستگاه تهران','destination_station':'ایستگاه مقصد','origin_terminal':'پایانه تهران','destination_terminal':'پایانه مقصد',**extra}
+
+def test_departure_validation_and_immutable_selection(client):
+    from .models import Departure
+    row={'external_id':'D-1','departure':'2030-01-10','return_date':'2030-01-15','capacity':2,'availability':'sold_out','booking_deadline':'2030-01-08','return_departure_time':'19:30'}
+    form=catalog_form('tours',departures=json.dumps([row]),price='1000000')
+    r=post(client,'/admin/catalog/tours/save',form); assert r.status_code==303,r.text
+    with SessionLocal() as db:
+        product=db.scalar(select(Catalog).where(Catalog.external_id==form['external_id']))
+        pid=product.id; version=product.version; dep=db.scalar(select(Departure).where(Departure.tour_id==pid)).id
+    case,headers=new_case(client)
+    with SessionLocal() as db:
+        c=db.get(Case,case); customer=c.customer_id; policy=db.scalar(select(Policy)).id
+    proposal={'customer_id':customer,'policy_id':policy,'product_id':pid,'departure_id':dep,'title':'پیشنهاد','total':'1000000','down_payment':'300000','guarantee_amount':'900000','fee':'0','first_due':'2030-01-01','terms':'شرایط','traveler_count':'1'}
+    assert post(client,'/admin/cases',proposal).status_code==400
+    row.update(availability='available',return_date='2030-01-09')
+    form.update(version=version,departures=json.dumps([row]))
+    assert post(client,'/admin/catalog/tours/save',{**form,'id':pid}).status_code==400
+    row['return_date']='2030-01-15'; form['departures']=json.dumps([row])
+    assert post(client,'/admin/catalog/tours/save',{**form,'id':pid}).status_code==303
+    with SessionLocal() as db: proposal['departure_id']=db.scalar(select(Departure).where(Departure.tour_id==pid)).id
+    proposal['traveler_count']='3'; assert post(client,'/admin/cases',proposal).status_code==400
+    proposal['traveler_count']='2'; r=post(client,'/admin/cases',proposal); assert r.status_code==303,r.text
+    created=r.headers['location'].split('?')[0].rsplit('/',1)[1]
+    r=post(client,'/admin/pricing',{'products':pid,'fields':'price','method':'percent','direction':'increase','amount':'10'}); assert r.status_code==303,r.text
+    with SessionLocal() as db:
+        c=db.get(Case,created)
+        assert c.total==1000000 and c.passport_required and c.traveler_count==2
+        assert c.travel_snapshot['departure']['return_departure_time']=='19:30'
+        assert c.travel_date=='2030-01-10' and db.get(Catalog,pid).price==1100000
+
+def test_rate_bulk_currency_filter_and_excel_roundtrip(client):
+    from .models import Rate
+    rates=[{'starts':'2030-01-01','ends':'2030-01-31','room':'double','amount':100,'child_bed':30,'currency':'USD','availability':'on_request'}, {'starts':'2030-01-01','ends':'2030-01-31','room':'single','amount':200,'child_bed':60,'currency':'EUR','availability':'available'}]
+    form=catalog_form('hotels',rates=json.dumps(rates),price='1000',child_bed='500')
+    r=post(client,'/admin/catalog/hotels/save',form); assert r.status_code==303,r.text
+    with SessionLocal() as db: pid=db.scalar(select(Catalog.id).where(Catalog.external_id==form['external_id']))
+    r=post(client,'/admin/pricing',{'products':pid,'fields':['amount','child_bed'],'method':'fixed','direction':'increase','amount':'10','currency':'USD'}); assert r.status_code==303,r.text
+    with SessionLocal() as db:
+        rows=list(db.scalars(select(Rate).where(Rate.record_id==pid).order_by(Rate.currency)))
+        assert [(r.currency,r.amount,r.details['child_bed']) for r in rows]==[('EUR',200,60),('USD',110,40)]
+        assert db.get(Catalog,pid).details['child_bed']==500
+    exported=client.get('/admin/imports/export/hotels')
+    r=post(client,'/admin/imports/preview',{'kind':'hotels'},{'file':('rates.xlsx',exported.content,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}); assert r.status_code==303,r.text
+    r=post(client,'/admin/imports/'+r.headers['location'].split('batch=')[1]+'/apply'); assert r.status_code==303,r.text
+    with SessionLocal() as db:
+        row=next(r for r in db.get(Catalog,pid).details['rates'] if r['currency']=='USD')
+        assert row['availability']=='on_request' and row['room']=='double' and row['amount']==110
+        rate_id=db.scalar(select(Rate.id).where(Rate.record_id==pid,Rate.currency=='EUR'))
+    case,_=new_case(client)
+    with SessionLocal() as db:
+        customer=db.get(Case,case).customer_id; policy=db.scalar(select(Policy.id))
+    proposal={'customer_id':customer,'policy_id':policy,'product_id':pid,'hotel_id':pid,'rate_id':rate_id,'travel_date':'2030-02-01','title':'اقامت آزمون','total':'1000000','down_payment':'300000','guarantee_amount':'900000','fee':'0','first_due':'2030-01-01','terms':'شرایط','traveler_count':'1'}
+    assert post(client,'/admin/cases',proposal).status_code==400
+    proposal['travel_date']='2030-01-10'; r=post(client,'/admin/cases',proposal); assert r.status_code==303,r.text
+    created=r.headers['location'].split('?')[0].rsplit('/',1)[1]
+    assert post(client,'/admin/pricing',{'products':pid,'fields':'amount','method':'percent','direction':'increase','amount':'10'}).status_code==303
+    assert post(client,'/admin/pricing',{'products':pid,'method':'percent','direction':'increase','amount':'10'}).status_code==400
+    with SessionLocal() as db:
+        assert db.get(Case,created).travel_snapshot['rate']['amount']==200
+        assert db.get(Case,created).travel_snapshot['room']=='single'
+        assert db.get(Rate,rate_id).amount==220
+
+def test_journey_role_boundaries(client):
+    case,headers=new_case(client)
+    for role in ['support','operations','content']:
+        username='journey-'+role
+        with SessionLocal.begin() as db: db.add(Staff(username=username,name=role,role=role,password_hash=passwords.hash('journey-test-password')))
+        with TestClient(app,follow_redirects=False) as other:
+            page=other.get('/admin/login'); assert other.post('/admin/login',data={'csrf':csrf(page),'username':username,'password':'journey-test-password'}).status_code==303
+            assert other.get('/admin/requests').status_code==(403 if role=='content' else 200)
+            assert other.get('/admin/passengers').status_code==(200 if role=='operations' else 403)
+            assert post(other,f'/admin/cases/{case}/approve').status_code==403
+            if role!='operations': assert post(other,f'/admin/cases/{case}/passengers/review',{'revision':'1','decision':'approved','note':'رد دسترسی'}).status_code==403
+
+
+@pytest.mark.parametrize('kind,transport', [('tours','bus'),('hotels',''),('tickets','flight'),('tickets','train'),('tickets','bus')])
+@pytest.mark.parametrize('scope', ['domestic','international'])
+def test_service_scope_save_filter_and_case_snapshot(client,kind,transport,scope):
+    form=catalog_form(kind,scope=scope,passport_notes='شرایط گذرنامه',entry_requirements='شرایط ورود',transport=transport)
+    form['title']=form['external_id']
+    response=post(client,f'/admin/catalog/{kind}/save',form)
+    assert response.status_code==303
+    with SessionLocal() as db:
+        product=db.scalar(select(Catalog).where(Catalog.external_id==form['external_id']))
+        pid=product.id
+        assert product.details['scope']==scope
+        assert ('entry_requirements' in product.details)==(scope=='international')
+        if kind=='tickets':
+            for mode,key in [('flight','origin_airport'),('train','origin_station'),('bus','origin_terminal')]:
+                assert (key in product.details)==(mode==transport)
+    page=client.get(f'/admin/catalog/{kind}?q={form["title"]}&scope={scope}'+(f'&transport={transport}' if kind=='tickets' else ''))
+    assert f'?edit={pid}' in page.text
+    opposite='international' if scope=='domestic' else 'domestic'
+    assert f'?edit={pid}' not in client.get(f'/admin/catalog/{kind}?q={form["title"]}&scope={opposite}').text
+    assert pid in {r['id'] for r in client.get(f'/internal/published/{kind}?scope={scope}').json()}
+    assert pid not in {r['id'] for r in client.get(f'/internal/published/{kind}?scope={opposite}').json()}
+    case,_=new_case(client)
+    with SessionLocal() as db:
+        customer=db.get(Case,case).customer_id; policy=db.scalar(select(Policy.id))
+    proposal={'customer_id':customer,'policy_id':policy,'product_id':pid,'title':'پیشنهاد محدوده','total':'1000000','down_payment':'300000','guarantee_amount':'900000','fee':'0','first_due':'2030-01-01','terms':'شرایط','traveler_count':'1'}
+    response=post(client,'/admin/cases',proposal)
+    assert response.status_code==303
+    created=response.headers['location'].split('?')[0].rsplit('/',1)[1]
+    with SessionLocal.begin() as db:
+        product=db.get(Catalog,pid); product.details={**product.details,'scope':opposite}
+    with SessionLocal() as db:
+        saved=db.get(Case,created)
+        assert saved.passport_required==(scope=='international')
+        assert saved.travel_snapshot['scope']==scope
+    # Restore source so the other integration tests can export the full catalog.
+    with SessionLocal.begin() as db:
+        product=db.get(Catalog,pid); product.details={**product.details,'scope':scope}
+
+
+@pytest.mark.parametrize('kind', ['tours','hotels','tickets'])
+def test_unclassified_records_can_be_drafts_but_not_published_or_quoted(client,kind):
+    from fastapi import HTTPException
+    from .journey import travel_selection
+    form=catalog_form(kind,scope='')
+    assert post(client,f'/admin/catalog/{kind}/save',form).status_code==400
+    form['status']='draft'
+    assert post(client,f'/admin/catalog/{kind}/save',form).status_code==303
+    with SessionLocal() as db:
+        product=db.scalar(select(Catalog).where(Catalog.external_id==form['external_id']))
+        assert product.details['scope']==''
+        with pytest.raises(HTTPException): travel_selection(db,{},product)
+        assert f'?edit={product.id}' in client.get(f'/admin/catalog/{kind}?scope=unset').text
+
+
+@pytest.mark.parametrize('kind,transport,missing', [('hotels','','city'),('hotels','','country'),('tours','bus','destination'),('tours','bus','duration'),('tickets','flight','origin_airport'),('tickets','train','origin_station'),('tickets','bus','origin_terminal'),('tickets','bus','origin_country')])
+def test_only_relevant_publish_requirements_are_enforced(client,kind,transport,missing):
+    form=catalog_form(kind,transport=transport)
+    form[missing]=''
+    assert post(client,f'/admin/catalog/{kind}/save',form).status_code==400
+
+
+def test_scope_and_transport_changes_remove_stale_fields_preserve_money_and_reject_wrong_carrier(client):
+    form=catalog_form('tickets',transport='flight',scope='international',currency='USD',price='120',passport_notes='شرایط قدیمی',vehicle='A320')
+    assert post(client,'/admin/catalog/tickets/save',form).status_code==303
+    with SessionLocal.begin() as db:
+        item=db.scalar(select(Catalog).where(Catalog.external_id==form['external_id']))
+        form.update(id=item.id,version=item.version,transport='bus',scope='domestic')
+        carrier=Catalog(kind='airlines',title='ایرلاین آزمون',details={'transport':'flight'}); db.add(carrier); db.flush(); carrier_id=carrier.id
+    assert post(client,'/admin/catalog/tickets/save',{**form,'airline':carrier_id}).status_code==400
+    assert post(client,'/admin/catalog/tickets/save',form).status_code==303
+    with SessionLocal() as db:
+        item=db.get(Catalog,form['id'])
+        assert item.details['origin_terminal']=='پایانه تهران'
+        assert not {'passport_notes','entry_requirements','origin_country','origin_airport','vehicle','class'} & item.details.keys()
+        assert item.currency=='USD' and item.price==120
+    assert post(client,'/admin/catalog/tickets/save',catalog_form('tickets',scope='domestic',time='25:00')).status_code==400
+    assert post(client,'/admin/catalog/tickets/save',catalog_form('tickets',scope='domestic',origin_airport='bad-code')).status_code==400
+    assert post(client,'/admin/catalog/tickets/save',catalog_form('tickets',scope='domestic',arrival_date='2030-01-10',arrival='11:00')).status_code==400
+    assert post(client,'/admin/catalog/tickets/save',catalog_form('tickets',scope='domestic',arrival_date='2030-01-11',arrival='01:00')).status_code==303
+
+
+def test_tour_hotel_scope_and_destination_consistency(client):
+    hotel=catalog_form('hotels',scope='domestic')
+    assert post(client,'/admin/catalog/hotels/save',hotel).status_code==303
+    with SessionLocal() as db:
+        h=db.scalar(select(Catalog).where(Catalog.external_id==hotel['external_id'])); hid=h.id; version=h.version
+    tour=catalog_form('tours',scope='international',hotels=hid)
+    assert post(client,'/admin/catalog/tours/save',tour).status_code==400
+    tour=catalog_form('tours',scope='international',packages=json.dumps([{'title':'پکیج ناسازگار','hotels':hid}]))
+    assert post(client,'/admin/catalog/tours/save',tour).status_code==400
+    tour=catalog_form('tours',scope='domestic',transport='bus',packages=json.dumps([{'title':'پکیج داخلی','hotels':hid}]),departures=json.dumps([{'external_id':'B1','departure':'2030-01-01','flight_number':'STALE','service_number':'BUS-123'}]))
+    assert post(client,'/admin/catalog/tours/save',tour).status_code==303
+    with SessionLocal() as db:
+        record=db.scalar(select(Catalog).where(Catalog.external_id==tour['external_id']))
+        assert 'flight_number' not in record.details['departures'][0]
+        assert record.details['departures'][0]['service_number']=='BUS-123'
+    updated=catalog_form('hotels',scope='international',id=hid,version=version,external_id=hotel['external_id'])
+    assert post(client,'/admin/catalog/hotels/save',updated).status_code==400
+    mismatch=catalog_form('tours',scope='international'); mismatch['scope']='domestic'
+    assert post(client,'/admin/catalog/tours/save',mismatch).status_code==400
+
+
+def test_excel_scope_roundtrip_and_atomic_validation(client):
+    from openpyxl import load_workbook
+    from .models import ImportBatch
+    identifier=uuid4().hex
+    columns=['external_id','title','status','scope','transport','origin','destination_text','departure','time','origin_terminal','destination_terminal','origin_country','passport_notes']
+    values=[identifier,'اتوبوس اکسل','published','domestic','bus','تهران','رشت','2030-01-01','11:00','غرب','رشت','ignored-inactive-country','ignored-passport']
+    def apply(rows):
+        result=post(client,'/admin/imports/preview',{'kind':'tickets'},excel(rows))
+        assert result.status_code==303
+        batch=result.headers['location'].split('batch=')[1]
+        return post(client,f'/admin/imports/{batch}/apply'),batch
+    result,_=apply([columns,values]); assert result.status_code==303
+    exported=client.get('/admin/imports/export/tickets'); assert exported.status_code==200
+    workbook=load_workbook(io.BytesIO(exported.content)); exported_rows=list(workbook['Data'].values)
+    mapped=[dict(zip(exported_rows[0],r)) for r in exported_rows[1:]]
+    row=next(r for r in mapped if r['external_id']==identifier)
+    assert row['scope']=='domestic' and row['transport']=='bus' and row['origin_country'] is None
+    result,_=apply([list(row),list(row.values())]); assert result.status_code==303
+    changed=[*values]; changed[1]='عنوان نباید ذخیره شود'
+    invalid=[*values]; invalid[0]=uuid4().hex; invalid[3]='international'
+    result,batch=apply([columns,changed,invalid]); assert result.status_code==400
+    with SessionLocal() as db:
+        assert db.scalar(select(Catalog).where(Catalog.external_id==identifier)).title=='اتوبوس اکسل'
+        assert db.scalar(select(Catalog).where(Catalog.external_id==invalid[0])) is None
+        assert db.get(ImportBatch,batch).status=='preview'

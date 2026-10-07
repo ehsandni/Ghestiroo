@@ -120,6 +120,9 @@ class Case(Record, Base):
     contract_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     financial_approved_by: Mapped[str | None] = mapped_column(ForeignKey("admin_staff.id"), nullable=True)
     supplier_reference: Mapped[str] = mapped_column(String(120), default="")
+    traveler_count: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    passport_required: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    travel_snapshot: Mapped[dict] = mapped_column(JSON, default=dict, server_default="{}")
     version: Mapped[int] = mapped_column(Integer, default=1)
     __mapper_args__ = {"version_id_col": version}
 
@@ -229,3 +232,42 @@ class Integration(Record, Base):
     url: Mapped[str] = mapped_column(Text, default="")
     mapping: Mapped[dict] = mapped_column(JSON, default=dict)
     status: Mapped[str] = mapped_column(String(30), default="configured")
+
+class TravelRequest(Record, Base):
+    __tablename__ = "travel_requests"
+    __table_args__ = (UniqueConstraint("customer_id", "submission_key"), CheckConstraint("travelers > 0 AND travelers <= 20"))
+    customer_id: Mapped[str] = mapped_column(ForeignKey("finance_customers.id"), index=True)
+    submission_key: Mapped[str] = mapped_column(String(64))
+    kind: Mapped[str] = mapped_column(String(20), default="travel")
+    title: Mapped[str] = mapped_column(String(240))
+    service: Mapped[str] = mapped_column(String(30), default="tour")
+    destination: Mapped[str] = mapped_column(String(160), default="")
+    travel_date: Mapped[str] = mapped_column(String(30), default="")
+    travelers: Mapped[int] = mapped_column(Integer, default=1)
+    budget: Mapped[int] = mapped_column(BigInteger, default=0)
+    status: Mapped[str] = mapped_column(String(30), default="new", index=True)
+    assigned_to: Mapped[str | None] = mapped_column(ForeignKey("admin_staff.id"), nullable=True)
+    follow_up: Mapped[datetime | None] = mapped_column(Date, nullable=True)
+    case_id: Mapped[str | None] = mapped_column(ForeignKey("installment_cases.id"), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    __mapper_args__ = {"version_id_col": version}
+
+class RequestMessage(Record, Base):
+    __tablename__ = "travel_request_messages"
+    request_id: Mapped[str] = mapped_column(ForeignKey("travel_requests.id"), index=True)
+    author_kind: Mapped[str] = mapped_column(String(20))
+    author_name: Mapped[str] = mapped_column(String(160))
+    body: Mapped[str] = mapped_column(Text)
+    internal: Mapped[bool] = mapped_column(Boolean, default=False)
+
+class PassengerSubmission(Record, Base):
+    __tablename__ = "passenger_submissions"
+    __table_args__ = (UniqueConstraint("case_id", "revision"),)
+    case_id: Mapped[str] = mapped_column(ForeignKey("installment_cases.id"), index=True)
+    revision: Mapped[int] = mapped_column(Integer)
+    passengers: Mapped[list] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String(20), default="pending")
+    note: Mapped[str] = mapped_column(Text, default="")
+    reviewed_by: Mapped[str | None] = mapped_column(ForeignKey("admin_staff.id"), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
