@@ -8,6 +8,7 @@ from .catalog import CATALOG, CURRENCIES, AVAILABILITY, SCOPED_KINDS, SCOPES, de
 from .models import Catalog, CatalogLink, Departure, Rate
 from .storage import save_upload
 from .finance import audit, fail
+from .catalog_fields import catalog_config
 
 def digits(value): return str(value).translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩","01234567890123456789")).replace(",","").replace("٬","").strip()
 def integer(value,default=0):
@@ -26,7 +27,7 @@ def safe_link(value):
     return value
 
 async def save_record(db,user,kind,data,item=None):
-    config=CATALOG[kind]; details=dict(item.details) if item else {}; links=[]
+    config=catalog_config(db,kind); details=dict(item.details) if item else {}; links=[]
     context=defaults(kind,dict(data))
     if item and integer(data.get("version")) != item.version: raise HTTPException(409,"این محتوا هم‌زمان تغییر کرده؛ صفحه را تازه کنید.")
     values={}
@@ -91,6 +92,7 @@ async def save_record(db,user,kind,data,item=None):
             value=str(raw).strip()
             if len(value)>30000: fail("متن بیش از اندازه طولانی است.")
             if typ=="select" and value not in {o[0] for o in field["options"]}: fail("گزینه انتخاب‌شده معتبر نیست.")
+            if typ=="email" and value and not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+",value): fail("ایمیل معتبر وارد کنید.")
             if key=="link": value=safe_link(value)
             if typ=="date" and value:
                 try: date.fromisoformat(value)

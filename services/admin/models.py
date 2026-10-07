@@ -66,6 +66,23 @@ class Catalog(Record, Base):
     version: Mapped[int] = mapped_column(Integer, default=1)
     __mapper_args__ = {"version_id_col": version}
 
+class CatalogField(Record, Base):
+    __tablename__ = "catalog_fields"
+    __table_args__ = (UniqueConstraint("kind", "key", name="uq_catalog_field_key"),)
+    kind: Mapped[str] = mapped_column(String(40))
+    key: Mapped[str] = mapped_column(String(80))
+    label: Mapped[str] = mapped_column(String(160))
+    field_type: Mapped[str] = mapped_column(String(20), default="text")
+    required: Mapped[bool] = mapped_column(Boolean, default=False)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    public: Mapped[bool] = mapped_column(Boolean, default=True)
+    scope: Mapped[str] = mapped_column(String(20), default="")
+    transport: Mapped[str] = mapped_column(String(20), default="")
+    options: Mapped[list] = mapped_column(JSON, default=list)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    __mapper_args__ = {"version_id_col": version}
+
 class CatalogLink(Base):
     __tablename__ = "travel_relations"
     source_id: Mapped[str] = mapped_column(ForeignKey("travel_records.id"), primary_key=True)

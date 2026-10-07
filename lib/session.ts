@@ -58,6 +58,6 @@ export const sessionCookie = {
   maxAge: SESSION_TTL_SECONDS,
   httpOnly: true,
   sameSite: "lax" as const,
-  secure: appConfig.isProduction,
+  secure: appConfig.secureCookies,
   path: "/"
 };

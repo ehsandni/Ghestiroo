@@ -6,6 +6,7 @@ export const appConfig = {
   supportPhoneE164: "+982191000000",
   sessionCookieName: "ghestiroo_session",
   mfaEnabled: process.env.MFA_ENABLED === "true",
+  secureCookies: process.env.AUTH_SECURE_COOKIES === undefined ? isProduction : process.env.AUTH_SECURE_COOKIES !== "false",
   isProduction
 } as const;
 

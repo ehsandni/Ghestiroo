@@ -2,8 +2,8 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const ticketChoices = [
   { label: "هواپیما", href: "/flights" },
-  { label: "قطار", href: "/contact?product=train" },
-  { label: "اتوبوس", href: "/contact?product=bus" }
+  { label: "قطار", href: "/trains" },
+  { label: "اتوبوس", href: "/buses" }
 ] as const;
 
 const guideLabels = [
@@ -68,8 +68,8 @@ test("desktop ticket menu supports hover, keyboard navigation, Escape and outsid
 
 for (const { path, activeLabel } of [
   { path: "/flights", activeLabel: "هواپیما" },
-  { path: "/contact?product=train", activeLabel: "قطار" },
-  { path: "/contact?product=bus", activeLabel: "اتوبوس" },
+  { path: "/trains", activeLabel: "قطار" },
+  { path: "/buses", activeLabel: "اتوبوس" },
   { path: "/contact", activeLabel: null },
   { path: "/contact?product=hotel", activeLabel: null }
 ]) {
@@ -97,15 +97,15 @@ for (const { path, activeLabel } of [
   });
 }
 
-test("desktop ticket selection closes the menu when only the contact query changes", async ({ page }) => {
-  await openPage(page, "/contact?product=train");
+test("desktop ticket selection closes the menu when the service changes", async ({ page }) => {
+  await openPage(page, "/trains");
   const navigation = page.getByRole("navigation", { name: "ناوبری اصلی", exact: true });
   const trigger = navigation.getByRole("button", { name: "نوع بلیط", exact: true });
   const menu = navigation.getByRole("menu", { name: "نوع بلیط، زیرمنو", exact: true });
 
   await trigger.press("ArrowDown");
   await menu.getByRole("menuitem", { name: "اتوبوس", exact: true }).click();
-  await expect(page).toHaveURL(/\/contact\?product=bus$/);
+  await expect(page).toHaveURL(/\/buses$/);
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
   await expect(menu).not.toBeVisible();
 
@@ -113,7 +113,7 @@ test("desktop ticket selection closes the menu when only the contact query chang
   await expect(menu.getByRole("menuitem", { name: "اتوبوس", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(menu.getByRole("menuitem", { name: "قطار", exact: true })).not.toHaveAttribute("aria-current", "page");
   await menu.getByRole("menuitem", { name: "قطار", exact: true }).click();
-  await expect(page).toHaveURL(/\/contact\?product=train$/);
+  await expect(page).toHaveURL(/\/trains$/);
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
   await expect(menu).not.toBeVisible();
 });
@@ -168,7 +168,7 @@ for (const width of [360, 390, 1024]) {
     await ticketTrigger.click();
     await expect(guideTrigger).toHaveAttribute("aria-expanded", "false");
     await ticketMenu.getByRole("link", { name: "اتوبوس", exact: true }).click();
-    await expect(page).toHaveURL(/\/contact\?product=bus$/);
+    await expect(page).toHaveURL(/\/buses$/);
     await expect(drawer).not.toBeVisible();
 
     await openMenu.click();
@@ -177,7 +177,7 @@ for (const width of [360, 390, 1024]) {
     await expect(ticketMenu.getByRole("link", { name: "اتوبوس", exact: true })).toHaveAttribute("aria-current", "page");
     await expect(ticketMenu.getByRole("link", { name: "قطار", exact: true })).not.toHaveAttribute("aria-current", "page");
     await ticketMenu.getByRole("link", { name: "قطار", exact: true }).click();
-    await expect(page).toHaveURL(/\/contact\?product=train$/);
+    await expect(page).toHaveURL(/\/trains$/);
     await expect(drawer).not.toBeVisible();
 
     await openMenu.click();

@@ -31,6 +31,11 @@ export default defineConfig({
       SMS_DRIVER: "console",
       SMS_TEST_MODE: "true",
       TRAVEL_SUPPLIER_URL: "",
+      ADMIN_API_ORIGIN: "",
+      PGHOST: "",
+      DATABASE_URL: "",
+      AUTH_SECURE_COOKIES: "true",
+      AUTH_ALLOWED_ORIGINS: new URL(baseURL).origin,
       PERSIAN_FONT_PATH: resolve("public/fonts/b-nazanin.ttf"),
       PYTHON_BIN: process.env.PYTHON_BIN || (process.platform === "win32" ? "python" : "python3"),
       GHESTIROO_PYTHON_PACKAGES: process.env.GHESTIROO_PYTHON_PACKAGES || ""

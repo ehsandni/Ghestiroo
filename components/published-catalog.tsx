@@ -1,0 +1,27 @@
+import Link from "next/link";
+import { readPublicCatalog, type PublicCatalogKind, type PublishedField, type PublishedRecord } from "@/lib/public-catalog";
+import styles from "./published-catalog.module.css";
+
+function display(record: PublishedRecord, field: PublishedField) {
+  const value = field.key === "title" ? record.title : field.key === "price" ? record.price : field.key === "currency" ? record.currency : record.details[field.key];
+  if (field.type === "checkbox") return value ? "بله" : "خیر";
+  if (value === null || value === undefined || value === "" || typeof value === "object") return "—";
+  const option = field.options.find(([key]) => key === String(value));
+  if (option) return option[1];
+  if (typeof value === "number") return value.toLocaleString("fa-IR");
+  return String(value);
+}
+
+export async function PublishedCatalog({ kind, transport = "", query = "", featured = false }: { kind: PublicCatalogKind; transport?: string; query?: string; featured?: boolean }) {
+  let catalog;
+  try { catalog = await readPublicCatalog(kind, "", transport); }
+  catch { return <p className={styles.empty} role="status">اطلاعات خدمات موقتاً در دسترس نیست. کمی بعد دوباره بررسی کنید.</p>; }
+  const items = catalog.items.filter((item) => (!featured || item.details.featured) && (!query || `${item.title} ${item.details.city || ""} ${item.details.origin || ""} ${item.details.destination_text || ""}`.includes(query)));
+  if (!items.length) return <p className={styles.empty}>هنوز خدمتی برای این انتخاب منتشر نشده است.</p>;
+  const visible = new Set(["title", "scope", "transport", "city", "stars", "origin", "destination_text", "departure", "time", "vehicle", "class", "luggage", "price", "currency", "duration", "visa_type", "processing"]);
+  const fields = catalog.fields.filter((field) => (field.custom || visible.has(field.key)) && (field.key === "title" || field.key === "price" || field.key === "currency" || items.some((item) => item.details[field.key] !== undefined && item.details[field.key] !== "")));
+  return <div className={styles.wrapper}>
+    <div className={styles.tableScroll}><table className={styles.table}><caption>مقایسه مشخصات خدمات منتشرشده</caption><thead><tr>{fields.map((field) => <th key={field.key} scope="col">{field.label}</th>)}<th scope="col">درخواست</th></tr></thead><tbody>{items.map((item) => <tr key={item.id}>{fields.map((field) => <td key={field.key}>{field.key === "title" && typeof item.details.image === "string" ? <img className={styles.thumb} src={`/api/catalog/media/${item.details.image}`} alt={String(item.details.alt || "")} /> : null}{display(item, field)}</td>)}<td><Link href="/dashboard/requests">درخواست خرید اقساطی</Link></td></tr>)}</tbody></table></div>
+    <p className={styles.note}>شرایط نهایی اقساط و ظرفیت پس از بررسی درخواست مشخص می‌شود.</p>
+  </div>;
+}

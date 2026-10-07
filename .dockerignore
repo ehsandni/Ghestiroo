@@ -10,3 +10,11 @@ data
 *.log
 *.tsbuildinfo
 design_system
+.venv-admin
+.admin-runtime
+__pycache__
+*.pyc
+.pytest_cache
+coverage
+playwright-report
+test-results
