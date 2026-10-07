@@ -17,16 +17,20 @@ from sqlalchemy.orm.exc import StaleDataError
 from openpyxl import Workbook, load_workbook
 from .db import ROOT, Base, engine, SessionLocal, session
 from .models import *
-from .catalog import CATALOG, ROLES, PERMISSIONS, STATES
+from .catalog import CATALOG, ROLES, PERMISSIONS, STATES, SCOPED_KINDS, SCOPES, TRANSPORTS, defaults, field_active, field_required, scope_label
 from .catalog_service import save_record, integer, digits, safe_link
 from .security import require, current_staff, form_data, authenticate, passwords, hash_token, COOKIE, bridge_customer
 from .storage import save_upload, UPLOADS
 from .spreadsheets import read_sheets
 from .finance import audit, fail, lock_case, deposited, latest_guarantee, deposit_gate, review_payment, review_guarantee, approve_case, accept_contract, notify
+from .journey import register_journey, latest_passengers, passenger_payload, submit_passengers, travel_selection, PASSENGER_STATES
+from .pricing import change_prices, PRICE_FIELDS
 
 HERE=Path(__file__).parent
 templates=Jinja2Templates(directory=HERE/"templates")
-templates.env.globals.update(CATALOG=CATALOG,ROLES=ROLES,STATES=STATES,can=lambda user,p: user and p in PERMISSIONS.get(user.role,set()))
+templates.env.globals.update(CATALOG=CATALOG,ROLES=ROLES,STATES=STATES,PASSENGER_STATES=PASSENGER_STATES,can=lambda user,p: user and p in PERMISSIONS.get(user.role,set()))
+templates.env.globals.update(SCOPES=SCOPES,TRANSPORTS=TRANSPORTS,field_active=field_active,field_required=field_required,scope_label=scope_label)
+templates.env.globals["asset_versions"]={name:hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12] for name in ["admin.js","admin.css"]}
 templates.env.filters["money"]=lambda n: f"{int(n or 0):,}".translate(str.maketrans("0123456789,","۰۱۲۳۴۵۶۷۸۹٬"))
 templates.env.filters["fa"]=lambda n: str(n).translate(str.maketrans("0123456789","۰۱۲۳۴۵۶۷۸۹"))
 
@@ -147,11 +151,19 @@ def catalog_page(request:Request,kind:str,db=Depends(session,scope="function")):
     page=max(1,min(10000,integer(request.query_params.get("page","1"))))
     query=select(Catalog).where(Catalog.kind==kind,Catalog.status!="archived")
     if q: query=query.where(Catalog.title.ilike("%"+q+"%"))
+    scope_filter=request.query_params.get("scope","")
+    transport_filter=request.query_params.get("transport","")
+    if scope_filter not in {*SCOPES,"unset"}: scope_filter=""
+    if transport_filter not in dict(TRANSPORTS): transport_filter=""
+    if kind in SCOPED_KINDS:
+        if scope_filter in SCOPES: query=query.where(Catalog.details["scope"].as_string()==scope_filter)
+        elif scope_filter=="unset": query=query.where(func.coalesce(Catalog.details["scope"].as_string(),"").notin_(list(SCOPES)))
+    if kind=="tickets" and transport_filter: query=query.where(Catalog.details["transport"].as_string()==transport_filter)
     total=db.scalar(select(func.count()).select_from(query.subquery()))
     items=list(db.scalars(query.order_by(Catalog.sort_order,Catalog.created_at.desc()).offset((page-1)*30).limit(30)))
     relations={field["target"]:list(db.scalars(select(Catalog).where(Catalog.kind==field["target"],Catalog.status!="archived").order_by(Catalog.title))) for field in CATALOG[kind]["fields"] if field.get("target")}
     values={**item.details,"title":item.title,"external_id":item.external_id or "","price":item.price,"currency":item.currency,"status":item.status,"sort_order":item.sort_order} if item else {"status":"draft","currency":"IRT"}
-    return render(request,db,"catalog.html",title=CATALOG[kind]["title"],active=kind,kind=kind,config=CATALOG[kind],items=items,item=item,values=values,relations=relations,q=q,page=page,total=total)
+    return render(request,db,"catalog.html",title=CATALOG[kind]["title"],active=kind,kind=kind,config=CATALOG[kind],items=items,item=item,values=defaults(kind,values),relations=relations,q=q,page=page,total=total,scoped=kind in SCOPED_KINDS,scope_filter=scope_filter,transport_filter=transport_filter)
 
 @app.post("/admin/catalog/{kind}/save")
 async def catalog_save(request:Request,kind:str,db=Depends(session,scope="function")):
@@ -182,7 +194,9 @@ def case_list(request:Request,db=Depends(session,scope="function")):
     if state: query=query.where(Case.state==state)
     if q: query=query.where(or_(Case.code.ilike("%"+q+"%"),Customer.name.ilike("%"+q+"%"),Customer.phone.ilike("%"+q+"%")))
     rows=db.execute(query.order_by(Case.created_at.desc()).limit(100)).all()
-    return render(request,db,"cases.html",title="پرونده‌های خرید اقساطی",active="cases",rows=rows,state=state,q=q,customers=list(db.scalars(select(Customer).order_by(Customer.name))),products=list(db.scalars(select(Catalog).where(Catalog.kind.in_(["tours","hotels","tickets","visas"]),Catalog.status=="published"))),policies=list(db.scalars(select(Policy).where(Policy.active==True))))
+    lead=db.get(TravelRequest,request.query_params.get("request",""))
+    products=list(db.scalars(select(Catalog).where(Catalog.kind.in_(["tours","hotels","tickets","visas"]),Catalog.status=="published")))
+    return render(request,db,"cases.html",title="پرونده‌های خرید اقساطی",active="cases",rows=rows,state=state,q=q,lead=lead,customers=list(db.scalars(select(Customer).order_by(Customer.name))),products=products,departures=list(db.scalars(select(Departure).where(Departure.tour_id.in_([p.id for p in products])))),product_names={p.id:p.title for p in products},hotel_rates=list(db.scalars(select(Rate).where(Rate.record_id.in_([p.id for p in products if p.kind=="hotels"])))),hotels=[p for p in products if p.kind=="hotels"],policies=list(db.scalars(select(Policy).where(Policy.active==True))))
 
 @app.post("/admin/cases")
 async def create_case(request:Request,db=Depends(session,scope="function")):
@@ -194,12 +208,21 @@ async def create_case(request:Request,db=Depends(session,scope="function")):
     if not title or not terms or not 0<down<total or guarantee<=0 or total-down+fee<policy.months: fail("عنوان، شرایط، مبلغ ضمانت و مبلغ معتبر پیش‌پرداخت الزامی‌اند.")
     try: first_due=date.fromisoformat(str(data.get("first_due")))
     except ValueError: fail("تاریخ اولین سررسید معتبر نیست.")
-    product_id=data.get("product_id") or None
+    product_id=data.get("product_id") or None; product=None
     if product_id:
         product=db.get(Catalog,product_id)
-        if not product or product.status!="published": fail("خدمت قابل فروش نیست.")
-    item=Case(code="QR-"+now().strftime("%y%m%d")+"-"+secrets.token_hex(3).upper(),customer_id=customer.id,product_id=product_id,title=title[:240],total=total,down_payment=down,fee=fee,months=policy.months,guarantee_amount=guarantee,original_required=policy.original_required,first_due=first_due,terms=terms,travel_date=str(data.get("travel_date","")))
+        if not product or product.status!="published" or product.kind not in {"tours","hotels","tickets","visas"}: fail("خدمت قابل فروش نیست.")
+    traveler_count,passport_required,travel_date,snapshot=travel_selection(db,data,product)
+    lead=None
+    if data.get("request_id"):
+        lead=db.scalar(select(TravelRequest).where(TravelRequest.id==data["request_id"]).with_for_update())
+        if not lead or lead.kind!="travel" or lead.customer_id!=customer.id or lead.case_id or lead.status=="closed": fail("درخواست برای ایجاد پرونده قابل استفاده نیست.")
+    item=Case(code="QR-"+now().strftime("%y%m%d")+"-"+secrets.token_hex(3).upper(),customer_id=customer.id,product_id=product_id,title=title[:240],total=total,down_payment=down,fee=fee,months=policy.months,guarantee_amount=guarantee,original_required=policy.original_required,first_due=first_due,terms=terms,travel_date=travel_date,traveler_count=traveler_count,passport_required=passport_required,travel_snapshot=snapshot)
     db.add(item); db.flush(); audit(db,user.username,"case.created",item.id,item.code)
+    if lead:
+        lead.case_id=item.id; lead.status="quoted"; lead.updated_at=now()
+        db.add(RequestMessage(request_id=lead.id,author_kind="staff",author_name=user.name,body="پیشنهاد اقساطی با شماره "+item.code+" آماده شد؛ شرایط را در پرونده بررسی کنید."))
+        audit(db,user.username,"request.converted",lead.id,item.code)
     notify(db,item,"پیشنهاد خرید اقساطی شما آماده است. پیش از پرداخت، شرایط پرونده را بررسی کنید.")
     return redirect("/admin/cases/"+item.id,"پرونده ایجاد شد.")
 
@@ -207,7 +230,7 @@ async def create_case(request:Request,db=Depends(session,scope="function")):
 def case_detail(request:Request,case_id:str,db=Depends(session,scope="function")):
     cases_access(request,db); item=db.get(Case,case_id)
     if not item: raise HTTPException(404)
-    return render(request,db,"case.html",title=item.code,active="cases",case=item,customer=db.get(Customer,item.customer_id),payments=list(db.scalars(select(Payment).where(Payment.case_id==case_id).order_by(Payment.created_at.desc()))),guarantees=list(db.scalars(select(Guarantee).where(Guarantee.case_id==case_id).order_by(Guarantee.revision.desc()))),installments=list(db.scalars(select(Installment).where(Installment.case_id==case_id).order_by(Installment.number))),events=list(db.scalars(select(Activity).where(Activity.target==case_id).order_by(Activity.created_at.desc()).limit(60))),notes=list(db.scalars(select(Note).where(Note.case_id==case_id).order_by(Note.created_at.desc()))),received=deposited(db,item),refunds=list(db.scalars(select(Refund).where(Refund.case_id==case_id))))
+    return render(request,db,"case.html",title=item.code,active="cases",case=item,customer=db.get(Customer,item.customer_id),passenger_submission=latest_passengers(db,item),payments=list(db.scalars(select(Payment).where(Payment.case_id==case_id).order_by(Payment.created_at.desc()))),guarantees=list(db.scalars(select(Guarantee).where(Guarantee.case_id==case_id).order_by(Guarantee.revision.desc()))),installments=list(db.scalars(select(Installment).where(Installment.case_id==case_id).order_by(Installment.number))),events=list(db.scalars(select(Activity).where(Activity.target==case_id).order_by(Activity.created_at.desc()).limit(60))),notes=list(db.scalars(select(Note).where(Note.case_id==case_id).order_by(Note.created_at.desc()))),received=deposited(db,item),refunds=list(db.scalars(select(Refund).where(Refund.case_id==case_id))))
 
 async def submit_payment(db,case,data,actor):
     kind=str(data.get("kind","deposit")); amount=integer(data.get("amount")); reference=str(data.get("reference","")).strip()
@@ -275,6 +298,8 @@ async def issue(request:Request,case_id:str,db=Depends(session,scope="function")
     user,data=await form_data(request,db,"operations"); case=lock_case(db,case_id)
     if not case.financial_approved_by or not case.contract_accepted_at or case.booking_state!="pending" or case.state not in {"contracted","settled"}: fail("صدور به تأیید مالی و پذیرش قرارداد توسط خود مشتری نیاز دارد.")
     reference=str(data.get("reference","")).strip()
+    passengers=latest_passengers(db,case)
+    if not passengers or passengers.status!="approved" or len(passengers.passengers)!=case.traveler_count: fail("اطلاعات و مدارک تمام مسافران باید توسط عملیات تأیید شود.")
     if not reference: fail("شماره رزرو تأمین‌کننده را وارد کنید.")
     document=await save_upload(db,data.get("file"),True,case.id)
     if not document: fail("سند رزرو یا واچر را بارگذاری کنید.")
@@ -478,7 +503,7 @@ async def settings_save(request:Request,db=Depends(session,scope="function")):
 @app.get("/admin/pricing",response_class=HTMLResponse)
 def pricing(request:Request,db=Depends(session,scope="function")):
     require(request,db,"finance")
-    return render(request,db,"pricing.html",title="نرخ ارز و مدیریت قیمت‌ها",active="pricing",rates=db.get(Setting,"exchange"),products=list(db.scalars(select(Catalog).where(Catalog.kind.in_(["tours","hotels","tickets","visas"]),Catalog.status!="archived").order_by(Catalog.title))))
+    return render(request,db,"pricing.html",title="نرخ ارز و مدیریت قیمت‌ها",active="pricing",price_fields=PRICE_FIELDS,rates=db.get(Setting,"exchange"),products=list(db.scalars(select(Catalog).where(Catalog.kind.in_(["tours","hotels","tickets","visas"]),Catalog.status!="archived").order_by(Catalog.title))))
 
 @app.post("/admin/pricing")
 async def pricing_save(request:Request,db=Depends(session,scope="function")):
@@ -490,14 +515,7 @@ async def pricing_save(request:Request,db=Depends(session,scope="function")):
         else: db.add(Setting(key="exchange",value=value))
         audit(db,user.username,"exchange.updated","exchange",json.dumps(value))
     else:
-        ids=set(data.getlist("products")); change=integer(data.get("amount")); method=data.get("method"); direction=data.get("direction")
-        if not ids or method not in {"percent","fixed"} or direction not in {"increase","decrease"}: fail("محصول و روش تغییر معتبر انتخاب کنید.")
-        if method=="percent" and change>100: fail("درصد باید حداکثر ۱۰۰ باشد.")
-        items=list(db.scalars(select(Catalog).where(Catalog.id.in_(ids)).with_for_update()))
-        for item in items:
-            old=item.price; delta=(old*change+50)//100 if method=="percent" else change
-            item.price=max(0,old+delta*(1 if direction=="increase" else -1))
-            audit(db,user.username,"price.changed",item.id,f"{old} → {item.price} {item.currency}")
+        change_prices(db,user,data)
     return redirect("/admin/pricing","قیمت‌های کاتالوگ به‌روز شدند؛ قراردادهای قبلی ثابت می‌مانند.")
 
 @app.get("/admin/imports",response_class=HTMLResponse)
@@ -521,11 +539,14 @@ def import_template(request:Request,kind:str,db=Depends(session,scope="function"
     ws.append(fields)
     help_sheet=wb.create_sheet("Guide"); help_sheet.append(["شناسه external_id اجباری و یکتا است. ورود دوباره، رکورد همان شناسه را به‌روز می‌کند."])
     help_sheet.append(["برای ستون‌های ارتباطی از شناسه همگام‌سازی رکورد مرتبط استفاده کنید. چند شناسه را با | جدا کنید."])
+    if kind in SCOPED_KINDS:
+        help_sheet.append(["scope: domestic = داخل ایران، international = خارج از ایران؛ برای انتشار اجباری است. فیلدهای نامرتبط با محدوده یا نوع سفر نادیده گرفته و پاک می‌شوند. مبلغ و ارز خودکار تبدیل نمی‌شوند."])
     for field in CATALOG[kind]["fields"]:
-        if field["key"] in fields: help_sheet.append([field["key"],field["label"],str(field.get("options") or "")])
+        if field["key"] in fields: help_sheet.append([field["key"],field["label"],str(field.get("options") or ""),"الزامی برای انتشار" if field.get("publish_required") else ("الزامی" if field["required"] else "اختیاری"),json.dumps(field.get("when",{}),ensure_ascii=False)])
         if field["type"]=="repeat":
             child=wb.create_sheet(field["key"])
             child.append(["parent_id",*[c[0] for c in field["options"]]])
+            if field.get("column_rules"): help_sheet.append([field["key"],"شرط ستون‌های جزئیات",json.dumps(field["column_rules"],ensure_ascii=False)])
     help_sheet.append(["در شیت جزئیات، parent_id همان external_id ردیف اصلی است. وجود شیت جزئیات به معنی جایگزینی کامل همان جزئیات برای ردیف‌های فایل است؛ حذف شیت از فایل یعنی حفظ جزئیات قبلی."])
     return workbook_response(wb,"ghestiroo-"+kind)
 
@@ -596,9 +617,11 @@ async def import_apply(request:Request,batch_id:str,db=Depends(session,scope="fu
     for row in batch.rows:
         item=db.scalar(select(Catalog).where(Catalog.kind==batch.kind,or_(Catalog.external_id==row["external_id"],Catalog.id==row["external_id"])).with_for_update())
         values={}
+        context=defaults(batch.kind,{**(item.details if item else {}),**row})
         for field in CATALOG[batch.kind]["fields"]:
             key=field["key"]
             if field["type"] in {"file","files"}: continue
+            if not field_active(field,context): continue
             existing=getattr(item,key,None) if key in {"title","status","currency","price","sort_order","external_id"} and item else (item.details.get(key) if item else None)
             value=row.get(key,existing)
             if field["type"]=="repeat": value=json.dumps(value or [])
@@ -684,19 +707,20 @@ def my_cases(request:Request,db=Depends(session,scope="function")):
         payments=list(db.scalars(select(Payment).where(Payment.case_id==case.id).order_by(Payment.created_at.desc())))
         installments=list(db.scalars(select(Installment).where(Installment.case_id==case.id).order_by(Installment.number)))
         files=list(db.scalars(select(ManagedFile).where(ManagedFile.case_id==case.id)))
-        records.append(dict(id=case.id,code=case.code,title=case.title,state=case.state,state_label=STATES[case.state],total=case.total,down_payment=case.down_payment,fee=case.fee,months=case.months,guarantee_amount=case.guarantee_amount,original_required=case.original_required,terms=case.terms,received=deposited(db,case),first_due=case.first_due.isoformat(),contract_accepted=bool(case.contract_accepted_at),booking_state=case.booking_state,guarantee_note=guarantee.note if guarantee else "",payments=[dict(id=p.id,kind=p.kind,amount=p.amount,status=p.status,note=p.note) for p in payments],installments=[dict(number=i.number,due=i.due.isoformat(),amount=i.amount,paid=i.paid) for i in installments],files=[dict(id=f.id,name=f.name) for f in files]))
+        records.append(dict(id=case.id,code=case.code,title=case.title,state=case.state,state_label=STATES[case.state],total=case.total,down_payment=case.down_payment,fee=case.fee,months=case.months,guarantee_amount=case.guarantee_amount,original_required=case.original_required,terms=case.terms,received=deposited(db,case),first_due=case.first_due.isoformat(),contract_accepted=bool(case.contract_accepted_at),booking_state=case.booking_state,guarantee_note=guarantee.note if guarantee else "",payments=[dict(id=p.id,kind=p.kind,amount=p.amount,status=p.status,note=p.note) for p in payments],installments=[dict(number=i.number,due=i.due.isoformat(),amount=i.amount,paid=i.paid) for i in installments],files=[dict(id=f.id,name=f.name) for f in files],travel_date=case.travel_date,travel_snapshot=case.travel_snapshot,passenger_submission=passenger_payload(db,case)))
     bank=db.get(Setting,"bank")
     notifications=list(db.scalars(select(Notification).where(Notification.customer_id==customer.id).order_by(Notification.created_at.desc()).limit(30)))
     return {"cases":records,"bank":bank.value if bank else {},"notifications":[n.text for n in notifications]}
 
 @app.post("/internal/customer/cases/{case_id}/{action}")
 async def customer_action(request:Request,case_id:str,action:str,db=Depends(session,scope="function")):
-    identifier,case=customer_case(request,db,case_id); data=await request.form(max_files=2,max_fields=40,max_part_size=10*1024*1024)
+    identifier,case=customer_case(request,db,case_id); data=await request.form(max_files=20,max_fields=300,max_part_size=10*1024*1024)
     actor="customer:"+identifier
     if action=="payment":
         if data.get("terms_accepted")!="yes": fail("پذیرش شرایط پرونده پیش از پرداخت لازم است.")
         await submit_payment(db,case,data,actor)
     elif action=="guarantee": await submit_guarantee(db,case,data,actor)
+    elif action=="passengers": await submit_passengers(db,case,data,actor)
     elif action=="accept":
         if data.get("accepted")!="yes": fail("پذیرش صریح شرایط قرارداد لازم است.")
         accept_contract(db,case,actor)
@@ -712,7 +736,16 @@ def customer_file(request:Request,file_id:str,db=Depends(session,scope="function
     return FileResponse(UPLOADS/item.path,filename=item.name,media_type=item.mime)
 
 @app.get("/internal/published/{kind}")
-def published(kind:str,db=Depends(session,scope="function")):
+def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="function")):
     if kind not in CATALOG or kind=="suppliers": raise HTTPException(404)
-    items=db.scalars(select(Catalog).where(Catalog.kind==kind,Catalog.status=="published").order_by(Catalog.sort_order))
+    query=select(Catalog).where(Catalog.kind==kind,Catalog.status=="published")
+    if scope and scope not in SCOPES: fail("محدوده معتبر انتخاب کنید.")
+    if transport and transport not in dict(TRANSPORTS): fail("نوع حمل‌ونقل معتبر انتخاب کنید.")
+    if kind in SCOPED_KINDS:
+        query=query.where(Catalog.details["scope"].as_string().in_(list(SCOPES)))
+        if scope: query=query.where(Catalog.details["scope"].as_string()==scope)
+    if kind=="tickets" and transport: query=query.where(Catalog.details["transport"].as_string()==transport)
+    items=db.scalars(query.order_by(Catalog.sort_order))
     return [{"id":i.id,"title":i.title,"price":i.price,"currency":i.currency,"details":{k:v for k,v in i.details.items() if k!="internal_note"}} for i in items]
+
+register_journey(app,render,redirect)

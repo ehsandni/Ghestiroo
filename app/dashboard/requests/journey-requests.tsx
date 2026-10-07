@@ -1,0 +1,56 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import styles from "./requests.module.css";
+
+type Message = { id: string; author: string; author_kind: string; body: string; created_at: string };
+type TravelRequest = { id: string; title: string; kind: string; status_label: string; destination: string; travel_date: string; travelers: number; case_id: string | null; messages: Message[] };
+
+export function JourneyRequests() {
+  const [requests, setRequests] = useState<TravelRequest[] | null>(null);
+  const [error, setError] = useState(""), [notice, setNotice] = useState(""), [busy, setBusy] = useState(false);
+  const submissionKey = useRef<string | null>(null);
+  const reload = useCallback(async () => {
+    try {
+      const response = await fetch("/api/finance/requests", { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || "دریافت درخواست‌ها انجام نشد.");
+      setRequests(data.requests); setError("");
+    } catch (e) { setError(e instanceof Error ? e.message : "دریافت درخواست‌ها انجام نشد."); }
+  }, []);
+  useEffect(() => { void reload(); }, [reload]);
+  async function send(event: FormEvent<HTMLFormElement>, requestId?: string) {
+    event.preventDefault(); if (busy) return;
+    const form = event.currentTarget, body = new FormData(form);
+    if (!requestId) { submissionKey.current ||= crypto.randomUUID(); body.set("submission_key", submissionKey.current); }
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(requestId ? `/api/finance/requests/${requestId}/message` : "/api/finance/requests", { method: "POST", body });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "پیام ثبت نشد.");
+      form.reset(); if (!requestId) submissionKey.current = null;
+      setNotice("درخواست شما ثبت شد؛ پاسخ کارشناس را در همین بخش می‌بینید."); await reload();
+    } catch (e) { setError(e instanceof Error ? e.message : "پیام ثبت نشد."); }
+    finally { setBusy(false); }
+  }
+  return <section aria-label="درخواست سفر و گفتگو با کارشناس">
+    <details className={styles.card} id="new-request"><summary>ثبت درخواست سفر اقساطی یا پیام پشتیبانی</summary><p>مقصد و نیازت را بنویس. کارشناس شرایط را بررسی می‌کند و پیشنهاد اقساطی را به حسابت می‌فرستد.</p>
+      <form className={styles.form} onSubmit={event => send(event)}>
+        <label>نوع درخواست<select name="kind"><option value="travel">درخواست سفر اقساطی</option><option value="support">پشتیبانی و پیگیری</option></select></label>
+        <label>خدمت<select name="service">{[["tour","تور"],["hotel","هتل"],["flight","هواپیما"],["train","قطار"],["bus","اتوبوس"],["visa","ویزا"],["other","سایر"]].map(([value,label]) => <option value={value} key={value}>{label}</option>)}</select></label>
+        <label>موضوع<input name="title" required maxLength={240} placeholder="مثلاً تور خانوادگی استانبول" /></label><label>مقصد<input name="destination" maxLength={160} /></label>
+        <label>تاریخ پیشنهادی سفر<input type="date" name="travel_date" /></label><label>تعداد مسافران<input name="travelers" type="number" min="1" max="20" defaultValue="1" required /></label>
+        <label>بودجه کل تقریبی به تومان (اختیاری)<input name="budget" type="number" min="0" /></label><label className={styles.fullWidth}>توضیحات<textarea name="body" rows={4} required maxLength={5000} placeholder="زمان سفر، مقصد، شرایط موردنظر یا شماره پرونده‌ات را بنویس." /></label>
+        <button disabled={busy}>ثبت درخواست در پنل</button>
+      </form>
+    </details>
+    <div aria-live="polite">{error && <p role="alert" className={styles.error}>{error} <button onClick={reload}>تلاش دوباره</button></p>}{notice && <p className={styles.success}>{notice}</p>}</div>
+    {requests && requests.length > 0 && <div className={styles.heading}><h2>درخواست‌ها و گفت‌وگوهای من</h2><button onClick={reload} disabled={busy}>دریافت پاسخ‌های جدید</button></div>}
+    {requests?.map(item => <details className={styles.card} key={item.id}><summary>{item.title} · {item.status_label}</summary>
+      <p>{item.destination}{item.travel_date && ` · ${new Date(item.travel_date).toLocaleDateString("fa-IR")}`} · {item.travelers.toLocaleString("fa-IR")} مسافر</p>
+      {item.case_id && <p><a href={`#case-${item.case_id}`}>مشاهده پیشنهاد و پرونده اقساطی</a></p>}
+      <div className={styles.conversation} aria-label={`گفت‌وگوی ${item.title}`}>{item.messages.map(message => <article className={message.author_kind === "customer" ? styles.customerMessage : styles.staffMessage} key={message.id}><strong>{message.author_kind === "customer" ? "شما" : message.author}</strong><p className={styles.terms}>{message.body}</p><time>{new Date(message.created_at).toLocaleString("fa-IR")}</time></article>)}</div>
+      <form className={styles.form} onSubmit={event => send(event, item.id)}><label className={styles.fullWidth}>پاسخ شما<textarea name="body" rows={3} required maxLength={5000} /></label><button disabled={busy}>ارسال پاسخ به کارشناس</button></form>
+    </details>)}
+  </section>;
+}

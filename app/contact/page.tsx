@@ -25,6 +25,7 @@ export default function ContactPage() {
             <span className={styles.eyebrow}><span aria-hidden="true" />تماس با ما</span>
             <h1 id="contact-title">هر سفر،<br />با یک <span>گفت‌وگو</span><br className={styles.mobileBreak} /> شروع می‌شود.</h1>
             <p>یک تماس، یک پیام یا دیداری از نزدیک.<br />راه‌های ارتباط با دفتر قسطی روو را اینجا پیدا کنید.</p>
+            <Link className={styles.officeJump} href="/dashboard/requests#new-request"><span>ثبت درخواست سفر و پیگیری آنلاین</span><ContactIcon name="arrow-down" /></Link>
             <a className={styles.officeJump} href="#office">
               <span className={styles.smallIcon}><ContactIcon name="pin" /></span>
               <span>تهران، بلوار میرداماد<span className={styles.jumpCaption}>نشانی و موقعیت دفتر</span></span>

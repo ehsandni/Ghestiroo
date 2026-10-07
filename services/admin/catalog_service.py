@@ -1,9 +1,10 @@
 import json
-from datetime import date
+import re
+from datetime import date, time
 from urllib.parse import urlsplit
 from sqlalchemy import select, delete
 from fastapi import HTTPException
-from .catalog import CATALOG, CURRENCIES
+from .catalog import CATALOG, CURRENCIES, AVAILABILITY, SCOPED_KINDS, SCOPES, defaults, field_active, field_required, matches
 from .models import Catalog, CatalogLink, Departure, Rate
 from .storage import save_upload
 from .finance import audit, fail
@@ -26,10 +27,15 @@ def safe_link(value):
 
 async def save_record(db,user,kind,data,item=None):
     config=CATALOG[kind]; details=dict(item.details) if item else {}; links=[]
+    context=defaults(kind,dict(data))
     if item and integer(data.get("version")) != item.version: raise HTTPException(409,"این محتوا هم‌زمان تغییر کرده؛ صفحه را تازه کنید.")
     values={}
     for field in config["fields"]:
         key=field["key"]; typ=field["type"]; raw=data.get(key,"")
+        if not field_active(field,context):
+            details.pop(key,None)
+            continue
+        if key in {"scope","transport"}: raw=context.get(key,"")
         if typ in {"file","files"}:
             if typ=="file":
                 uploaded=await save_upload(db,raw,False)
@@ -56,11 +62,27 @@ async def save_record(db,user,kind,data,item=None):
             for row in value:
                 if set(row)-set(allowed): fail("ستون ناشناخته در ردیف‌ها وجود دارد.")
                 for column,field_type in allowed.items():
+                    if not matches(field.get("column_rules",{}).get(column),context):
+                        row.pop(column,None)
+                        continue
                     if field_type=="number": row[column]=integer(row.get(column,0))
+                    elif field_type in {"availability","currency"}:
+                        choices=AVAILABILITY if field_type=="availability" else CURRENCIES
+                        row[column]=row.get(column) or choices[0][0]
+                        if row[column] not in {c[0] for c in choices}: fail("گزینه ردیف معتبر نیست.")
+                    else:
+                        row[column]=str(row.get(column) or "").strip()
+                        if len(row[column])>2000: fail("متن ردیف بیش از اندازه طولانی است.")
                     if field_type=="date" and row.get(column):
                         try: date.fromisoformat(row[column])
                         except (ValueError,TypeError): fail("تاریخ ردیف باید معتبر و با قالب YYYY-MM-DD باشد.")
+                    if field_type=="time" and row.get(column):
+                        try: time.fromisoformat(row[column])
+                        except ValueError: fail("ساعت ردیف معتبر نیست.")
                 if key=="rates" and (not row.get("starts") or not row.get("ends") or row["starts"]>row["ends"]): fail("بازه زمانی قیمت معتبر نیست.")
+                if key=="departures":
+                    if row.get("return_date") and row["return_date"]<row.get("departure",""): fail("تاریخ برگشت پیش از رفت است.")
+                    if row.get("booking_deadline") and row["booking_deadline"]>row.get("departure",""): fail("مهلت درخواست نباید پس از حرکت باشد.")
             if key=="departures" and (any(not r.get("external_id") or not r.get("departure") for r in value) or len({r["external_id"] for r in value})!=len(value)):
                 fail("هر نوبت باید شناسه یکتا و تاریخ رفت داشته باشد.")
         elif typ=="checkbox": value=raw=="on"
@@ -68,18 +90,25 @@ async def save_record(db,user,kind,data,item=None):
         else:
             value=str(raw).strip()
             if len(value)>30000: fail("متن بیش از اندازه طولانی است.")
-            if field["required"] and not value: fail(field["label"]+" الزامی است.")
             if typ=="select" and value not in {o[0] for o in field["options"]}: fail("گزینه انتخاب‌شده معتبر نیست.")
             if key=="link": value=safe_link(value)
             if typ=="date" and value:
                 try: date.fromisoformat(value)
                 except ValueError: fail("تاریخ معتبر انتخاب کنید.")
+            if typ=="time" and value:
+                try: time.fromisoformat(value)
+                except ValueError: fail("ساعت معتبر انتخاب کنید.")
+        if field_required(field,context) and not value: fail(field["label"]+" برای انتشار الزامی است." if not field["required"] else field["label"]+" الزامی است.")
         if key=="stars" and value>5: fail("تعداد ستاره هتل بین صفر و پنج است.")
         if key in {"title","external_id","status","price","currency","sort_order"}: values[key]=value
         else: details[key]=value
     if not values.get("title") or len(values["title"])>240: fail("عنوان باید بین ۱ تا ۲۴۰ نویسه باشد.")
     values["external_id"]=str(data.get("external_id",values.get("external_id") or "")).strip() or None
     if values["external_id"] and len(values["external_id"])>120: fail("شناسه خارجی بیش از ۱۲۰ نویسه است.")
+    validate_travel_record(db,kind,details,values,item)
+    if kind=="tours":
+        package_hotels={identifier.strip() for package in details.get("packages",[]) for identifier in package.get("hotels","").split(",") if identifier.strip()}
+        links.extend(("packages",identifier) for identifier in package_hotels)
     if item is None:
         item=Catalog(kind=kind); db.add(item)
     for key,value in values.items(): setattr(item,key,value)
@@ -98,3 +127,44 @@ async def save_record(db,user,kind,data,item=None):
             db.add(Rate(record_id=item.id,starts=row["starts"],ends=row["ends"],amount=integer(row.get("amount")),currency=row.get("currency","IRT"),details=row))
     audit(db,user.username,"catalog.saved",item.id,kind+": "+item.title)
     return item
+
+def validate_travel_record(db,kind,details,values,item):
+    if kind not in SCOPED_KINDS: return
+    scope=details.get("scope")
+    if values.get("status")=="published" and scope not in SCOPES: fail("پیش از انتشار، محدوده داخلی یا خارجی را تعیین کنید.")
+    for key in ("origin_airport","destination_airport"):
+        code=details.get(key,"").upper()
+        if code and not re.fullmatch(r"[A-Z]{3}",code): fail("کد فرودگاه باید سه حرف انگلیسی باشد.")
+        if key in details: details[key]=code
+    def country_code(identifier):
+        country=db.get(Catalog,identifier) if identifier else None
+        return str(country.details.get("flag","")).upper() if country else ""
+    country=country_code(details.get("country"))
+    if scope=="international" and country=="IR": fail("برای خدمت خارجی، کشور مقصد یا هتل باید خارج از ایران باشد.")
+    destination=db.get(Catalog,details["destination"]) if details.get("destination") else None
+    if destination:
+        linked_country=destination.details.get("country")
+        code=country_code(linked_country)
+        if scope=="domestic" and code and code!="IR": fail("مقصد خدمت داخلی باید داخل ایران باشد.")
+        if scope=="international" and details.get("country") and linked_country and linked_country!=details["country"]:
+            fail("کشور انتخاب‌شده با کشور مقصد ثبت‌شده یکسان نیست.")
+    if kind=="tickets" and scope=="international" and country_code(details.get("origin_country"))==country_code(details.get("destination_country"))=="IR":
+        fail("مسیر بین دو شهر ایران باید داخلی ثبت شود.")
+    carrier=db.get(Catalog,details["airline"]) if details.get("airline") else None
+    if carrier and details.get("transport") in {"flight","train","bus"} and carrier.details.get("transport","flight")!=details["transport"]:
+        fail("نوع شرکت حمل‌ونقل با نوع سفر یکسان نیست.")
+    if kind=="tickets" and scope=="domestic" and details.get("departure") and details.get("arrival_date"):
+        if details["arrival_date"]<details["departure"] or (details["arrival_date"]==details["departure"] and details.get("arrival") and details.get("time") and time.fromisoformat(details["arrival"])<time.fromisoformat(details["time"])):
+            fail("تاریخ و ساعت رسیدن نباید قبل از حرکت باشد؛ برای سفر شبانه تاریخ روز بعد را وارد کنید.")
+    if kind=="tours":
+        hotel_ids=set(details.get("hotels",[]))
+        for package in details.get("packages",[]):
+            hotel_ids.update(identifier.strip() for identifier in package.get("hotels","").split(",") if identifier.strip())
+        for hotel_id in hotel_ids:
+            hotel=db.get(Catalog,hotel_id)
+            if not hotel or hotel.kind!="hotels": fail("هتل پکیج معتبر نیست.")
+            if scope and hotel.details.get("scope")!=scope: fail("هتل‌های تور باید محدوده داخلی / خارجی یکسان با تور داشته باشند.")
+    if kind=="hotels" and item and scope!=item.details.get("scope"):
+        parents=db.scalars(select(Catalog).join(CatalogLink,CatalogLink.source_id==Catalog.id).where(CatalogLink.target_id==item.id,Catalog.kind=="tours",Catalog.status!="archived"))
+        if any(tour.details.get("scope") and tour.details["scope"]!=scope for tour in parents):
+            fail("این هتل در تور با محدوده متفاوت استفاده شده است؛ ابتدا ارتباط هتل با آن تور را اصلاح کنید.")

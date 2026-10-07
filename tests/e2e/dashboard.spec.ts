@@ -9,6 +9,7 @@ for (const width of [1440, 390]) test(`customer finance stages wait for financia
   await auth.openRegistration();
   await auth.register("Dashboard", "User", `09${randomInt(100_000_000, 1_000_000_000)}`, `dashboard-${randomUUID()}@example.test`, "StrongPassword123");
   const dashboard = new DashboardPage(page);
+  await page.route("**/api/finance/requests", route => route.fulfill({ json: { requests: [] } }));
   const financeCase = {
     id: "a".repeat(32), code: "TEST-001", title: "سفر آزمایشی اقساطی",
     state: "awaiting_deposit", state_label: "در انتظار پیش‌پرداخت",
@@ -65,4 +66,55 @@ for (const width of [1440, 390]) test(`customer finance stages wait for financia
   await page.goto("/dashboard/requests");
   await expect(page.getByRole("heading", { name: "پرونده‌های خرید اقساطی من", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: financeCase.title })).toBeVisible();
+});
+
+test("customer submits a travel inquiry and revises passenger documents", async ({ page }) => {
+  const auth = new AuthPage(page);
+  await auth.openRegistration();
+  await auth.register("Journey", "User", `09${randomInt(100_000_000, 1_000_000_000)}`, `journey-${randomUUID()}@example.test`, "StrongPassword123");
+  const caseId = "b".repeat(32), requestId = "c".repeat(32);
+  let created = false, requestBody = "", passengerBody = "";
+  const passengers = { count: 1, passport_required: false, revision: 0, status: "missing", note: "", passengers: [] as Record<string, string>[] };
+  const financeCase = { id: caseId, code: "TEST-JOURNEY", title: "پیشنهاد سفر آزمون", state: "awaiting_deposit", state_label: "در انتظار پیش‌پرداخت", total: 10000000, down_payment: 3000000, fee: 0, months: 3, guarantee_amount: 7000000, original_required: true, terms: "شرایط نمونه", received: 0, first_due: "2030-01-01", contract_accepted: false, booking_state: "pending", guarantee_note: "", payments: [], installments: [], files: [], passenger_submission: passengers };
+  await page.route("**/api/finance/cases", route => route.fulfill({ json: { cases: [financeCase], notifications: [], bank: {} } }));
+  await page.route("**/api/finance/requests", async route => {
+    if (route.request().method() === "POST") { requestBody = route.request().postData() || ""; created = true; await route.fulfill({ json: { ok: true, id: requestId } }); }
+    else await route.fulfill({ json: { requests: created ? [{ id: requestId, title: "سفر خانوادگی آزمون", kind: "travel", status_label: "جدید", destination: "شیراز", travel_date: "", travelers: 2, case_id: null, messages: [{ id: "m1", author: "مشتری", author_kind: "customer", body: "شرایط سه قسط را می‌خواهم", created_at: "2026-10-05T12:00:00Z" }] }] : [] } });
+  });
+  await page.route(`**/api/finance/cases/${caseId}/passengers`, async route => {
+    passengerBody = route.request().postData() || ""; passengers.status = "pending"; passengers.revision += 1;
+    await route.fulfill({ json: { ok: true } });
+  });
+  await page.goto("/dashboard/requests");
+  await page.getByText("ثبت درخواست سفر اقساطی یا پیام پشتیبانی", { exact: true }).click();
+  await page.getByLabel("موضوع", { exact: true }).fill("سفر خانوادگی آزمون");
+  await page.getByLabel("مقصد", { exact: true }).fill("شیراز");
+  await page.getByLabel("تعداد مسافران", { exact: true }).fill("2");
+  await page.getByLabel("توضیحات", { exact: true }).fill("شرایط سه قسط را می‌خواهم");
+  await page.getByRole("button", { name: "ثبت درخواست در پنل", exact: true }).click();
+  await expect(page.getByText("درخواست شما ثبت شد؛ پاسخ کارشناس را در همین بخش می‌بینید.")).toBeVisible();
+  expect(requestBody).toContain("submission_key"); expect(requestBody).toContain("سفر خانوادگی آزمون");
+  await page.getByText("سفر خانوادگی آزمون · جدید", { exact: true }).click();
+  await expect(page.getByLabel("گفت‌وگوی سفر خانوادگی آزمون")).toContainText("شرایط سه قسط را می‌خواهم");
+  await expect(page.getByRole("button", { name: "ارسال اطلاعات مسافران برای بررسی" })).toHaveCount(0);
+  financeCase.state = "contracted"; financeCase.state_label = "قرارداد پذیرفته شد";
+  await page.reload();
+  const person = page.getByRole("group", { name: "مسافر ۱" });
+  await person.getByLabel("نام", { exact: true }).fill("مسافر");
+  await person.getByLabel("نام خانوادگی", { exact: true }).fill("آزمون");
+  await person.getByLabel("تاریخ تولد").fill("1990-01-01");
+  await person.getByLabel("شماره مدرک", { exact: true }).fill("0123456789");
+  await person.getByLabel("تصویر مدرک یا PDF").setInputFiles({ name: "identity.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 test fixture") });
+  await page.getByRole("button", { name: "ارسال اطلاعات مسافران برای بررسی" }).click();
+  await expect(page.getByText("اطلاعات مسافران ثبت شد و منتظر بررسی عملیات است.")).toBeVisible();
+  expect(passengerBody).toContain('"document_number":"0123456789"'); expect(passengerBody).toContain("identity.pdf");
+  await expect(page.getByRole("button", { name: "ارسال اطلاعات مسافران برای بررسی" })).toHaveCount(0);
+  passengers.status = "correction"; passengers.note = "نام را مطابق مدرک اصلاح کنید";
+  passengers.passengers = [{ first_name: "مسافر", last_name: "آزمون", nationality: "IR", birth_date: "1990-01-01", document_type: "national_id", document_number: "0123456789", file_id: "d".repeat(32) }];
+  await page.reload();
+  await expect(page.getByText(passengers.note, { exact: true })).toBeVisible();
+  await page.getByRole("group", { name: "مسافر ۱" }).getByLabel("نام", { exact: true }).fill("نام اصلاح‌شده");
+  await page.getByRole("button", { name: "ارسال اطلاعات مسافران برای بررسی" }).click();
+  await expect(page.getByText("اطلاعات مسافران ثبت شد و منتظر بررسی عملیات است.")).toBeVisible();
+  expect(passengerBody).toContain('"first_name":"نام اصلاح‌شده"'); expect(passengerBody).toContain('"file_id":"' + "d".repeat(32));
 });

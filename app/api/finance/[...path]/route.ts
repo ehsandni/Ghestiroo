@@ -7,8 +7,8 @@ async function forward(request: Request, context: { params: Promise<{ path: stri
   const user = await getCurrentUser();
   if (!user) return Response.json({ detail: "ابتدا وارد حساب خود شوید." }, { status: 401 });
   const { path } = await context.params;
-  const allowed = (request.method === "GET" && (path.join("/") === "cases" || /^files\/[a-f0-9]{32}$/.test(path.join("/")))) ||
-    (request.method === "POST" && /^cases\/[a-f0-9]{32}\/(payment|guarantee|accept)$/.test(path.join("/")));
+  const allowed = (request.method === "GET" && (["cases", "requests"].includes(path.join("/")) || /^files\/[a-f0-9]{32}$/.test(path.join("/")))) ||
+    (request.method === "POST" && (/^cases\/[a-f0-9]{32}\/(payment|guarantee|accept|passengers)$/.test(path.join("/")) || /^requests(?:\/[a-f0-9]{32}\/message)?$/.test(path.join("/"))));
   if (!allowed) return Response.json({ detail: "مسیر معتبر نیست." }, { status: 404 });
   if (request.method === "POST") {
     const origin = request.headers.get("origin");
