@@ -49,6 +49,46 @@ def image():
     buffer=io.BytesIO(); Image.new("RGB",(80,40),"white").save(buffer,"PNG")
     return {"file":("receipt.png",buffer.getvalue(),"image/png")}
 
+def test_editable_catalog_fields_preserve_values_and_filter_public_data(client):
+    from .models import CatalogField
+    key="view_"+uuid4().hex[:8]
+    field_data={"key":key,"label":"نمای اتاق","field_type":"select","options":"sea|دریا\ncity|شهر","active":"on","public":"on"}
+    assert post(client,"/admin/catalog-fields/hotels/save",field_data).status_code==303
+    with SessionLocal() as db:
+        field=db.scalar(select(CatalogField).where(CatalogField.key=="custom_"+key)); field_id=field.id
+    assert "نمای اتاق" in client.get("/admin/catalog/hotels").text
+    record_id=uuid4().hex
+    with SessionLocal.begin() as db:
+        db.add(Catalog(id=record_id,kind="hotels",title="هتل فیلد سفارشی",status="published",details={"scope":"domestic","city":"تهران","address":"تهران","custom_"+key:"sea"}))
+    result=client.get("/internal/catalog/hotels").json()
+    assert next(i for i in result["items"] if i["id"]==record_id)["details"]["custom_"+key]=="sea"
+    assert any(f["key"]=="custom_"+key for f in result["fields"])
+    with SessionLocal() as db: version=db.get(CatalogField,field_id).version
+    assert post(client,"/admin/catalog-fields/hotels/save",{**field_data,"id":field_id,"version":str(version),"public":""}).status_code==303
+    assert "custom_"+key not in next(i for i in client.get("/internal/catalog/hotels").json()["items"] if i["id"]==record_id)["details"]
+    with SessionLocal() as db: version=db.get(CatalogField,field_id).version
+    assert post(client,"/admin/catalog-fields/hotels/save",{**field_data,"id":field_id,"version":str(version),"active":""}).status_code==303
+    assert 'name="custom_'+key+'"' not in client.get("/admin/catalog/hotels").text
+    assert post(client,"/admin/catalog/hotels/save",{"id":record_id,"version":"1","title":"هتل ویرایش‌شده","scope":"domestic","city":"تهران","address":"تهران","currency":"IRT","status":"published"}).status_code==303
+    with SessionLocal() as db:
+        assert db.get(Catalog,record_id).details["custom_"+key]=="sea"
+    assert post(client,"/admin/catalog-fields/hotels/builtin/price/toggle").status_code==400
+    assert post(client,"/admin/catalog-fields/hotels/builtin/body/toggle").status_code==303
+    assert 'name="body"' not in client.get("/admin/catalog/hotels").text
+    assert post(client,"/admin/catalog-fields/hotels/builtin/body/toggle").status_code==303
+
+def test_catalog_fields_validation_and_schema_gate(client):
+    from .initialize import verify_schema, initialize
+    from .models import CatalogField
+    verify_schema(); initialize(); verify_schema()
+    assert post(client,"/admin/catalog-fields/hotels/save",{"key":"bad key","label":"خراب","field_type":"text","active":"on"}).status_code==400
+    assert post(client,"/admin/catalog-fields/tickets/save",{"key":"select_bad","label":"خراب","field_type":"select","options":"a|الف\na|تکراری","active":"on"}).status_code==400
+    key="gate_"+uuid4().hex[:8]
+    assert post(client,"/admin/catalog-fields/tickets/save",{"key":key,"label":"شماره مجوز","field_type":"text","active":"on","scope":"international","transport":"bus","required":"on"}).status_code==303
+    assert post(client,"/admin/catalog/tickets/save",{"title":"اتوبوس تست","transport":"bus","scope":"international","origin":"تهران","destination_text":"استانبول","departure":"2026-10-10","time":"12:30","status":"published","currency":"IRT","terminal_origin":"غرب","terminal_destination":"استانبول"}).status_code==400
+    with SessionLocal.begin() as db:
+        field=db.scalar(select(CatalogField).where(CatalogField.key=="custom_"+key)); field.active=False
+
 def new_case(client):
     identifier=uuid4().hex
     with SessionLocal.begin() as db:

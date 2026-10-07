@@ -2,6 +2,7 @@
 {% block content %}
 <section class="panel">
   <div class="section-heading"><div><span class="eyebrow">{{ 'ویرایش محتوا' if item else 'محتوای جدید' }}</span><h1>{{ 'ویرایش' if item else 'افزودن' }} {{ config.singular }}</h1></div>{% if item %}<a class="button" href="/admin/catalog/{{ kind }}">انصراف از ویرایش</a>{% endif %}</div>
+  {% if can(user,'settings') %}<p><a class="button small" href="/admin/catalog-fields/{{ kind }}">مدیریت فیلدها و ساختار این بخش</a></p>{% endif %}
   <form action="/admin/catalog/{{ kind }}/save" method="post" enctype="multipart/form-data" class="form-grid" data-catalog-form>
     {{ token() }}
     {% if item %}<input type="hidden" name="id" value="{{ item.id }}"><input type="hidden" name="version" value="{{ item.version }}">{% endif %}

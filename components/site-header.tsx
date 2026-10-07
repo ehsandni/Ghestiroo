@@ -45,8 +45,8 @@ const dropdownMenus: Record<MenuId, DropdownMenu> = {
     activePaths: ["/flights"],
     items: [
       { href: "/flights", label: "هواپیما" },
-      { href: "/contact?product=train", label: "قطار" },
-      { href: "/contact?product=bus", label: "اتوبوس" }
+      { href: "/trains", label: "قطار" },
+      { href: "/buses", label: "اتوبوس" }
     ]
   },
   guide: {

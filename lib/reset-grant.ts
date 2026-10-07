@@ -1,6 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { sessionSecret } from "@/lib/config";
+import { appConfig, sessionSecret } from "@/lib/config";
 
 type Grant = { userId: string; version: number; expiresAt: number };
 function sign(encoded: string): string {
@@ -26,7 +26,7 @@ export const resetCookie = {
   name: "ghestiroo_reset",
   httpOnly: true,
   sameSite: "strict" as const,
-  secure: process.env.NODE_ENV === "production",
+  secure: appConfig.secureCookies,
   path: "/api/auth/reset",
   maxAge: 600
 };

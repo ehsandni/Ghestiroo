@@ -10,6 +10,8 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
 FROM base AS builder
+ARG ADMIN_API_ORIGIN=http://admin-api:8040
+ENV ADMIN_API_ORIGIN=$ADMIN_API_ORIGIN
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
 RUN pnpm build

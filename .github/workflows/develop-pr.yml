@@ -146,10 +146,54 @@ jobs:
       - run: python -m pip install pip-audit==2.10.1
       - run: python -m pip_audit -r services/requirements.txt -r services/admin/requirements.txt
 
+  compose:
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Configure isolated Compose test
+        run: |
+          python - <<'PY'
+          import secrets
+          from pathlib import Path
+          values = {
+              'POSTGRES_PASSWORD': secrets.token_hex(24),
+              'SESSION_SECRET': secrets.token_hex(32),
+              'ADMIN_BRIDGE_SECRET': secrets.token_hex(32),
+              'ADMIN_BOOTSTRAP_USER': 'testowner',
+              'ADMIN_BOOTSTRAP_PASSWORD': secrets.token_hex(24),
+              'POSTGRES_DATA_VOLUME': 'ghestiroo_compose_test_db',
+              'APP_DATA_VOLUME': 'ghestiroo_compose_test_app',
+              'ADMIN_DATA_VOLUME': 'ghestiroo_compose_test_uploads',
+              'WEB_PORT': '3050',
+              'WEB_BIND_ADDRESS': '127.0.0.1',
+              'AUTH_ALLOWED_ORIGINS': 'http://127.0.0.1:3050',
+          }
+          Path('.env.compose.test.local').write_text('\n'.join(f'{key}={value}' for key,value in values.items())+'\n')
+          PY
+          docker volume create ghestiroo_compose_test_db
+      - run: docker compose --env-file .env.compose.test.local -p ghestiroo_compose_test -f compose.yaml up --build -d --wait --wait-timeout 120
+      - run: python scripts/smoke-compose.py
+      - name: Container diagnostics
+        if: failure()
+        run: docker compose --env-file .env.compose.test.local -p ghestiroo_compose_test -f compose.yaml logs --tail 100
+      - name: Stop isolated test containers
+        if: always()
+        run: docker compose --env-file .env.compose.test.local -p ghestiroo_compose_test -f compose.yaml down
+
   merge:
-    needs: [check, unit, python, e2e, security, python-security]
+    needs: [check, unit, python, e2e, security, python-security, compose]
     # Do not merge until every required validation job succeeds.
-    if: ${{ always() && needs.check.result == 'success' && needs.unit.result == 'success' && needs.python.result == 'success' && needs.e2e.result == 'success' && needs.security.result == 'success' && needs['python-security'].result == 'success' && github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft }}
+    if: ${{ always() && needs.check.result == 'success' && needs.unit.result == 'success' && needs.python.result == 'success' && needs.e2e.result == 'success' && needs.security.result == 'success' && needs['python-security'].result == 'success' && needs.compose.result == 'success' && github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

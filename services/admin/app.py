@@ -25,6 +25,7 @@ from .spreadsheets import read_sheets
 from .finance import audit, fail, lock_case, deposited, latest_guarantee, deposit_gate, review_payment, review_guarantee, approve_case, accept_contract, notify
 from .journey import register_journey, latest_passengers, passenger_payload, submit_passengers, travel_selection, PASSENGER_STATES
 from .pricing import change_prices, PRICE_FIELDS
+from .catalog_fields import catalog_config, definitions, public_details, save_field, toggle_builtin, protected, FIELD_TYPES
 
 HERE=Path(__file__).parent
 templates=Jinja2Templates(directory=HERE/"templates")
@@ -36,18 +37,9 @@ templates.env.filters["fa"]=lambda n: str(n).translate(str.maketrans("0123456789
 
 @asynccontextmanager
 async def lifespan(app):
-    from alembic.config import Config
-    from alembic import command
-    config=Config(str(HERE/"alembic.ini"))
-    config.set_main_option("script_location",str(HERE/"migrations"))
-    command.upgrade(config,"head")
-    with SessionLocal.begin() as db:
-        if not db.scalar(select(Staff.id).limit(1)):
-            password=os.getenv("ADMIN_BOOTSTRAP_PASSWORD","")
-            if len(password)<14: raise RuntimeError("Set ADMIN_BOOTSTRAP_PASSWORD (at least 14 characters) before first startup.")
-            db.add(Staff(username=os.getenv("ADMIN_BOOTSTRAP_USER","admin"),name="مدیر قسطی‌رو",role="owner",password_hash=passwords.hash(password)))
-        if not db.scalar(select(Policy.id).limit(1)):
-            for months in [3,4,6,9,12]: db.add(Policy(name=f"اقساط {months} ماهه",months=months,terms="مبلغ پیش‌پرداخت، هزینه اقساط و ضمانت در پیشنهاد قطعی هر پرونده تعیین می‌شود."))
+    from .initialize import initialize, verify_schema
+    if os.getenv("ADMIN_AUTO_MIGRATE", "true") == "true": initialize()
+    else: verify_schema()
     yield
 
 app=FastAPI(title="Ghestiroo administration",version="1.0.0",lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
@@ -100,7 +92,7 @@ def health(db=Depends(session,scope="function")):
 
 @app.get("/admin/assets/{name}")
 def brand(name):
-    paths={"font.woff2":ROOT/"node_modules/@fontsource-variable/estedad/files/estedad-arabic-wght-normal.woff2","logo.webp":ROOT/"brand-logo-wordmark.webp"}
+    paths={"font.woff2":HERE/"static/font.woff2","logo.webp":ROOT/"brand-logo-wordmark.webp"}
     if name not in paths or not paths[name].is_file(): raise HTTPException(404)
     return FileResponse(paths[name])
 
@@ -161,9 +153,33 @@ def catalog_page(request:Request,kind:str,db=Depends(session,scope="function")):
     if kind=="tickets" and transport_filter: query=query.where(Catalog.details["transport"].as_string()==transport_filter)
     total=db.scalar(select(func.count()).select_from(query.subquery()))
     items=list(db.scalars(query.order_by(Catalog.sort_order,Catalog.created_at.desc()).offset((page-1)*30).limit(30)))
-    relations={field["target"]:list(db.scalars(select(Catalog).where(Catalog.kind==field["target"],Catalog.status!="archived").order_by(Catalog.title))) for field in CATALOG[kind]["fields"] if field.get("target")}
+    config=catalog_config(db,kind)
+    relations={field["target"]:list(db.scalars(select(Catalog).where(Catalog.kind==field["target"],Catalog.status!="archived").order_by(Catalog.title))) for field in config["fields"] if field.get("target")}
     values={**item.details,"title":item.title,"external_id":item.external_id or "","price":item.price,"currency":item.currency,"status":item.status,"sort_order":item.sort_order} if item else {"status":"draft","currency":"IRT"}
-    return render(request,db,"catalog.html",title=CATALOG[kind]["title"],active=kind,kind=kind,config=CATALOG[kind],items=items,item=item,values=defaults(kind,values),relations=relations,q=q,page=page,total=total,scoped=kind in SCOPED_KINDS,scope_filter=scope_filter,transport_filter=transport_filter)
+    return render(request,db,"catalog.html",title=config["title"],active=kind,kind=kind,config=config,items=items,item=item,values=defaults(kind,values),relations=relations,q=q,page=page,total=total,scoped=kind in SCOPED_KINDS,scope_filter=scope_filter,transport_filter=transport_filter)
+
+@app.get("/admin/catalog-fields/{kind}",response_class=HTMLResponse)
+def catalog_fields_page(request:Request,kind:str,db=Depends(session,scope="function")):
+    require(request,db,"settings")
+    if kind not in CATALOG: raise HTTPException(404)
+    rows=definitions(db,kind)
+    item=db.get(CatalogField,request.query_params.get("edit",""))
+    if item and (item.kind!=kind or item.field_type=="builtin"): raise HTTPException(404)
+    return render(request,db,"catalog-fields.html",title="ساختار "+CATALOG[kind]["title"],active="catalog-fields",kind=kind,config=CATALOG[kind],fields=rows,item=item,types=FIELD_TYPES,protected=protected,overrides={row.key:row for row in rows if row.field_type=="builtin"})
+
+@app.post("/admin/catalog-fields/{kind}/save")
+async def catalog_field_save(request:Request,kind:str,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"settings")
+    if kind not in CATALOG: raise HTTPException(404)
+    save_field(db,user,kind,data)
+    return redirect("/admin/catalog-fields/"+kind,"تعریف فیلد ذخیره شد؛ فرم و قالب اکسل به‌روز شدند.")
+
+@app.post("/admin/catalog-fields/{kind}/builtin/{key}/toggle")
+async def catalog_builtin_toggle(request:Request,kind:str,key:str,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"settings")
+    if kind not in CATALOG: raise HTTPException(404)
+    toggle_builtin(db,user,kind,key)
+    return redirect("/admin/catalog-fields/"+kind,"وضعیت فیلد تغییر کرد؛ اطلاعات قبلی حفظ شدند.")
 
 @app.post("/admin/catalog/{kind}/save")
 async def catalog_save(request:Request,kind:str,db=Depends(session,scope="function")):
@@ -534,14 +550,14 @@ def import_template(request:Request,kind:str,db=Depends(session,scope="function"
     require(request,db,"catalog")
     if kind not in CATALOG: raise HTTPException(404)
     wb=Workbook(); ws=wb.active; ws.title="Data"
-    fields=[field["key"] for field in CATALOG[kind]["fields"] if field["type"] not in {"file","files","repeat"}]
+    fields=[field["key"] for field in catalog_config(db,kind)["fields"] if field["type"] not in {"file","files","repeat"}]
     if "external_id" not in fields: fields.insert(0,"external_id")
     ws.append(fields)
     help_sheet=wb.create_sheet("Guide"); help_sheet.append(["شناسه external_id اجباری و یکتا است. ورود دوباره، رکورد همان شناسه را به‌روز می‌کند."])
     help_sheet.append(["برای ستون‌های ارتباطی از شناسه همگام‌سازی رکورد مرتبط استفاده کنید. چند شناسه را با | جدا کنید."])
     if kind in SCOPED_KINDS:
         help_sheet.append(["scope: domestic = داخل ایران، international = خارج از ایران؛ برای انتشار اجباری است. فیلدهای نامرتبط با محدوده یا نوع سفر نادیده گرفته و پاک می‌شوند. مبلغ و ارز خودکار تبدیل نمی‌شوند."])
-    for field in CATALOG[kind]["fields"]:
+    for field in catalog_config(db,kind)["fields"]:
         if field["key"] in fields: help_sheet.append([field["key"],field["label"],str(field.get("options") or ""),"الزامی برای انتشار" if field.get("publish_required") else ("الزامی" if field["required"] else "اختیاری"),json.dumps(field.get("when",{}),ensure_ascii=False)])
         if field["type"]=="repeat":
             child=wb.create_sheet(field["key"])
@@ -554,12 +570,12 @@ def import_template(request:Request,kind:str,db=Depends(session,scope="function"
 def export_catalog(request:Request,kind:str,db=Depends(session,scope="function")):
     require(request,db,"catalog")
     if kind not in CATALOG: raise HTTPException(404)
-    fields=[f for f in CATALOG[kind]["fields"] if f["type"] not in {"file","files","repeat"}]
+    fields=[f for f in catalog_config(db,kind)["fields"] if f["type"] not in {"file","files","repeat"}]
     keys=[f["key"] for f in fields]
     if "external_id" not in keys: keys.insert(0,"external_id")
     wb=Workbook(); ws=wb.active; ws.title="Data"; ws.append(keys)
     repeats={}
-    for field in CATALOG[kind]["fields"]:
+    for field in catalog_config(db,kind)["fields"]:
         if field["type"]=="repeat":
             sheet=wb.create_sheet(field["key"]); sheet.append(["parent_id",*[c[0] for c in field["options"]]])
             repeats[field["key"]]=(sheet,field)
@@ -596,7 +612,7 @@ async def import_preview(request:Request,db=Depends(session,scope="function")):
         seen.add(row["external_id"])
     if not rows: fail("فایل فاقد ردیف اطلاعات است.")
     by_id={row["external_id"]:row for row in rows}
-    for field in CATALOG[kind]["fields"]:
+    for field in catalog_config(db,kind)["fields"]:
         if field["type"]!="repeat" or field["key"] not in sheets: continue
         key=field["key"]; allowed={c[0] for c in field["options"]}
         for row in rows: row[key]=[]
@@ -618,7 +634,7 @@ async def import_apply(request:Request,batch_id:str,db=Depends(session,scope="fu
         item=db.scalar(select(Catalog).where(Catalog.kind==batch.kind,or_(Catalog.external_id==row["external_id"],Catalog.id==row["external_id"])).with_for_update())
         values={}
         context=defaults(batch.kind,{**(item.details if item else {}),**row})
-        for field in CATALOG[batch.kind]["fields"]:
+        for field in catalog_config(db,batch.kind)["fields"]:
             key=field["key"]
             if field["type"] in {"file","files"}: continue
             if not field_active(field,context): continue
@@ -746,6 +762,24 @@ def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="f
         if scope: query=query.where(Catalog.details["scope"].as_string()==scope)
     if kind=="tickets" and transport: query=query.where(Catalog.details["transport"].as_string()==transport)
     items=db.scalars(query.order_by(Catalog.sort_order))
-    return [{"id":i.id,"title":i.title,"price":i.price,"currency":i.currency,"details":{k:v for k,v in i.details.items() if k!="internal_note"}} for i in items]
+    field_rows=definitions(db,kind)
+    return [{"id":i.id,"title":i.title,"price":i.price,"currency":i.currency,"details":public_details(db,kind,i.details,field_rows)} for i in items]
+
+@app.get("/internal/catalog/{kind}")
+def public_catalog(kind:str,scope:str="",transport:str="",db=Depends(session,scope="function")):
+    items=published(kind,scope,transport,db)
+    config=catalog_config(db,kind)
+    rows=definitions(db,kind)
+    private={row.key for row in rows if not row.public}
+    fields=[{"key":field["key"],"label":field["label"],"type":field["type"],"options":field.get("options") or [],"custom":field.get("custom",False)} for field in config["fields"] if field["key"] not in private|{"internal_note","external_id","status"} and field["type"] not in {"file","files","repeat","relation","multirelation"}]
+    return {"items":items,"fields":fields}
+
+@app.get("/internal/public-files/{file_id}")
+def public_file(file_id:str,db=Depends(session,scope="function")):
+    item=db.get(ManagedFile,file_id)
+    if not item or item.private: raise HTTPException(404)
+    records=db.scalars(select(Catalog).where(Catalog.status=="published"))
+    if not any(record.details.get("image")==file_id or file_id in record.details.get("gallery",[]) for record in records): raise HTTPException(404)
+    return FileResponse(UPLOADS/item.path,media_type=item.mime,content_disposition_type="inline")
 
 register_journey(app,render,redirect)
