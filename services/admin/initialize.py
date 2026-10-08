@@ -39,6 +39,8 @@ def initialize():
             command.upgrade(migration_config(), "head")
             from .security import passwords
             with SessionLocal.begin() as db:
+                from .profile_import import import_profiles
+                import_profiles(db)
                 if not db.scalar(select(Staff.id).limit(1)):
                     password = os.getenv("ADMIN_BOOTSTRAP_PASSWORD", "")
                     if len(password) < 14:

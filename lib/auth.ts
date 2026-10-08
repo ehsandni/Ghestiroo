@@ -8,6 +8,7 @@ import { decryptMfaSecret } from "@/lib/mfa-crypto";
 import { createSession, readSession, sessionCookie, type SessionPayload } from "@/lib/session";
 import { verifyTotp } from "@/lib/totp";
 import { fileUserRepository, type User } from "@/lib/user-repository";
+import { firstNameSchema, lastNameSchema } from "@/lib/person-name";
 
 export function normalizePhone(value: string): string {
   return value.replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
@@ -22,8 +23,8 @@ export const passwordSchema = z.string().min(8, "رمز عبور باید حدا
   .regex(/(?=.*\p{L})(?=.*\d)/u, "رمز عبور باید دست‌کم یک حرف و یک عدد داشته باشد.");
 
 export const registerSchema = z.object({
-  firstName: z.string().trim().min(2, "نام را وارد کنید.").max(40),
-  lastName: z.string().trim().min(2, "نام خانوادگی را وارد کنید.").max(40),
+  firstName: firstNameSchema,
+  lastName: lastNameSchema,
   phone: phoneSchema,
   email: z.string().trim().email("ایمیل معتبر نیست.").transform((value) => value.toLowerCase()),
   password: passwordSchema,
@@ -68,6 +69,13 @@ export async function authenticateUser(input: z.infer<typeof loginSchema>): Prom
 
 export function sessionForUser(user: Pick<User, "id" | "sessionVersion">): { value: string; payload: SessionPayload } {
   return createSession({ userId: user.id, version: user.sessionVersion ?? 0 });
+}
+
+/** Call only after all password/MFA or OTP checks succeed. */
+export async function sessionAfterLogin(user: User): Promise<{ value: string; payload: SessionPayload }> {
+  const current = await fileUserRepository.recordLogin(user.id, user.sessionVersion ?? 0);
+  if (!current) throw new Error("USER_VERSION_CONFLICT");
+  return sessionForUser(current);
 }
 
 export const getCurrentSession = cache(async (): Promise<SessionPayload | null> => {

@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     if (await fileUserRepository.findByPhone(phone)) throw new Error("PHONE_EXISTS");
     const passwordHash = await hashPassword(password);
     const challenge = await issueOtp("register", phone, {
-      registration: { name: `${firstName} ${lastName}`, email, phone, passwordHash }
+      registration: { firstName, lastName, email, phone, passwordHash }
     });
     return NextResponse.json({ challengeId: challenge.id, expiresIn: challenge.expiresIn }, { status: 202, headers: { "Cache-Control": "no-store" } });
   } catch (error) {

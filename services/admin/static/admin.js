@@ -1,5 +1,9 @@
 document.querySelectorAll('[data-today]').forEach(el=>el.textContent=new Intl.DateTimeFormat('fa-IR',{dateStyle:'long'}).format(new Date()));
-document.querySelectorAll('[data-date]').forEach(el=>{const date=new Date(el.dataset.date);if(!isNaN(date))el.textContent=new Intl.DateTimeFormat('fa-IR',{dateStyle:'medium'}).format(date)});
+function formatAdminDates(root=document){
+ root.querySelectorAll('[data-date]').forEach(el=>{const date=new Date(el.dataset.date||el.textContent.trim());if(!isNaN(date))el.textContent=new Intl.DateTimeFormat('fa-IR',{dateStyle:'medium',timeZone:'Asia/Tehran'}).format(date)});
+ root.querySelectorAll('[data-datetime]').forEach(el=>{const date=new Date(el.getAttribute('datetime')||el.textContent.trim());if(!isNaN(date))el.textContent=new Intl.DateTimeFormat('fa-IR',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Tehran'}).format(date)});
+}
+formatAdminDates();
 document.querySelectorAll('[data-print]').forEach(el=>el.addEventListener('click',()=>window.print()));
 document.querySelectorAll('[data-back]').forEach(el=>el.addEventListener('click',()=>history.back()));
 document.querySelectorAll('form[data-confirm]').forEach(form=>form.addEventListener('submit',event=>{if(!window.confirm(form.dataset.confirm))event.preventDefault()}));
@@ -41,4 +45,101 @@ document.querySelectorAll('[data-catalog-form]').forEach(form=>{
  form.addEventListener('change',event=>{if(['scope','transport','status'].includes(event.target.name))update()});
  form.addEventListener('catalog:rows',update);
  update();
+});
+
+document.querySelectorAll('[data-users-directory]').forEach(directory=>{
+ const form=directory.querySelector('form'), status=directory.querySelector('[data-users-status]');
+ const login=directory.querySelector('[data-users-login]'), retry=directory.querySelector('[data-users-retry]');
+ const period=directory.querySelector('[data-users-period]');
+ const queryHint=directory.querySelector('[data-users-query-hint]');
+ const filters=Object.fromEntries([...directory.querySelectorAll('[data-users-filter]')].map(template=>[template.dataset.usersFilter,template]));
+ let results=directory.querySelector('#users-results'), controller, sequence=0, retryRequest;
+ // Keep the submitted search separate from text that is still being edited.
+ let requestedQuery=results.dataset.q;
+ function updateQueryHint(){queryHint.hidden=form.elements.q.value.trim()===requestedQuery}
+ function syncFilters(preserveDraft){
+  if(!preserveDraft)form.elements.q.value=results.dataset.q;
+  form.elements.view.value=results.dataset.view;
+  updatePeriod(results.dataset.period);
+ }
+ function updatePeriod(value=''){
+  const template=filters[form.elements.view.value];
+  period.name=template.dataset.name;
+  period.replaceChildren(template.content.cloneNode(true));
+  period.value=[...period.options].some(option=>option.value===value)?value:'';
+  directory.querySelector('[data-users-period-label]').textContent=template.dataset.label;
+  directory.querySelector('#users-period-hint').textContent=template.dataset.hint;
+ }
+ function formUrl(query=form.elements.q.value.trim()){
+  const url=new URL(form.action);
+  const values=new FormData(form);
+  values.set('q',query);
+  for(const key of ['q',period.name,'view']){
+   const value=String(values.get(key)||'').trim();
+   if(value&&!(key==='view'&&value==='accounts'))url.searchParams.set(key,value);
+  }
+  return url;
+ }
+ async function load(url,{push=true,focus=false,preserveDraft=false}={}){
+  const target=new URL(url,location.href);
+  if(target.origin!==location.origin||target.pathname!=='/admin/users')return;
+  const current=++sequence;
+  controller?.abort();controller=new AbortController();
+  requestedQuery=target.searchParams.get('q')||'';
+  if(!preserveDraft)form.elements.q.value=requestedQuery;
+  form.elements.view.value=target.searchParams.get('view')==='history'?'history':'accounts';
+  updatePeriod(target.searchParams.get(filters[form.elements.view.value].dataset.name)||'');
+  const submittedDraft=new URLSearchParams(new FormData(form)).toString();
+  updateQueryHint();
+  results.setAttribute('aria-busy','true');
+  status.textContent='در حال دریافت نتایج…';status.classList.remove('error-text');
+  login.hidden=true;retry.hidden=true;
+  retryRequest={url:target.href,options:{push,focus,preserveDraft}};
+  try{
+   const response=await fetch(target,{headers:{'X-Users-Fragment':'1'},credentials:'same-origin',cache:'no-store',signal:controller.signal});
+   if(current!==sequence)return;
+   if(response.redirected&&new URL(response.url).pathname==='/admin/login'||response.status===401){
+    login.hidden=false;throw new Error('نشست شما پایان یافته است؛ دوباره وارد پنل شوید.');
+   }
+   if(!response.ok||response.headers.get('X-Users-Fragment')!=='1')throw new Error(response.status===403?'دسترسی به فهرست کاربران مجاز نیست.':'دریافت نتایج انجام نشد؛ دوباره تلاش کنید.');
+   const html=await response.text();
+   if(current!==sequence)return;
+   const doc=new DOMParser().parseFromString(html,'text/html'), next=doc.querySelector('#users-results');
+   if(!next)throw new Error('پاسخ قابل نمایش نیست؛ دوباره تلاش کنید.');
+   // Only trusted, server-escaped HTML from this same-origin endpoint is inserted.
+   results.replaceWith(next);results=next;formatAdminDates(results);
+   // A response must not overwrite edits made while the request was in flight.
+   requestedQuery=results.dataset.q;
+   if(submittedDraft===new URLSearchParams(new FormData(form)).toString())syncFilters(preserveDraft);
+   updateQueryHint();
+   const canonical=new URL(results.dataset.url,location.origin);
+   if(push&&canonical.href!==location.href)history.pushState(null,'',canonical);
+   else if(!push)history.replaceState(null,'',canonical);
+   status.textContent=`${results.querySelector('[data-users-count]').textContent.trim()} نمایش داده شد.`;
+   if(focus)results.focus({preventScroll:true});
+  }catch(error){
+   if(current!==sequence||error.name==='AbortError')return;
+   status.textContent=error instanceof TypeError?'ارتباط با سرور برقرار نشد؛ نتایج قبلی حفظ شده‌اند.':error.message;
+   status.classList.add('error-text');retry.hidden=!login.hidden;
+  }finally{
+   if(current===sequence)results.setAttribute('aria-busy','false');
+  }
+ }
+ form.addEventListener('submit',event=>{event.preventDefault();load(formUrl())});
+ form.elements.q.addEventListener('input',updateQueryHint);
+ form.addEventListener('change',event=>{
+  if(event.target.name==='view')updatePeriod();
+  if(event.target.name==='view'||event.target===period)load(formUrl(requestedQuery),{preserveDraft:true});
+ });
+ directory.addEventListener('click',event=>{
+  const link=event.target.closest('a[data-users-page],a[data-users-reset]');
+  if(!link||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  const paging=link.hasAttribute('data-users-page');
+  event.preventDefault();load(link.href,{focus:paging,preserveDraft:paging});
+ });
+ retry.addEventListener('click',()=>{if(retryRequest)load(retryRequest.url,retryRequest.options)});
+ window.addEventListener('popstate',()=>{if(location.pathname==='/admin/users')load(location.href,{push:false})});
+ updatePeriod(results.dataset.period);
+ directory.querySelector('[data-users-auto-filter]').hidden=false;
+ updateQueryHint();
 });

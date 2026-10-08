@@ -570,3 +570,287 @@ def test_excel_scope_roundtrip_and_atomic_validation(client):
         assert db.scalar(select(Catalog).where(Catalog.external_id==identifier)).title=='اتوبوس اکسل'
         assert db.scalar(select(Catalog).where(Catalog.external_id==invalid[0])) is None
         assert db.get(ImportBatch,batch).status=='preview'
+
+
+def test_website_users_directory_and_unlinked_identity(client):
+    from .models import WebsiteUser
+    from datetime import datetime, timezone
+    marker = 'directory-' + uuid4().hex
+    identifier = str(uuid4())
+    created = datetime(2025, 1, 2, 3, 4, tzinfo=timezone.utc)
+    with SessionLocal.begin() as db:
+        db.add(WebsiteUser(id=identifier, email=marker+'@example.test', name='محمد رضا آل احمد',
+                          first_name='محمد رضا', last_name='آل احمد', phone='09'+str(int(uuid4().hex[:8],16)).zfill(9),
+                          password_hash='DO_NOT_RENDER_PASSWORD', mfa_secret='DO_NOT_RENDER_MFA', created_at=created,
+                          profile_data={'address':'تهران، خیابان آزمایش، پلاک ۲', 'postalCode':'1234567890', 'gender':'male', 'nationalId':'0012345679', 'birthDate':'1370/01/02'}))
+        before = db.scalar(select(func.count()).select_from(Customer))
+    listing = client.get('/admin/users', params={'q':marker})
+    assert listing.status_code == 200 and identifier in listing.text
+    assert 'محمد رضا' in listing.text and 'آل احمد' in listing.text
+    assert 'ثبت نشده' in listing.text
+    detail = client.get('/admin/users/'+identifier)
+    assert detail.status_code == 200, detail.text
+    assert '2025-01-02T03:04:00+00:00' in detail.text
+    assert 'خیابان آزمایش' in detail.text and '0012345679' in detail.text
+    assert 'data-summary="outstanding" data-value="0"' in detail.text
+    assert 'DO_NOT_RENDER' not in detail.text + listing.text
+    assert detail.headers['cache-control'] == 'no-store'
+    assert 'تاریخ ثبت‌نام' in listing.text and '2025-01-02T03:04:00+00:00' in listing.text
+    # Legacy login filters cannot silently filter the registered-accounts view.
+    assert identifier in client.get('/admin/users', params={'q':marker,'activity':'recorded'}).text
+    assert identifier not in client.get('/admin/users', params={'q':marker,'registered':'30d'}).text
+    assert identifier not in client.get('/admin/users', params={'q':'%'+marker}).text
+    assert client.get('/admin/users/not-a-uuid').status_code == 404
+    assert client.get('/admin/users/'+str(uuid4())).status_code == 404
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count()).select_from(Customer)) == before
+        assert db.get(WebsiteUser,identifier).password_hash == 'DO_NOT_RENDER_PASSWORD'
+
+
+def test_website_users_pagination_and_permissions(client):
+    from .models import WebsiteUser
+    marker = 'pagination-'+uuid4().hex
+    with SessionLocal.begin() as db:
+        for i in range(32):
+            db.add(WebsiteUser(id=str(uuid4()),name='کاربر قدیمی',email=f'{marker}-{i}@example.test',password_hash='secret'))
+    first = client.get('/admin/users', params={'q':marker,'registered':'30d'}).text
+    second = client.get('/admin/users', params={'q':marker,'registered':'30d','page':2}).text
+    assert first.count('aria-label="مشاهدهٔ حساب ') == 30
+    assert second.count('aria-label="مشاهدهٔ حساب ') == 2
+    assert 'registered=30d&amp;page=2' in first
+    assert 'تفکیک نشده' in second
+    assert client.get('/admin/users', params={'q':marker,'page':'bad'}).status_code == 200
+    with TestClient(app,follow_redirects=False) as other:
+        assert other.get('/admin/users').status_code == 303
+        assert other.get('/admin/users/'+str(uuid4())).status_code == 303
+        username = 'content-'+uuid4().hex[:10]
+        with SessionLocal.begin() as db:
+            db.add(Staff(username=username,name='نویسنده',role='content',password_hash=passwords.hash('test-content-only')))
+        login = other.get('/admin/login')
+        assert other.post('/admin/login',data={'csrf':csrf(login),'username':username,'password':'test-content-only'}).status_code == 303
+        assert other.get('/admin/users').status_code == 403
+        assert other.get('/admin/users/'+str(uuid4())).status_code == 403
+        assert 'href="/admin/users"' not in other.get('/admin').text
+
+
+def test_website_user_finances_match_customer_portal(client):
+    from datetime import date, timedelta
+    from .models import WebsiteUser, Refund, now
+    identifier = str(uuid4())
+    with SessionLocal.begin() as db:
+        db.add(WebsiteUser(id=identifier,name='کاربر مالی',email=identifier+'@example.test',password_hash='secret',last_login_at=now()))
+        customer = Customer(name='کاربر مالی',phone=uuid4().hex[:15],external_user_id=identifier)
+        db.add(customer); db.flush()
+        active = Case(code=uuid4().hex, customer_id=customer.id,title='خرید قطعی ویژه',total=1000,down_payment=200,fee=0,months=2,guarantee_amount=800,terms='شرایط آزمون',first_due=date.today(),state='active',contract_accepted_at=now())
+        cancelled = Case(code=uuid4().hex,customer_id=customer.id,title='سفر لغوشده',total=1000,down_payment=200,fee=0,months=2,guarantee_amount=800,terms='شرایط آزمون',first_due=date.today(),state='cancelled')
+        db.add_all([active,cancelled]); db.flush()
+        db.add_all([Installment(case_id=active.id,number=1,due=date.today()-timedelta(days=3),amount=400,paid=100),
+                    Installment(case_id=active.id,number=2,due=date.today()+timedelta(days=3),amount=400,paid=0),
+                    Installment(case_id=cancelled.id,number=1,due=date.today()-timedelta(days=3),amount=800,paid=0)])
+        for case, kind, amount, state in [(active,'deposit',200,'approved'),(active,'installment',100,'approved'),(active,'installment',250,'pending'),(active,'installment',50,'rejected'),(cancelled,'deposit',200,'approved')]:
+            db.add(Payment(case_id=case.id,kind=kind,amount=amount,status=state,reference=uuid4().hex))
+        db.add(Refund(case_id=cancelled.id,amount=150,status='paid',reason='لغو سفر',reference=uuid4().hex))
+        db.add(Refund(case_id=cancelled.id,amount=50,status='approved',reason='باقی استرداد'))
+    headers={'authorization':'Bearer '+os.environ['ADMIN_BRIDGE_SECRET'],'x-customer-id':identifier}
+    portal = client.get('/internal/customer/cases',headers=headers).json()
+    assert portal['summary'] == dict(purchases=1,cases=2,outstanding=700,overdue=300,paid=500,pending_payments=250,refunded=150,pending_refunds=50,next_due=(date.today()+timedelta(days=3)).isoformat())
+    detail = client.get('/admin/users/'+identifier)
+    assert detail.status_code == 200, detail.text
+    for key in ['purchases','outstanding','overdue','paid']:
+        assert f'data-summary="{key}" data-value="{portal["summary"][key]}"' in detail.text
+    assert 'خرید قطعی ویژه' in detail.text and 'سوابق استرداد' in detail.text
+    unrelated = str(uuid4())
+    with SessionLocal.begin() as db:
+        db.add(WebsiteUser(id=unrelated,name='دیگری',email=unrelated+'@example.test',password_hash='secret'))
+    assert 'خرید قطعی ویژه' not in client.get('/admin/users/'+unrelated).text
+
+
+def test_legacy_profile_import_is_non_destructive(client, tmp_path, monkeypatch):
+    import hashlib
+    from .models import WebsiteUser
+    from .profile_import import import_profiles
+    identifier = str(uuid4())
+    profile = dict(address='تهران خیابان آزمایش',postalCode='1234567890',birthDate='1370/01/02',gender='other',nationalId='0012345679')
+    path = tmp_path/(hashlib.sha256(identifier.encode()).hexdigest()+'.json')
+    path.write_text(json.dumps(dict(version=1,profile=profile)),encoding='utf-8')
+    monkeypatch.setenv('WEBSITE_PROFILE_DIR',str(tmp_path))
+    with SessionLocal.begin() as db:
+        db.add(WebsiteUser(id=identifier,name='قدیمی',email=identifier+'@example.test',password_hash='preserved'))
+    with SessionLocal.begin() as db:
+        assert import_profiles(db) == 1
+    with SessionLocal.begin() as db:
+        user = db.get(WebsiteUser,identifier)
+        assert user.profile_data == {**profile,'gender':''}
+        assert user.password_hash == 'preserved' and user.last_login_at is None
+        user.profile_data = {**profile,'address':'آدرس تازه'}
+    with SessionLocal.begin() as db:
+        assert import_profiles(db) == 0
+        assert db.get(WebsiteUser,identifier).profile_data['address'] == 'آدرس تازه'
+    assert path.exists()
+
+
+def test_website_metadata_migration_preserves_existing_identity(client, tmp_path, monkeypatch):
+    from sqlalchemy import create_engine, text
+    from alembic import command
+    import importlib
+    database = importlib.import_module('services.admin.db')
+    from .initialize import migration_config
+    isolated = create_engine('sqlite:///'+str(tmp_path/'migration-only.db'))
+    try:
+        with monkeypatch.context() as patch:
+            patch.setattr(database,'engine',isolated)
+            command.upgrade(migration_config(),'20261007_fields')
+            identifier = uuid4().hex
+            with isolated.begin() as connection:
+                connection.execute(text("INSERT INTO users (id,email,name,password_hash,session_version,mfa_enabled,created_at) VALUES (:id,'migration@example.test','نام قدیمی','preserved-hash',7,0,'2025-01-02 03:04:00')"),{'id':identifier})
+            command.upgrade(migration_config(),'20261008_users')
+            command.upgrade(migration_config(),'20261008_users')
+            with isolated.connect() as connection:
+                row=connection.execute(text('SELECT * FROM users WHERE id=:id'),{'id':identifier}).mappings().one()
+                assert row['password_hash']=='preserved-hash' and row['session_version']==7
+                assert row['name']=='نام قدیمی' and row['created_at']=='2025-01-02 03:04:00'
+                assert row['first_name'] is None and row['last_name'] is None and row['last_login_at'] is None and row['profile_data'] is None
+    finally:
+        isolated.dispose()
+
+
+def test_legacy_names_migration_preserves_compounds_and_recovers_two_input_boundary(client, tmp_path, monkeypatch):
+    from sqlalchemy import create_engine, text
+    from alembic import command
+    import importlib
+    from .initialize import migration_config
+    database = importlib.import_module('services.admin.db')
+    isolated = create_engine('sqlite:///'+str(tmp_path/'names-only.db'))
+    try:
+        with monkeypatch.context() as patch:
+            patch.setattr(database,'engine',isolated)
+            command.upgrade(migration_config(),'20261008_users')
+            examples = [('ehsan darestani', None, None), ('محمد رضا آل احمد',None,None),
+                        ('محمد رضا آل احمد','محمد رضا','آل احمد'), ('نام ناقص', 'نام', None), ('تک‌نام',None,None)]
+            identifiers = [uuid4().hex for _ in examples]
+            with isolated.begin() as connection:
+                for identifier,(name,first,last) in zip(identifiers,examples):
+                    connection.execute(text("INSERT INTO users (id,email,name,first_name,last_name,password_hash,session_version,mfa_enabled,created_at) VALUES (:id,:email,:name,:first,:last,'preserved-hash',7,0,'2025-01-02 03:04:00')"),dict(id=identifier,email=identifier+'@example.test',name=name,first=first,last=last))
+            command.upgrade(migration_config(),'head')
+            command.upgrade(migration_config(),'head')
+            with isolated.connect() as connection:
+                for i,identifier in enumerate(identifiers):
+                    row=connection.execute(text('SELECT * FROM users WHERE id=:id'),{'id':identifier}).mappings().one()
+                    assert row['name']==examples[i][0] and row['password_hash']=='preserved-hash' and row['session_version']==7
+                    assert row['created_at']=='2025-01-02 03:04:00'
+                    expected=('ehsan','darestani') if i==0 else examples[i][1:]
+                    assert (row['first_name'],row['last_name'])==expected
+    finally:
+        isolated.dispose()
+
+def test_login_time_filters_and_partial_results(client, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from .models import WebsiteUser, WebsiteLoginEvent
+    from . import website_users
+    from .login_history import login_cutoff
+    at = datetime.now(timezone.utc).replace(hour=12, minute=0, second=0, microsecond=0)
+    class FrozenDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None): return at
+    monkeypatch.setattr(website_users, 'datetime', FrozenDateTime)
+    midnight = login_cutoff('today', at)
+    assert midnight.hour == 20 and midnight.minute == 30  # Tehran 00:00, previous UTC day.
+    marker = 'time-filter-' + uuid4().hex
+    times = {'midnight':midnight, 'today':at, 'before_midnight':midnight-timedelta(microseconds=1),
+             '48':at-timedelta(hours=48), 'before48':at-timedelta(hours=48,microseconds=1),
+             '7':at-timedelta(days=7), 'expired':at-timedelta(days=7,microseconds=1), 'unknown':None}
+    identifiers = {key:str(uuid4()) for key in times}
+    with SessionLocal.begin() as db:
+        for key, moment in times.items():
+            db.add(WebsiteUser(id=identifiers[key],email=f'{marker}-{key}@example.test',name='<script>user</script>',password_hash='NEVER_SHOW_HASH',last_login_at=moment))
+        db.flush()
+        for key, moment in times.items():
+            if moment: db.add(WebsiteLoginEvent(user_id=identifiers[key],occurred_at=moment))
+        db.add(WebsiteLoginEvent(user_id=identifiers['today'],occurred_at=at-timedelta(minutes=1)))
+    def listing(**params):
+        return client.get('/admin/users',params={'q':marker,**params},headers={'X-Users-Fragment':'1'})
+    default = listing()
+    assert default.status_code == 200 and default.headers['x-users-fragment'] == '1'
+    assert default.headers['cache-control'] == 'no-store' and default.headers['vary'] == 'X-Users-Fragment'
+    assert '<html' not in default.text and '<header' not in default.text
+    assert '<script>user</script>' not in default.text and '&lt;script&gt;user&lt;/script&gt;' in default.text
+    assert 'NEVER_SHOW_HASH' not in default.text
+    assert default.text.count('aria-label="مشاهدهٔ حساب ') == 8
+    expected = {'today':{'midnight','today'}, '48h':{'midnight','today','before_midnight','48'},
+                '7d':{'midnight','today','before_midnight','48','before48','7'}}
+    for window, included in expected.items():
+        html = listing(view='history',activity=window).text
+        assert {key for key,identifier in identifiers.items() if '/admin/users/'+identifier in html} == included
+    history = listing(view='history',activity='today')
+    assert history.text.count('aria-label="مشاهدهٔ حساب ') == 3
+    assert listing(view='history').text.count('aria-label="مشاهدهٔ حساب ') == 7
+    assert identifiers['expired'] not in listing(view='history').text
+    assert 'زمان ورود موفق' in history.text
+    assert 'آخرین ورود موفق' in client.get('/admin/users/'+identifiers['expired']).text
+    with TestClient(app,follow_redirects=False) as anonymous:
+        assert anonymous.get('/admin/users?view=history',headers={'X-Users-Fragment':'1'}).status_code == 303
+
+
+def test_registration_windows_use_creation_time_and_include_exact_boundaries(client, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from .models import WebsiteUser
+    from . import website_users
+    at = datetime(2026, 10, 8, 12, tzinfo=timezone.utc)
+    class FrozenDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None): return at
+    monkeypatch.setattr(website_users, 'datetime', FrozenDateTime)
+    marker = 'registration-' + uuid4().hex
+    ages = {'now':timedelta(), 'future':-timedelta(microseconds=1), 'old':timedelta(days=90)}
+    windows = {'24h':timedelta(hours=24), '48h':timedelta(hours=48),
+               '7d':timedelta(days=7), '30d':timedelta(days=30)}
+    for period, age in windows.items():
+        ages[period] = age
+        ages[period+'-before'] = age+timedelta(microseconds=1)
+    identifiers = {key:str(uuid4()) for key in ages}
+    with SessionLocal.begin() as db:
+        for key, age in ages.items():
+            db.add(WebsiteUser(id=identifiers[key],name='Registration Person',email=f'{marker}-{key}@example.test',
+                              password_hash='test-only',created_at=at-age,last_login_at=None if key=='now' else at))
+    def listing(**params):
+        return client.get('/admin/users',params={'q':marker,**params})
+    for period, age in windows.items():
+        response = listing(registered=period)
+        assert response.status_code == 200
+        included = {key for key, identifier in identifiers.items() if '/admin/users/'+identifier in response.text}
+        assert included == {key for key, elapsed in ages.items() if timedelta() <= elapsed <= age}
+        assert f'data-period="{period}"' in response.text
+        assert 'name="registered"' in response.text and 'تاریخ ثبت‌نام' in response.text and 'آخرین ورود' in response.text
+    for params in [{}, {'registered':'invalid'}, {'registered':'today'}, {'activity':'48h'}]:
+        html = listing(**params).text
+        assert all('/admin/users/'+identifier in html for identifier in identifiers.values())
+        assert 'data-period=""' in html
+    # A registration range is ignored when requesting login history, and vice versa.
+    history = listing(view='history',registered='30d')
+    assert 'name="activity"' in history.text and 'data-period=""' in history.text
+    assert all('/admin/users/'+identifier not in history.text for identifier in identifiers.values())
+
+
+def test_login_history_cleanup_keeps_account_and_exact_seven_day_boundary(client):
+    from datetime import datetime, timedelta, timezone
+    from .models import WebsiteUser, WebsiteLoginEvent
+    from .login_history import prune_login_events
+    at = datetime.now(timezone.utc)
+    boundary = at-timedelta(days=7)
+    identifier = str(uuid4())
+    old_id, boundary_id, recent_id = (str(uuid4()) for _ in range(3))
+    with SessionLocal.begin() as db:
+        account = WebsiteUser(id=identifier,name='Retention Person',email=identifier+'@example.test',password_hash='preserved',last_login_at=boundary-timedelta(seconds=1))
+        db.add(account); db.flush()
+        db.add_all([WebsiteLoginEvent(id=old_id,user_id=identifier,occurred_at=boundary-timedelta(microseconds=1)),
+                    WebsiteLoginEvent(id=boundary_id,user_id=identifier,occurred_at=boundary),
+                    WebsiteLoginEvent(id=recent_id,user_id=identifier,occurred_at=at)])
+        db.flush()
+        prune_login_events(db,at)
+        assert db.get(WebsiteLoginEvent,old_id) is None
+        assert db.get(WebsiteLoginEvent,boundary_id) is not None
+        assert db.get(WebsiteLoginEvent,recent_id) is not None
+        db.refresh(account)
+        assert account.last_login_at.replace(tzinfo=timezone.utc) == boundary-timedelta(seconds=1)
+        assert account.password_hash == 'preserved'
+        assert prune_login_events(db,at) == 0

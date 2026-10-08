@@ -28,6 +28,8 @@ export function authError(error: unknown): { message: string; status: number } {
     case "OTP_INVALID": return { message: "کد واردشده درست نیست.", status: 400 };
     case "SMS_NOT_CONFIGURED": return { message: "ارسال پیامک هنوز فعال نشده است.", status: 503 };
     case "USER_REPOSITORY_UNAVAILABLE": return { message: "دسترسی به حساب‌ها موقتاً ممکن نیست. کمی بعد دوباره تلاش کنید.", status: 503 };
+    case "USER_VERSION_CONFLICT": return { message: "اطلاعات امنیتی حساب تغییر کرده است؛ دوباره وارد شوید.", status: 409 };
+    case "REGISTRATION_NAMES_REQUIRED": return { message: "نام و نام خانوادگی جداگانه لازم است؛ ثبت‌نام را دوباره از ابتدا انجام دهید.", status: 400 };
     case "SMS_PROVIDER_UNAVAILABLE": return { message: "سرویس پیامک در دسترس نیست. کمی بعد دوباره تلاش کنید.", status: 503 };
     case "SMS_PROVIDER_REJECTED": return { message: "ارسال کد تأیید انجام نشد. کمی بعد دوباره تلاش کنید.", status: 502 };
     default: return { message: "درخواست انجام نشد. دوباره تلاش کنید.", status: 500 };

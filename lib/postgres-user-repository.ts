@@ -1,11 +1,17 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { getPool } from "@/lib/db";
+import { registrationNames } from "@/lib/person-name";
+import type { NewUser } from "@/lib/user-repository";
 
 export type User = {
   id: string;
   email: string;
   name: string;
+  firstName?: string;
+  lastName?: string;
+  lastLoginAt?: string;
   phone?: string;
   passwordHash: string;
   sessionVersion?: number;
@@ -19,10 +25,11 @@ export interface UserRepository {
   findByEmail(email: string): Promise<User | null>;
   findByPhone(phone: string): Promise<User | null>;
   findById(id: string): Promise<User | null>;
-  create(user: User): Promise<User>;
+  create(user: NewUser): Promise<User>;
   update(user: User): Promise<User>;
   updatePasswordIfVersion(userId: string, version: number, passwordHash: string): Promise<User | null>;
   updateEmailIfVersion(userId: string, version: number, email: string): Promise<User | null>;
+  recordLogin(userId: string, version: number): Promise<User | null>;
 }
 
 type UserRow = {
@@ -35,16 +42,22 @@ type UserRow = {
   mfa_secret: string | null;
   mfa_enabled: boolean;
   created_at: Date;
+  first_name?: string | null;
+  last_name?: string | null;
+  last_login_at?: Date | null;
 };
 
-const userColumns = "id, email, name, phone, password_hash, session_version, mfa_secret, mfa_enabled, created_at";
+const userColumns = "id, email, name, phone, password_hash, session_version, mfa_secret, mfa_enabled, created_at, first_name, last_name, last_login_at";
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function toUser(row: UserRow): User {
   return {
     id: row.id,
     email: row.email,
-    name: row.name,
+    name: row.first_name && row.last_name ? `${row.first_name} ${row.last_name}` : row.name,
+    ...(row.first_name == null ? {} : { firstName: row.first_name }),
+    ...(row.last_name == null ? {} : { lastName: row.last_name }),
+    ...(row.last_login_at == null ? {} : { lastLoginAt: row.last_login_at.toISOString() }),
     ...(row.phone === null ? {} : { phone: row.phone }),
     passwordHash: row.password_hash,
     sessionVersion: row.session_version,
@@ -100,12 +113,13 @@ export class PostgresUserRepository implements UserRepository {
     }
   }
 
-  async create(user: User): Promise<User> {
+  async create(input: NewUser): Promise<User> {
+    const user = { ...input, ...registrationNames(input) };
     try {
       const result = await this.pool.query<UserRow>(
-        `INSERT INTO users (id, email, name, phone, password_hash, session_version, mfa_secret, mfa_enabled, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING ${userColumns}`,
-        [user.id, user.email.trim().toLowerCase(), user.name, user.phone ?? null, user.passwordHash, user.sessionVersion ?? 0, user.mfaSecret ?? null, user.mfaEnabled, user.createdAt]
+        `INSERT INTO users (id, email, name, phone, password_hash, session_version, mfa_secret, mfa_enabled, created_at, first_name, last_name)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING ${userColumns}`,
+        [user.id, user.email.trim().toLowerCase(), user.name, user.phone ?? null, user.passwordHash, user.sessionVersion ?? 0, user.mfaSecret ?? null, user.mfaEnabled, user.createdAt, user.firstName, user.lastName]
       );
       return toUser(result.rows[0]);
     } catch (error) {
@@ -123,6 +137,25 @@ export class PostgresUserRepository implements UserRepository {
       );
       if (!result.rows[0]) throw new Error("USER_VERSION_CONFLICT");
       return toUser(result.rows[0]);
+    } catch (error) {
+      return rethrowRepositoryError(error);
+    }
+  }
+
+  async recordLogin(userId: string, version: number): Promise<User | null> {
+    if (!uuidPattern.test(userId)) return null;
+    try {
+      const result = await this.pool.query<UserRow>(
+        `WITH signed_in AS (
+           UPDATE users SET last_login_at = clock_timestamp()
+           WHERE id = $1 AND session_version = $2 RETURNING ${userColumns}
+         ), recorded AS (
+           INSERT INTO website_login_events (id, user_id, occurred_at)
+           SELECT $3, id, last_login_at FROM signed_in RETURNING id
+         ) SELECT ${userColumns} FROM signed_in`,
+        [userId, version, randomUUID()]
+      );
+      return result.rows[0] ? toUser(result.rows[0]) : null;
     } catch (error) {
       return rethrowRepositoryError(error);
     }

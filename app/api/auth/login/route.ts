@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { authenticateUser, loginSchema, normalizePhone, sessionCookie, sessionForUser } from "@/lib/auth";
+import { authenticateUser, loginSchema, normalizePhone, sessionCookie, sessionAfterLogin } from "@/lib/auth";
 import { authError, readAuthBody } from "@/lib/auth-request";
 import { clearLoginFailures, isLoginBlocked, noteLoginFailure } from "@/lib/auth-throttle";
 
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "اطلاعات ورود درست نیست." }, { status: 401 });
     }
     await clearLoginFailures(throttleKey);
-    const session = sessionForUser(result.user);
+    const session = await sessionAfterLogin(result.user);
     const cookieStore = await cookies();
     cookieStore.set(sessionCookie.name, session.value, sessionCookie);
     return NextResponse.json({ user: { id: result.user.id, name: result.user.name, email: result.user.email } }, { headers: { "Cache-Control": "no-store" } });
