@@ -19,7 +19,7 @@ const originalUser: User = {
 };
 
 let repository: UserRepository;
-let store: { users: User[] };
+let store: { users: User[]; loginEvents?: { id: string; userId: string; occurredAt: string }[] };
 
 beforeEach(async () => {
   vi.resetAllMocks();
@@ -35,9 +35,41 @@ beforeEach(async () => {
   repository = (await import("@/lib/user-repository")).fileUserRepository;
 });
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => { vi.unstubAllEnvs(); vi.useRealTimers(); });
 
 describe("file user repository session-version guard", () => {
+  it("records each successful login once and expires events without losing the latest account login", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-08T10:00:00Z"));
+    await repository.recordLogin(originalUser.id, 3);
+    vi.setSystemTime(new Date("2026-10-08T11:00:00Z"));
+    await repository.recordLogin(originalUser.id, 3);
+    expect(store.loginEvents).toHaveLength(2);
+    expect(new Set(store.loginEvents!.map(event => event.id)).size).toBe(2);
+    await repository.recordLogin(originalUser.id, 2);
+    expect(store.loginEvents).toHaveLength(2);
+    vi.setSystemTime(new Date("2026-10-16T11:00:00Z"));
+    await repository.updateEmailIfVersion(originalUser.id, 3, "changed@example.test");
+    expect(store.loginEvents).toHaveLength(0);
+    expect(store.users[0].lastLoginAt).toBe("2026-10-08T11:00:00.000Z");
+  });
+  it("requires and preserves both name inputs when creating an account", async () => {
+    const input = { ...originalUser, id: "new-user", email: "new@example.test", firstName: " محمد رضا ", lastName: " آل احمد " };
+    expect(await repository.create(input)).toMatchObject({ name: "محمد رضا آل احمد", firstName: "محمد رضا", lastName: "آل احمد" });
+    expect(await repository.findById(input.id)).toMatchObject({ firstName: "محمد رضا", lastName: "آل احمد" });
+    fs.writeFile.mockClear();
+    await expect(repository.create({ ...input, id: "incomplete", lastName: undefined as unknown as string })).rejects.toThrow("REGISTRATION_NAMES_REQUIRED");
+    expect(fs.writeFile).not.toHaveBeenCalled();
+  });
+  it("keeps last-login metadata through concurrent MFA and password edits", async () => {
+    expect(await repository.recordLogin(originalUser.id, 2)).toBeNull();
+    expect(fs.writeFile).not.toHaveBeenCalled();
+    const loggedIn = await repository.recordLogin(originalUser.id, 3);
+    expect(loggedIn?.lastLoginAt).toEqual(expect.any(String));
+    await repository.update({ ...originalUser, mfaEnabled: true });
+    await repository.updatePasswordIfVersion(originalUser.id, 3, "new-hash");
+    expect(await repository.findById(originalUser.id)).toMatchObject({ lastLoginAt: loggedIn!.lastLoginAt, createdAt: originalUser.createdAt, mfaEnabled: true, passwordHash: "new-hash" });
+  });
   it("rejects a stale MFA update after changing the password, preserving the new hash and session version", async () => {
     const stale = { ...originalUser, mfaEnabled: true, mfaSecret: "encrypted-mfa-secret" };
     expect(await repository.updatePasswordIfVersion(originalUser.id, 3, "new-password-hash"))

@@ -1,12 +1,17 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { postgresUserRepository } from "@/lib/postgres-user-repository";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { registrationNames } from "@/lib/person-name";
 
 export type User = {
   id: string;
   email: string;
   name: string;
+  firstName?: string;
+  lastName?: string;
+  lastLoginAt?: string;
   phone?: string;
   passwordHash: string;
   sessionVersion?: number;
@@ -15,16 +20,18 @@ export type User = {
   createdAt: string;
 };
 
-type UserStore = { users: User[] };
+type UserStore = { users: User[]; loginEvents?: { id: string; userId: string; occurredAt: string }[] };
+export type NewUser = Omit<User, "name" | "firstName" | "lastName" | "lastLoginAt"> & { firstName: string; lastName: string };
 
 export interface UserRepository {
   findByEmail(email: string): Promise<User | null>;
   findByPhone(phone: string): Promise<User | null>;
   findById(id: string): Promise<User | null>;
-  create(user: User): Promise<User>;
+  create(user: NewUser): Promise<User>;
   update(user: User): Promise<User>;
   updatePasswordIfVersion(userId: string, version: number, passwordHash: string): Promise<User | null>;
   updateEmailIfVersion(userId: string, version: number, email: string): Promise<User | null>;
+  recordLogin(userId: string, version: number): Promise<User | null>;
 }
 
 const storePath = join(process.cwd(), "data", "users.json");
@@ -40,6 +47,10 @@ async function readStore(): Promise<UserStore> {
 }
 
 async function writeStore(store: UserStore): Promise<void> {
+  if (store.loginEvents) {
+    const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    store.loginEvents = store.loginEvents.filter(event => Date.parse(event.occurredAt) >= cutoff);
+  }
   await mkdir(dirname(storePath), { recursive: true });
   const temporaryPath = `${storePath}.${process.pid}.${Date.now()}.tmp`;
   await writeFile(temporaryPath, JSON.stringify(store, null, 2), { encoding: "utf8", mode: 0o600 });
@@ -65,8 +76,9 @@ const jsonUserRepository: UserRepository = {
     const store = await readStore();
     return store.users.find((user) => user.id === id) ?? null;
   },
-  create(user) {
+  create(input) {
     return enqueueWrite(async () => {
+      const user: User = { ...input, ...registrationNames(input) };
       const store = await readStore();
       if (store.users.some((existing) => existing.email === user.email)) throw new Error("EMAIL_EXISTS");
       if (user.phone && store.users.some((existing) => existing.phone === user.phone)) throw new Error("PHONE_EXISTS");
@@ -82,7 +94,19 @@ const jsonUserRepository: UserRepository = {
       if (index === -1) throw new Error("USER_NOT_FOUND");
       // A stale MFA/profile snapshot must never restore an old password or session.
       if ((store.users[index].sessionVersion ?? 0) !== (user.sessionVersion ?? 0)) throw new Error("USER_VERSION_CONFLICT");
-      store.users[index] = user;
+      // Login metadata belongs to recordLogin, never to a stale MFA snapshot.
+      store.users[index] = { ...user, lastLoginAt: store.users[index].lastLoginAt };
+      await writeStore(store);
+      return store.users[index];
+    });
+  },
+  recordLogin(userId, version) {
+    return enqueueWrite(async () => {
+      const store = await readStore();
+      const user = store.users.find((item) => item.id === userId);
+      if (!user || (user.sessionVersion ?? 0) !== version) return null;
+      user.lastLoginAt = new Date().toISOString();
+      (store.loginEvents ??= []).push({ id: randomUUID(), userId, occurredAt: user.lastLoginAt });
       await writeStore(store);
       return user;
     });

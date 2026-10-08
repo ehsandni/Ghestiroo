@@ -1,9 +1,10 @@
+import asyncio
 import hashlib
 import io
 import json
 import os
 import secrets
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import quote
@@ -23,6 +24,8 @@ from .security import require, current_staff, form_data, authenticate, passwords
 from .storage import save_upload, UPLOADS
 from .spreadsheets import read_sheets
 from .finance import audit, fail, lock_case, deposited, latest_guarantee, deposit_gate, review_payment, review_guarantee, approve_case, accept_contract, notify
+from .customer_overview import customer_overview
+from .website_users import register_website_users
 from .journey import register_journey, latest_passengers, passenger_payload, submit_passengers, travel_selection, PASSENGER_STATES
 from .pricing import change_prices, PRICE_FIELDS
 from .catalog_fields import catalog_config, definitions, public_details, save_field, toggle_builtin, protected, FIELD_TYPES
@@ -40,7 +43,14 @@ async def lifespan(app):
     from .initialize import initialize, verify_schema
     if os.getenv("ADMIN_AUTO_MIGRATE", "true") == "true": initialize()
     else: verify_schema()
-    yield
+    from .login_history import retention_loop
+    retention = asyncio.create_task(retention_loop())
+    try:
+        yield
+    finally:
+        retention.cancel()
+        with suppress(asyncio.CancelledError):
+            await retention
 
 app=FastAPI(title="Ghestiroo administration",version="1.0.0",lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
 app.mount("/admin/static",StaticFiles(directory=HERE/"static"),name="static")
@@ -715,18 +725,7 @@ def customer_case(request,db,case_id):
 def my_cases(request:Request,db=Depends(session,scope="function")):
     identifier=bridge_customer(request)
     customer=db.scalar(select(Customer).where(Customer.external_user_id==identifier))
-    if not customer: return {"cases":[],"notifications":[],"bank":{}}
-    items=list(db.scalars(select(Case).where(Case.customer_id==customer.id).order_by(Case.created_at.desc())))
-    records=[]
-    for case in items:
-        guarantee=latest_guarantee(db,case)
-        payments=list(db.scalars(select(Payment).where(Payment.case_id==case.id).order_by(Payment.created_at.desc())))
-        installments=list(db.scalars(select(Installment).where(Installment.case_id==case.id).order_by(Installment.number)))
-        files=list(db.scalars(select(ManagedFile).where(ManagedFile.case_id==case.id)))
-        records.append(dict(id=case.id,code=case.code,title=case.title,state=case.state,state_label=STATES[case.state],total=case.total,down_payment=case.down_payment,fee=case.fee,months=case.months,guarantee_amount=case.guarantee_amount,original_required=case.original_required,terms=case.terms,received=deposited(db,case),first_due=case.first_due.isoformat(),contract_accepted=bool(case.contract_accepted_at),booking_state=case.booking_state,guarantee_note=guarantee.note if guarantee else "",payments=[dict(id=p.id,kind=p.kind,amount=p.amount,status=p.status,note=p.note) for p in payments],installments=[dict(number=i.number,due=i.due.isoformat(),amount=i.amount,paid=i.paid) for i in installments],files=[dict(id=f.id,name=f.name) for f in files],travel_date=case.travel_date,travel_snapshot=case.travel_snapshot,passenger_submission=passenger_payload(db,case)))
-    bank=db.get(Setting,"bank")
-    notifications=list(db.scalars(select(Notification).where(Notification.customer_id==customer.id).order_by(Notification.created_at.desc()).limit(30)))
-    return {"cases":records,"bank":bank.value if bank else {},"notifications":[n.text for n in notifications]}
+    return customer_overview(db, customer)
 
 @app.post("/internal/customer/cases/{case_id}/{action}")
 async def customer_action(request:Request,case_id:str,action:str,db=Depends(session,scope="function")):
@@ -783,3 +782,5 @@ def public_file(file_id:str,db=Depends(session,scope="function")):
     return FileResponse(UPLOADS/item.path,media_type=item.mime,content_disposition_type="inline")
 
 register_journey(app,render,redirect)
+
+register_website_users(app, render)

@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { sessionSecret } from "@/lib/config";
 import { sendVerificationSms, type SmsPurpose } from "@/lib/sms";
 
-type PendingRegistration = { name: string; email: string; phone: string; passwordHash: string };
+type PendingRegistration = { firstName: string; lastName: string; email: string; phone: string; passwordHash: string };
 export type OtpChallenge = {
   id: string;
   purpose: SmsPurpose;

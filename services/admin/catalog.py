@@ -129,11 +129,11 @@ CATALOG["tickets"]["fields"]=[*classification_fields(),
 
 ROLES = {"owner":"مدیر کل", "finance":"مدیر مالی", "reviewer":"کارشناس مالی", "sales":"کارشناس فروش", "operations":"عملیات سفر", "content":"مدیر محتوا", "support":"پشتیبانی", "auditor":"ناظر"}
 PERMISSIONS = {
- "owner": {"catalog","finance","approve","sales","operations","support","reports","staff","settings"},
- "finance": {"finance","approve","reports","sales"},
- "reviewer": {"finance","reports"},
- "sales": {"sales","support"},
- "operations": {"operations","catalog","support"},
- "content": {"catalog"}, "support": {"support"}, "auditor": {"reports"}
+ "owner": {"users","catalog","finance","approve","sales","operations","support","reports","staff","settings"},
+ "finance": {"users","finance","approve","reports","sales"},
+ "reviewer": {"users","finance","reports"},
+ "sales": {"users","sales","support"},
+ "operations": {"users","operations","catalog","support"},
+ "content": {"catalog"}, "support": {"users","support"}, "auditor": {"users","reports"}
 }
 STATES = {"awaiting_deposit":"در انتظار پیش‌پرداخت","deposit_review":"بررسی پیش‌پرداخت","awaiting_guarantee":"در انتظار چک ضمانت","guarantee_review":"بررسی چک ضمانت","correction":"نیازمند اصلاح چک","guarantee_rejected":"ضمانت رد شده","ready":"آماده تأیید نهایی","approved":"تأیید مالی؛ منتظر مشتری","contracted":"قرارداد پذیرفته شده","active":"رزرو صادر شده","settled":"تسویه شده","cancelled":"لغوشده"}

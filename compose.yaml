@@ -36,6 +36,7 @@ services:
       ADMIN_REQUIRE_POSTGRES: "true"
       ADMIN_AUTO_MIGRATE: "false"
       ADMIN_DATA_DIR: /app/data/admin
+      WEBSITE_PROFILE_DIR: /website-data/account-profiles
       ADMIN_BOOTSTRAP_USER: ${ADMIN_BOOTSTRAP_USER:-edni}
       ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:-}
       ADMIN_BRIDGE_SECRET: ${ADMIN_BRIDGE_SECRET:?Set ADMIN_BRIDGE_SECRET in .env.compose.local}
@@ -46,6 +47,7 @@ services:
         condition: service_healthy
     volumes:
       - admin_data:/app/data/admin
+      - app_data:/website-data:ro
     networks: [database]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8040/admin/health', timeout=4)"]

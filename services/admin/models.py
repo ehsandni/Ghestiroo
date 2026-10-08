@@ -26,12 +26,25 @@ class WebsiteUser(Base):
     id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True)
     email: Mapped[str] = mapped_column(Text)
     name: Mapped[str] = mapped_column(Text)
+    first_name: Mapped[str | None] = mapped_column(Text, nullable=True)
+    last_name: Mapped[str | None] = mapped_column(Text, nullable=True)
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    profile_data: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     phone: Mapped[str | None] = mapped_column(Text, nullable=True)
     password_hash: Mapped[str] = mapped_column(Text)
     session_version: Mapped[int] = mapped_column(Integer, server_default="0")
     mfa_secret: Mapped[str | None] = mapped_column(Text, nullable=True)
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class WebsiteLoginEvent(Base):
+    __tablename__ = "website_login_events"
+    __table_args__ = (Index("website_login_events_time", "occurred_at", "id"),
+                      Index("website_login_events_user_time", "user_id", "occurred_at"))
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=lambda: str(uuid4()))
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
 
 class LoginSession(Record, Base):
     __tablename__ = "admin_sessions"

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { sessionCookie, sessionForUser } from "@/lib/auth";
+import { sessionCookie, sessionAfterLogin } from "@/lib/auth";
 import { authError, readAuthBody } from "@/lib/auth-request";
 import { verifyOtp } from "@/lib/otp";
 import { createResetGrant, resetCookie } from "@/lib/reset-grant";
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
         id: randomUUID(), ...registration, mfaEnabled: false, sessionVersion: 0,
         createdAt: new Date().toISOString()
       });
-      const session = sessionForUser(user);
+      const session = await sessionAfterLogin(user);
       cookieStore.set(sessionCookie.name, session.value, sessionCookie);
       return NextResponse.json({ ok: true, next: "/dashboard" }, { headers: { "Cache-Control": "no-store" } });
     }
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     const user = await fileUserRepository.findById(challenge.userId);
     if (!user) return NextResponse.json({ error: "حساب پیدا نشد." }, { status: 404 });
     if (purpose === "login") {
-      const session = sessionForUser(user);
+      const session = await sessionAfterLogin(user);
       cookieStore.set(sessionCookie.name, session.value, sessionCookie);
       return NextResponse.json({ ok: true, next: "/dashboard" }, { headers: { "Cache-Control": "no-store" } });
     }

@@ -1,0 +1,28 @@
+{% extends 'base.html' %}{% block content %}
+{% macro period_options(options, selected='') %}{% for value, label in options %}<option value="{{ value }}" {{ 'selected' if value==selected }}>{{ label }}</option>{% endfor %}{% endmacro %}
+<div class="page-heading"><div><span class="eyebrow">حساب‌های ثبت‌نام‌شده</span><h1>کاربران سایت</h1><p>مشخصات کاربران و سابقهٔ ورود به حساب، در یک نگاه.</p></div></div>
+<section class="panel" data-users-directory>
+  <form method="get" action="/admin/users" class="user-search-form" role="search" aria-label="جست‌وجو و فیلتر کاربران">
+    <fieldset class="user-view-switch"><legend class="sr-only">نوع نمایش</legend>
+      <label><input type="radio" name="view" value="accounts" {{ 'checked' if view=='accounts' }}><span>{{ icon('users') }} حساب‌های ثبت‌شده</span></label>
+      <label><input type="radio" name="view" value="history" {{ 'checked' if view=='history' }}><span>{{ icon('chart') }} سابقهٔ ورود</span></label>
+    </fieldset>
+    <div class="user-query-controls">
+      <label>جست‌وجوی کاربر<input name="q" value="{{ q }}" maxlength="160" placeholder="نام، نام خانوادگی، ایمیل یا موبایل" type="search" aria-describedby="users-query-hint"></label>
+      <button class="button primary" type="submit">{{ icon('search') }} جست‌وجو</button>
+    </div>
+    <p class="hint" id="users-query-hint" data-users-query-hint hidden>متن جست‌وجو تغییر کرده است؛ برای اعمال آن «جست‌وجو» یا Enter را بزنید.</p>
+    <div class="user-filters users-auto-filters">
+      <label><span data-users-period-label>{{ filters.label }}</span><select name="{{ filters.name }}" data-users-period aria-describedby="users-period-hint">
+        {{ period_options(filters.options, period) }}
+      </select></label>
+      <span class="hint" data-users-auto-filter hidden>بازه با انتخاب شما خودکار اعمال می‌شود.</span>
+      <a class="button" href="/admin/users" data-users-reset>پاک‌کردن فیلترها</a>
+    </div>
+  </form>
+  {% for mode, config in user_filters.items() %}<template data-users-filter="{{ mode }}" data-name="{{ config.name }}" data-label="{{ config.label }}" data-hint="{{ config.hint }}">{{ period_options(config.options) }}</template>{% endfor %}
+  <p class="hint" id="users-period-hint">{{ filters.hint }}</p>
+  <div class="users-feedback"><p role="status" aria-live="polite" data-users-status></p><a href="/admin/login" class="button small" data-users-login hidden>ورود دوباره به پنل</a><button type="button" class="button small" data-users-retry hidden>تلاش دوباره</button></div>
+  {% include 'website_users_results.html' %}
+</section>
+{% endblock %}
