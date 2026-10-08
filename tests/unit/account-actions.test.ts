@@ -54,8 +54,8 @@ describe("saveProfile authorization and validation", () => {
     expect(mocks.persistProfile).not.toHaveBeenCalled();
   });
 
-  it("rejects invalid populated fields even in an otherwise blank draft", async () => {
-    expect(await saveProfile(form({ ...EMPTY_PROFILE, nationalId: "0012345678" }), "account-a")).toMatchObject({
+  it.each(["0012345678", "7731689951", "0012345052", "1111111111", "۰۰۱۲۳۴۵۶۷۸"])("rejects invalid national code %s on the server without persisting", async (nationalId) => {
+    expect(await saveProfile(form({ ...EMPTY_PROFILE, nationalId }), "account-a")).toMatchObject({
       status: "invalid", errors: { nationalId: expect.any(String) }
     });
     expect(mocks.persistProfile).not.toHaveBeenCalled();

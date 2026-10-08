@@ -20,6 +20,19 @@ const completeProfile: Profile = {
 };
 
 describe("account profile validation", () => {
+  // Synthetic fixtures cover both checksum branches, especially remainder 2.
+  it.each(["0012345040", "0012345131", "0012345059", "7731689956"])("accepts checksum-valid code %s", (nationalId) => {
+    expect(getProfileFieldErrors({ ...completeProfile, nationalId }, { now }).nationalId).toBeUndefined();
+  });
+
+  it.each(["0012345041", "0012345130", "0012345052", "7731689951", ...Array.from({ length: 10 }, (_, digit) => String(digit).repeat(10))])("rejects checksum-invalid or repeated code %s", (nationalId) => {
+    expect(getProfileFieldErrors({ ...completeProfile, nationalId }, { now }).nationalId).toBe("کد ملی واردشده معتبر نیست. لطفاً آن را مطابق کارت ملی اصلاح کنید.");
+  });
+
+  it.each(["12345679", "012345679", "00123 5679", "00123-5679", "001234567x"])("does not guess missing digits or remove non-digits: %s", (nationalId) => {
+    expect(getProfileFieldErrors({ ...completeProfile, nationalId }, { now }).nationalId).toContain("دقیقاً ۱۰ رقم");
+  });
+
   it("normalizes Persian and Arabic numerals without losing leading zeros", () => {
     expect(normalizeDigits("۰۰١۲٣۴٥۶٧۸٩")).toBe("00123456789");
     expect(validateProfile({ ...completeProfile, nationalId: "۰۰۱۲۳۴۵۶۷۹", postalCode: "٠١٢٣٤٥٦٧٨٩", birthDate: "۱۳۷۵/۶/۱۵" }, { now })).toEqual({

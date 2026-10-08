@@ -55,7 +55,14 @@ export function AccountProfile({ user, initialProfile, loadError, returnTo, exte
 
   function update(field: ProfileField, value: string) {
     setDraft((current) => ({ ...current, [field]: value }));
-    setErrors((current) => ({ ...current, [field]: undefined }));
+    setErrors((current) => ({
+      ...current,
+      // Check immediately once all ten digits are entered, and keep feedback
+      // current during corrections. Short, untouched input is checked on blur.
+      [field]: field === "nationalId" && (value.trim().length >= 10 || current.nationalId)
+        ? getProfileFieldErrors({ ...draft, nationalId: value }, { allowPartial: true }).nationalId
+        : undefined
+    }));
     setNotice(null);
   }
   function validateField(field: ProfileField) {
@@ -104,7 +111,7 @@ export function AccountProfile({ user, initialProfile, loadError, returnTo, exte
     });
   }
   const fieldProps = (field: ProfileField) => ({ id: `profile-${field}`, "aria-invalid": Boolean(errors[field]), "aria-describedby": `${field}-hint${errors[field] ? ` ${field}-error` : ""}` });
-  function fieldError(field: ProfileField) { return <span className={styles.fieldError} id={`${field}-error`}>{errors[field] || ""}</span>; }
+  function fieldError(field: ProfileField) { return <span className={styles.fieldError} id={`${field}-error`} aria-live={field === "nationalId" ? "polite" : undefined} aria-atomic={field === "nationalId" ? true : undefined}>{errors[field] || ""}</span>; }
 
   return (
     <div className={styles.page}><div className={styles.container}>

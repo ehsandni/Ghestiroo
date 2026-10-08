@@ -94,6 +94,9 @@ function canonicalBirthDate(value: string, now: Date): string | null {
 
 function validNationalId(value: string): boolean {
   if (!/^\d{10}$/.test(value) || /^(\d)\1{9}$/.test(value)) return false;
+  // Modulo-11 checksum: weights 10..2; remainder 0/1 is the check digit,
+  // otherwise use 11 - remainder (including remainder exactly 2).
+  // This checks the code's structure, not its issuance or ownership.
   const remainder = [...value.slice(0, 9)].reduce((sum, digit, index) => sum + Number(digit) * (10 - index), 0) % 11;
   return Number(value[9]) === (remainder < 2 ? remainder : 11 - remainder);
 }
@@ -140,7 +143,8 @@ export function validateProfile(input: unknown, options: ProfileValidationOption
         if (!/^\d{10}$/.test(value)) errors.postalCode = "کد پستی باید دقیقاً ۱۰ رقم باشد.";
         break;
       case "nationalId":
-        if (!validNationalId(value)) errors.nationalId = "کد ملی ۱۰ رقمی معتبر وارد کنید.";
+        if (!/^\d{10}$/.test(value)) errors.nationalId = "کد ملی باید دقیقاً ۱۰ رقم باشد؛ صفرهای ابتدای آن را هم وارد کنید.";
+        else if (!validNationalId(value)) errors.nationalId = "کد ملی واردشده معتبر نیست. لطفاً آن را مطابق کارت ملی اصلاح کنید.";
         break;
       case "gender":
         if (!["female", "male"].includes(value)) errors.gender = "جنسیت را از گزینه‌های مرد یا زن انتخاب کنید.";

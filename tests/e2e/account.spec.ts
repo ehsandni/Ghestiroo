@@ -44,6 +44,26 @@ test("guest profile has only male/female, disabled inputs and no obsolete help t
   await expect(page.getByText("برای تکمیل اطلاعات کمک می‌خواهید؟", { exact: true })).toHaveCount(0);
 });
 
+test("national code shows immediate checksum errors, blocks saving and clears after correction", async ({ page }) => {
+  await openAccount(page);
+  const code = page.locator("#profile-nationalId");
+  const error = page.locator("#nationalId-error");
+  await code.fill("7731689951");
+  await expect(code).toBeFocused();
+  await expect(error).toContainText("کد ملی واردشده معتبر نیست");
+  await expect(code).toHaveAttribute("aria-invalid", "true");
+  await page.getByRole("button", { name: "ذخیرهٔ اطلاعات", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "چند مورد نیاز به اصلاح دارد" })).toBeVisible();
+  await expect(code).toBeFocused();
+  await code.fill("۰۰۱۲۳۴۵۶۷۹");
+  await expect(error).toBeEmpty();
+  await expect(code).toHaveAttribute("aria-invalid", "false");
+  await page.getByRole("button", { name: "ذخیرهٔ اطلاعات", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "اطلاعات ذخیره شد" })).toBeVisible();
+  await page.reload();
+  await expect(code).toHaveValue("0012345679");
+});
+
 test("calendar day/month/year views, calendar conversion, keyboard focus and profile persistence", async ({ page }) => {
   await openAccount(page);
   await chooseBirthday(page);
