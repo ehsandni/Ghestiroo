@@ -369,6 +369,65 @@ def catalog_form(kind, **extra):
         details={'scope':scope,'country':countries[code],'destination':destination.id,'origin_country':countries['IR'],'destination_country':countries[code]}
     return {**result,'title':'خدمت آزمون','external_id':uuid4().hex,'status':'published',**details,'city':'شهر آزمون','address':'آدرس هتل','origin':'تهران','destination_text':'مقصد آزمون','duration':'3','departure':'2030-01-10','time':'12:00','origin_airport':'IKA','destination_airport':'IST','origin_station':'ایستگاه تهران','destination_station':'ایستگاه مقصد','origin_terminal':'پایانه تهران','destination_terminal':'پایانه مقصد',**extra}
 
+@pytest.mark.parametrize('scope,currency', [('domestic','IRT'),('international','USD'),('international','EUR')])
+def test_tour_twelve_month_offer_and_private_source(client,scope,currency):
+    form=catalog_form('tours',scope=scope,currency=currency,price_mode='installments',
+        down_payment='۴۰۰',monthly_payment='۸۰',price='999999',price_basis='هر نفر در اتاق دوتخته',
+        price_valid_until='2099-12-31',price_source='supplier-private-quote',nights='2',hotel_stars='5',board='BB')
+    response=post(client,'/admin/catalog/tours/save',form)
+    assert response.status_code==303,response.text
+    with SessionLocal() as db:
+        item=db.scalar(select(Catalog).where(Catalog.external_id==form['external_id']))
+        assert item.price==1360 and item.currency==currency
+        assert item.details['installment_months']==12
+        assert item.details['price_source']=='supplier-private-quote'
+        identifier=item.id
+    payload=client.get('/internal/catalog/tours?scope='+scope).json()
+    public=next(item for item in payload['items'] if item['id']==identifier)
+    assert public['details']['monthly_payment']==80
+    assert public['details']['nights']==2
+    assert 'price_source' not in public['details']
+    assert not any(field['key']=='price_source' for field in payload['fields'])
+    assert 'data-tour-pricing' in client.get('/admin/catalog/tours?edit='+identifier).text
+
+
+@pytest.mark.parametrize('overrides', [
+    {'currency':'IRT'}, {'monthly_payment':'0'}, {'down_payment':'-1'}, {'monthly_payment':'1.5'},
+    {'price_valid_until':'2000-01-01'}, {'price_basis':''}, {'price_source':''},
+    {'monthly_payment':'9000000000000'}, {'scope':'domestic','currency':'USD'},
+])
+def test_tour_offer_rejects_invalid_currency_amount_and_expiry(client,overrides):
+    form=catalog_form('tours',currency='EUR',price_mode='installments',down_payment='400',monthly_payment='80',
+        price_basis='هر نفر',price_valid_until='2099-12-31',price_source='test-source')
+    response=post(client,'/admin/catalog/tours/save',{**form,**overrides})
+    assert response.status_code==400,response.text
+
+
+def test_tour_content_scope_sections_publication_and_hero_uniqueness(client):
+    hero={'title':'عنوان تور داخلی از پنل','scope':'domestic','section':'hero','status':'published','eyebrow':'سفر در ایران',
+          'search_title':'مقصد بعدی','results_title':'پیشنهاد سفر','sort_order':'1'}
+    assert post(client,'/admin/catalog/tour-content/save',hero).status_code==303
+    assert post(client,'/admin/catalog/tour-content/save',hero).status_code==400
+    assert post(client,'/admin/catalog/tour-content/save',{**hero,'scope':'international'}).status_code==303
+    faq={'title':'پرسش سفر داخلی','scope':'domestic','section':'faq','status':'draft','entries':json.dumps([{'title':'پرسش','body':'پاسخ'}])}
+    assert post(client,'/admin/catalog/tour-content/save',faq).status_code==303
+    payload=client.get('/internal/catalog/tour-content').json()
+    assert not any(item['title']=='پرسش سفر داخلی' for item in payload['items'])
+    assert any(item['details'].get('search_title')=='مقصد بعدی' for item in payload['items'])
+    with SessionLocal() as db:
+        item=db.scalar(select(Catalog).where(Catalog.kind=='tour-content',Catalog.title==faq['title']))
+        identifier,version=item.id,item.version
+    assert post(client,'/admin/catalog/tour-content/save',{**faq,'id':identifier,'version':str(version),'status':'published'}).status_code==303
+    payload=client.get('/internal/catalog/tour-content').json()
+    assert next(item for item in payload['items'] if item['id']==identifier)['details']['entries']==[{'title':'پرسش','body':'پاسخ'}]
+    assert post(client,'/admin/catalog/tour-content/'+identifier+'/archive').status_code==303
+    assert not any(item['id']==identifier for item in client.get('/internal/catalog/tour-content').json()['items'])
+    assert post(client,'/admin/catalog/tour-content/save',{'title':'لینک مخرب','scope':'all','section':'cta','status':'published','link':'javascript:alert(1)'}).status_code==400
+    for link,label in [('https://example.com','مشاوره'), ('/contact',''), ('','مشاوره')]:
+        assert post(client,'/admin/catalog/tour-content/save',{'title':'مشاوره','section':'cta','status':'published','link':link,'link_label':label}).status_code==400
+    assert post(client,'/admin/catalog/tour-content/save',{'title':'مشاوره','section':'cta','status':'published','link':'/contact','link_label':'ارتباط'}).status_code==303
+
+
 def test_departure_validation_and_immutable_selection(client):
     from .models import Departure
     row={'external_id':'D-1','departure':'2030-01-10','return_date':'2030-01-15','capacity':2,'availability':'sold_out','booking_deadline':'2030-01-08','return_departure_time':'19:30'}

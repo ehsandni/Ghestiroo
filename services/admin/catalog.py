@@ -127,6 +127,44 @@ CATALOG["tickets"]["fields"]=[*classification_fields(),
     *price, f("refund_rules", "قوانین استرداد", "textarea"), *international_fields(),
     f("featured", "نمایش در پرفروش‌ها", "checkbox")]
 
+# Tour listing and its editorial sections use the existing versioned CMS records.
+TOUR_PAYMENT = {"price_mode": ["installments"]}
+CATALOG["tours"]["fields"] += [
+    f("nights", "تعداد شب اقامت", "number"),
+    f("hotel_stars", "درجه هتل در پیشنهاد پایه", "select", options=[("", "تعیین نشده"), *[(str(n), f"{n} ستاره") for n in range(1, 6)]]),
+    f("board", "خدمات هتل در پیشنهاد پایه", "select", options=[("", "تعیین نشده"), ("RO", "بدون وعده غذایی"), ("BB", "صبحانه"), ("HB", "صبحانه و یک وعده"), ("FB", "سه وعده"), ("ALL", "ALL"), ("UALL", "UALL")]),
+    f("direct_flight", "پرواز مستقیم", "checkbox", when={"transport": ["flight", "mixed"]}),
+    f("price_mode", "نمایش قیمت تور", "select", options=[("inquiry", "استعلام قیمت"), ("installments", "پیش‌پرداخت + ۱۲ قسط مشخص")],
+      help="مبالغ برای هر نفر در پیشنهاد پایه هستند. مبلغ کل، جمع پیش‌پرداخت و ۱۲ قسط است؛ تبدیل ارز انجام نمی‌شود."),
+    f("down_payment", "پیش‌پرداخت هر نفر", "number", when=TOUR_PAYMENT, publish_required=True),
+    f("monthly_payment", "مبلغ هر یک از ۱۲ قسط", "number", when=TOUR_PAYMENT, publish_required=True),
+    f("price_basis", "مبنای قیمت؛ مانند هر نفر در اتاق دوتخته", when=TOUR_PAYMENT, publish_required=True),
+    f("price_valid_until", "اعتبار قیمت تا", "date", when=TOUR_PAYMENT, publish_required=True),
+    f("price_source", "مرجع قیمت / کد پیشنهاد تأمین‌کننده (داخلی)", when=TOUR_PAYMENT, publish_required=True),
+    f("sort_order", "ترتیب نمایش در فهرست تورها", "number"),
+]
+for field in CATALOG["tours"]["fields"]:
+    if field["key"] == "price":
+        field.update(label="جمع کل پیشنهاد ۱۲ماهه", help="در حالت اقساط، هنگام ذخیره از پیش‌پرداخت + ۱۲ × قسط محاسبه می‌شود.")
+    if field["key"] == "currency":
+        field.update(options=[("IRT", "تومان؛ تور داخلی"), ("USD", "دلار آمریکا؛ تور خارجی"), ("EUR", "یورو؛ تور خارجی")],
+                     help="تور داخلی: تومان. پیشنهاد اقساطی تور خارجی: دلار یا یورو.")
+    if field["key"] == "featured": field["label"] = "نمایش در پیشنهادهای منتخب"
+
+CATALOG["tour-content"]["fields"] = [
+    f("scope", "نمایش در", "select", options=[("all", "هر دو محدوده"), *SCOPES.items()]),
+    f("section", "نوع بخش", "select", options=[("article", "متن راهنما"), ("hero", "عنوان و تصویر آغاز صفحه"), ("benefits", "نکته‌ها و مزیت‌ها"), ("faq", "پرسش‌های متداول"), ("cta", "دعوت به مشاوره")]),
+    *content,
+    f("eyebrow", "عنوان کوچک بالای تیتر"),
+    f("entries", "نکته‌ها یا پرسش و پاسخ‌ها", "repeat", options=[("title", "عنوان / پرسش", "text"), ("body", "توضیح / پاسخ", "text")], when={"section": ["benefits", "faq"]}),
+    f("link", "لینک دکمه", when={"section": ["cta"]}, help="نشانی داخلی سایت؛ مانند /contact"),
+    f("link_label", "متن دکمه", when={"section": ["cta"]}),
+    f("search_title", "عنوان جست‌وجو", when={"section": ["hero"]}),
+    f("results_title", "عنوان فهرست تورها", when={"section": ["hero"]}),
+    f("empty_title", "عنوان نتیجه خالی", when={"section": ["hero"]}),
+    f("empty_body", "توضیح نتیجه خالی", "textarea", when={"section": ["hero"]}),
+]
+
 ROLES = {"owner":"مدیر کل", "finance":"مدیر مالی", "reviewer":"کارشناس مالی", "sales":"کارشناس فروش", "operations":"عملیات سفر", "content":"مدیر محتوا", "support":"پشتیبانی", "auditor":"ناظر"}
 PERMISSIONS = {
  "owner": {"users","catalog","finance","approve","sales","operations","support","reports","staff","settings"},

@@ -13,6 +13,7 @@
     "check": "pnpm lint && pnpm build",
     "test:unit": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "test:tours": "playwright test --config playwright.tours.config.ts",
     "test:python": "python -m unittest discover -s services/tests -v"
   },
   "dependencies": {

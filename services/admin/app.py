@@ -770,7 +770,7 @@ def public_catalog(kind:str,scope:str="",transport:str="",db=Depends(session,sco
     config=catalog_config(db,kind)
     rows=definitions(db,kind)
     private={row.key for row in rows if not row.public}
-    fields=[{"key":field["key"],"label":field["label"],"type":field["type"],"options":field.get("options") or [],"custom":field.get("custom",False)} for field in config["fields"] if field["key"] not in private|{"internal_note","external_id","status"} and field["type"] not in {"file","files","repeat","relation","multirelation"}]
+    fields=[{"key":field["key"],"label":field["label"],"type":field["type"],"options":field.get("options") or [],"custom":field.get("custom",False)} for field in config["fields"] if field["key"] not in private|{"internal_note","external_id","status","price_source"} and field["type"] not in {"file","files","repeat","relation","multirelation"}]
     return {"items":items,"fields":fields}
 
 @app.get("/internal/public-files/{file_id}")

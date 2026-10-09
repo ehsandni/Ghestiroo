@@ -270,10 +270,10 @@ test("home search keeps the selected service and destination", async ({ page }) 
   expect(url.searchParams.get("destination")).toBe("استانبول");
 });
 
-test("tour list opens a real tour detail page", async ({ page }) => {
+test("tour list opens its twelve-month offer details", async ({ page }) => {
   const tours = new ToursPage(page);
   await tours.openFirstTour();
-  await expect(page).toHaveURL(/\/tours\/[^/]+$/);
+  await expect(page).toHaveURL(/\/tours$/);
   await tours.expectDetail();
 });
 
