@@ -26,7 +26,7 @@ test("tour scopes, currency-aware budgets, clear, and browser history", async ({
 
 test("foreign currencies cannot be sorted as equivalent amounts", async ({ page }) => {
   await page.goto("/tours?type=international&sort=monthly");
-  await expect(page.getByRole("alert")).toContainText("واحد پول");
+  await expect(page.locator("#tour-results").getByRole("alert")).toContainText("واحد پول");
   await expect(page.locator("#tour-results article")).toHaveCount(0);
   await page.goto("/tours?destination=ناموجود");
   await expect(page.getByRole("heading", { name: "هنوز تور مطابق انتخابت پیدا نشد" })).toBeVisible();
