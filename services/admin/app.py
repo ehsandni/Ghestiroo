@@ -803,3 +803,5 @@ register_website_users(app, render)
 
 from .train_routes import register_trains
 register_trains(app)
+from .buses import register_buses
+register_buses(app, render, redirect)

@@ -72,6 +72,7 @@ jobs:
       - run: python -m unittest discover -s services/tests -v
       - run: python -m pytest services/admin/test_admin.py -q
       - run: python -m pytest tests/trains/test_train_service.py -q
+      - run: python -m pytest tests/buses/test_buses.py -q
 
   e2e:
     if: ${{ github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft }}

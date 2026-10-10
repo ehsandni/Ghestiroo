@@ -277,6 +277,7 @@ class TravelRequest(Record, Base):
     budget: Mapped[int] = mapped_column(BigInteger, default=0)
     flight_details: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     train_details: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    bus_details: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     status: Mapped[str] = mapped_column(String(30), default="new", index=True)
     assigned_to: Mapped[str | None] = mapped_column(ForeignKey("admin_staff.id"), nullable=True)
     follow_up: Mapped[datetime | None] = mapped_column(Date, nullable=True)

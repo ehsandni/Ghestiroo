@@ -6,20 +6,37 @@ from .models import Case, Payment, Guarantee, Installment, Allocation, Activity,
 
 def fail(message): raise HTTPException(400, message)
 
-def simple_installment_quote(principal, deposit_bps=3000, interest_bps=600, months=12, upfront=0):
-    """Integer toman, round-half-up at each final payment; simple interest on original balance.
+def installment_quote(cash, deposit_bps=3000, interest_bps=600, upfront_extra=0, final_down=None, final_monthly=None):
+    """Integer money, round-half-up, simple interest on the ORIGINAL balance.
 
-    The returned total already includes financing. Contract conversion must use fee=0.
-    Existing contract settlement is unchanged; it consumes total/down/months as before.
+    One group quotation is calculated once. The monthly amount uses the exact
+    unrounded balance ratio so it implements P * .70 * (1 + .06 * 12) / 12.
+    This does not alter existing contracts or their settlement schedule.
     """
+    if any(type(n) is not int for n in (cash, deposit_bps, interest_bps, upfront_extra)):
+        fail("مبلغ و پارامتر مالی باید عدد صحیح باشند.")
+    if not 0 <= cash <= 9_000_000_000_000 or not 0 <= upfront_extra <= 9_000_000_000_000 or not 1 <= deposit_bps <= 10000 or not 0 <= interest_bps <= 10000:
+        fail("پارامتر مالی خارج از محدوده مجاز است.")
+    def rounded(numerator, denominator): return (2 * numerator + denominator) // (2 * denominator)
+    down = rounded(cash * deposit_bps, 10000)
+    monthly = rounded(cash * (10000-deposit_bps) * (10000+interest_bps*12), 10000*10000*12)
+    if final_down is not None or final_monthly is not None:
+        if type(final_down) is not int or type(final_monthly) is not int or final_down <= 0 or final_monthly <= 0:
+            fail("مبالغ نهایی مصوب باید پیش‌پرداخت و ۱۲ قسط مثبت داشته باشند.")
+        down, monthly = final_down, final_monthly
+    total = down + monthly * 12 + upfront_extra
+    if total > 9_000_000_000_000: fail("جمع مبلغ از سقف مجاز بیشتر است.")
+    return dict(cash=cash, down_payment=down, monthly_installment=monthly, months=12, upfront_extra=upfront_extra, total=total)
+
+def simple_installment_quote(principal, deposit_bps=3000, interest_bps=600, months=12, upfront=0):
+    """Train-specific validation and response shape over the shared quote engine."""
     if any(type(n) is not int for n in (principal, deposit_bps, interest_bps, months, upfront)) or not 0 < principal <= 9_000_000_000_000 or not 0 < deposit_bps < 10000 or not 0 <= interest_bps <= 10000 or months != 12 or not 0 <= upfront <= 9_000_000_000_000:
         fail("پارامترهای محاسبه اقساط معتبر نیست.")
-    def rounded(n, d): return (2 * n + d) // (2 * d)
-    down = rounded(principal * deposit_bps, 10000)
-    monthly = rounded(principal * (10000-deposit_bps) * (10000+interest_bps*months), 10000*10000*months)
-    total = down + months * monthly + upfront
-    if not down or not monthly or total > 9_000_000_000_000: fail("مبلغ طرح اقساط خارج از محدوده مجاز است.")
-    return dict(principal=principal, upfront_extras=upfront, down_payment=down+upfront, monthly_installment=monthly, months=months, total=total, currency="IRT")
+    quote = installment_quote(principal, deposit_bps, interest_bps, upfront)
+    if not quote["down_payment"] or not quote["monthly_installment"]:
+        fail("مبلغ طرح اقساط خارج از محدوده مجاز است.")
+    return dict(principal=principal, upfront_extras=upfront, down_payment=quote["down_payment"]+upfront, monthly_installment=quote["monthly_installment"], months=months, total=quote["total"], currency="IRT")
+
 def audit(db, actor, action, target, detail=""):
     db.add(Activity(actor=actor, action=action, target=target, detail=detail))
 
