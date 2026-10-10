@@ -28,6 +28,15 @@ def installment_quote(cash, deposit_bps=3000, interest_bps=600, upfront_extra=0,
     if total > 9_000_000_000_000: fail("جمع مبلغ از سقف مجاز بیشتر است.")
     return dict(cash=cash, down_payment=down, monthly_installment=monthly, months=12, upfront_extra=upfront_extra, total=total)
 
+def simple_installment_quote(principal, deposit_bps=3000, interest_bps=600, months=12, upfront=0):
+    """Train-specific validation and response shape over the shared quote engine."""
+    if any(type(n) is not int for n in (principal, deposit_bps, interest_bps, months, upfront)) or not 0 < principal <= 9_000_000_000_000 or not 0 < deposit_bps < 10000 or not 0 <= interest_bps <= 10000 or months != 12 or not 0 <= upfront <= 9_000_000_000_000:
+        fail("پارامترهای محاسبه اقساط معتبر نیست.")
+    quote = installment_quote(principal, deposit_bps, interest_bps, upfront)
+    if not quote["down_payment"] or not quote["monthly_installment"]:
+        fail("مبلغ طرح اقساط خارج از محدوده مجاز است.")
+    return dict(principal=principal, upfront_extras=upfront, down_payment=quote["down_payment"]+upfront, monthly_installment=quote["monthly_installment"], months=months, total=quote["total"], currency="IRT")
+
 def audit(db, actor, action, target, detail=""):
     db.add(Activity(actor=actor, action=action, target=target, detail=detail))
 

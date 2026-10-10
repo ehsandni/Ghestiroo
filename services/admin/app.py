@@ -248,6 +248,16 @@ async def create_case(request:Request,db=Depends(session,scope="function")):
     if data.get("request_id"):
         lead=db.scalar(select(TravelRequest).where(TravelRequest.id==data["request_id"]).with_for_update())
         if not lead or lead.kind!="travel" or lead.customer_id!=customer.id or lead.case_id or lead.status=="closed": fail("درخواست برای ایجاد پرونده قابل استفاده نیست.")
+    if lead and lead.train_details:
+        rail=lead.train_details
+        quoted=rail.get("quote")
+        if product_id: fail("برای درخواست قطار، پیشنهاد اختصاصی کارشناس را انتخاب کنید.")
+        if policy.months!=12: fail("پرونده قطار به طرح ۱۲ماهه نیاز دارد.")
+        if quoted and (total!=quoted["total"] or down!=quoted["down_payment"] or fee!=0):
+            fail("مبالغ پرونده قطار باید با نسخه تأییدشده درخواست برابر باشند؛ سود در جمع کل محاسبه شده و کارمزد اضافه صفر است.")
+        if traveler_count!=lead.travelers: fail("تعداد مسافران باید با درخواست قطار برابر باشد.")
+        travel_date=lead.travel_date
+        snapshot={"scope":"domestic","transport":"train","train":rail}
     item=Case(code="QR-"+now().strftime("%y%m%d")+"-"+secrets.token_hex(3).upper(),customer_id=customer.id,product_id=product_id,title=title[:240],total=total,down_payment=down,fee=fee,months=policy.months,guarantee_amount=guarantee,original_required=policy.original_required,first_due=first_due,terms=terms,travel_date=travel_date,traveler_count=traveler_count,passport_required=passport_required,travel_snapshot=snapshot)
     db.add(item); db.flush(); audit(db,user.username,"case.created",item.id,item.code)
     if lead:
@@ -791,5 +801,7 @@ register_journey(app,render,redirect)
 
 register_website_users(app, render)
 
+from .train_routes import register_trains
+register_trains(app)
 from .buses import register_buses
 register_buses(app, render, redirect)

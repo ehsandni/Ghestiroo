@@ -1,6 +1,7 @@
 {% extends 'base.html' %}{% block content %}
 <div class="page-heading"><div><span class="eyebrow">{{ customer.name }} · {{ customer.phone }}</span><h1>{{ item.title }}</h1><p>{{ states[item.status] }} · {{ services[item.service] }} · {{ item.destination }} · {{ item.travelers|fa }} مسافر{% if item.budget %} · بودجه اعلامی {{ item.budget|money }} تومان{% endif %}</p></div><a class="button" href="/admin/requests">بازگشت به کارتابل</a></div>
 {% include 'request-flight.html' %}
+{% include 'request-train.html' %}
 {% include 'request-bus.html' %}
 <section class="panel"><div class="section-heading"><h2>مسیر پیشنهاد خرید</h2>{% if item.case_id %}<a class="button primary" href="/admin/cases/{{ item.case_id }}">مشاهده پرونده اقساطی</a>{% elif can(user,'sales') and item.kind=='travel' and item.status!='closed' %}<a class="button primary" href="/admin/cases?request={{ item.id }}">تبدیل به پیشنهاد اقساطی</a>{% endif %}</div><p class="muted">ثبت درخواست یا ارسال پیشنهاد، وصول وجه یا رزرو قطعی محسوب نمی‌شود. تأیید پیش‌پرداخت و ضمانت در پرونده مالی انجام می‌شود.</p></section>
 <section class="panel"><h2>گفت‌وگو و یادداشت‌ها</h2>{% for message in messages %}<article class="conversation {{ 'internal' if message.internal }}"><div><b>{{ message.author_name }}</b><span class="badge">{{ 'یادداشت داخلی' if message.internal else ('مشتری' if message.author_kind=='customer' else 'پاسخ مجموعه') }}</span><time data-date="{{ message.created_at.isoformat() }}">{{ message.created_at }}</time></div><p class="preserve-lines">{{ message.body }}</p></article>{% endfor %}

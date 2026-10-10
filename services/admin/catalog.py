@@ -55,7 +55,7 @@ def field_required(field, values):
 
 def defaults(kind, values=None):
     # No inferred scope for old records: the operator must classify them explicitly.
-    return {**{field["key"]:field["options"][0][0] for field in CATALOG[kind]["fields"] if field["type"]=="select"}, **(values or {})}
+    return {**{field["key"]:field["default"] for field in CATALOG[kind]["fields"] if "default" in field}, **{field["key"]:field["options"][0][0] for field in CATALOG[kind]["fields"] if field["type"]=="select"}, **(values or {})}
 
 def scope_label(value):
     return SCOPES.get(value, "محدوده تعیین نشده")
@@ -203,6 +203,9 @@ CATALOG["flight-content"] = dict(title="محتوا و بخش‌های صفحه �
     f("scope", "نمایش برای", "select", options=[("", "داخلی و خارجی"), *SCOPES.items()]),
     *content,
 ])
+
+from .train_catalog import configure as configure_trains
+configure_trains(CATALOG, f, common, media, content)
 
 ROLES = {"owner":"مدیر کل", "finance":"مدیر مالی", "reviewer":"کارشناس مالی", "sales":"کارشناس فروش", "operations":"عملیات سفر", "content":"مدیر محتوا", "support":"پشتیبانی", "auditor":"ناظر"}
 PERMISSIONS = {
