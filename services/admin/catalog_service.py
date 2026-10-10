@@ -1,6 +1,7 @@
 import json
 import re
-from datetime import date, time
+from datetime import date, datetime, time
+from zoneinfo import ZoneInfo
 from urllib.parse import urlsplit
 from sqlalchemy import select, delete
 from fastapi import HTTPException
@@ -38,6 +39,8 @@ async def save_record(db,user,kind,data,item=None):
             details.pop(key,None)
             continue
         if key in {"scope","transport","trip_type","availability","placement"}: raw=context.get(key,"")
+        if kind in {"tours", "tour-content"} and key in {"price_mode", "section", "scope", "hotel_stars", "board"}:
+            raw=context.get(key, "")
         if typ in {"file","files"}:
             if typ=="file":
                 uploaded=await save_upload(db,raw,False)
@@ -109,6 +112,22 @@ async def save_record(db,user,kind,data,item=None):
     values["external_id"]=str(data.get("external_id",values.get("external_id") or "")).strip() or None
     if values["external_id"] and len(values["external_id"])>120: fail("شناسه خارجی بیش از ۱۲۰ نویسه است.")
     validate_travel_record(db,kind,details,values,item)
+    if kind == "tours":
+        validate_tour_price(details, values)
+    if kind == "tour-content":
+        if details.get("section") == "hero" and values.get("status") == "published":
+            duplicate = db.scalar(select(Catalog).where(Catalog.kind == kind, Catalog.status == "published",
+                Catalog.details["section"].as_string() == "hero", Catalog.details["scope"].as_string() == details.get("scope"),
+                Catalog.id != (item.id if item else "")))
+            if duplicate: fail("برای این محدوده یک عنوان آغازین منتشر شده است؛ همان رکورد را ویرایش یا بایگانی کنید.")
+        if details.get("section") in {"benefits", "faq"} and any(not row.get("title") or not row.get("body") for row in details.get("entries", [])):
+            fail("عنوان و توضیح هر ردیف را کامل کنید.")
+        if details.get("section") == "cta":
+            link = details.get("link", "")
+            if link and (not link.startswith("/") or link.startswith("//") or re.search(r"[\\\s\x00-\x1f]", link)):
+                fail("لینک بخش مشاوره باید داخلی باشد؛ مانند /contact.")
+            if values.get("status") == "published" and bool(link) != bool(details.get("link_label")):
+                fail("لینک دکمه و متن آن را با هم وارد کنید.")
     if kind == "tickets":
         validate_flight(details, values)
         return_carrier = db.get(Catalog, details["return_airline"]) if details.get("return_airline") else None
@@ -135,6 +154,23 @@ async def save_record(db,user,kind,data,item=None):
             db.add(Rate(record_id=item.id,starts=row["starts"],ends=row["ends"],amount=integer(row.get("amount")),currency=row.get("currency","IRT"),details=row))
     audit(db,user.username,"catalog.saved",item.id,kind+": "+item.title)
     return item
+
+def validate_tour_price(details, values):
+    """Display offer only: never updates finance policies or existing contracts."""
+    if details.get("price_mode") != "installments": return
+    scope = details.get("scope")
+    if scope not in SCOPES: fail("پیش از ثبت مبلغ اقساط، محدوده تور را تعیین کنید.")
+    currencies = {"IRT"} if scope == "domestic" else {"USD", "EUR"}
+    if values.get("currency") not in currencies:
+        fail("قیمت تور داخلی باید تومانی و قیمت تور خارجی باید دلاری یا یورویی باشد.")
+    down, monthly = integer(details.get("down_payment")), integer(details.get("monthly_payment"))
+    total = integer(down + 12 * monthly)
+    if values.get("status") == "published":
+        if not down or not monthly: fail("پیش‌پرداخت و مبلغ هر قسط باید بزرگ‌تر از صفر باشند.")
+        if details.get("price_valid_until", "") < datetime.now(ZoneInfo("Asia/Tehran")).date().isoformat(): fail("تاریخ اعتبار قیمت نگذشته باشد.")
+    # No implicit interest rate, currency conversion, or rounding drift.
+    values["price"] = total
+    details["installment_months"] = 12
 
 def validate_travel_record(db,kind,details,values,item):
     if kind not in SCOPED_KINDS: return
