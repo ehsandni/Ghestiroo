@@ -42,9 +42,27 @@ document.querySelectorAll('[data-catalog-form]').forEach(form=>{
    if(!compatible&&option.selected)option.parentElement.value='';
   });
  }
- form.addEventListener('change',event=>{if(['scope','transport','status','trip_type'].includes(event.target.name))update()});
+ form.addEventListener('change',event=>{if(['scope','transport','status','price_mode','section','trip_type'].includes(event.target.name))update()});
  form.addEventListener('catalog:rows',update);
  update();
+});
+
+document.querySelectorAll('[data-tour-pricing]').forEach(form=>{
+ const price=form.elements.price, currency=form.elements.currency;
+ function update(){
+  const priced=form.elements.price_mode.value==='installments';
+  price.readOnly=priced;
+  if(priced){
+   const down=Number(form.elements.down_payment.value), monthly=Number(form.elements.monthly_payment.value);
+   price.value=Number.isSafeInteger(down)&&Number.isSafeInteger(monthly)?String(down+12*monthly):'';
+  }
+  for(const option of currency.options){
+   const allowed=!priced||!form.elements.scope.value||(form.elements.scope.value==='domestic'?option.value==='IRT':['USD','EUR'].includes(option.value));
+   option.disabled=!allowed;
+  }
+  currency.setCustomValidity(priced&&currency.selectedOptions[0]?.disabled?'واحد پول متناسب با محدوده تور را انتخاب کنید.':'');
+ }
+ form.addEventListener('input',update);form.addEventListener('change',update);update();
 });
 
 document.querySelectorAll('[data-users-directory]').forEach(directory=>{

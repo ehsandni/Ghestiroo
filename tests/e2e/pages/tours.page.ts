@@ -5,12 +5,14 @@ export class ToursPage {
 
   async openFirstTour() {
     await this.page.goto("/tours");
-    await expect(this.page.getByRole("heading", { level: 1 })).toHaveText("تمام تور ها");
-    await this.page.getByRole("link", { name: "جزئیات تور" }).first().click();
+    await expect(this.page.getByRole("heading", { level: 1 })).toHaveText("تورهای داخلی و خارجی");
+    await this.page.getByRole("button", { name: /^مشاهده تور / }).first().click();
   }
 
   async expectDetail() {
-    await expect(this.page).toHaveURL(/\/tours\/[^/]+$/);
-    await expect(this.page.getByRole("heading", { level: 1 })).toBeVisible();
+    const dialog = this.page.getByRole("dialog", { name: "آنتالیا؛ ساحل و اقامت" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText("۱۲ قسط ماهانه");
+    await expect(dialog.getByRole("link", { name: "درخواست سفر و مشاوره" })).toHaveAttribute("href", "/contact");
   }
 }

@@ -4,7 +4,9 @@
   {% if kind=='tickets' %}<div class="scope-guide"><b>مشاهده و مدیریت پروازها</b><p><a class="button small" href="/admin/catalog/tickets?transport=flight&scope=domestic">پرواز داخلی</a> <a class="button small" href="/admin/catalog/tickets?transport=flight&scope=international">پرواز خارجی</a> <a class="button small" href="/admin/catalog/flight-content">متن و بخش‌های صفحه پرواز</a> <a class="button small" href="/flights">مشاهده صفحه پرواز</a></p></div>{% endif %}
   <div class="section-heading"><div><span class="eyebrow">{{ 'ویرایش محتوا' if item else 'محتوای جدید' }}</span><h1>{{ 'ویرایش' if item else 'افزودن' }} {{ config.singular }}</h1></div>{% if item %}<a class="button" href="/admin/catalog/{{ kind }}">انصراف از ویرایش</a>{% endif %}</div>
   {% if can(user,'settings') %}<p><a class="button small" href="/admin/catalog-fields/{{ kind }}">مدیریت فیلدها و ساختار این بخش</a></p>{% endif %}
-  <form action="/admin/catalog/{{ kind }}/save" method="post" enctype="multipart/form-data" class="form-grid" data-catalog-form data-catalog-kind="{{ kind }}">
+  {% if kind=='tours' %}<p class="scope-guide">پیشنهاد تور برای هر نفر: یک پیش‌پرداخت + ۱۲ قسط مساوی. مشخصات کارت، تصویر، زمان حرکت، خدمات هتل و شرایط را از همین فرم مدیریت کنید. <a href="/admin/catalog/tour-content">مدیریت بخش‌ها و متن صفحه تورها</a></p>{% endif %}
+  {% if kind=='tour-content' %}<p class="scope-guide">برای هر بخش، نوع نمایش و محدوده داخلی، خارجی یا هر دو را انتخاب کنید. عدد ترتیب کوچک‌تر زودتر نمایش داده می‌شود؛ بایگانی، بخش را از سایت پنهان می‌کند. عنوان آغازین اختصاصی هر محدوده بر عنوان مشترک اولویت دارد.</p>{% endif %}
+  <form action="/admin/catalog/{{ kind }}/save" method="post" enctype="multipart/form-data" class="form-grid" data-catalog-form data-catalog-kind="{{ kind }}" {% if kind=='tours' %}data-tour-pricing{% endif %}>
     {{ token() }}
     {% if item %}<input type="hidden" name="id" value="{{ item.id }}"><input type="hidden" name="version" value="{{ item.version }}">{% endif %}
     {% if scoped %}
