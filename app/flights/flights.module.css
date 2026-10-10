@@ -74,7 +74,15 @@
 .resultsToolbar > span { color: var(--muted); font-size: 11px; }
 .resultsToolbar label { display: flex; align-items: center; gap: 8px; }
 .resultsToolbar select { width: auto; min-height: 44px; margin: 0; border-color: transparent; background: #f3f5f7; font-size: 11px; }
-.card { margin-bottom: 18px; overflow: hidden; border: 1px solid #071a331a; border-radius: 16px; background: #fff; box-shadow: 0 4px 15px #071a3304; }
+.card { position: relative; margin-bottom: 20px; overflow: hidden; border: 1px solid #dedfe7; border-radius: 20px; background: linear-gradient(135deg, #fff, #fffdfc); box-shadow: 0 6px 22px #071a3307; transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease; }
+.card:focus-within { border-color: #bd8799; box-shadow: 0 0 0 1px #bd879933, 0 12px 28px #071a3310; }
+@media (hover: hover) and (pointer: fine) {
+  .card:hover { border-color: #b9768d; box-shadow: 0 0 0 1px #b9768d66, 0 16px 34px #77244518; transform: translateY(-3px); }
+  .card:hover .payment { background-color: #fff3f6; }
+  .card:hover .monthly { background: #f4dde6; }
+  .card:hover .cardDetails { background: #faf5f7; color: #97103e; }
+}
+@media (prefers-reduced-motion: reduce) { .card { transition: none; transform: none; }.card:hover { transform: none; } }
 .cardMain { display: grid; grid-template-columns: minmax(0, 1fr) 218px; }
 .flightInfo { padding: 22px; min-width: 0; }
 .carrier { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -100,7 +108,7 @@
 .flightFacts span { display: flex; align-items: center; gap: 6px; }
 .flightFacts svg { width: 16px; height: 16px; }
 .returnCarrier { margin: 8px 0 0; font-size: 10px; color: var(--muted); }
-.payment { display: flex; flex-direction: column; align-items: stretch; justify-content: center; padding: 20px 17px; border-inline-start: 1px dashed #e4d8dc; background: #fffaf9; text-align: center; }
+.payment { display: flex; flex-direction: column; align-items: stretch; justify-content: center; padding: 20px 17px; border-inline-start: 1px dashed #e4d8dc; background-color: #fff8fa; text-align: center; }
 .priceLabel { color: var(--muted); font-size: 10px; }
 .total { display: block; font-size: 17px; font-weight: 700; margin-top: 4px; overflow-wrap: anywhere; }
 .paymentLine { display: grid; gap: 3px; padding-top: 12px; margin-top: 12px; border-top: 1px solid #071a330c; font-size: 11px; }
@@ -110,10 +118,8 @@
 .monthly span { display: block; font-size: 10px; }
 .monthly strong { display: block; font-size: 17px; margin-top: 3px; }
 .payment > small { font-size: 9px; color: var(--muted); margin-top: 10px; }
-.cardDetails { border-top: 1px solid #071a3310; }
-.cardDetails > summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 9px 22px; list-style: none; cursor: pointer; color: var(--navy-2); font-size: 11px; }
-.cardDetails > summary::-webkit-details-marker { display: none; }
-.cardDetails[open] > summary { background: #f7f8fa; }
+.cardDetails { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 11px 22px; border: 0; border-top: 1px solid #071a3310; color: var(--navy-2); background: #fafbfc; font-size: 12px; text-align: start; }
+.cardDetails svg { width: 22px; height: 22px; padding: 3px; border-radius: 50%; background: #fff; stroke: currentColor; fill: none; stroke-width: 1.6; }
 .detailGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 22px; }
 .detailGrid h4 { margin: 0 0 10px; font-size: 12px; }
 .detailGrid p { margin: 0 0 7px; color: var(--muted); font-size: 11px; white-space: pre-line; overflow-wrap: anywhere; }
@@ -137,7 +143,24 @@
 .dialog h2 { font-size: 24px; }
 .dialog > p { font-size: 12px; }
 .dialog > .primary { width: 100%; }
-.dialog .close { position: absolute; top: 10px; left: 10px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #f3f5f7; color: var(--navy); font-size: 26px; }
+.dialog .close { flex: 0 0 44px; width: 44px; height: 44px; border: 1px solid #e6e8ec; border-radius: 50%; background: #f7f8fa; color: var(--navy); font-size: 26px; }
+.dialogHeading { display: flex; justify-content: space-between; align-items: start; gap: 18px; }
+.dialogHeading h2 { margin-bottom: 10px; font-size: 24px; }
+.detailDialog { width: min(900px, calc(100% - 32px)); padding: 28px; }
+.detailsLayout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(230px, 1fr); gap: 20px; align-items: start; margin-top: 24px; }
+.detailSection { padding: 20px; margin-bottom: 16px; border: 1px solid #e6e8ed; border-radius: 15px; background: #fff; }
+.detailSection h3, .detailPayment h3 { margin: 0 0 15px; font-size: 15px; }
+.detailSection p, .detailPayment p { margin-bottom: 8px; color: var(--muted); font-size: 12px; white-space: pre-line; overflow-wrap: anywhere; }
+.detailRoute { display: grid; grid-template-columns: 1fr 30px 1fr; align-items: center; gap: 8px; text-align: center; }
+.detailRoute > div { display: grid; gap: 4px; }
+.detailRoute b { font-size: 12px; }.detailRoute strong { font-size: 25px; }.detailRoute span { font-size: 11px; color: var(--muted); }.detailRoute bdi { display: block; font-size: 10px; color: var(--muted); }
+.detailFacts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding-top: 16px; margin: 18px 0 0; border-top: 1px dashed #dfe1e8; }
+.detailFacts dt, .paymentFacts dt { font-size: 11px; color: var(--muted); }.detailFacts dd, .paymentFacts dd { margin: 4px 0 0; font-size: 12px; font-weight: 650; }
+.detailPayment { padding: 22px; border: 1px solid #ebd4dd; border-radius: 15px; background: linear-gradient(150deg, #fff9fb, #fbf5ee); }
+.paymentFacts { margin: 0 0 20px; }.paymentFacts > div { padding: 12px 0; border-bottom: 1px solid #e9dce1; }.paymentFacts dd { font-size: 17px; color: #97103e; }
+.dialogFooter { position: sticky; bottom: -30px; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid #e6e8ed; padding-block: 16px; margin-top: 12px; background: #fff; }.dialogFooter > span { font-size: 11px; color: var(--muted); }
+.chooseCount { margin-top: 24px; padding: 18px; border: 1px solid #e7d9df; border-radius: 15px; background: #fffafc; }.chooseCount strong { font-size: 15px; }.chooseCount p { font-size: 12px; color: var(--muted); }.chooseCount > div:last-child { max-width: 240px; margin-inline: auto; }
+@media (max-width: 650px) { .detailsLayout { grid-template-columns: minmax(0, 1fr); }.dialogFooter { align-items: stretch; flex-direction: column; }.detailSection { padding: 16px; }.detailDialog { padding: 20px; }.dialogHeading h2 { font-size: 21px; } }
 .requestSummary { display: grid; gap: 12px; margin: 22px 0; padding: 18px; border-radius: 12px; background: #fbf8f4; }
 .requestSummary span { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 7px; color: var(--muted); font-size: 12px; }
 .requestSummary strong { color: var(--navy); }
@@ -206,7 +229,7 @@
   .monthly strong { font-size: 14px; }
   .payment > .primary, .payment > small { grid-column: 1 / -1; }
   .detailGrid { grid-template-columns: 1fr; padding: 18px; }
-  .cardDetails > summary { padding-inline: 15px; }
+  .cardDetails { padding-inline: 15px; }
   .guideSection { padding: 22px; margin-top: 32px; }
   .dialog { padding: 28px 20px; }
 }

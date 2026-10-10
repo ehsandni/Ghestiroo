@@ -3,7 +3,7 @@ import { defaultFlightFilters, filterFlights, mapFlightOffers, mapFlightContent,
 import type { PublishedRecord } from "@/lib/public-catalog";
 
 const record = (details: Record<string, unknown> = {}, overrides: Partial<PublishedRecord> = {}): PublishedRecord => ({
-  id: "flight-1", title: "پرواز آزمون", currency: "IRT", price: 12_000_000,
+  id: "flight-1", version: 3, title: "پرواز آزمون", currency: "IRT", price: 12_000_000,
   details: { scope: "domestic", transport: "flight", origin: "تهران", destination_text: "کیش", origin_airport: "THR", destination_airport: "KIH", departure: "2030-01-10", time: "08:00", arrival: "10:00", down_payment: 3_000_000, monthly_installment: 750_000, installment_months: 12, availability: "available", luggage: 25, ...details }, ...overrides,
 });
 const map = (items: PublishedRecord[]) => mapFlightOffers({ items, fields: [] }, [], "2026-10-10");
@@ -12,6 +12,7 @@ describe("published flight payment and filtering", () => {
   it("shows an exact deposit plus twelve equal payments in the original currency", () => {
     const [flight] = map([record()]);
     expect(flight.price).toBe(flight.downPayment + 12 * flight.monthly);
+    expect(flight.version).toBe(3);
     expect(flightMoney(flight.monthly, flight.currency)).toContain("تومان");
     expect(map([record({ scope: "international" }, { currency: "EUR" })])[0].currency).toBe("EUR");
   });

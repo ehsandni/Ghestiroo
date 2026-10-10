@@ -1,5 +1,6 @@
 """Customer requests and travel operations; financial approval stays in finance.py."""
 import json
+import hashlib
 import re
 from datetime import date, timedelta
 from uuid import UUID
@@ -61,7 +62,13 @@ def latest_passengers(db, case):
 
 def passenger_payload(db, case):
     item=latest_passengers(db,case)
-    return {"count":case.traveler_count,"passport_required":case.passport_required,"revision":item.revision if item else 0,"status":item.status if item else "missing","note":item.note if item else "","passengers":item.passengers if item else []}
+    initial=[]
+    if not item:
+        lead=db.scalar(select(TravelRequest).where(TravelRequest.case_id==case.id,TravelRequest.customer_id==case.customer_id))
+        rows=(lead.flight_details or {}).get("passengers",[]) if lead else []
+        if len(rows)==case.traveler_count and (not case.passport_required or all(row.get("document_type")=="passport" for row in rows)):
+            initial=rows
+    return {"count":case.traveler_count,"passport_required":case.passport_required,"revision":item.revision if item else 0,"status":item.status if item else "missing","note":item.note if item else "","passengers":item.passengers if item else initial}
 
 async def submit_passengers(db, case, data, actor):
     if not case.financial_approved_by or case.state not in {"approved","contracted","settled"} or case.booking_state!="pending":
@@ -150,6 +157,33 @@ def travel_selection(db, data, product):
     return count, bool(data.get("passport_required")=="on" or snapshot.get("scope")=="international"), travel.isoformat() if travel else "", snapshot
 
 def register_journey(app, render, redirect):
+    @app.post("/internal/customer/flight-requests")
+    async def create_flight_request(request:Request,db=Depends(session,scope="function")):
+        from .flight_intake import validate_flight_intake
+        customer=portal_customer(request,db)
+        raw=bytearray()
+        async for chunk in request.stream():
+            raw.extend(chunk)
+            if len(raw)>32768: raise HTTPException(413,"حجم اطلاعات بیشتر از حد مجاز است.")
+        try: data=json.loads(raw)
+        except (ValueError,UnicodeDecodeError): fail("اطلاعات ارسالی معتبر نیست.")
+        if not isinstance(data,dict): fail("اطلاعات ارسالی معتبر نیست.")
+        key=data.get("submission_key")
+        if not isinstance(key,str) or not re.fullmatch(r"[a-zA-Z0-9-]{16,64}",key): fail("شناسه ارسال معتبر نیست.")
+        fingerprint=hashlib.sha256(json.dumps(data,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+        existing=db.scalar(select(TravelRequest).where(TravelRequest.customer_id==customer.id,TravelRequest.submission_key==key))
+        if existing:
+            if not existing.flight_details or existing.flight_details.get("submission_hash")!=fingerprint: raise HTTPException(409,"این درخواست قبلاً با اطلاعات دیگری ثبت شده است. وضعیت آن را در حساب خود بررسی کنید.")
+            return {"ok":True,"id":existing.id}
+        if db.scalar(select(func.count()).select_from(TravelRequest).where(TravelRequest.customer_id==customer.id,TravelRequest.created_at>now()-timedelta(hours=1)))>=10: raise HTTPException(429,"درخواست‌های شما ثبت شده‌اند؛ برای ادامه در همان گفتگو پاسخ دهید.")
+        intake=validate_flight_intake(db,data); offer=intake["offer"]
+        intake["submission_hash"]=fingerprint
+        item=TravelRequest(customer_id=customer.id,submission_key=key,kind="travel",service="flight",title=("پرواز "+offer["origin"]+" به "+offer["destination_text"])[:240],destination=offer["destination_text"][:160],travel_date=offer["departure"],travelers=data["travelers"],flight_details=intake)
+        db.add(item); db.flush()
+        db.add(RequestMessage(request_id=item.id,author_kind="customer",author_name=customer.name,body=f"درخواست پرواز {offer['title']}، تاریخ {offer['departure']} ساعت {offer['time']} برای {item.travelers} مسافر ثبت شد. مشخصات اولیه مسافران برای بررسی ارسال شده است."))
+        audit(db,"customer:"+customer.external_user_id,"flight_request.created",item.id,f"flight={offer['id']}; travelers={item.travelers}")
+        return {"ok":True,"id":item.id}
+
     @app.get("/admin/requests")
     def inbox(request:Request,db=Depends(session,scope="function")):
         request_access(request,db)

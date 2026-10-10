@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { defaultFlightFilters, filterFlights, flightComparisonCurrency, flightCurrencyLabels, flightDate, flightMoney, type FlightContent, type FlightFilters, type FlightLeg, type FlightOffer, type FlightScope } from "@/lib/flights";
 import { PassengerCounter } from "@/components/passenger-counter";
+import { FlightDetails } from "./flight-details";
 import { FlightRequest } from "./flight-request";
 import styles from "./flights.module.css";
 
@@ -25,6 +26,7 @@ function initialFilters(initial: Record<string, string>): FlightFilters {
 
 export function FlightBrowser({ offers, content, unavailable, initial, today }: { offers: FlightOffer[]; content: FlightContent[]; unavailable: boolean; initial: Record<string, string>; today: string }) {
   const [filters, setFilters] = useState(() => initialFilters(initial));
+  const [detailOffer, setDetailOffer] = useState<FlightOffer | null>(null);
   const [selected, setSelected] = useState<FlightOffer | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(true);
   const resultsRef = useRef<HTMLHeadingElement>(null);
@@ -116,7 +118,7 @@ export function FlightBrowser({ offers, content, unavailable, initial, today }: 
           </div></details><div className={styles.filterNote}><strong>یک پیش‌پرداخت.<br />دوازده قدم تا تسویه.</strong><p>مبلغ کل و جزئیات پرداخت هر پرواز را پیش از انتخاب ببین.</p></div></aside>
           <div className={styles.resultList}>
             <div className={styles.resultsToolbar}><span role="status" aria-live="polite">{results.length.toLocaleString("fa-IR")} پرواز مطابق انتخاب شما</span><label>مرتب‌سازی<select value={filters.sort} onChange={event => set("sort", event.target.value as FlightFilters["sort"])}><option value="recommended">پیشنهاد قسطی‌رو</option><option value="departure">زودترین حرکت</option><option value="monthly" disabled={!comparisonCurrency}>کمترین مبلغ قسط</option><option value="total" disabled={!comparisonCurrency}>کمترین مبلغ کل</option></select></label></div>
-            {unavailable ? <div className={styles.empty} role="alert"><FlightIcon /><h3>دریافت پروازها انجام نشد</h3><p>لطفاً چند لحظه بعد دوباره تلاش کن.</p><button className={styles.primary} onClick={() => router.refresh()}>تلاش دوباره</button></div> : results.length === 0 ? <div className={styles.empty}><FlightIcon /><h3>{scoped.length ? "برای این انتخاب پروازی پیدا نشد" : "پروازهای این بخش به‌زودی اینجا قرار می‌گیرند"}</h3><p>{scoped.length ? "تاریخ یا مسیر دیگری را انتخاب کن، یا فیلترها را بردار." : "برای بررسی مسیر و تاریخ دلخواهت، با کارشناس سفر در ارتباط باش."}</p>{scoped.length > 0 && <button className={styles.primary} onClick={() => setFilters(defaultFlightFilters(filters.scope))}>نمایش همه پروازهای این بخش</button>}<Link className={styles.textButton} href="/contact?product=flight">مشاوره برای انتخاب پرواز <FlightIcon kind="arrow" /></Link></div> : results.map(offer => <FlightCard key={offer.id} offer={offer} onSelect={() => setSelected(offer)} />)}
+            {unavailable ? <div className={styles.empty} role="alert"><FlightIcon /><h3>دریافت پروازها انجام نشد</h3><p>لطفاً چند لحظه بعد دوباره تلاش کن.</p><button className={styles.primary} onClick={() => router.refresh()}>تلاش دوباره</button></div> : results.length === 0 ? <div className={styles.empty}><FlightIcon /><h3>{scoped.length ? "برای این انتخاب پروازی پیدا نشد" : "پروازهای این بخش به‌زودی اینجا قرار می‌گیرند"}</h3><p>{scoped.length ? "تاریخ یا مسیر دیگری را انتخاب کن، یا فیلترها را بردار." : "برای بررسی مسیر و تاریخ دلخواهت، با کارشناس سفر در ارتباط باش."}</p>{scoped.length > 0 && <button className={styles.primary} onClick={() => setFilters(defaultFlightFilters(filters.scope))}>نمایش همه پروازهای این بخش</button>}<Link className={styles.textButton} href="/contact?product=flight">مشاوره برای انتخاب پرواز <FlightIcon kind="arrow" /></Link></div> : results.map(offer => <FlightCard key={offer.id} offer={offer} onSelect={() => setSelected(offer)} onDetails={() => setDetailOffer(offer)} />)}
             {resultsCopy?.body && <p className={styles.muted}>{resultsCopy.body}</p>}
           </div>
         </div>
@@ -125,6 +127,7 @@ export function FlightBrowser({ offers, content, unavailable, initial, today }: 
       {guides.length > 0 && <section className={styles.guideSection} aria-label="راهنمای پرواز"><div className={styles.guideGrid}>{guides.map((item, index) => <article key={item.id}><span className={styles.guideNumber}>{(index + 1).toLocaleString("fa-IR").padStart(2, "۰")}</span>{item.image && <Image src={item.image} alt={item.alt} width={360} height={190} className={styles.contentImage} unoptimized />}<h2>{item.title}</h2><p>{item.summary}</p><p>{item.body}</p></article>)}</div></section>}
       {questions.length > 0 && <section className={styles.faq} aria-label="پرسش‌های پرواز">{questions.map(item => <details key={item.id}><summary>{item.title}</summary><p>{item.summary}</p><p>{item.body}</p></details>)}</section>}
     </div>
+    {detailOffer && <FlightDetails offer={detailOffer} onClose={() => setDetailOffer(null)} onSelect={() => { setDetailOffer(null); setSelected(detailOffer); }} />}
     {selected && <FlightRequest offer={selected} travelers={filters.travelers} onClose={() => setSelected(null)} />}
   </div>;
 }
@@ -137,7 +140,7 @@ function Leg({ offer, leg, returning = false }: { offer: FlightOffer; leg: Fligh
   </div>{returning && <p className={styles.returnCarrier}>{leg.airline}{leg.cabin && ` · ${leg.cabin}`} · بار {leg.luggage.toLocaleString("fa-IR")} کیلوگرم</p>}</div>;
 }
 
-function FlightCard({ offer, onSelect }: { offer: FlightOffer; onSelect: () => void }) {
+function FlightCard({ offer, onSelect, onDetails }: { offer: FlightOffer; onSelect: () => void; onDetails: () => void }) {
   return <article className={styles.card} aria-label={`پرواز ${offer.origin} به ${offer.destination} ${offer.outbound.airline}`}>
     <div className={styles.cardMain}>
       <div className={styles.flightInfo}><div className={styles.carrierRow}><div className={styles.carrier}>{offer.outbound.logo ? <Image src={offer.outbound.logo} alt="" width={42} height={42} unoptimized /> : <span className={styles.carrierIcon}><FlightIcon /></span>}<div><h3>{offer.outbound.airline}</h3><span>{[offer.aircraft, offer.outbound.cabin].filter(Boolean).join(" · ")}</span></div></div><span className={styles.tripBadge}>{offer.tripType === "round-trip" ? "رفت‌وبرگشت" : "یک‌طرفه"}</span></div>
@@ -146,11 +149,6 @@ function FlightCard({ offer, onSelect }: { offer: FlightOffer; onSelect: () => v
       </div>
       <div className={styles.payment}><span className={styles.priceLabel}>مبلغ کل برای هر نفر</span><strong className={styles.total}>{flightMoney(offer.price, offer.currency)}</strong><div className={styles.paymentLine}><span>پیش‌پرداخت</span><b>{flightMoney(offer.downPayment, offer.currency)}</b></div><div className={styles.monthly}><span>۱۲ قسط ماهانه، هر قسط</span><strong>{flightMoney(offer.monthly, offer.currency)}</strong></div><button className={styles.primary} onClick={onSelect}>انتخاب پرواز <FlightIcon kind="arrow" /></button>{offer.validity && <small>اعتبار قیمت تا {flightDate(offer.validity)}</small>}</div>
     </div>
-    <details className={styles.cardDetails}><summary>جزئیات پرواز و شرایط پرداخت <span aria-hidden="true">⌄</span></summary><div className={styles.detailGrid}>
-      <div><h4>اطلاعات پرواز</h4><p>{offer.title}</p>{offer.body && <p>{offer.body}</p>}<p>ساعت‌ها به وقت محلی هر فرودگاه است.</p><p>بار دستی: {offer.cabinBaggage.toLocaleString("fa-IR")} کیلوگرم</p>{offer.outbound.stopDescription && <p>توقف رفت: {offer.outbound.stopDescription}</p>}{offer.inbound?.stopDescription && <p>توقف برگشت: {offer.inbound.stopDescription}</p>}{offer.inbound?.number && <p>شماره پرواز برگشت: <bdi>{offer.inbound.number}</bdi></p>}{offer.custom.map(field => <p key={field.label}>{field.label}: {field.value}</p>)}</div>
-      <div><h4>پرداخت در ۱۲ ماه</h4><p>پیش‌پرداخت: {flightMoney(offer.downPayment, offer.currency)}</p><p>۱۲ قسط برابر: هر قسط {flightMoney(offer.monthly, offer.currency)}</p><p>جمع کل پرداختی: {flightMoney(offer.price, offer.currency)}</p>{offer.terms && <p>{offer.terms}</p>}</div>
-      <div><h4>استرداد و تغییر تاریخ</h4><p>{offer.refund || "شرایط استرداد را پیش از نهایی‌کردن درخواست از کارشناس دریافت کن."}</p>{offer.changes && <p>{offer.changes}</p>}</div>
-      {(offer.documents || offer.entry) && <div><h4>مدارک و شرایط سفر</h4><p>{offer.documents}</p><p>{offer.entry}</p></div>}
-    </div></details>
+    <button className={styles.cardDetails} type="button" aria-haspopup="dialog" onClick={onDetails}><span>جزئیات پرواز و شرایط پرداخت</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
   </article>;
 }

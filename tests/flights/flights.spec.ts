@@ -1,6 +1,68 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+test("flight details dialog, hover, count and passenger handoff", async ({ page }) => {
+  await page.goto("/flights?destination=کیش");
+  const card = page.locator('article[aria-label^="پرواز"]');
+  const border = await card.evaluate(element => getComputedStyle(element).borderColor);
+  await card.hover();
+  await expect.poll(() => card.evaluate(element => getComputedStyle(element).borderColor)).not.toBe(border);
+  await page.screenshot({ path: "test-results/flight-card-hover.png", fullPage: true });
+  await card.getByRole("button", { name: "جزئیات پرواز و شرایط پرداخت" }).click();
+  await expect(page.getByRole("dialog")).toContainText("تغییر تاریخ پس از بررسی ظرفیت");
+  await expect(page.getByRole("dialog")).toContainText("این پرواز فقط در محیط آزمایش محلی وجود دارد");
+  const axe = await new AxeBuilder({ page }).include("dialog").analyze();
+  expect(axe.violations.filter(item => ["critical", "serious"].includes(item.impact || ""))).toEqual([]);
+  await page.screenshot({ path: "test-results/flight-details-dialog.png" });
+  await page.getByRole("button", { name: "انتخاب این پرواز" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("چند نفر همراهت هستند؟");
+  await dialog.getByRole("button", { name: "افزایش تعداد مسافر" }).click();
+  await dialog.getByRole("button", { name: /ادامه و تکمیل اطلاعات مسافران/ }).click();
+  await expect(page).toHaveURL(/flight-test-kish\/passengers\?travelers=2/);
+  await expect(page.locator('input[name^="first_name_"]')).toHaveCount(2);
+  await expect(page.locator('input[name^="latin_first_name_"]')).toHaveCount(0);
+  for (const width of [1440, 768, 390, 360]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+  const formAxe = await new AxeBuilder({ page }).include("main").analyze();
+  expect(formAxe.violations.filter(item => ["critical", "serious"].includes(item.impact || ""))).toEqual([]);
+  await page.screenshot({ path: "test-results/flight-passengers-mobile.png", fullPage: true });
+  await page.getByRole("button", { name: "جزئیات و شرایط پرواز" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(await page.getByRole("dialog").evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "جزئیات و شرایط پرواز" })).toBeFocused();
+});
+
+test("passport form keeps data on failure and retries the same submission", async ({ page }) => {
+  await page.goto("/flights/flight-test-istanbul/passengers?travelers=1");
+  await expect(page.locator('[name="document_type_0"]')).toHaveValue("passport");
+  const fields = { first_name: "آزمون", last_name: "مسافر", birth_date: "1990-01-01", nationality: "IR", document_number: "A12345678", expiry: "2031-01-01", latin_first_name: "Test", latin_last_name: "Traveler" };
+  for (const [key, value] of Object.entries(fields)) await page.locator(`[name="${key}_0"]`).fill(value);
+  await page.locator('[name="gender_0"]').selectOption("female");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: /ثبت اطلاعات و درخواست پرواز/ }).click();
+  await expect(page.locator("main").getByRole("alert")).toContainText("وارد حساب خودت شو");
+  await expect(page.locator('[name="first_name_0"]')).toHaveValue("آزمون");
+  let previousKey = "", attempts = 0;
+  await page.route("**/api/flights/requests", async route => {
+    const body = route.request().postDataJSON(); attempts++;
+    expect(body.passengers[0].document_number).toBe("A12345678");
+    expect(body.quote.currency).toBe("USD");
+    if (attempts === 1) { previousKey = body.submission_key; await route.fulfill({ status: 503, json: { detail: "خطای آزمایشی ارتباط" } }); }
+    else { expect(body.submission_key).toBe(previousKey); await route.fulfill({ json: { ok: true, id: "a".repeat(32) } }); }
+  });
+  await page.getByRole("button", { name: /ثبت اطلاعات و درخواست پرواز/ }).click();
+  await expect(page.locator("main").getByRole("alert")).toContainText("خطای آزمایشی ارتباط");
+  await expect(page.locator('[name="document_number_0"]')).toHaveValue("A12345678");
+  await page.getByRole("button", { name: /ثبت اطلاعات و درخواست پرواز/ }).click();
+  await expect(page.getByRole("heading", { name: "اطلاعات مسافران ثبت شد" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /پیگیری درخواست/ })).toHaveAttribute("href", `/dashboard/requests#request-${"a".repeat(32)}`);
+  expect(page.url()).not.toContain("A12345678");
+});
+
 test("admin currencies, international direct filter, passenger counter and selection", async ({ page }) => {
   await page.goto("/flights");
   await expect(page.getByRole("button", { name: "پرواز داخلی", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -26,12 +88,16 @@ test("admin currencies, international direct filter, passenger counter and selec
   await page.getByLabel(/حداکثر مبلغ هر قسط/).fill("750000");
   await expect(cards).toHaveCount(1);
   await page.getByLabel(/حداکثر مبلغ هر قسط/).fill("");
-  await cards.locator("summary").click();
-  await expect(cards).toContainText("۱۲ قسط برابر");
+  const detailButton = cards.getByRole("button", { name: "جزئیات پرواز و شرایط پرداخت" });
+  await detailButton.click();
+  await expect(page.getByRole("dialog")).toContainText("یک پیش‌پرداخت + ۱۲ قسط");
+  await expect(page.getByRole("dialog")).toContainText("قوانین استرداد نمونه");
+  await page.keyboard.press("Escape");
+  await expect(detailButton).toBeFocused();
   await page.getByRole("button", { name: "انتخاب پرواز", exact: true }).click();
   await expect(page.getByRole("dialog")).toContainText("تهران به کیش");
-  await page.getByRole("button", { name: "ثبت درخواست این پرواز", exact: true }).click();
-  await expect(page.getByRole("link", { name: "ورود و تکمیل اطلاعات", exact: true })).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "افزایش تعداد مسافر" }).click();
+  await expect(page.getByRole("dialog")).toContainText("۲۴٬۰۰۰٬۰۰۰ تومان");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).not.toBeVisible();
   await expect(page.getByRole("button", { name: "انتخاب پرواز", exact: true })).toBeFocused();
@@ -100,4 +166,42 @@ test("admin changes are reflected in flight offers and content", async ({ page }
   await page.goto("/flights");
   await page.getByText("پرسش آزمایشی مدیریت پرواز", { exact: true }).click();
   await expect(page.getByText("پاسخ ثبت‌شده از پنل پرواز", { exact: true })).toBeVisible();
+});
+
+test("updated flight conditions refresh without losing passengers and require renewed consent", async ({ page, context }) => {
+  await page.goto("/flights/flight-test-kish/passengers?travelers=1");
+  for (const [key, value] of Object.entries({ first_name: "آزمون", last_name: "مسافر", birth_date: "1990-01-01", document_number: "0123456789" })) {
+    await page.locator(`[name="${key}_0"]`).fill(value);
+  }
+  await page.locator('[name="gender_0"]').selectOption("female");
+  await page.getByRole("checkbox").check();
+  const admin = await context.newPage();
+  const origin = "http://127.0.0.1:3144";
+  const login = await admin.request.get(origin + "/admin/login");
+  const token = (await login.text()).match(/name="csrf" value="([^"]+)"/)![1];
+  await admin.request.post(origin + "/admin/login", { form: { csrf: token, username: "flighttest", password: "Flight-test-only-Password-4689" } });
+  await admin.goto(origin + "/admin/catalog/tickets?edit=flight-test-kish");
+  await admin.locator('[name="time"]').fill("09:20");
+  await admin.getByRole("button", { name: "ذخیره محتوا" }).click();
+  await admin.close();
+  let oldVersion = 0;
+  await page.route("**/api/flights/requests", async route => {
+    const body = route.request().postDataJSON();
+    if (!oldVersion) {
+      oldVersion = body.offer_version;
+      await route.fulfill({ status: 409, json: { detail: "اطلاعات پرواز تغییر کرده است" } });
+    } else {
+      expect(body.offer_version).toBeGreaterThan(oldVersion);
+      expect(body.passengers[0].first_name).toBe("آزمون");
+      await route.fulfill({ json: { ok: true, id: "b".repeat(32) } });
+    }
+  });
+  await page.getByRole("button", { name: /ثبت اطلاعات و درخواست پرواز/ }).click();
+  await page.getByRole("button", { name: "دریافت اطلاعات به‌روز پرواز" }).click();
+  await expect(page.locator("aside")).toContainText("09:20");
+  await expect(page.locator('[name="first_name_0"]')).toHaveValue("آزمون");
+  await expect(page.getByRole("checkbox")).not.toBeChecked();
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: /ثبت اطلاعات و درخواست پرواز/ }).click();
+  await expect(page.getByRole("heading", { name: "اطلاعات مسافران ثبت شد" })).toBeVisible();
 });

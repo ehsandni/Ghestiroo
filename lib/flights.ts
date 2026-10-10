@@ -10,7 +10,7 @@ export type FlightLeg = {
   cabin: string; luggage: number;
 };
 export type FlightOffer = {
-  id: string; title: string; scope: FlightScope; tripType: "one-way" | "round-trip";
+  id: string; version: number; title: string; scope: FlightScope; tripType: "one-way" | "round-trip";
   origin: string; destination: string; originCode: string; destinationCode: string;
   outbound: FlightLeg; inbound: FlightLeg | null; aircraft: string; cabinBaggage: number;
   price: number; currency: FlightCurrency; downPayment: number; monthly: number;
@@ -73,7 +73,7 @@ export function mapFlightOffers(catalog: PublishedCatalog, airlines: PublishedRe
       const label = field.options.find(([key]) => key === String(value))?.[1];
       return [{ label: field.label, value: label || (typeof value === "boolean" ? value ? "بله" : "خیر" : typeof value === "number" ? value.toLocaleString("fa-IR") : String(value)) }];
     });
-    return [{ id: item.id, title: item.title, scope: d.scope, tripType, origin: text(d.origin), destination: text(d.destination_text),
+    return [{ id: item.id, version: number(item.version), title: item.title, scope: d.scope, tripType, origin: text(d.origin), destination: text(d.destination_text),
       originCode: text(d.origin_airport), destinationCode: text(d.destination_airport), outbound: leg(false), inbound: tripType === "round-trip" ? leg(true) : null,
       aircraft: text(d.vehicle), cabinBaggage: number(d.cabin_baggage), price: item.price, currency, downPayment, monthly,
       availability: d.availability === "on_request" ? "on_request" : "available", capacity: number(d.capacity), validity: text(d.price_valid_until),

@@ -46,7 +46,7 @@ export function JourneyRequests() {
     </details>
     <div aria-live="polite">{error && <p role="alert" className={styles.error}>{error} <button onClick={reload}>تلاش دوباره</button></p>}{notice && <p className={styles.success}>{notice}</p>}</div>
     {requests && requests.length > 0 && <div className={styles.heading}><h2>درخواست‌ها و گفت‌وگوهای من</h2><button onClick={reload} disabled={busy}>دریافت پاسخ‌های جدید</button></div>}
-    {requests?.map(item => <details className={styles.card} key={item.id}><summary>{item.title} · {item.status_label}</summary>
+    {requests?.map(item => <details className={styles.card} key={item.id} id={`request-${item.id}`}><summary>{item.title} · {item.status_label}</summary>
       <p>{item.destination}{item.travel_date && ` · ${new Date(item.travel_date).toLocaleDateString("fa-IR")}`} · {item.travelers.toLocaleString("fa-IR")} مسافر</p>
       {item.case_id && <p><a href={`#case-${item.case_id}`}>مشاهده پیشنهاد و پرونده اقساطی</a></p>}
       <div className={styles.conversation} aria-label={`گفت‌وگوی ${item.title}`}>{item.messages.map(message => <article className={message.author_kind === "customer" ? styles.customerMessage : styles.staffMessage} key={message.id}><strong>{message.author_kind === "customer" ? "شما" : message.author}</strong><p className={styles.terms}>{message.body}</p><time>{new Date(message.created_at).toLocaleString("fa-IR")}</time></article>)}</div>

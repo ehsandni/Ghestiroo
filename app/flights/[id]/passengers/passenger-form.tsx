@@ -1,0 +1,75 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useRef, useState, type FormEvent } from "react";
+import { flightDate, flightMoney, type FlightOffer } from "@/lib/flights";
+import { FlightDetails } from "../../flight-details";
+import styles from "./passengers.module.css";
+
+const keys = ["first_name", "last_name", "gender", "nationality", "birth_date", "document_type", "document_number", "latin_first_name", "latin_last_name", "expiry"] as const;
+const digits = (value: string) => value.replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) - (digit >= "۰" ? 1776 : 1632)));
+
+export function PassengerForm({ offer, count, today }: { offer: FlightOffer; count: number; today: string }) {
+  const router = useRouter();
+  const foreign = offer.scope === "international";
+  const [passport, setPassport] = useState(() => Array<boolean>(count).fill(foreign));
+  const [details, setDetails] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState("");
+  const [accountNeeded, setAccountNeeded] = useState(false), [changed, setChanged] = useState(false), [sent, setSent] = useState(false);
+  const [requestId, setRequestId] = useState("");
+  const pending = useRef(false), submissionKey = useRef("");
+  const errorRef = useRef<HTMLDivElement>(null);
+  const returnTo = `/flights/${encodeURIComponent(offer.id)}/passengers?travelers=${count}`;
+  const accountPath = `/account?returnTo=${encodeURIComponent(returnTo)}`;
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (pending.current || sent) return;
+    const form = event.currentTarget, data = new FormData(form);
+    const passengers = Array.from({ length: count }, (_, index) => Object.fromEntries(keys.map(key => [key, String(data.get(`${key}_${index}`) || "").trim()])));
+    pending.current = true; setBusy(true); setError(""); setAccountNeeded(false); setChanged(false);
+    submissionKey.current ||= crypto.randomUUID();
+    try {
+      const response = await fetch("/api/flights/requests", { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(35_000), body: JSON.stringify({
+        submission_key: submissionKey.current, flight_id: offer.id, offer_version: offer.version, travelers: count, passengers,
+        quote: { price: offer.price, currency: offer.currency, down_payment: offer.downPayment, monthly_installment: offer.monthly },
+      }) });
+      const result = await response.json();
+      if (!response.ok) {
+        setAccountNeeded(response.status === 401 || result.code === "PROFILE_REQUIRED"); setChanged(response.status === 409 || response.status === 410);
+        throw new Error(typeof result.detail === "string" ? result.detail : "ثبت اطلاعات انجام نشد. دوباره تلاش کن.");
+      }
+      if (!result.ok || typeof result.id !== "string") throw new Error("تأیید ثبت دریافت نشد. دوباره تلاش کن.");
+      setRequestId(result.id); form.reset(); setSent(true);
+    } catch (cause) {
+      setError(cause instanceof Error && cause.name !== "TimeoutError" ? cause.message : "ارتباط کامل نشد. اطلاعات فرم حفظ شده؛ دوباره تلاش کن.");
+      requestAnimationFrame(() => errorRef.current?.focus());
+    } finally { pending.current = false; setBusy(false); }
+  }
+
+  if (sent) return <div className={styles.page}><section className={styles.success} role="status"><span aria-hidden="true">✓</span><h1>اطلاعات مسافران ثبت شد</h1><p>درخواست پرواز {offer.origin} به {offer.destination} برای {count.toLocaleString("fa-IR")} مسافر به کارشناس ارسال شد.</p><p>وضعیت بررسی و پاسخ کارشناس را در حساب خودت پیگیری کن.</p><Link className={styles.primary} href={`/dashboard/requests#request-${requestId}`}>پیگیری درخواست ←</Link><Link href={`/flights?scope=${offer.scope}`}>بازگشت به پروازها</Link></section></div>;
+  return <div className={styles.page}>
+    <Link className={styles.back} href={`/flights?scope=${offer.scope}&travelers=${count}`}>→ بازگشت به پروازها</Link>
+    <ol className={styles.steps} aria-label="مراحل درخواست پرواز"><li>۱ <span>انتخاب پرواز و تعداد</span></li><li aria-current="step">۲ <span>اطلاعات مسافران</span></li><li>۳ <span>ثبت و پیگیری درخواست</span></li></ol>
+    <header className={styles.heading}><span>یک قدم نزدیک‌تر به سفر</span><h1>مشخصات هم‌سفرها را کامل کن</h1><p>اطلاعات هر نفر را مطابق مدرک شناسایی او وارد کن.</p></header>
+    <div className={styles.layout}><form onSubmit={submit} className={styles.form}>
+      <fieldset disabled={busy} className={styles.formFields}>
+        {Array.from({ length: count }, (_, index) => <fieldset key={index} className={styles.person}><legend><span>{(index + 1).toLocaleString("fa-IR")}</span> مسافر {(index + 1).toLocaleString("fa-IR")}</legend>
+          <div className={styles.grid}>
+            <label>نام<input name={`first_name_${index}`} required maxLength={100} autoComplete="off" /></label>
+            <label>نام خانوادگی<input name={`last_name_${index}`} required maxLength={100} autoComplete="off" /></label>
+            <label>جنسیت<select name={`gender_${index}`} required defaultValue=""><option value="" disabled>انتخاب کن</option><option value="male">مرد</option><option value="female">زن</option></select></label>
+            <label>تاریخ تولد (میلادی)<input name={`birth_date_${index}`} type="date" required min="1900-01-01" max={today} /></label>
+            <label>ملیت (کد کشور)<input name={`nationality_${index}`} defaultValue="IR" required minLength={2} maxLength={2} pattern="[A-Za-z]{2}" dir="ltr" title="کد دوحرفی کشور؛ برای ایران IR" onChange={event => { if (event.target.value.toUpperCase() !== "IR") setPassport(current => current.map((value, i) => i === index ? true : value)); }} /><small>برای ایران IR؛ مطابق کشور صادرکنندهٔ مدرک.</small></label>
+            <label>مدرک شناسایی<select name={`document_type_${index}`} value={passport[index] ? "passport" : "national_id"} onChange={event => setPassport(current => current.map((value, i) => i === index ? event.target.value === "passport" : value))}>{!foreign && <option value="national_id">کد ملی ایران</option>}<option value="passport">گذرنامه</option></select></label>
+            <label>{passport[index] ? "شماره گذرنامه" : "کد ملی"}<input name={`document_number_${index}`} key={String(passport[index])} required maxLength={passport[index] ? 20 : 10} minLength={passport[index] ? 5 : 10} pattern={passport[index] ? "[A-Za-z0-9]{5,20}" : "[0-9۰-۹٠-٩]{10}"} inputMode={passport[index] ? "text" : "numeric"} dir="ltr" autoComplete="off" onInput={event => { event.currentTarget.value = digits(event.currentTarget.value).toUpperCase(); }} /></label>
+            {passport[index] && <><label>تاریخ انقضای گذرنامه (میلادی)<input name={`expiry_${index}`} type="date" required min={offer.inbound ? offer.inbound.arrivalDate || offer.inbound.date : offer.outbound.arrivalDate || offer.outbound.date} /></label><label>نام لاتین مطابق گذرنامه<input name={`latin_first_name_${index}`} required maxLength={100} dir="ltr" autoComplete="off" /></label><label>نام خانوادگی لاتین مطابق گذرنامه<input name={`latin_last_name_${index}`} required maxLength={100} dir="ltr" autoComplete="off" /></label></>}
+          </div>
+        </fieldset>)}
+        <label className={styles.consent}><input key={offer.version} type="checkbox" required />صحت مشخصات مسافران و شرایط این پرواز را تأیید می‌کنم.</label>
+      </fieldset>
+      {error && <div ref={errorRef} tabIndex={-1} role="alert" className={styles.error}><p>{error}</p>{accountNeeded && <p><a href={`/login?next=${encodeURIComponent(accountPath)}`} target="_blank" rel="noopener noreferrer">ورود و تکمیل حساب در پنجرهٔ جدید</a>؛ سپس به همین فرم برگرد و دوباره ثبت را بزن.</p>}{changed && <button type="button" className={styles.detailsButton} onClick={() => router.refresh()}>دریافت اطلاعات به‌روز پرواز</button>}</div>}
+      <div className={styles.submitRow}><p>درخواست برای بررسی ظرفیت و هماهنگی سفر ثبت می‌شود.</p><button className={styles.primary} disabled={busy} aria-busy={busy}>{busy ? "در حال ثبت اطلاعات…" : "ثبت اطلاعات و درخواست پرواز ←"}</button></div>
+    </form><aside className={styles.summary}><span className={styles.summaryBadge}>{offer.tripType === "round-trip" ? "رفت‌وبرگشت" : "یک‌طرفه"} · {count.toLocaleString("fa-IR")} مسافر</span><h2>{offer.origin} <span aria-hidden="true">←</span> {offer.destination}</h2><p>{offer.outbound.airline}</p><div className={styles.dates}><span>رفت</span><b>{flightDate(offer.outbound.date)} · <bdi>{offer.outbound.time}</bdi></b>{offer.inbound && <><span>برگشت</span><b>{flightDate(offer.inbound.date)} · <bdi>{offer.inbound.time}</bdi></b></>}</div><button className={styles.detailsButton} type="button" onClick={() => setDetails(true)}>جزئیات و شرایط پرواز ⌄</button><dl><div><dt>مبلغ هر نفر</dt><dd>{flightMoney(offer.price, offer.currency)}</dd></div><div><dt>پیش‌پرداخت مجموع</dt><dd>{flightMoney(offer.downPayment * count, offer.currency)}</dd></div><div className={styles.installment}><dt>۱۲ قسط؛ مبلغ هر قسط مجموع</dt><dd>{flightMoney(offer.monthly * count, offer.currency)}</dd></div><div className={styles.total}><dt>جمع کل {count.toLocaleString("fa-IR")} نفر</dt><dd>{flightMoney(offer.price * count, offer.currency)}</dd></div></dl><p>مبلغ‌ها بر اساس تعداد مسافران و پیشنهاد انتخابی محاسبه شده‌اند.</p></aside></div>
+    {details && <FlightDetails offer={offer} onClose={() => setDetails(false)} />}
+  </div>;
+}
