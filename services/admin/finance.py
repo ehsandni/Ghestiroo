@@ -5,6 +5,21 @@ from sqlalchemy import select, func
 from .models import Case, Payment, Guarantee, Installment, Allocation, Activity, Notification, Refund, now
 
 def fail(message): raise HTTPException(400, message)
+
+def simple_installment_quote(principal, deposit_bps=3000, interest_bps=600, months=12, upfront=0):
+    """Integer toman, round-half-up at each final payment; simple interest on original balance.
+
+    The returned total already includes financing. Contract conversion must use fee=0.
+    Existing contract settlement is unchanged; it consumes total/down/months as before.
+    """
+    if any(type(n) is not int for n in (principal, deposit_bps, interest_bps, months, upfront)) or not 0 < principal <= 9_000_000_000_000 or not 0 < deposit_bps < 10000 or not 0 <= interest_bps <= 10000 or months != 12 or not 0 <= upfront <= 9_000_000_000_000:
+        fail("پارامترهای محاسبه اقساط معتبر نیست.")
+    def rounded(n, d): return (2 * n + d) // (2 * d)
+    down = rounded(principal * deposit_bps, 10000)
+    monthly = rounded(principal * (10000-deposit_bps) * (10000+interest_bps*months), 10000*10000*months)
+    total = down + months * monthly + upfront
+    if not down or not monthly or total > 9_000_000_000_000: fail("مبلغ طرح اقساط خارج از محدوده مجاز است.")
+    return dict(principal=principal, upfront_extras=upfront, down_payment=down+upfront, monthly_installment=monthly, months=months, total=total, currency="IRT")
 def audit(db, actor, action, target, detail=""):
     db.add(Activity(actor=actor, action=action, target=target, detail=detail))
 

@@ -13,8 +13,9 @@ function CalendarIcon() {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="3" /><path d="M8 3v4m8-4v4M4 11h16m-12 5h2m4 0h2" /></svg>;
 }
 
-export function BirthDatePicker({ value, onChange, today, disabled, invalid, describedBy }: {
+export function BirthDatePicker({ value, onChange, today, disabled, invalid, describedBy, id = "profile-birthDate", labelId = "birthdate-label" }: {
   value: string; onChange: (value: string) => void; today: string; disabled: boolean; invalid: boolean; describedBy: string;
+  id?: string; labelId?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<CalendarKind>("persian");
@@ -30,6 +31,7 @@ export function BirthDatePicker({ value, onChange, today, disabled, invalid, des
   const dialog = useRef<HTMLDialogElement>(null);
   const headingId = useId();
   const dialogId = useId();
+  const valueId = id === "profile-birthDate" ? "profile-birthdate-value" : `${id}-value`;
   const months = kind === "persian" ? PERSIAN_MONTHS : GREGORIAN_MONTHS;
   const minimumYear = calendarDate(MIN_BIRTH_DATE, kind).year;
   const maximumDate = calendarDate(maximum, kind);
@@ -144,8 +146,8 @@ export function BirthDatePicker({ value, onChange, today, disabled, invalid, des
     ?? availableDates.find((date) => date.getTime() === selected?.getTime())?.getTime()
     ?? availableDates[0]?.getTime();
   return <>
-    <button id="profile-birthDate" type="button" ref={trigger} className={`${styles.trigger} ${value ? styles.filled : ""}`} disabled={disabled} onClick={show} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? dialogId : undefined} aria-invalid={invalid} aria-describedby={describedBy} aria-labelledby="birthdate-label profile-birthdate-value">
-      <span id="profile-birthdate-value">{selectedParts ? <>{fa(selectedParts.day)} {PERSIAN_MONTHS[selectedParts.month - 1]} {fa(selectedParts.year)}</> : "انتخاب تاریخ تولد"}</span><CalendarIcon />
+    <button id={id} type="button" ref={trigger} className={`${styles.trigger} ${value ? styles.filled : ""}`} disabled={disabled} onClick={show} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? dialogId : undefined} aria-invalid={invalid} aria-describedby={describedBy} aria-labelledby={`${labelId} ${valueId}`}>
+      <span id={valueId}>{selectedParts ? <>{fa(selectedParts.day)} {PERSIAN_MONTHS[selectedParts.month - 1]} {fa(selectedParts.year)}</> : "انتخاب تاریخ تولد"}</span><CalendarIcon />
     </button>
     <input type="hidden" name="birthDate" value={value} />
     {open ? createPortal(<dialog ref={dialog} id={dialogId} className={styles.popup} dir="rtl" style={position} aria-labelledby={headingId} onCancel={close} onClose={close} onClick={(event) => { if (event.target === event.currentTarget) { const rect = event.currentTarget.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) close(); } }}>

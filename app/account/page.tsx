@@ -4,12 +4,14 @@ import { AccountProfile } from "./account-profile";
 import { EMPTY_PROFILE } from "./profile-model";
 import { getProfile } from "./profile-repository";
 import { todayInTehran } from "./birth-date-calendar";
+import { safeTrainReturn } from "@/app/trains/train-return";
 
 export const metadata: Metadata = { title: "پروفایل کاربری", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 function safeReturnPath(value: string | string[] | undefined) {
   if (typeof value !== "string") return null;
+  if (value.startsWith("/trains")) return safeTrainReturn(value);
   if (/^\/flights\/[a-zA-Z0-9-]{1,80}\/passengers\?travelers=(?:[1-9]|1[0-8])(?:&adults=[1-9]&children=[0-8]&infants=[0-9])?$/.test(value)) return value;
   return /^\/(hotels|flights|tours)(\/[a-z0-9-]+)?$/.test(value) ? value : null;
 }

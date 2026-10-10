@@ -112,6 +112,8 @@ async def save_record(db,user,kind,data,item=None):
     values["external_id"]=str(data.get("external_id",values.get("external_id") or "")).strip() or None
     if values["external_id"] and len(values["external_id"])>120: fail("شناسه خارجی بیش از ۱۲۰ نویسه است.")
     validate_travel_record(db,kind,details,values,item)
+    from .train_rules import validate_train_record
+    validate_train_record(db,kind,details,values)
     if kind == "tours":
         validate_tour_price(details, values)
     if kind == "tour-content":

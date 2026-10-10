@@ -65,7 +65,7 @@ def passenger_payload(db, case):
     initial=[]
     if not item:
         lead=db.scalar(select(TravelRequest).where(TravelRequest.case_id==case.id,TravelRequest.customer_id==case.customer_id))
-        rows=(lead.flight_details or {}).get("passengers",[]) if lead else []
+        rows=(lead.train_details or lead.flight_details or {}).get("passengers",[]) if lead else []
         if len(rows)==case.traveler_count and (not case.passport_required or all(row.get("document_type")=="passport" for row in rows)):
             initial=rows
     return {"count":case.traveler_count,"passport_required":case.passport_required,"revision":item.revision if item else 0,"status":item.status if item else "missing","note":item.note if item else "","passengers":item.passengers if item else initial}

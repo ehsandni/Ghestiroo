@@ -19,6 +19,7 @@ document.querySelectorAll('[data-repeat]').forEach(fieldset=>{
 document.querySelectorAll('[data-catalog-form]').forEach(form=>{
  function update(){
   const values=Object.fromEntries(new FormData(form));
+  if(form.dataset.catalogKind==='train-vehicles')values.transport='train';
   const matches=rules=>Object.entries(rules).every(([key,choices])=>choices.includes(values[key]||''));
   form.querySelectorAll('[data-field]').forEach(wrapper=>{
    const active=matches(JSON.parse(wrapper.dataset.when));
@@ -42,7 +43,7 @@ document.querySelectorAll('[data-catalog-form]').forEach(form=>{
    if(!compatible&&option.selected)option.parentElement.value='';
   });
  }
- form.addEventListener('change',event=>{if(['scope','transport','status','price_mode','section','trip_type'].includes(event.target.name))update()});
+ form.addEventListener('change',event=>{if(['scope','transport','status','price_mode','section','trip_type','wagon','private_compartment'].includes(event.target.name))update()});
  form.addEventListener('catalog:rows',update);
  update();
 });
