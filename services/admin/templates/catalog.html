@@ -1,9 +1,10 @@
 {% extends 'base.html' %}
 {% block content %}
 <section class="panel">
+  {% if kind=='tickets' %}<div class="scope-guide"><b>مشاهده و مدیریت پروازها</b><p><a class="button small" href="/admin/catalog/tickets?transport=flight&scope=domestic">پرواز داخلی</a> <a class="button small" href="/admin/catalog/tickets?transport=flight&scope=international">پرواز خارجی</a> <a class="button small" href="/admin/catalog/flight-content">متن و بخش‌های صفحه پرواز</a> <a class="button small" href="/flights">مشاهده صفحه پرواز</a></p></div>{% endif %}
   <div class="section-heading"><div><span class="eyebrow">{{ 'ویرایش محتوا' if item else 'محتوای جدید' }}</span><h1>{{ 'ویرایش' if item else 'افزودن' }} {{ config.singular }}</h1></div>{% if item %}<a class="button" href="/admin/catalog/{{ kind }}">انصراف از ویرایش</a>{% endif %}</div>
   {% if can(user,'settings') %}<p><a class="button small" href="/admin/catalog-fields/{{ kind }}">مدیریت فیلدها و ساختار این بخش</a></p>{% endif %}
-  <form action="/admin/catalog/{{ kind }}/save" method="post" enctype="multipart/form-data" class="form-grid" data-catalog-form>
+  <form action="/admin/catalog/{{ kind }}/save" method="post" enctype="multipart/form-data" class="form-grid" data-catalog-form data-catalog-kind="{{ kind }}">
     {{ token() }}
     {% if item %}<input type="hidden" name="id" value="{{ item.id }}"><input type="hidden" name="version" value="{{ item.version }}">{% endif %}
     {% if scoped %}
@@ -44,6 +45,7 @@
         {% if field.get('help') %}<small class="field-help">{{ field.help }}</small>{% endif %}
       </div>
     {% endfor %}
+    {% if kind=='tickets' %}<div class="scope-guide wide" data-flight-payment-note hidden><b>طرح ثابت ۱۲ماهه پرواز</b><p>قیمت کل هر نفر = پیش‌پرداخت + ۱۲ × مبلغ هر قسط. این جمع در سرور محاسبه می‌شود. برای داخلی تومان، و برای خارجی تومان، دلار یا یورو را انتخاب کنید.</p><output data-flight-total aria-live="polite"></output><p data-flight-currency-error hidden>واحد پول فعلی برای این پرواز مجاز نیست؛ مبلغ و ارز را با هم اصلاح کنید.</p></div>{% endif %}
     <div class="form-actions wide"><button class="button primary">{{ icon('check') }} ذخیره محتوا</button><span class="muted">{{ 'فروش این خدمات فقط به‌صورت اقساطی انجام می‌شود.' if kind in ['tours','hotels','tickets','visas'] else 'تغییرات با نام کاربری شما ثبت می‌شوند.' }}</span></div>
   </form>
 </section>
@@ -61,4 +63,5 @@
   {% else %}<div class="empty compact">{{ icon(config.icon) }}<h3>محتوایی پیدا نشد</h3><p>محتوای جدید ثبت کنید یا فیلترهای فهرست را تغییر دهید.</p></div>{% endfor %}
   <div class="pagination">{% if page>1 %}<a class="button small" href="?page={{ page-1 }}&q={{ q|urlencode }}&scope={{ scope_filter }}&transport={{ transport_filter }}">صفحه قبل</a>{% endif %}{% if page*30<total %}<a class="button small" href="?page={{ page+1 }}&q={{ q|urlencode }}&scope={{ scope_filter }}&transport={{ transport_filter }}">صفحه بعد</a>{% endif %}</div>
 </section>
+{% if kind=='tickets' %}<script src="/admin/static/flights.js?v=1" defer></script>{% endif %}
 {% endblock %}

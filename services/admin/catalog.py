@@ -127,6 +127,46 @@ CATALOG["tickets"]["fields"]=[*classification_fields(),
     *price, f("refund_rules", "قوانین استرداد", "textarea"), *international_fields(),
     f("featured", "نمایش در پرفروش‌ها", "checkbox")]
 
+# Flight offers use one explicit currency and twelve equal monthly installments.
+# These fields also become columns in the existing Excel import/export contract.
+ROUND_TRIP = {"transport": ["flight"], "trip_type": ["round-trip"]}
+CATALOG["tickets"]["fields"] += [
+    f("trip_type", "نوع مسیر پرواز", "select", options=[("one-way", "یک‌طرفه"), ("round-trip", "رفت‌وبرگشت")], when=FLIGHT, publish_required=True),
+    f("down_payment", "پیش‌پرداخت پرواز", "number", when=FLIGHT, publish_required=True,
+      help="در همان واحد پول انتخاب‌شده؛ مبلغ کل پرواز از پیش‌پرداخت + ۱۲ قسط محاسبه می‌شود."),
+    f("monthly_installment", "مبلغ هر یک از ۱۲ قسط", "number", when=FLIGHT, publish_required=True,
+      help="۱۲ قسط برابر؛ مبلغ‌ها عدد صحیح در واحد انتخاب‌شده هستند. برای پرواز داخلی فقط تومان مجاز است."),
+    f("availability", "وضعیت عرضه پرواز", "select", options=AVAILABILITY, when=FLIGHT, publish_required=True),
+    f("booking_deadline", "آخرین روز درخواست پرواز", "date", when=FLIGHT),
+    f("price_valid_until", "اعتبار قیمت تا", "date", when=FLIGHT),
+    f("duration_minutes", "مدت پرواز رفت به دقیقه", "number", when=FLIGHT),
+    f("stops", "تعداد توقف رفت", "number", when=FLIGHT),
+    f("stop_description", "فرودگاه و مدت توقف رفت", when=FLIGHT),
+    f("cabin_baggage", "بار دستی به کیلوگرم", "number", when=FLIGHT),
+    f("return_date", "تاریخ حرکت برگشت", "date", when=ROUND_TRIP, publish_required=True),
+    f("return_time", "ساعت حرکت برگشت (محلی)", "time", when=ROUND_TRIP, publish_required=True),
+    f("return_arrival_date", "تاریخ رسیدن برگشت", "date", when=ROUND_TRIP),
+    f("return_arrival", "ساعت رسیدن برگشت (محلی)", "time", when=ROUND_TRIP),
+    f("return_flight_number", "شماره پرواز برگشت", when=ROUND_TRIP),
+    f("return_airline", "ایرلاین برگشت", "relation", target="airlines", when=ROUND_TRIP),
+    f("return_duration_minutes", "مدت پرواز برگشت به دقیقه", "number", when=ROUND_TRIP),
+    f("return_stops", "تعداد توقف برگشت", "number", when=ROUND_TRIP),
+    f("return_stop_description", "فرودگاه و مدت توقف برگشت", when=ROUND_TRIP),
+    f("return_luggage", "بار مجاز برگشت به کیلوگرم", "number", when=ROUND_TRIP),
+    f("return_class", "کلاس پرواز برگشت", when=ROUND_TRIP),
+    f("change_rules", "قوانین تغییر تاریخ پرواز", "textarea", when=FLIGHT),
+    f("installment_terms", "شرایط طرح ۱۲ماهه پرواز", "textarea", when=FLIGHT),
+    f("body", "اطلاعات تکمیلی پرواز", "textarea", when=FLIGHT),
+    f("image", "تصویر مقصد پرواز", "file", when=FLIGHT),
+    f("alt", "شرح تصویر مقصد", when=FLIGHT),
+    f("sort_order", "ترتیب نمایش پرواز", "number", when=FLIGHT),
+]
+CATALOG["flight-content"] = dict(title="محتوا و بخش‌های صفحه پرواز", singular="بخش صفحه پرواز", group="مدیریت محتوا", icon="document", fields=[
+    f("placement", "بخش صفحه", "select", options=[("intro", "عنوان و معرفی صفحه"), ("destinations", "عنوان مقصدهای موجود"), ("results", "عنوان نتایج"), ("guide", "راهنمای انتخاب پرواز"), ("faq", "پرسش و پاسخ")]),
+    f("scope", "نمایش برای", "select", options=[("", "داخلی و خارجی"), *SCOPES.items()]),
+    *content,
+])
+
 ROLES = {"owner":"مدیر کل", "finance":"مدیر مالی", "reviewer":"کارشناس مالی", "sales":"کارشناس فروش", "operations":"عملیات سفر", "content":"مدیر محتوا", "support":"پشتیبانی", "auditor":"ناظر"}
 PERMISSIONS = {
  "owner": {"users","catalog","finance","approve","sales","operations","support","reports","staff","settings"},

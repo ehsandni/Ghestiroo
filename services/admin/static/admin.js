@@ -42,7 +42,7 @@ document.querySelectorAll('[data-catalog-form]').forEach(form=>{
    if(!compatible&&option.selected)option.parentElement.value='';
   });
  }
- form.addEventListener('change',event=>{if(['scope','transport','status'].includes(event.target.name))update()});
+ form.addEventListener('change',event=>{if(['scope','transport','status','trip_type'].includes(event.target.name))update()});
  form.addEventListener('catalog:rows',update);
  update();
 });

@@ -9,6 +9,7 @@ from .models import Catalog, CatalogLink, Departure, Rate
 from .storage import save_upload
 from .finance import audit, fail
 from .catalog_fields import catalog_config
+from .flight_rules import validate_flight
 
 def digits(value): return str(value).translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩","01234567890123456789")).replace(",","").replace("٬","").strip()
 def integer(value,default=0):
@@ -36,7 +37,7 @@ async def save_record(db,user,kind,data,item=None):
         if not field_active(field,context):
             details.pop(key,None)
             continue
-        if key in {"scope","transport"}: raw=context.get(key,"")
+        if key in {"scope","transport","trip_type","availability","placement"}: raw=context.get(key,"")
         if typ in {"file","files"}:
             if typ=="file":
                 uploaded=await save_upload(db,raw,False)
@@ -108,6 +109,11 @@ async def save_record(db,user,kind,data,item=None):
     values["external_id"]=str(data.get("external_id",values.get("external_id") or "")).strip() or None
     if values["external_id"] and len(values["external_id"])>120: fail("شناسه خارجی بیش از ۱۲۰ نویسه است.")
     validate_travel_record(db,kind,details,values,item)
+    if kind == "tickets":
+        validate_flight(details, values)
+        return_carrier = db.get(Catalog, details["return_airline"]) if details.get("return_airline") else None
+        if return_carrier and return_carrier.details.get("transport", "flight") != "flight":
+            fail("شرکت برگشت باید از نوع هواپیمایی باشد.")
     if kind=="tours":
         package_hotels={identifier.strip() for package in details.get("packages",[]) for identifier in package.get("hotels","").split(",") if identifier.strip()}
         links.extend(("packages",identifier) for identifier in package_hotels)
