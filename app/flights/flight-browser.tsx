@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { defaultFlightFilters, filterFlights, flightComparisonCurrency, flightCurrencyLabels, flightDate, flightMoney, type FlightContent, type FlightFilters, type FlightLeg, type FlightOffer, type FlightScope } from "@/lib/flights";
-import { PassengerCounter } from "@/components/passenger-counter";
+import { defaultPassengers, parsePassengers, passengerQuery } from "@/lib/flight-passengers";
+import { FlightPassengerPicker } from "./flight-passenger-picker";
 import { FlightDetails } from "./flight-details";
 import { FlightRequest } from "./flight-request";
 import styles from "./flights.module.css";
@@ -21,7 +22,7 @@ function initialFilters(initial: Record<string, string>): FlightFilters {
   const date = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value || "") ? value : "";
   return { ...defaults, origin: initial.origin || "", destination: initial.destination || "", departure: date(initial.departure || initial.date),
     returnDate: date(initial.return_date), tripType: initial.trip_type === "round-trip" ? "round-trip" : "one-way",
-    travelers: Math.max(1, Math.min(9, Number.parseInt(initial.travelers || "1", 10) || 1)) };
+    passengers: parsePassengers(initial) || defaultPassengers() };
 }
 
 export function FlightBrowser({ offers, content, unavailable, initial, today }: { offers: FlightOffer[]; content: FlightContent[]; unavailable: boolean; initial: Record<string, string>; today: string }) {
@@ -43,7 +44,7 @@ export function FlightBrowser({ offers, content, unavailable, initial, today }: 
   const intro = section("intro"), resultsCopy = section("results"), destinationsCopy = section("destinations");
   const guides = pageContent.filter(item => item.placement === "guide");
   const questions = pageContent.filter(item => item.placement === "faq");
-  const quickDestinations = options(scoped.map(offer => offer.destination)).map(city => ({ city, offers: scoped.filter(offer => offer.destination === city) })).sort((a, b) => b.offers.length - a.offers.length).slice(0, 8);
+  const quickDestinations = options(scoped.map(offer => offer.destination)).map(city => ({ city, offers: scoped.filter(offer => offer.destination === city) })).sort((a, b) => b.offers.length - a.offers.length);
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 900px)");
@@ -53,12 +54,13 @@ export function FlightBrowser({ offers, content, unavailable, initial, today }: 
   }, []);
 
   useEffect(() => {
-    const query = new URLSearchParams({ scope: filters.scope, trip_type: filters.tripType });
-    for (const [key, value] of [["origin", filters.origin], ["destination", filters.destination], ["departure", filters.departure], ["return_date", filters.tripType === "round-trip" ? filters.returnDate : ""], ["travelers", String(filters.travelers)]]) if (value) query.set(key, value);
+    const query = new URLSearchParams(passengerQuery(filters.passengers));
+    query.set("scope", filters.scope); query.set("trip_type", filters.tripType);
+    for (const [key, value] of [["origin", filters.origin], ["destination", filters.destination], ["departure", filters.departure], ["return_date", filters.tripType === "round-trip" ? filters.returnDate : ""]]) if (value) query.set(key, value);
     window.history.replaceState(null, "", `/flights?${query}${window.location.hash}`);
-  }, [filters.scope, filters.tripType, filters.origin, filters.destination, filters.departure, filters.returnDate, filters.travelers]);
+  }, [filters.scope, filters.tripType, filters.origin, filters.destination, filters.departure, filters.returnDate, filters.passengers]);
 
-  function changeScope(scope: FlightScope) { setFilters(defaultFlightFilters(scope)); }
+  function changeScope(scope: FlightScope) { setFilters(current => ({ ...defaultFlightFilters(scope), passengers: current.passengers })); }
   function viewResults(event?: FormEvent) {
     event?.preventDefault();
     resultsRef.current?.focus({ preventScroll: true });
@@ -92,14 +94,14 @@ export function FlightBrowser({ offers, content, unavailable, initial, today }: 
             <label>مقصد<select aria-label="مقصد" value={filters.destination} onChange={event => set("destination", event.target.value)}><option value="">همه مقصدها</option>{filters.destination && !destinations.includes(filters.destination) && <option>{filters.destination}</option>}{destinations.map(city => <option key={city}>{city}</option>)}</select></label>
             <label>تاریخ رفت<input aria-label="تاریخ رفت" type="date" min={today} value={filters.departure} onChange={event => setFilters(current => ({ ...current, departure: event.target.value, returnDate: current.returnDate && current.returnDate < event.target.value ? "" : current.returnDate }))} />{filters.departure && <small>{flightDate(filters.departure)}</small>}</label>
             {filters.tripType === "round-trip" && <label>تاریخ برگشت<input aria-label="تاریخ برگشت" type="date" min={filters.departure || today} value={filters.returnDate} onChange={event => set("returnDate", event.target.value)} />{filters.returnDate && <small>{flightDate(filters.returnDate)}</small>}</label>}
-            <div className={styles.travelerField}><span>تعداد مسافر</span><PassengerCounter value={filters.travelers} onChange={value => set("travelers", value)} /></div>
+            <div className={styles.travelerField}><span>تعداد مسافر</span><FlightPassengerPicker value={filters.passengers} onChange={value => set("passengers", value)} /></div>
             <button className={styles.primary} type="submit"><FlightIcon kind="search" />مشاهده پروازها</button>
           </div>
         </form>
       </section>
 
-      {quickDestinations.length > 0 && <section className={styles.destinations} aria-labelledby="flight-destinations-title"><div className={styles.sectionHeading}><div><span className={styles.eyebrow}>یک انتخاب نزدیک‌تر به سفر</span><h2 id="flight-destinations-title">{destinationsCopy?.title || "به کجا پرواز کنیم؟"}</h2>{destinationsCopy?.summary && <p>{destinationsCopy.summary}</p>}</div><button className={styles.textButton} onClick={() => setFilters(defaultFlightFilters(filters.scope))}>همه مسیرها <FlightIcon kind="arrow" /></button></div>
-        <div className={styles.destinationList}>{quickDestinations.map(({ city, offers: cityOffers }) => <button key={city} className={styles.destination} aria-pressed={filters.destination === city} onClick={() => { setFilters(current => ({ ...defaultFlightFilters(current.scope), destination: city, tripType: cityOffers.some(offer => offer.tripType === "one-way") ? "one-way" : "round-trip" })); }}>
+      {quickDestinations.length > 0 && <section className={styles.destinations} aria-labelledby="flight-destinations-title"><div className={styles.sectionHeading}><div><span className={styles.eyebrow}>یک انتخاب نزدیک‌تر به سفر</span><h2 id="flight-destinations-title">{destinationsCopy?.title || "به کجا پرواز کنیم؟"}</h2>{destinationsCopy?.summary && <p>{destinationsCopy.summary}</p>}</div><button className={styles.textButton} onClick={() => changeScope(filters.scope)}>همه مسیرها <FlightIcon kind="arrow" /></button></div>
+        <div className={styles.destinationList} role="region" aria-label="مسیرهای پیشنهادی؛ پیمایش افقی" tabIndex={0}>{quickDestinations.map(({ city, offers: cityOffers }) => <button key={city} className={styles.destination} aria-pressed={filters.destination === city} onClick={() => { setFilters(current => ({ ...defaultFlightFilters(current.scope), passengers: current.passengers, destination: city, tripType: cityOffers.some(offer => offer.tripType === "one-way") ? "one-way" : "round-trip" })); }}>
           {cityOffers.some(offer => offer.image) ? <Image src={cityOffers.find(offer => offer.image)!.image} alt="" width={64} height={64} unoptimized /> : <span className={styles.cityIcon}><FlightIcon /></span>}<span><strong>{city}</strong><small>{cityOffers.length.toLocaleString("fa-IR")} پرواز</small></span><span className={styles.cityArrow} aria-hidden="true">↗</span>
         </button>)}</div>{destinationsCopy?.body && <p className={styles.muted}>{destinationsCopy.body}</p>}
       </section>}
@@ -118,7 +120,7 @@ export function FlightBrowser({ offers, content, unavailable, initial, today }: 
           </div></details><div className={styles.filterNote}><strong>یک پیش‌پرداخت.<br />دوازده قدم تا تسویه.</strong><p>مبلغ کل و جزئیات پرداخت هر پرواز را پیش از انتخاب ببین.</p></div></aside>
           <div className={styles.resultList}>
             <div className={styles.resultsToolbar}><span role="status" aria-live="polite">{results.length.toLocaleString("fa-IR")} پرواز مطابق انتخاب شما</span><label>مرتب‌سازی<select value={filters.sort} onChange={event => set("sort", event.target.value as FlightFilters["sort"])}><option value="recommended">پیشنهاد قسطی‌رو</option><option value="departure">زودترین حرکت</option><option value="monthly" disabled={!comparisonCurrency}>کمترین مبلغ قسط</option><option value="total" disabled={!comparisonCurrency}>کمترین مبلغ کل</option></select></label></div>
-            {unavailable ? <div className={styles.empty} role="alert"><FlightIcon /><h3>دریافت پروازها انجام نشد</h3><p>لطفاً چند لحظه بعد دوباره تلاش کن.</p><button className={styles.primary} onClick={() => router.refresh()}>تلاش دوباره</button></div> : results.length === 0 ? <div className={styles.empty}><FlightIcon /><h3>{scoped.length ? "برای این انتخاب پروازی پیدا نشد" : "پروازهای این بخش به‌زودی اینجا قرار می‌گیرند"}</h3><p>{scoped.length ? "تاریخ یا مسیر دیگری را انتخاب کن، یا فیلترها را بردار." : "برای بررسی مسیر و تاریخ دلخواهت، با کارشناس سفر در ارتباط باش."}</p>{scoped.length > 0 && <button className={styles.primary} onClick={() => setFilters(defaultFlightFilters(filters.scope))}>نمایش همه پروازهای این بخش</button>}<Link className={styles.textButton} href="/contact?product=flight">مشاوره برای انتخاب پرواز <FlightIcon kind="arrow" /></Link></div> : results.map(offer => <FlightCard key={offer.id} offer={offer} onSelect={() => setSelected(offer)} onDetails={() => setDetailOffer(offer)} />)}
+            {unavailable ? <div className={styles.empty} role="alert"><FlightIcon /><h3>دریافت پروازها انجام نشد</h3><p>لطفاً چند لحظه بعد دوباره تلاش کن.</p><button className={styles.primary} onClick={() => router.refresh()}>تلاش دوباره</button></div> : results.length === 0 ? <div className={styles.empty}><FlightIcon /><h3>{scoped.length ? "برای این انتخاب پروازی پیدا نشد" : "پروازهای این بخش به‌زودی اینجا قرار می‌گیرند"}</h3><p>{scoped.length ? "تاریخ یا مسیر دیگری را انتخاب کن، یا فیلترها را بردار." : "برای بررسی مسیر و تاریخ دلخواهت، با کارشناس سفر در ارتباط باش."}</p>{scoped.length > 0 && <button className={styles.primary} onClick={() => changeScope(filters.scope)}>نمایش همه پروازهای این بخش</button>}<Link className={styles.textButton} href="/contact?product=flight">مشاوره برای انتخاب پرواز <FlightIcon kind="arrow" /></Link></div> : results.map(offer => <FlightCard key={offer.id} offer={offer} onSelect={() => setSelected(offer)} onDetails={() => setDetailOffer(offer)} />)}
             {resultsCopy?.body && <p className={styles.muted}>{resultsCopy.body}</p>}
           </div>
         </div>
@@ -128,7 +130,7 @@ export function FlightBrowser({ offers, content, unavailable, initial, today }: 
       {questions.length > 0 && <section className={styles.faq} aria-label="پرسش‌های پرواز">{questions.map(item => <details key={item.id}><summary>{item.title}</summary><p>{item.summary}</p><p>{item.body}</p></details>)}</section>}
     </div>
     {detailOffer && <FlightDetails offer={detailOffer} onClose={() => setDetailOffer(null)} onSelect={() => { setDetailOffer(null); setSelected(detailOffer); }} />}
-    {selected && <FlightRequest offer={selected} travelers={filters.travelers} onClose={() => setSelected(null)} />}
+    {selected && <FlightRequest offer={selected} passengers={filters.passengers} onClose={() => setSelected(null)} />}
   </div>;
 }
 

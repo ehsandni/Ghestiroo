@@ -123,7 +123,7 @@ CATALOG["tickets"]["fields"]=[*classification_fields(),
     f("bus_type", "نوع اتوبوس؛ معمولی / VIP", when=BUS), f("bus_seats", "تعداد صندلی اتوبوس", "number", when=BUS),
     f("service_number", "شماره سرویس اتوبوس", when=BUS),
     f("border_crossing", "مرز عبوری", when={"scope":["international"], "transport":["train", "bus"]}),
-    f("luggage", "بار مجاز به کیلوگرم", "number"), f("capacity", "ظرفیت قابل فروش", "number"),
+    f("luggage", "بار مجاز به کیلوگرم", "number"), f("capacity", "ظرفیت قابل فروش", "number", help="برای پرواز: تعداد صندلی بزرگسال و کودک؛ نوزادِ بدون صندلی از این ظرفیت کم نمی‌کند."),
     *price, f("refund_rules", "قوانین استرداد", "textarea"), *international_fields(),
     f("featured", "نمایش در پرفروش‌ها", "checkbox")]
 

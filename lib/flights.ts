@@ -1,4 +1,5 @@
 import type { PublishedCatalog, PublishedRecord } from "./public-catalog";
+import { defaultPassengers, passengerSeats, type FlightPassengers } from "./flight-passengers";
 
 export type FlightScope = "domestic" | "international";
 export type FlightCurrency = "IRT" | "USD" | "EUR";
@@ -24,7 +25,7 @@ export type FlightContent = {
 };
 export type FlightFilters = {
   scope: FlightScope; origin: string; destination: string; departure: string; returnDate: string;
-  tripType: "one-way" | "round-trip"; travelers: number; airline: string;
+  tripType: "one-way" | "round-trip"; passengers: FlightPassengers; airline: string;
   cabin: string; direct: boolean; luggage: number; period: string; maxMonthly: string;
   sort: "recommended" | "departure" | "monthly" | "total";
 };
@@ -93,7 +94,7 @@ export function mapFlightContent(items: PublishedRecord[]): FlightContent[] {
 }
 
 export function defaultFlightFilters(scope: FlightScope = "domestic"): FlightFilters {
-  return { scope, origin: "", destination: "", departure: "", returnDate: "", tripType: "one-way", travelers: 1,
+  return { scope, origin: "", destination: "", departure: "", returnDate: "", tripType: "one-way", passengers: defaultPassengers(),
     airline: "", cabin: "", direct: false, luggage: 0, period: "", maxMonthly: "", sort: "recommended" };
 }
 
@@ -119,7 +120,7 @@ export function filterFlights(offers: FlightOffer[], filters: FlightFilters): Fl
       && offer.outbound.luggage >= filters.luggage && (!offer.inbound || offer.inbound.luggage >= filters.luggage)
       && (!filters.period || Math.floor(hour / 6).toString() === filters.period)
       && (!comparisonCurrency || !filters.maxMonthly || offer.monthly <= Number(filters.maxMonthly))
-      && (!offer.capacity || offer.availability === "on_request" || offer.capacity >= filters.travelers);
+      && (!offer.capacity || offer.availability === "on_request" || offer.capacity >= passengerSeats(filters.passengers));
   });
   // Mixed-currency catalogs keep editorial order for monetary sorts.
   return matches.sort((a, b) => filters.sort === "departure" ? `${a.outbound.date}T${a.outbound.time}`.localeCompare(`${b.outbound.date}T${b.outbound.time}`)

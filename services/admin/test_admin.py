@@ -382,6 +382,73 @@ def flight_intake_payload(scope="domestic"):
     return {"submission_key":uuid4().hex,"flight_id":identifier,"offer_version":1,"travelers":1,"quote":{"price":120,"currency":"IRT","down_payment":12,"monthly_installment":9},"passengers":[person]}
 
 
+def flight_family_payload():
+    from datetime import date, timedelta
+    data = flight_intake_payload("international")
+    departure = date.today() + timedelta(days=30)
+    data.update(travelers=3, passenger_counts={"adults": 1, "children": 1, "infants": 1})
+    adult = {**data["passengers"][0], "expiry": (departure + timedelta(days=730)).isoformat()}
+    data["passengers"] = [adult, {**adult, "birth_date": (departure - timedelta(days=6*365)).isoformat(), "document_number": "B12345678"},
+                          {**adult, "birth_date": (date.today() - timedelta(days=180)).isoformat(), "document_number": "C12345678"}]
+    with SessionLocal.begin() as db:
+        offer = db.get(Catalog, data["flight_id"])
+        offer.details = {**offer.details, "departure": departure.isoformat(), "return_date": (departure + timedelta(days=3)).isoformat()}
+        db.flush()
+        data["offer_version"] = offer.version
+    return data
+
+
+def test_flight_family_composition_saved_and_infant_does_not_consume_seat(client):
+    from .models import TravelRequest
+    data = flight_family_payload()
+    response = client.post("/internal/customer/flight-requests", headers=portal_account(), json=data)
+    assert response.status_code == 200, response.text
+    with SessionLocal() as db:
+        item = db.get(TravelRequest, response.json()["id"])
+        assert item.travelers == 3
+        assert item.flight_details["passenger_counts"] == data["passenger_counts"]
+        assert [row["passenger_type"] for row in item.flight_details["passengers"]] == ["adult", "child", "infant"]
+    html = client.get("/admin/requests/" + response.json()["id"]).text
+    assert "نوزاد بدون صندلی" in html and "گروه سنی در پرواز رفت" in html
+
+
+@pytest.mark.parametrize("counts", [
+    {"adults": 0, "children": 2, "infants": 1}, {"adults": 1, "children": 0, "infants": 2},
+    {"adults": 9, "children": 1, "infants": 0}, {"adults": True, "children": 1, "infants": 1},
+    {"adults": 1.5, "children": 1, "infants": 0}, {"adults": 1, "children": -1, "infants": 1},
+    {"adults": 1, "children": 1}, {"adults": 1, "children": 0, "infants": 0}, None,
+])
+def test_flight_family_rejects_invalid_composition(client, counts):
+    data = flight_family_payload()
+    data["passenger_counts"] = counts
+    assert client.post("/internal/customer/flight-requests", headers=portal_account(), json=data).status_code == 400
+
+
+@pytest.mark.parametrize("index,birthday,valid", [(1, "2018-01-11", True), (1, "2018-01-10", False), (0, "2018-01-11", False)])
+def test_flight_group_age_boundary_is_departure_not_booking_day(client, index, birthday, valid):
+    data = flight_intake_payload("international")
+    data.update(travelers=2, passenger_counts={"adults": 1, "children": 1, "infants": 0})
+    data["passengers"].append({**data["passengers"][0], "birth_date": "2019-01-01", "document_number": "B12345678"})
+    data["passengers"][index]["birth_date"] = birthday
+    response = client.post("/internal/customer/flight-requests", headers=portal_account(), json=data)
+    assert response.status_code == (200 if valid else 400), response.text
+    if not valid: assert "گروه سنی" in response.text
+
+
+def test_flight_family_supports_nine_seats_plus_nine_infants(client):
+    data = flight_family_payload()
+    adult, _, infant = data["passengers"]
+    data.update(travelers=18, passenger_counts={"adults": 9, "children": 0, "infants": 9})
+    data["passengers"] = [{**(adult if i < 9 else infant), "document_number": f"P12345{i:02}"} for i in range(18)]
+    with SessionLocal.begin() as db:
+        offer = db.get(Catalog, data["flight_id"])
+        offer.details = {**offer.details, "capacity": 9}
+        db.flush()
+        data["offer_version"] = offer.version
+    response = client.post("/internal/customer/flight-requests", headers=portal_account(), json=data)
+    assert response.status_code == 200, response.text
+
+
 def test_flight_intake_saved_private_and_retry_safe(client):
     from .models import TravelRequest, RequestMessage
     headers=portal_account(); data=flight_intake_payload()
@@ -451,7 +518,7 @@ def test_flight_intake_prefills_case_but_keeps_finance_and_document_gates(client
     case=client.get('/internal/customer/cases',headers=headers).json()['cases'][0]
     initial=case['passenger_submission']
     assert initial['status']=='missing' and initial['revision']==0
-    assert initial['passengers']==data['passengers']
+    assert initial['passengers']==[{**data['passengers'][0], 'passenger_type':'adult'}]
     assert customer_post(client,case['id'],headers,'passengers',{'revision':'0','passengers':json.dumps(initial['passengers'])}).status_code==400
     approve_finance(client,case['id'],headers)
     # Preliminary identity data does not replace the later document upload.
