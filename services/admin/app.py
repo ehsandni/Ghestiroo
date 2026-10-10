@@ -790,3 +790,6 @@ def public_file(file_id:str,db=Depends(session,scope="function")):
 register_journey(app,render,redirect)
 
 register_website_users(app, render)
+
+from .buses import register_buses
+register_buses(app, render, redirect)
