@@ -14,7 +14,7 @@
 .hero p { max-width: 700px; margin: 18px 0 0; color: #3c4d60; font-size: 17px; font-weight: 430; line-height: 2; }
 .searchBar { display: grid; grid-template-columns: 1.2fr 1fr 1fr auto; gap: 10px; margin-top: 38px; padding: 12px; border: 1px solid rgb(7 26 51 / 7%); border-radius: 18px; background: rgb(255 253 250 / 94%); box-shadow: 0 22px 60px rgb(7 26 51 / 8%); }
 .searchBar label { display: grid; min-height: 64px; align-content: center; gap: 3px; padding: 9px 14px; border: 1px solid rgb(7 26 51 / 12%); border-radius: 11px; background: #fffdfa; }
-.searchBar label:focus-within { border-color: #b5164d; box-shadow: 0 0 0 4px rgb(181 22 77 / 9%); }
+.searchBar label:focus-within { border-color: var(--focus-ring); box-shadow: 0 0 0 2px var(--focus-halo); }
 .searchBar span { color: #6b7280; font-size: 11px; font-weight: 600; }
 .searchBar input, .searchBar select { min-width: 0; border: 0; outline: 0; color: #071a33; background: transparent; font: inherit; font-size: 14px; font-weight: 600; }
 .primary { display: inline-flex; min-height: 64px; align-items: center; justify-content: center; border: 0; border-radius: 11px; padding: 0 23px; color: #fff; background: #b5164d; box-shadow: 0 14px 32px rgb(181 22 77 / 19%); font: inherit; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; transition: transform .2s ease, background .2s ease; }
@@ -56,7 +56,7 @@
 .callout { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 30px; overflow: hidden; padding: clamp(36px, 5vw, 58px); border-radius: 24px; color: #fff; background: radial-gradient(circle at 8% 18%, rgb(181 22 77 / 20%), transparent 30%), #071a33; box-shadow: 0 26px 72px rgb(7 26 51 / 12%); }
 .callout h2 { margin: 0; font-size: clamp(27px, 3vw, 38px); }
 .callout p { margin: 8px 0 0; color: #d6dde5; font-weight: 430; }
-.page :focus-visible { outline: 3px solid #b5164d; outline-offset: 4px; }
+.page :focus-visible { outline: 1px solid var(--focus-ring); outline-offset: 2px; }
 
 @media (max-width: 900px) {
   .grid, .gridFour { grid-template-columns: repeat(2, 1fr); }

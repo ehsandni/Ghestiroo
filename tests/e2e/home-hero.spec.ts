@@ -93,7 +93,7 @@ test("service image changes preserve trip choices and submit only when requested
   const destination = search.getByRole("textbox", { name: "مقصد", exact: true });
   await destination.fill("استانبول");
   await search.getByRole("combobox", { name: "تاریخ سفر", exact: true }).selectOption("آبان ۱۴۰۵");
-  await search.getByRole("combobox", { name: "تعداد مسافران", exact: true }).selectOption("خانوادگی");
+  await search.getByRole("button", { name: "افزایش تعداد مسافر" }).click();
   await search.getByRole("combobox", { name: "بودجه یا نوع درخواست", exact: true }).selectOption("تا ۱۵ میلیون تومان");
   for (const label of ["پرواز", "قطار", "اتوبوس", "هتل", "پیشنهاد هوشمند", "تور"]) {
     await tabs.getByRole("tab", { name: label, exact: true }).click();
@@ -111,7 +111,7 @@ test("service image changes preserve trip choices and submit only when requested
   await expect(page).toHaveURL(/\/hotels\?/);
   expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({
     product: "hotel", scope: "domestic", destination: "کیش", date: "آبان ۱۴۰۵",
-    travellers: "خانوادگی", monthlyBudget: "تا ۱۵ میلیون تومان"
+    travellers: "۳ نفر", monthlyBudget: "تا ۱۵ میلیون تومان"
   });
 });
 

@@ -7,7 +7,7 @@
 .field { display: grid; gap: 7px; color: #132d4b; font-size: 12px; font-weight: 800; }
 .field input, .codeInput { width: 100%; min-width: 0; min-height: 50px; padding: 0 15px; border: 1px solid #cbd2d7; border-radius: 12px; outline: none; color: #071a33; background: #fff; font-size: 14px; font-weight: 550; transition: border-color .18s, box-shadow .18s; }
 .field input::placeholder { color: #91a0aa; font-weight: 400; }
-.field input:focus, .codeInput:focus { border-color: #b5164d; box-shadow: 0 0 0 4px rgb(181 22 77 / 11%); }
+.field input:focus, .codeInput:focus { border-color: var(--focus-ring); box-shadow: 0 0 0 2px var(--focus-halo); }
 .field input[aria-invalid="true"], .codeInput[aria-invalid="true"] { border-color: #bd3047; }
 .field input[dir="ltr"] { font-family: var(--font-inter), sans-serif; text-align: right; }
 .passwordWrap { position: relative; }

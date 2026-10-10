@@ -41,8 +41,8 @@
 }
 
 .page :is(a, button, input, summary):focus-visible {
-  outline: 3px solid var(--guide-berry);
-  outline-offset: 5px;
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .container {

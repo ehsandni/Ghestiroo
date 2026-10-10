@@ -9,7 +9,7 @@
 
 .container { width: min(1180px, calc(100% - 64px)); margin-inline: auto; }
 .page a, .page button, .page summary { -webkit-tap-highlight-color: transparent; }
-.page :is(a, button, summary):focus-visible { outline: 3px solid #b5164d; outline-offset: 5px; border-radius: 6px; }
+.page :is(a, button, summary):focus-visible { outline: 1px solid var(--focus-ring); outline-offset: 2px; border-radius: 6px; }
 .breadcrumb { display: flex; align-items: center; gap: 13px; min-height: 72px; font-size: 12px; color: var(--terms-muted); }
 .breadcrumb a { display: inline-flex; align-items: center; min-height: 44px; }
 .breadcrumb a:hover { color: #b5164d; }
@@ -70,7 +70,7 @@
 .cardLink svg { width: 16px; height: 16px; }
 .readingLayout { display: grid; grid-template-columns: 254px minmax(0, 1fr); align-items: start; gap: 34px; scroll-margin-top: 116px; }
 .readingLayout:focus, .termSection:focus { outline: none; }
-.readingLayout:focus-visible, .termSection:focus-visible { outline: 2px solid #b5164d; outline-offset: 7px; }
+.readingLayout:focus-visible, .termSection:focus-visible { outline: 1px solid var(--focus-ring); outline-offset: 2px; }
 .stickyAside { position: sticky; top: 110px; max-height: calc(100dvh - 132px); overflow-y: auto; scrollbar-width: thin; padding: 6px; margin: -6px; }
 .readingAside { align-self: stretch; }
 .desktopToc { padding: 18px 12px 12px; border: 1px solid var(--terms-border); border-radius: 16px; background: #fffefd; }

@@ -47,7 +47,7 @@
 .shell { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .panel svg { width: 20px; height: 20px; flex: 0 0 auto; }
 .panel button, .panel a { -webkit-tap-highlight-color: transparent; }
-.panel :is(button, a, textarea):focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
+.panel :is(button, a, textarea):focus-visible { outline: 1px solid var(--focus-ring); outline-offset: 2px; }
 
 .header { display: flex; align-items: center; gap: 12px; flex: 0 0 auto; padding: 14px 18px; border-bottom: 1px solid var(--border); }
 .avatar { display: grid; place-items: center; flex: 0 0 44px; height: 44px; border-radius: 15px; color: var(--surface); background: var(--navy); }
@@ -82,7 +82,7 @@
 .composerHeading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .composerHeading label { font-size: 12px; font-weight: 700; }
 .inputBox { padding: 10px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
-.inputBox:focus-within { border-color: var(--pink); }
+.inputBox:focus-within { border-color: var(--focus-ring); }
 .inputBox textarea { display: block; width: 100%; min-height: 50px; max-height: 100px; padding: 0 2px; resize: vertical; border: 0; border-radius: 4px; outline-offset: 2px; color: var(--navy); background: transparent; font-size: 13px; line-height: 1.85; }
 .inputBox textarea::placeholder { color: var(--muted-soft); }
 .inputActions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }

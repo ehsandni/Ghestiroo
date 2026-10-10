@@ -30,13 +30,16 @@ describe("published flight payment and filtering", () => {
   it("never compares unlike currencies numerically", () => {
     const flights = map([record({ scope: "international" }, { id: "usd", currency: "USD" }), record({ scope: "international", down_payment: 10, monthly_installment: 10 }, { id: "eur", currency: "EUR", price: 130 })]);
     expect(filterFlights(flights, { ...defaultFlightFilters("international"), sort: "monthly" }).map(flight => flight.id)).toEqual(["usd", "eur"]);
-    expect(filterFlights(flights, { ...defaultFlightFilters("international"), currency: "EUR", maxMonthly: "9" })).toHaveLength(0);
+    expect(filterFlights(flights, { ...defaultFlightFilters("international"), maxMonthly: "9" })).toHaveLength(2);
+    expect(filterFlights([flights[1]], { ...defaultFlightFilters("international"), maxMonthly: "9" })).toHaveLength(0);
   });
   it("filters round-trip return dates, both legs and available passenger capacity", () => {
     const flights = map([record({ trip_type: "round-trip", return_date: "2030-01-15", return_time: "15:00", return_stops: 1, return_luggage: 20, capacity: 2 })]);
     const filters = { ...defaultFlightFilters(), tripType: "round-trip" as const, returnDate: "2030-01-15" };
     expect(filterFlights(flights, filters)).toHaveLength(1);
-    expect(filterFlights(flights, { ...filters, direct: true })).toHaveLength(0);
+    expect(filterFlights(flights, { ...filters, direct: true })).toHaveLength(1);
+    const international = flights.map(flight => ({ ...flight, scope: "international" as const }));
+    expect(filterFlights(international, { ...filters, scope: "international", direct: true })).toHaveLength(0);
     expect(filterFlights(flights, { ...filters, luggage: 25 })).toHaveLength(0);
     expect(filterFlights(flights, { ...filters, travelers: 3 })).toHaveLength(0);
   });

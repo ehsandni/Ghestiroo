@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import { PassengerCounter } from "./passenger-counter";
 import styles from "./home-search-widget.module.css";
 
 const productTypes = [
@@ -18,7 +19,7 @@ export function HomeSearchWidget() {
   const [productType, setProductType] = useState<ProductType>("tour");
   const [destination, setDestination] = useState("ترکیه");
   const [date, setDate] = useState("مهر ۱۴۰۵");
-  const [travellers, setTravellers] = useState("۲ بزرگسال");
+  const [travellers, setTravellers] = useState(2);
   const [monthlyBudget, setMonthlyBudget] = useState("تا ۱۰ میلیون تومان");
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
@@ -27,7 +28,8 @@ export function HomeSearchWidget() {
       product: productType,
       destination,
       date,
-      travellers,
+      travelers: String(travellers),
+      travellers: `${travellers.toLocaleString("fa-IR")} نفر`,
       monthlyBudget
     });
     const route = productType === "hotel"
@@ -86,15 +88,10 @@ export function HomeSearchWidget() {
             <option>بازهٔ زمانی منعطف</option>
           </select>
         </label>
-        <label className={styles.field}>
+        <div className={styles.field}>
           <span>مسافران</span>
-          <select aria-label="تعداد مسافران" onChange={(event) => setTravellers(event.target.value)} value={travellers}>
-            <option>۱ بزرگسال</option>
-            <option>۲ بزرگسال</option>
-            <option>۲ بزرگسال، ۱ کودک</option>
-            <option>خانوادگی</option>
-          </select>
-        </label>
+          <PassengerCounter value={travellers} onChange={setTravellers} />
+        </div>
         <label className={styles.field}>
           <span>{productType === "visa" ? "نوع درخواست" : "بودجهٔ ماهانه"}</span>
           <select aria-label="بودجهٔ ماهانه" onChange={(event) => setMonthlyBudget(event.target.value)} value={monthlyBudget}>

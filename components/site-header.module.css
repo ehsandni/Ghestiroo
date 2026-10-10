@@ -273,8 +273,8 @@
 }
 
 :is(.brand, .desktopNav a, .navTrigger, .desktopMenu a, .phoneAction, .accountAction, .mobilePhoneButton, .mobileMenuToggle, .drawerCloseButton, .mobileNav a, .mobileMenuButton, .mobilePhoneAction):focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--pink) 42%, transparent);
-  outline-offset: 3px;
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 @media (max-width: 1380px) {
