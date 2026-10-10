@@ -768,7 +768,7 @@ def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="f
     if kind=="tickets" and transport: query=query.where(Catalog.details["transport"].as_string()==transport)
     items=db.scalars(query.order_by(Catalog.sort_order))
     field_rows=definitions(db,kind)
-    return [{"id":i.id,"title":i.title,"price":i.price,"currency":i.currency,"details":public_details(db,kind,i.details,field_rows)} for i in items if kind != "tickets" or flight_is_publishable(i)]
+    return [{"id":i.id,"version":i.version,"title":i.title,"price":i.price,"currency":i.currency,"details":public_details(db,kind,i.details,field_rows)} for i in items if kind != "tickets" or flight_is_publishable(i)]
 
 @app.get("/internal/catalog/{kind}")
 def public_catalog(kind:str,scope:str="",transport:str="",db=Depends(session,scope="function")):

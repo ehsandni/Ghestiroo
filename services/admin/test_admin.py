@@ -369,6 +369,97 @@ def portal_account():
         db.add(WebsiteUser(id=identifier,email=identifier+'@test.example',name='مشتری گفتگو',phone='09'+str(int(uuid4().hex[:12],16))[:9],password_hash='not-used-by-bridge'))
     return {"Authorization":"Bearer "+os.environ["ADMIN_BRIDGE_SECRET"],"x-customer-id":identifier}
 
+
+def flight_intake_payload(scope="domestic"):
+    identifier=uuid4().hex
+    with SessionLocal.begin() as db:
+        db.add(Catalog(id=identifier,kind="tickets",title="پرواز ثبت مسافر",status="published",price=120,currency="IRT",details={
+            "scope":scope,"transport":"flight","origin":"تهران","destination_text":"کیش" if scope=="domestic" else "استانبول",
+            "departure":"2030-01-10","time":"08:00","capacity":2,"down_payment":12,"monthly_installment":9,"installment_months":12,
+            "trip_type":"round-trip","return_date":"2030-01-15","return_time":"12:00"}))
+    person={"first_name":"مسافر","last_name":"آزمایشی","gender":"female","nationality":"IR","birth_date":"1990-01-01","document_type":"national_id","document_number":"0123456789"}
+    if scope=="international": person.update(document_type="passport",document_number="A12345678",latin_first_name="Test",latin_last_name="Traveler",expiry="2030-01-15")
+    return {"submission_key":uuid4().hex,"flight_id":identifier,"offer_version":1,"travelers":1,"quote":{"price":120,"currency":"IRT","down_payment":12,"monthly_installment":9},"passengers":[person]}
+
+
+def test_flight_intake_saved_private_and_retry_safe(client):
+    from .models import TravelRequest, RequestMessage
+    headers=portal_account(); data=flight_intake_payload()
+    response=client.post("/internal/customer/flight-requests",headers=headers,json=data)
+    assert response.status_code==200,response.text
+    identifier=response.json()["id"]
+    assert client.post("/internal/customer/flight-requests",headers=headers,json=data).json()["id"]==identifier
+    with SessionLocal() as db:
+        item=db.get(TravelRequest,identifier)
+        assert item.flight_details["passengers"][0]["document_number"]=="0123456789"
+        assert item.flight_details["offer"]["price"]==120
+        assert db.scalar(select(func.count()).select_from(RequestMessage).where(RequestMessage.request_id==identifier))==1
+    admin=client.get("/admin/requests/"+identifier)
+    assert admin.status_code==200 and "0123456789" in admin.text and "مشخصات اولیه" in admin.text
+    assert "0123456789" not in client.get("/internal/customer/requests",headers=headers).text
+    assert client.get("/internal/customer/requests",headers=portal_account()).json()=={"requests":[]}
+    data["passengers"][0]["first_name"]="تغییر"
+    assert client.post("/internal/customer/flight-requests",headers=headers,json=data).status_code==409
+    assert client.post("/internal/customer/flight-requests",json=data).status_code==401
+
+
+@pytest.mark.parametrize("change,status", [
+    ("count",400),("duplicate",400),("capacity",409),("quote",409),("closed",410),("version",409),
+    ("national_id",400),("future_birth",400),("foreign_id",400),("expired_return",400),("latin",400),
+])
+def test_flight_intake_rejects_invalid_passengers_and_stale_offers(client,change,status):
+    data=flight_intake_payload("international" if change in {"expired_return","latin"} else "domestic")
+    if change=="count": data["travelers"]=2
+    if change=="duplicate": data["travelers"]=2; data["passengers"]*=2
+    if change=="capacity": data["travelers"]=3
+    if change=="quote": data["quote"]["price"]=1
+    if change=="version":
+        with SessionLocal.begin() as db:
+            offer=db.get(Catalog,data['flight_id']); offer.details={**offer.details,'time':'09:00'}
+    if change=="closed":
+        with SessionLocal.begin() as db: db.get(Catalog,data["flight_id"]).status="archived"
+    if change=="national_id": data["passengers"][0]["document_number"]="1111111111"
+    if change=="future_birth": data["passengers"][0]["birth_date"]="2099-01-01"
+    if change=="foreign_id": data["passengers"][0]["nationality"]="TR"
+    if change=="expired_return": data["passengers"][0]["expiry"]="2030-01-12"
+    if change=="latin": data["passengers"][0]["latin_first_name"]="فارسی"
+    response=client.post("/internal/customer/flight-requests",headers=portal_account(),json=data)
+    assert response.status_code==status,response.text
+
+
+def test_international_flight_intake_normalizes_documents(client):
+    data=flight_intake_payload("international")
+    data["passengers"][0].update(document_number="a۱۲۳۴۵۶۷۸",nationality="ir")
+    response=client.post("/internal/customer/flight-requests",headers=portal_account(),json=data)
+    assert response.status_code==200,response.text
+    from .models import TravelRequest
+    with SessionLocal() as db:
+        person=db.get(TravelRequest,response.json()["id"]).flight_details["passengers"][0]
+        assert person["document_number"]=="A12345678" and person["nationality"]=="IR"
+
+def test_flight_intake_prefills_case_but_keeps_finance_and_document_gates(client):
+    from .models import TravelRequest, PassengerSubmission
+    headers=portal_account(); data=flight_intake_payload()
+    response=client.post('/internal/customer/flight-requests',headers=headers,json=data)
+    assert response.status_code==200,response.text
+    rid=response.json()['id']
+    with SessionLocal() as db:
+        customer_id=db.get(TravelRequest,rid).customer_id
+        policy=db.scalar(select(Policy).where(Policy.months==3)).id
+    response=post(client,'/admin/cases',{'request_id':rid,'customer_id':customer_id,'product_id':data['flight_id'],'policy_id':policy,'title':'درخواست پرواز','traveler_count':'1','total':'1000000','down_payment':'300000','guarantee_amount':'900000','fee':'0','first_due':'2030-01-01','terms':'شرایط قطعی'})
+    assert response.status_code==303,response.text
+    case=client.get('/internal/customer/cases',headers=headers).json()['cases'][0]
+    initial=case['passenger_submission']
+    assert initial['status']=='missing' and initial['revision']==0
+    assert initial['passengers']==data['passengers']
+    assert customer_post(client,case['id'],headers,'passengers',{'revision':'0','passengers':json.dumps(initial['passengers'])}).status_code==400
+    approve_finance(client,case['id'],headers)
+    # Preliminary identity data does not replace the later document upload.
+    assert customer_post(client,case['id'],headers,'passengers',{'revision':'0','passengers':json.dumps(initial['passengers'])}).status_code==400
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count()).select_from(PassengerSubmission).where(PassengerSubmission.case_id==case['id']))==0
+
+
 def test_requests_conversations_ownership_and_conversion(client):
     from .models import TravelRequest
     headers=portal_account(); other=portal_account()

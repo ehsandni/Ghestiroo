@@ -6,6 +6,6 @@ export default defineConfig({
   webServer: [
     { command: `${process.platform === "win32" ? "python" : "python3"} tests/flights/preview.py`, url: "http://127.0.0.1:3144/admin/login", reuseExistingServer: false },
     { command: "pnpm start --hostname 127.0.0.1 --port 3154", url: "http://127.0.0.1:3154/flights", reuseExistingServer: false,
-      env: { ADMIN_API_ORIGIN: "http://127.0.0.1:3144", SESSION_SECRET: "flight-test-only-session-secret-with-32-characters", PGHOST: "", DATABASE_URL: "" } },
+      env: { ADMIN_API_ORIGIN: "http://127.0.0.1:3144", AUTH_ALLOWED_ORIGINS: "http://127.0.0.1:3154", SESSION_SECRET: "flight-test-only-session-secret-with-32-characters", PGHOST: "", DATABASE_URL: "" } },
   ],
 });
