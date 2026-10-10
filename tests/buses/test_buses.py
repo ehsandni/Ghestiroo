@@ -1,0 +1,231 @@
+import os
+import json
+import re
+import sys
+import tempfile
+from pathlib import Path
+from copy import deepcopy
+from datetime import datetime, timezone
+from uuid import uuid4
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).parent))
+TEMP = tempfile.TemporaryDirectory(prefix="ghestiroo-bus-tests-", ignore_cleanup_errors=True)
+os.environ.update(ADMIN_DATABASE_URL="sqlite:///"+str(Path(TEMP.name)/"buses.db"), ADMIN_DATA_DIR=TEMP.name, ADMIN_AUTO_MIGRATE="false", ADMIN_REQUIRE_POSTGRES="false", ADMIN_BRIDGE_SECRET="bus-test-bridge-secret-12345678901234567890", ADMIN_BOOTSTRAP_PASSWORD="Bus-test-password-only-12345", WEBSITE_PROFILE_DIR=str(Path(TEMP.name)/"profiles"))
+from fastapi import HTTPException
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from services.admin.db import Base, engine, SessionLocal
+from services.admin.models import Catalog, Staff, TravelRequest, WebsiteUser
+from services.admin.bus_rules import public_offer, quote, validate, records, age_on
+from services.admin.finance import installment_quote
+from services.admin.buses import passenger_intake
+from services.admin.bus_schema import SCHEMA
+from services.admin.security import passwords
+from services.admin.app import app
+from fixtures import seed
+
+
+@pytest.fixture
+def db():
+    Base.metadata.drop_all(engine)
+    Base.metadata.create_all(engine)
+    with SessionLocal() as session:
+        seed(session); session.commit()
+        yield session
+
+def offer(db, key="bus-snapshot"):
+    rows=records(db)
+    return rows[key], public_offer(rows[key],rows)
+
+def person(birth="2000-01-01", **values):
+    return dict(first_name="مسافر",last_name="آزمایشی",nationality="IR",birth_date=birth,document_type="national_id",document_number="0012345679",needs_seat=True,**values)
+
+def staff_client(db):
+    db.add(Staff(username="busowner",name="مدیر آزمایشی",role="owner",password_hash=passwords.hash("Bus-test-only-password-12345")))
+    db.commit()
+    client=TestClient(app,follow_redirects=False)
+    page=client.get("/admin/login")
+    token=re.search(r'name="csrf" value="([^"]+)"',page.text).group(1)
+    assert client.post("/admin/login",data=dict(csrf=token,username="busowner",password="Bus-test-only-password-12345")).status_code==303
+    return client
+
+def test_cms_render_crud_draft_publication_csrf_and_version(db):
+    client=staff_client(db)
+    for kind in SCHEMA:
+        response=client.get("/admin/buses/"+kind)
+        assert response.status_code==200,response.text
+    page=client.get("/admin/buses/services?edit=bus-snapshot")
+    assert page.status_code==200 and "۱۰۰٬۳۳۳" in page.text
+    token=re.search(r'name="csrf" value="([^"]+)"',page.text).group(1)
+    url="/admin/buses/services/save"
+    assert client.post(url,data=dict(title="ناقص",status="draft")).status_code==403
+    created=client.post(url,data=dict(csrf=token,title="پیش‌نویس ناقص",status="draft"))
+    assert created.status_code==303,created.text
+    draft=db.scalar(select(Catalog).where(Catalog.title=="پیش‌نویس ناقص"))
+    assert public_offer(draft,records(db)) is None
+    assert client.get("/admin/buses/services?edit="+draft.id).status_code==200
+    assert client.post(url,data=dict(csrf=token,title="ناقص",status="published",id=draft.id,version=draft.version)).status_code==400
+    source=db.get(Catalog,"bus-snapshot")
+    data={key:json.dumps(value) if isinstance(value,list) else "" if value is None else str(value) for key,value in source.details.items()}
+    data.update(csrf=token,title=source.title,id=source.id,version=str(source.version),status="published",cash_price="۱۵۰۰۰۰۰")
+    saved=client.post(url,data=data)
+    assert saved.status_code==303,saved.text
+    db.refresh(source)
+    assert source.details["cash_price"]==1500000
+    assert client.post(url,data=data).status_code==409
+    assert TestClient(app,follow_redirects=False).get("/admin/buses/services").status_code==303
+
+def test_finance_half_up_and_group():
+    result=installment_quote(1000000)
+    assert result == dict(cash=1000000,down_payment=300000,monthly_installment=100333,months=12,upfront_extra=0,total=1503996)
+    assert installment_quote(5)["down_payment"]==2
+    assert installment_quote(20)["monthly_installment"]==2
+    assert installment_quote(3)["monthly_installment"]==0
+    assert installment_quote(2000001)["total"]==installment_quote(2000001)["down_payment"]+12*installment_quote(2000001)["monthly_installment"]
+    with pytest.raises(HTTPException): installment_quote(True)
+
+def test_publication_and_dependencies(db):
+    rows=records(db)
+    assert public_offer(rows["bus-draft"],rows) is None
+    assert public_offer(rows["bus-full"],rows)["availability"]=="sold_out"
+    rows["company"].status="archived"
+    assert public_offer(rows["bus-snapshot"],rows) is None
+
+def test_unknown_capacity_is_null_no_fake_map(db):
+    _,o=offer(db,"bus-manual")
+    assert o["capacity"] is None and o["layout"] is None and o["seat_states"]==[]
+    assert "inventory_source" not in o and "price_source" not in o
+
+def test_expiry_and_past_services(db):
+    rows=records(db); item=rows["bus-snapshot"]
+    expired=public_offer(item,rows,datetime(2030,1,10,19,5,tzinfo=timezone.utc))
+    assert expired["inventory_mode"]=="manual" and expired["availability"]=="on_request"
+    assert expired["capacity"] is None and expired["unit_quote"] is None
+    assert public_offer(item,rows,datetime(2030,1,11,tzinfo=timezone.utc)) is None
+
+def test_overnight_and_foreign_zones(db):
+    _,o=offer(db)
+    assert o["departure_date"]=="2030-01-10" and o["arrival"].startswith("2030-01-11")
+    _,foreign=offer(db,"bus-foreign")
+    assert foreign["destination"]["timezone"]=="Europe/Istanbul" and foreign["scope"]=="international"
+
+def test_age_tariffs_seats_and_extras(db):
+    source,o=offer(db)
+    o["departure_date"]="2026-10-10"
+    result=quote(o,source.details,[person(),person("2015-01-01"),person("2025-01-01")],["service","cash-extra"])
+    assert result["seats"]==2 and result["travelers"]==3
+    assert result["money"]==installment_quote(2000000,upfront_extra=20000)
+    assert [r["cash"] for r in result["lines"]]==[1000000,800000,100000]
+    assert age_on("2012-01-11","2030-01-10")==17
+    with pytest.raises(HTTPException): quote(o,source.details,[person("2015-01-01")],[])
+    with pytest.raises(HTTPException): quote(o,source.details,[person()]+[person("2015-01-01")]*3,[])
+
+def test_inquiry_does_not_invent_price(db):
+    source,o=offer(db,"bus-inquiry")
+    result=quote(o,source.details,[person()],[])
+    assert result["money"] is None and result["inquiry"] and result["seats"]==1
+
+def test_finance_approved_group_amounts_are_exactly_scoped(db):
+    source,o=offer(db)
+    source.details=dict(source.details,final_quotes=[dict(cash=1000000,travelers=1,seats=1,down=400000,monthly=100000)])
+    db.commit();source,o=offer(db)
+    assert o["unit_quote"]["total"]==1600000
+    assert quote(o,source.details,[person()],[])["money"]==o["unit_quote"]
+    assert quote(o,source.details,[person(),person()],[])["money"]==installment_quote(2000000)
+
+def test_invalid_dates_map_dependencies_and_currency(db):
+    source,_=offer(db); rows=records(db)
+    for changes in [dict(departure="2030-01-10T15:00:00"),dict(arrival="2029-01-01T00:00:00Z"),dict(currency="USD"),dict(destination="south"),dict(seat_states=[dict(number="1",status="free")]),dict(boarding="not-found")]:
+        with pytest.raises(HTTPException): validate("services",dict(source.details,**changes),"published",rows)
+    validate("services",{},"draft",rows)
+    first=rows["layout-12"].details; second=rows["layout-22"].details
+    assert first["columns"]==4 and second["columns"]==5 and len(first["seats"])!=len(second["seats"])
+
+def test_policy_edit_changes_offer_revision(db):
+    _,before=offer(db); policy=db.get(Catalog,"policy")
+    policy.details=dict(policy.details,terms="نسخه تازه قواعد آزمایشی")
+    db.commit()
+    _,after=offer(db)
+    assert before["revision"]!=after["revision"]
+
+def test_seat_rule_review_and_age_gaps_never_invent_a_tariff(db):
+    policy=db.get(Catalog,"policy")
+    policy.details=dict(policy.details,seat_restrictions="review")
+    db.commit()
+    source,o=offer(db)
+    assert o["inventory_mode"]=="manual" and o["layout"] is None and o["availability"]=="on_request"
+    policy.details=dict(policy.details,bands=[b for b in policy.details["bands"] if b["key"]!="adult"])
+    db.commit()
+    source,o=offer(db)
+    result=quote(o,source.details,[person()],[])
+    assert result["money"] is None and result["inquiry"]
+
+def test_quote_rechecks_inventory_publication_and_request_limits(db):
+    source,o=offer(db)
+    data=dict(service_id=o["id"],revision=o["revision"],passengers=[person()],extras=[])
+    client=TestClient(app)
+    assert client.post("/internal/buses/quote",json=data).status_code==200
+    assert client.post("/internal/buses/quote",json=dict(data,passengers=[person()]*7)).status_code==400
+    states=[dict(s,status="blocked") if s["number"]=="1" else s for s in source.details["seat_states"]]
+    source.details=dict(source.details,seat_states=states,capacity=9)
+    db.commit()
+    assert client.post("/internal/buses/quote",json=data).status_code==409
+    for changes in [dict(availability="closed"),dict(availability="sold_out")]:
+        source.details=dict(source.details,**changes);db.commit()
+        assert client.post("/internal/buses/quote",json=data).status_code==410
+    source.status="archived";db.commit()
+    assert public_offer(source,records(db)) is None
+
+def test_passport_expiry_uses_destination_local_calendar_day(db):
+    source,o=offer(db,"bus-foreign")
+    o["arrival"]="2030-01-11T22:30:00Z"  # January 12 in Istanbul.
+    p=person(expiry="2030-01-11");p.update(document_type="passport",document_number="TEST12345")
+    priced=quote(o,source.details,[p],[])
+    with pytest.raises(HTTPException): passenger_intake(o,[p],priced)
+    p["expiry"]="2030-01-12"
+    assert passenger_intake(o,[p],priced)[0]["expiry"]=="2030-01-12"
+
+def test_server_request_idempotency_snapshot_and_seat_conflict(db):
+    identifier=str(uuid4())
+    db.add(WebsiteUser(id=identifier,email="bus-test@example.invalid",name="کاربر آزمون",phone="09120000001",password_hash="unused-test-hash"));db.commit()
+    source,o=offer(db); passengers=[person()]
+    priced=quote(o,source.details,passengers,[])
+    data=dict(service_id=o["id"],revision=o["revision"],passengers=passengers,extras=[],seats=["1"],preference="کنار پنجره",quote_token=priced["token"],submission_key=str(uuid4()))
+    headers={"authorization":"Bearer "+os.environ["ADMIN_BRIDGE_SECRET"],"x-customer-id":identifier}
+    client=TestClient(app)
+    invalid=client.post("/internal/customer/bus-requests",json=dict(data,seats=["2"]),headers=headers)
+    assert invalid.status_code==409,invalid.text
+    # Generate a checksum-valid synthetic national ID for the fixture.
+    stem="123456789"; rem=sum(int(stem[i])*(10-i) for i in range(9))%11
+    data["passengers"][0]["document_number"]=stem+str(rem if rem<2 else 11-rem)
+    first=client.post("/internal/customer/bus-requests",json=data,headers=headers)
+    assert first.status_code==200,first.text
+    second=client.post("/internal/customer/bus-requests",json=data,headers=headers)
+    assert second.json()==first.json()
+    assert client.post("/internal/customer/bus-requests",json=dict(data,preference="تغییر داده"),headers=headers).status_code==409
+    item=db.get(TravelRequest,first.json()["id"])
+    assert item.bus_details["passengers"][0]["seat"]=="1"
+    snapshot=deepcopy(item.bus_details)
+    source.details=dict(source.details,cash_price=2000000);db.commit()
+    db.refresh(item);assert item.bus_details==snapshot
+    assert client.post("/internal/customer/bus-requests",json=dict(data,submission_key=str(uuid4())),headers=headers).status_code==409
+    assert client.post("/internal/customer/bus-requests",json=data).status_code==401
+
+def test_identity_not_in_public_and_foreign_domestic_remains_domestic(db):
+    source,o=offer(db,"bus-manual")
+    p=person();p.update(nationality="AF",document_type="residence",document_number="123456789012")
+    priced=quote(o,source.details,[p],[])
+    result=passenger_intake(o,[p],priced)
+    assert result[0]["nationality"]=="AF" and o["scope"]=="domestic"
+    catalog=TestClient(app).get("/internal/buses/catalog")
+    assert catalog.status_code==200 and "document_number" not in catalog.text
+
+def test_migration_has_single_head_and_upgrades_temporary_database():
+    from services.admin.initialize import initialize, verify_schema
+    Base.metadata.drop_all(engine)
+    initialize();verify_schema()
+    from sqlalchemy import inspect
+    assert "bus_details" in {c["name"] for c in inspect(engine).get_columns("travel_requests")}

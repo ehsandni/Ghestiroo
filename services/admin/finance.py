@@ -5,6 +5,29 @@ from sqlalchemy import select, func
 from .models import Case, Payment, Guarantee, Installment, Allocation, Activity, Notification, Refund, now
 
 def fail(message): raise HTTPException(400, message)
+
+def installment_quote(cash, deposit_bps=3000, interest_bps=600, upfront_extra=0, final_down=None, final_monthly=None):
+    """Integer money, round-half-up, simple interest on the ORIGINAL balance.
+
+    One group quotation is calculated once. The monthly amount uses the exact
+    unrounded balance ratio so it implements P * .70 * (1 + .06 * 12) / 12.
+    This does not alter existing contracts or their settlement schedule.
+    """
+    if any(type(n) is not int for n in (cash, deposit_bps, interest_bps, upfront_extra)):
+        fail("مبلغ و پارامتر مالی باید عدد صحیح باشند.")
+    if not 0 <= cash <= 9_000_000_000_000 or not 0 <= upfront_extra <= 9_000_000_000_000 or not 1 <= deposit_bps <= 10000 or not 0 <= interest_bps <= 10000:
+        fail("پارامتر مالی خارج از محدوده مجاز است.")
+    def rounded(numerator, denominator): return (2 * numerator + denominator) // (2 * denominator)
+    down = rounded(cash * deposit_bps, 10000)
+    monthly = rounded(cash * (10000-deposit_bps) * (10000+interest_bps*12), 10000*10000*12)
+    if final_down is not None or final_monthly is not None:
+        if type(final_down) is not int or type(final_monthly) is not int or final_down <= 0 or final_monthly <= 0:
+            fail("مبالغ نهایی مصوب باید پیش‌پرداخت و ۱۲ قسط مثبت داشته باشند.")
+        down, monthly = final_down, final_monthly
+    total = down + monthly * 12 + upfront_extra
+    if total > 9_000_000_000_000: fail("جمع مبلغ از سقف مجاز بیشتر است.")
+    return dict(cash=cash, down_payment=down, monthly_installment=monthly, months=12, upfront_extra=upfront_extra, total=total)
+
 def audit(db, actor, action, target, detail=""):
     db.add(Activity(actor=actor, action=action, target=target, detail=detail))
 
