@@ -35,10 +35,16 @@ def validate_flight_intake(db, payload):
         raise HTTPException(410, "این پرواز دیگر قابل انتخاب نیست؛ پرواز دیگری را انتخاب کنید.")
     details = offer.details
     count = payload.get("travelers")
-    if type(count) is not int or not 1 <= count <= 9:
-        fail("تعداد مسافران باید بین ۱ و ۹ باشد.")
+    if type(count) is not int or not 1 <= count <= 18:
+        fail("تعداد مسافران معتبر نیست.")
+    counts = payload.get("passenger_counts", {"adults": count, "children": 0, "infants": 0})
+    if not isinstance(counts, dict) or set(counts) != {"adults", "children", "infants"} or any(type(value) is not int or value < 0 for value in counts.values()):
+        fail("ترکیب بزرگسال، کودک و نوزاد معتبر نیست.")
+    seats = counts["adults"] + counts["children"]
+    if counts["adults"] < 1 or seats > 9 or counts["infants"] > counts["adults"] or sum(counts.values()) != count:
+        fail("حداقل یک بزرگسال، حداکثر ۹ بزرگسال و کودک و یک نوزاد به‌ازای هر بزرگسال مجاز است.")
     capacity = details.get("capacity", 0)
-    if details.get("availability", "available") != "on_request" and capacity and count > capacity:
+    if details.get("availability", "available") != "on_request" and capacity and seats > capacity:
         raise HTTPException(409, "ظرفیت اعلام‌شده کمتر از تعداد مسافران است. انتخاب خود را به‌روز کنید.")
     if type(payload.get("offer_version")) is not int or payload["offer_version"] != offer.version:
         raise HTTPException(409, "اطلاعات یا شرایط پرواز تغییر کرده است؛ جزئیات به‌روز را ببینید و دوباره تأیید کنید.")
@@ -49,6 +55,8 @@ def validate_flight_intake(db, payload):
     if not isinstance(rows, list) or len(rows) != count:
         fail("اطلاعات تمام مسافران را مطابق تعداد انتخاب‌شده وارد کنید.")
     end = calendar((details.get("return_arrival_date") or details.get("return_date")) if details.get("trip_type") == "round-trip" else (details.get("arrival_date") or details.get("departure")), "تاریخ پرواز")
+    departure = calendar(details.get("departure"), "تاریخ پرواز رفت")
+    types = ["adult"] * counts["adults"] + ["child"] * counts["children"] + ["infant"] * counts["infants"]
     passengers, documents = [], set()
     for index, row in enumerate(rows):
         try:
@@ -61,6 +69,10 @@ def validate_flight_intake(db, payload):
             born = calendar(row.get("birth_date"), "تاریخ تولد")
             if born > today or born.year < 1900: fail("تاریخ تولد معتبر نیست.")
             person["birth_date"] = born.isoformat()
+            age = departure.year - born.year - ((departure.month, departure.day) < (born.month, born.day))
+            passenger_type = "infant" if age < 2 else "child" if age < 12 else "adult"
+            if passenger_type != types[index]: fail("تاریخ تولد با گروه سنی انتخاب‌شده در تاریخ پرواز رفت هماهنگ نیست.")
+            person["passenger_type"] = passenger_type
             document_type = field(row, "document_type", "نوع مدرک", 20)
             if document_type not in {"national_id", "passport"}: fail("نوع مدرک معتبر نیست.")
             if (details["scope"] == "international" or person["nationality"] != "IR") and document_type != "passport": fail("مشخصات گذرنامه این مسافر لازم است.")
@@ -87,4 +99,4 @@ def validate_flight_intake(db, payload):
     snapshot_keys = ("scope", "origin", "destination_text", "origin_airport", "destination_airport", "departure", "time", "arrival", "arrival_date", "flight_number", "class", "luggage", "trip_type", "return_date", "return_time", "return_arrival", "return_arrival_date", "return_flight_number", "return_class", "return_luggage")
     snapshot = {key: details.get(key, "") for key in snapshot_keys}
     snapshot.update(id=offer.id, title=offer.title, version=offer.version, **quote)
-    return {"offer": snapshot, "passengers": passengers}
+    return {"offer": snapshot, "passengers": passengers, "passenger_counts": counts}

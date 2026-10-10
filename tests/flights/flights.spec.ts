@@ -1,6 +1,63 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+test("family picker rules, cancel, URL handoff and compact horizontal destinations", async ({ page }) => {
+  await page.goto("/flights");
+  const picker = page.getByRole("button", { name: /^تعداد مسافران:/ });
+  await picker.click();
+  const popup = page.getByRole("dialog", { name: "هم‌سفرهای شما" });
+  const adultPlus = popup.getByRole("button", { name: "افزایش تعداد بزرگسال" });
+  const adultMinus = popup.getByRole("button", { name: "کاهش تعداد بزرگسال" });
+  const infantPlus = popup.getByRole("button", { name: "افزایش تعداد نوزاد" });
+  await expect(adultMinus).toBeDisabled();
+  await infantPlus.click();
+  await expect(infantPlus).toBeDisabled();
+  await adultPlus.click();
+  await infantPlus.click();
+  await expect(adultMinus).toBeDisabled();
+  await popup.getByRole("button", { name: "کاهش تعداد نوزاد" }).click();
+  await expect(adultMinus).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await expect(picker).toBeFocused();
+  await expect(picker).toContainText("۱ مسافر");
+  await picker.click();
+  await expect(popup.getByRole("group", { name: "تعداد نوزاد", exact: true })).toContainText("۰");
+  await infantPlus.click();
+  for (let i = 0; i < 8; i++) await popup.getByRole("button", { name: "افزایش تعداد کودک" }).click();
+  await expect(adultPlus).toBeDisabled();
+  await expect(popup.getByRole("button", { name: "افزایش تعداد کودک" })).toBeDisabled();
+  await expect(popup).toContainText("۱۰ مسافر");
+  for (let i = 0; i < 7; i++) await popup.getByRole("button", { name: "کاهش تعداد کودک" }).click();
+  const axe = await new AxeBuilder({ page }).include('[popover]:popover-open').analyze();
+  expect(axe.violations.filter(item => ["critical", "serious"].includes(item.impact || ""))).toEqual([]);
+  await popup.getByRole("button", { name: "تأیید مسافران" }).click();
+  await expect(page).toHaveURL(/travelers=3&adults=1&children=1&infants=1/);
+  await page.reload();
+  await expect(picker).toHaveAccessibleName("تعداد مسافران: ۱ بزرگسال، ۱ کودک، ۱ نوزاد");
+  await page.setViewportSize({ width: 360, height: 800 });
+  await picker.click();
+  const box = await popup.boundingBox();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(360);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(800);
+  await page.screenshot({ path: "test-results/flight-family-picker-mobile.png" });
+  await page.keyboard.press("Escape");
+  const destinations = page.getByRole("region", { name: /مسیرهای پیشنهادی/ });
+  expect(await destinations.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await destinations.getByRole("button", { name: /کیش/ }).click();
+  await expect(picker).toContainText("۳ مسافر");
+  await page.getByRole("button", { name: "انتخاب پرواز", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("۳ مسافر");
+  await page.getByRole("button", { name: /ادامه و تکمیل اطلاعات مسافران/ }).click();
+  await expect(page).toHaveURL(/passengers\?travelers=3&adults=1&children=1&infants=1/);
+  await expect(page.locator("legend").filter({ hasText: "بزرگسال" })).toHaveCount(1);
+  await expect(page.locator("legend").filter({ hasText: "کودک" })).toHaveCount(1);
+  await expect(page.locator("legend").filter({ hasText: "نوزاد" })).toHaveCount(1);
+  await page.goto("/flights/flight-test-kish/passengers?travelers=3&adults=1&children=0&infants=2");
+  await expect(page.getByRole("heading", { name: "ترکیب مسافران معتبر نیست" })).toBeVisible();
+});
+
 test("flight details dialog, hover, count and passenger handoff", async ({ page }) => {
   await page.goto("/flights?destination=کیش");
   const card = page.locator('article[aria-label^="پرواز"]');
@@ -17,7 +74,7 @@ test("flight details dialog, hover, count and passenger handoff", async ({ page 
   await page.getByRole("button", { name: "انتخاب این پرواز" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("چند نفر همراهت هستند؟");
-  await dialog.getByRole("button", { name: "افزایش تعداد مسافر" }).click();
+  await dialog.getByRole("button", { name: "افزایش تعداد بزرگسال" }).click();
   await dialog.getByRole("button", { name: /ادامه و تکمیل اطلاعات مسافران/ }).click();
   await expect(page).toHaveURL(/flight-test-kish\/passengers\?travelers=2/);
   await expect(page.locator('input[name^="first_name_"]')).toHaveCount(2);
@@ -37,12 +94,17 @@ test("flight details dialog, hover, count and passenger handoff", async ({ page 
 });
 
 test("passport form keeps data on failure and retries the same submission", async ({ page }) => {
-  await page.goto("/flights/flight-test-istanbul/passengers?travelers=1");
+  await page.goto("/flights/flight-test-istanbul/passengers?travelers=2&adults=1&children=1&infants=0");
   await expect(page.locator('[name="document_type_0"]')).toHaveValue("passport");
   const fields = { first_name: "آزمون", last_name: "مسافر", birth_date: "1990-01-01", nationality: "IR", document_number: "A12345678", expiry: "2031-01-01", latin_first_name: "Test", latin_last_name: "Traveler" };
   for (const [key, value] of Object.entries(fields)) await page.locator(`[name="${key}_0"]`).fill(value);
   await page.locator('[name="gender_0"]').selectOption("female");
+  for (const [key, value] of Object.entries({ ...fields, document_number: "B12345678" })) await page.locator(`[name="${key}_1"]`).fill(value);
+  await page.locator('[name="gender_1"]').selectOption("male");
   await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: /ثبت اطلاعات و درخواست پرواز/ }).click();
+  await expect(page.locator("main").getByRole("alert")).toContainText("مسافر ۲: تاریخ تولد با گروه کودک");
+  await page.locator('[name="birth_date_1"]').fill("2019-01-01");
   await page.getByRole("button", { name: /ثبت اطلاعات و درخواست پرواز/ }).click();
   await expect(page.locator("main").getByRole("alert")).toContainText("وارد حساب خودت شو");
   await expect(page.locator('[name="first_name_0"]')).toHaveValue("آزمون");
@@ -50,6 +112,9 @@ test("passport form keeps data on failure and retries the same submission", asyn
   await page.route("**/api/flights/requests", async route => {
     const body = route.request().postDataJSON(); attempts++;
     expect(body.passengers[0].document_number).toBe("A12345678");
+    expect(body.passengers[1].birth_date).toBe("2019-01-01");
+    expect(body.travelers).toBe(2);
+    expect(body.passenger_counts).toEqual({ adults: 1, children: 1, infants: 0 });
     expect(body.quote.currency).toBe("USD");
     if (attempts === 1) { previousKey = body.submission_key; await route.fulfill({ status: 503, json: { detail: "خطای آزمایشی ارتباط" } }); }
     else { expect(body.submission_key).toBe(previousKey); await route.fulfill({ json: { ok: true, id: "a".repeat(32) } }); }
@@ -69,14 +134,18 @@ test("admin currencies, international direct filter, passenger counter and selec
   const cards = page.locator('article[aria-label^="پرواز"]');
   await expect(cards).toHaveCount(2);
   await expect(page.getByLabel("فقط پرواز مستقیم")).toHaveCount(0);
-  const increase = page.getByRole("button", { name: "افزایش تعداد مسافر" });
-  const decrease = page.getByRole("button", { name: "کاهش تعداد مسافر" });
+  await page.getByRole("button", { name: /^تعداد مسافران:/ }).click();
+  const increase = page.getByRole("button", { name: "افزایش تعداد بزرگسال" });
+  const decrease = page.getByRole("button", { name: "کاهش تعداد بزرگسال" });
   await expect(decrease).toBeDisabled();
   for (let i = 1; i < 9; i++) await increase.click();
   await expect(increase).toBeDisabled();
-  await expect(page.getByRole("group", { name: "تعداد مسافران" })).toContainText("۹ نفر");
+  await expect(page.getByRole("dialog", { name: "هم‌سفرهای شما" })).toContainText("۹ مسافر");
+  await page.getByRole("button", { name: "تأیید مسافران" }).click();
   await expect(page).toHaveURL(/travelers=9/);
+  await page.getByRole("button", { name: /^تعداد مسافران:/ }).click();
   for (let i = 9; i > 1; i--) await decrease.click();
+  await page.getByRole("button", { name: "تأیید مسافران" }).click();
   await page.getByLabel("ساعت حرکت").focus();
   await expect(page.getByLabel("ساعت حرکت")).toHaveCSS("outline-width", "1px");
   await page.screenshot({ path: "test-results/flights-desktop.png", fullPage: true });
@@ -96,7 +165,7 @@ test("admin currencies, international direct filter, passenger counter and selec
   await expect(detailButton).toBeFocused();
   await page.getByRole("button", { name: "انتخاب پرواز", exact: true }).click();
   await expect(page.getByRole("dialog")).toContainText("تهران به کیش");
-  await page.getByRole("dialog").getByRole("button", { name: "افزایش تعداد مسافر" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "افزایش تعداد بزرگسال" }).click();
   await expect(page.getByRole("dialog")).toContainText("۲۴٬۰۰۰٬۰۰۰ تومان");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).not.toBeVisible();
@@ -142,7 +211,7 @@ test("round-trip, empty states and mobile accessibility", async ({ page }) => {
   await search.getByRole("button", { name: "افزایش تعداد مسافر" }).click();
   await search.getByRole("button", { name: /جست‌وجوی سفر/ }).click();
   await expect(page).toHaveURL(/travelers=3/);
-  await expect(page.getByRole("group", { name: "تعداد مسافران" })).toContainText("۳ نفر");
+  await expect(page.getByRole("button", { name: /^تعداد مسافران:/ })).toContainText("۳ مسافر");
 });
 
 test("admin changes are reflected in flight offers and content", async ({ page }) => {

@@ -42,7 +42,8 @@ describe("published flight payment and filtering", () => {
     const international = flights.map(flight => ({ ...flight, scope: "international" as const }));
     expect(filterFlights(international, { ...filters, scope: "international", direct: true })).toHaveLength(0);
     expect(filterFlights(flights, { ...filters, luggage: 25 })).toHaveLength(0);
-    expect(filterFlights(flights, { ...filters, travelers: 3 })).toHaveLength(0);
+    expect(filterFlights(flights, { ...filters, passengers: { adults: 3, children: 0, infants: 0 } })).toHaveLength(0);
+    expect(filterFlights(flights, { ...filters, passengers: { adults: 1, children: 1, infants: 1 } })).toHaveLength(1);
   });
   it("maps only public custom fields and known content placements", () => {
     const flights = mapFlightOffers({ items: [record({ custom_public: "sea", custom_private: "secret" })], fields: [{ key: "custom_public", label: "نوع", type: "select", custom: true, options: [["sea", "دریا"]] }] }, [], "2026-10-10");
