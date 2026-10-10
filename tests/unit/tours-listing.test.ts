@@ -40,6 +40,36 @@ it("does not compare USD, EUR and toman together", () => {
   expect(selectTours(toursPreview, filtersFrom({ budget: "60", currency: "USD" })).items.map((i) => i.destination)).toEqual(["استانبول"]);
   expect(selectTours(toursPreview, filtersFrom({ currency: "EUR", sort: "monthly" })).items.map((i) => i.destination)).toEqual(["آنتالیا"]);
 });
+it("checks both per-person payment limits in the same explicit currency", () => {
+  expect(selectTours(toursPreview, filtersFrom({ downBudget: "۳۰۰", currency: "USD", budget: "۵۰" })).items.map(i => i.destination)).toEqual(["استانبول"]);
+  expect(selectTours(toursPreview, filtersFrom({ downBudget: "299", currency: "USD" })).total).toBe(0);
+  expect(selectTours(toursPreview, filtersFrom({ downBudget: "400" })).issues).toContain("برای فیلتر یا مرتب‌سازی مبلغ، واحد پول را انتخاب کنید.");
+  expect(selectTours(toursPreview, filtersFrom({ downBudget: "-1", currency: "EUR" })).issues).toContain("سقف پیش‌پرداخت باید عدد صحیح و نامنفی باشد.");
+  expect(selectTours([{ ...toursPreview[0], payment: null }], filtersFrom({ priced: "1" })).total).toBe(0);
+});
+it("bounds travelers, supports Persian digits, and preserves the added search parameters", () => {
+  expect(filtersFrom({ travelers: "۳" }).travelers).toBe(3);
+  for (const travelers of ["-1", "1.5", "invalid"]) expect(filtersFrom({ travelers }).travelers).toBe(1);
+  expect(filtersFrom({ travelers: "99" }).travelers).toBe(9);
+  const filters = filtersFrom({ travelers: "4", downBudget: "300", currency: "USD", available: "1", priced: "1" });
+  expect(filtersFrom(Object.fromEntries(new URL(tourUrl(filters), "http://local").searchParams))).toEqual(filters);
+  expect(tourUrl(filtersFrom({}))).toBe("/tours");
+});
+it("matches dates and group capacity on the same departure without inventing unknown inventory", () => {
+  const items = normalizeTours({ items: [record({ departures: [
+    { departure: "2030-04-01", availability: "available", capacity: 2 },
+    { departure: "2030-06-01", availability: "available", capacity: 8 },
+  ] })], fields: [] }, [], "2030-01-01");
+  expect(items[0].departures[0].capacity).toBe(2);
+  expect(selectTours(items, filtersFrom({ date: "2030-04-01", until: "2030-04-01", travelers: "3" })).total).toBe(0);
+  expect(selectTours(items, filtersFrom({ date: "2030-04-01", travelers: "3" })).items[0].departures[0].date).toBe("2030-06-01");
+  expect(selectTours(items, filtersFrom({ travelers: "9" })).total).toBe(0);
+  for (const departure of [{ date: "2030-04-01", returnDate: "", availability: "on_request", capacity: 1 }, { date: "2030-04-01", returnDate: "", availability: "available", capacity: 0 }]) {
+    expect(selectTours([{ ...items[0], departures: [departure] }], filtersFrom({ travelers: "9" })).total).toBe(1);
+  }
+  expect(selectTours(toursPreview, filtersFrom({ travelers: "9" })).total).toBe(3);
+  expect(selectTours(toursPreview, filtersFrom({ available: "1" })).total).toBe(0);
+});
 it.each(["-10", "1.5", "not-a-number", "9999999999999"])("rejects invalid budgets instead of silently dropping them: %s", (budget) => {
   expect(selectTours(toursPreview, filtersFrom({ budget, currency: "EUR" })).issues).toContain("سقف قسط ماهانه باید عدد صحیح و نامنفی باشد.");
 });

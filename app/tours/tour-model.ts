@@ -12,7 +12,7 @@ export type TourItem = {
   summary: string; body: string; image: string; alt: string; gallery: string[];
   days: number; nights: number; stars: string; board: string; carrier: string; transport: string;
   direct: boolean; featured: boolean; payment: Payment | null; sample?: boolean;
-  departures: { date: string; returnDate: string; availability: string }[];
+  departures: { date: string; returnDate: string; availability: string; capacity?: number }[];
   itinerary: { title: string; city: string; body: string; days: number }[];
   hotels: string[]; services: string[]; documents: string; terms: string; refund: string;
   custom: { label: string; value: string }[];
@@ -56,7 +56,7 @@ export function normalizeTours(catalog: PublishedCatalog, related: PublishedReco
     const departures = rows(d.departures).flatMap((row) => {
       const date = dateValue(row.departure), deadline = dateValue(row.booking_deadline);
       if (!date || date < today || deadline && deadline < today || ["closed", "sold_out"].includes(text(row.availability))) return [];
-      return [{ date, returnDate: dateValue(row.return_date), availability: text(row.availability) }];
+      return [{ date, returnDate: dateValue(row.return_date), availability: text(row.availability), capacity: amount(row.capacity) }];
     }).sort((a, b) => a.date.localeCompare(b.date));
     const custom = catalog.fields.filter((f) => f.custom).flatMap((field) => {
       const value = d[field.key];
@@ -95,7 +95,9 @@ export function filtersFrom(query: Query) {
   const currency = scope === "domestic" ? get("currency") === "IRT" ? "IRT" : "" : ["USD", "EUR"].includes(get("currency")) ? get("currency") : scope === "all" && get("currency") === "IRT" ? "IRT" : "";
   const sort = ["recommended", "departure", "monthly", "total", "shortest"].includes(get("sort")) ? get("sort") : "recommended";
   return { type: scope, destination: get("destination"), origin: get("origin"), date: dateValue(get("date")), until: dateValue(get("until")),
-    currency, budget: queryNumber(get("budget")), stars: /^[1-5]$/.test(get("stars")) ? get("stars") : "", board: Object.hasOwn(boards, get("board")) ? get("board") : "",
+    currency, budget: queryNumber(get("budget")), downBudget: queryNumber(get("downBudget")), travelers: Math.max(1, Math.min(9, queryNumber(get("travelers")) || 1)),
+    available: ["1", "true"].includes(get("available")), priced: ["1", "true"].includes(get("priced")),
+    stars: /^[1-5]$/.test(get("stars")) ? get("stars") : "", board: Object.hasOwn(boards, get("board")) ? get("board") : "",
     carrier: get("carrier"), transport: Object.hasOwn(transports, get("transport")) ? get("transport") : "", duration: ["short", "week", "long"].includes(get("duration")) ? get("duration") : "",
     featured: ["1", "true"].includes(get("featured")), direct: ["1", "true"].includes(get("direct")), sort, page: Math.max(1, Math.min(10000, queryNumber(get("page")) || 1)) };
 }
@@ -103,7 +105,7 @@ export type Filters = ReturnType<typeof filtersFrom>;
 export function tourUrl(filters: Filters, changes: Partial<Filters> = {}) {
   const next = { ...filters, ...changes }, params = new URLSearchParams();
   for (const [key, value] of Object.entries(next)) {
-    if (!value || key === "type" && value === "all" || key === "sort" && value === "recommended" || key === "page" && value === 1) continue;
+    if (!value || key === "type" && value === "all" || key === "sort" && value === "recommended" || ["page", "travelers"].includes(key) && value === 1) continue;
     params.set(key, value === true ? "1" : String(value));
   }
   return `/tours${params.size ? `?${params}` : ""}`;
@@ -112,20 +114,26 @@ export function selectTours(items: TourItem[], filters: Filters, pageSize = 9) {
   const issues: string[] = [];
   const numericSort = ["monthly", "total"].includes(filters.sort);
   if (filters.budget < 0) issues.push("سقف قسط ماهانه باید عدد صحیح و نامنفی باشد.");
-  if ((filters.budget > 0 || numericSort) && !filters.currency) issues.push("برای فیلتر یا مرتب‌سازی مبلغ، واحد پول را انتخاب کنید.");
+  if (filters.downBudget < 0) issues.push("سقف پیش‌پرداخت باید عدد صحیح و نامنفی باشد.");
+  if ((filters.budget > 0 || filters.downBudget > 0 || numericSort) && !filters.currency) issues.push("برای فیلتر یا مرتب‌سازی مبلغ، واحد پول را انتخاب کنید.");
   if (filters.date && filters.until && filters.until < filters.date) issues.push("پایان بازه سفر باید بعد از شروع آن باشد.");
   const scopeItems = items.filter((item) => filters.type === "all" || item.scope === filters.type);
+  const eligibleDepartures = (item: TourItem) => item.departures.filter((d) => (!filters.date || d.date >= filters.date) && (!filters.until || d.date <= filters.until)
+    && (!d.capacity || d.availability === "on_request" || d.capacity >= filters.travelers));
   const found = issues.length ? [] : scopeItems.filter((item) => {
     const match = (target: string, query: string) => !query || normalizePersian(target).includes(normalizePersian(query));
+    const departures = eligibleDepartures(item);
     return match(`${item.title} ${item.destination} ${item.country}`, filters.destination) && match(item.origin, filters.origin)
       && (!filters.featured || item.featured) && (!filters.direct || item.direct)
       && (!filters.stars || item.stars === filters.stars) && (!filters.board || item.board === filters.board)
       && (!filters.carrier || item.carrier === filters.carrier) && (!filters.transport || item.transport === filters.transport)
       && (!filters.currency || item.payment?.currency === filters.currency)
       && (!filters.budget || !!item.payment && item.payment.monthly <= filters.budget)
+      && (!filters.downBudget || !!item.payment && item.payment.down <= filters.downBudget)
+      && (!filters.priced || !!item.payment)
       && (!filters.duration || item.days > 0 && (filters.duration === "short" ? item.days <= 4 : filters.duration === "week" ? item.days >= 5 && item.days <= 8 : item.days >= 9))
-      && (!(filters.date || filters.until) || item.departures.some((d) => (!filters.date || d.date >= filters.date) && (!filters.until || d.date <= filters.until)));
-  });
+      && (!(filters.date || filters.until || filters.available || item.departures.length) || departures.length > 0);
+  }).map(item => ({ ...item, departures: eligibleDepartures(item) }));
   found.sort((a, b) => filters.sort === "monthly" ? (a.payment?.monthly ?? Infinity) - (b.payment?.monthly ?? Infinity)
     : filters.sort === "total" ? (a.payment?.total ?? Infinity) - (b.payment?.total ?? Infinity)
     : filters.sort === "shortest" ? (a.days || Infinity) - (b.days || Infinity)

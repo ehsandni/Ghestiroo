@@ -25,6 +25,19 @@ test("published catalog renders real filters, scope, dates, 12 payments and pagi
   await expect(page.getByRole("dialog")).not.toContainText("TEST-ONLY-PRIVATE");
 });
 
+test("group size matches the CMS capacity of the selected departure", async ({ page }) => {
+  const catalog = await (await page.request.get("/api/catalog/tours")).json();
+  const departure = catalog.items.find((item: { id: string }) => item.id === "tour-0").details.departures[0].departure;
+  await page.goto(`/tours?currency=EUR&travelers=3&date=${departure}&until=${departure}&available=1`);
+  await expect(page.locator("#tour-results article")).toHaveCount(0);
+  await page.getByLabel("تعداد مسافر", { exact: true }).selectOption("2");
+  await page.getByRole("button", { name: "جست‌وجوی تور", exact: true }).click();
+  await expect(page.locator("#tour-results article")).toHaveCount(1);
+  await page.locator("summary").filter({ hasText: "زمان حرکت" }).click();
+  await expect(page.getByLabel("تاریخ حرکت از", { exact: true })).toHaveValue(departure);
+  await expect(page.getByLabel("تاریخ حرکت تا", { exact: true })).toHaveValue(departure);
+});
+
 test("saving tour payment and page content in admin updates the public page", async ({ page }) => {
   await page.goto("http://127.0.0.1:3151/admin/login");
   await page.getByLabel("نام کاربری").fill("tourtest");

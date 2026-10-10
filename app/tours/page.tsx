@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Form from "next/form";
 import { loadTours } from "./tour-data";
-import { boards, currencies, filtersFrom, selectTours, tourUrl, transports, type Filters, type Query, type TourItem } from "./tour-model";
-import { SearchButton, TourPhoto } from "./tour-interactions";
+import { filtersFrom, selectTours, todayInTehran, tourUrl, type Filters, type Query, type TourItem } from "./tour-model";
+import { TourPhoto } from "./tour-interactions";
+import { TourSearch } from "./tour-search";
 import { TourCard, Editorial } from "./tour-sections";
 import styles from "./tours.module.css";
 
@@ -37,30 +37,8 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
       </div>
     </section>
     <div className={styles.container}>
-      <section className={styles.search} aria-labelledby="tour-search-heading">
-        <div className={styles.searchHeading}><h2 id="tour-search-heading">{hero?.searchTitle || "سفر بعدی‌ات را پیدا کن"}</h2><nav className={styles.scopeTabs} aria-label="نوع تور">{[["all", "همه تورها"], ["international", "تور خارجی"], ["domestic", "تور داخلی"]].map(([type, label]) => <Link key={type} href={tourUrl(filtersFrom({ type }))} aria-current={filters.type === type ? "page" : undefined}>{label}</Link>)}</nav></div>
-        <div key={tourUrl(filters)}>
-          <Form action="/tours" scroll={false}>
-            <input type="hidden" name="type" value={filters.type} />
-            {filters.featured && <input type="hidden" name="featured" value="1" />}{filters.direct && <input type="hidden" name="direct" value="1" />}
-            <div className={styles.searchGrid}>
-              <label>مقصد<input name="destination" list="tour-destinations" defaultValue={filters.destination} placeholder="کجا دوست داری بری؟" maxLength={160} /><datalist id="tour-destinations">{unique(selected.scopeItems, "destination").map((value) => <option key={value} value={value} />)}</datalist></label>
-              <label>تاریخ حرکت از<input name="date" type="date" defaultValue={filters.date} /></label>
-              <label>مبدأ<select name="origin" defaultValue={filters.origin}><option value="">همه مبدأها</option>{[...new Set([...unique(selected.scopeItems, "origin"), filters.origin].filter(Boolean))].map((value) => <option key={value}>{value}</option>)}</select></label>
-              <div className={styles.budget}><label htmlFor="tour-budget">سقف قسط ماهانه</label><div><input id="tour-budget" name="budget" inputMode="numeric" defaultValue={filters.budget || ""} placeholder="بدون محدودیت" maxLength={20} /><select name="currency" aria-label="واحد پول بودجه و مرتب‌سازی" defaultValue={filters.currency}><option value="">انتخاب ارز</option>{Object.entries(currencies).filter(([key]) => filters.type === "domestic" ? key === "IRT" : filters.type === "international" ? key !== "IRT" : true).map(([key, value]) => <option value={key} key={key}>{value}</option>)}</select></div></div>
-              <SearchButton />
-            </div>
-            <details className={styles.moreFilters} open={!!(filters.until || filters.stars || filters.board || filters.carrier || filters.transport || filters.duration)}><summary>فیلترهای بیشتر <span aria-hidden="true">+</span></summary><div className={styles.advancedGrid}>
-              <label>تاریخ حرکت تا<input name="until" type="date" defaultValue={filters.until} /></label>
-              <label>درجه هتل<select name="stars" defaultValue={filters.stars}><option value="">همه هتل‌ها</option>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n.toLocaleString("fa-IR")} ستاره</option>)}</select></label>
-              <label>خدمات هتل<select name="board" defaultValue={filters.board}><option value="">همه خدمات</option>{Object.entries(boards).map(([key, value]) => <option key={key} value={key}>{value}</option>)}</select></label>
-              <label>شرکت حمل‌ونقل<select name="carrier" defaultValue={filters.carrier}><option value="">همه شرکت‌ها</option>{unique(selected.scopeItems, "carrier").map((value) => <option key={value}>{value}</option>)}</select></label>
-              <label>شیوه سفر<select name="transport" defaultValue={filters.transport}><option value="">همه روش‌ها</option>{Object.entries(transports).map(([key, value]) => <option key={key} value={key}>{value}</option>)}</select></label>
-              <label>مدت سفر<select name="duration" defaultValue={filters.duration}><option value="">همه مدت‌ها</option><option value="short">تا ۴ روز</option><option value="week">۵ تا ۸ روز</option><option value="long">۹ روز و بیشتر</option></select></label>
-            </div></details>
-          </Form>
-        </div>
-      </section>
+      <TourSearch key={tourUrl(filters)} filters={filters} title={hero?.searchTitle || "سفر بعدی‌ات را پیدا کن"} today={todayInTehran()}
+        options={{ destinations: unique(selected.scopeItems, "destination"), origins: unique(selected.scopeItems, "origin"), carriers: unique(selected.scopeItems, "carrier") }} />
       <div className={styles.quickFilters}><nav aria-label="انتخاب سریع تور">{chips.map((chip) => <Link href={tourUrl(filters, { ...chip.changes, page: 1 })} key={chip.label} aria-current={chip.active ? "true" : undefined}>{chip.label}</Link>)}</nav><Link className={styles.reset} href={reset}>پاک‌کردن فیلترها</Link></div>
       {data.preview && <p className={styles.previewNote}>پیش‌نمایش طراحی · تصاویر و مبلغ‌های این پیشنهادها نمونه‌اند.</p>}
       <section className={styles.results} id="tour-results" aria-labelledby="tour-results-title">

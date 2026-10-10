@@ -50,7 +50,7 @@ with tempfile.TemporaryDirectory(prefix="ghestiroo-tours-ui-", ignore_cleanup_er
                     "direct_flight": index % 2 == 0, "featured": index < 3, "services": "پرواز رفت و برگشت\nترانسفر فرودگاهی\nبیمه مسافرتی",
                     "price_mode": "installments", "installment_months": 12, "down_payment": down, "monthly_payment": monthly,
                     "price_basis": "هر نفر در اتاق دوتخته", "price_valid_until": (date.today()+timedelta(days=90)).isoformat(), "price_source": "TEST-ONLY-PRIVATE",
-                    "departures": [{"external_id": "D1", "departure": (date.today()+timedelta(days=30+index)).isoformat(), "return_date": (date.today()+timedelta(days=30+index+days)).isoformat(), "availability": "on_request"}],
+                    "departures": [{"external_id": "D1", "departure": (date.today()+timedelta(days=30+index)).isoformat(), "return_date": (date.today()+timedelta(days=30+index+days)).isoformat(), "availability": "available" if index == 0 else "on_request", "capacity": 2 if index == 0 else 0}],
                     "documents": "مدارک شناسایی معتبر", "installment_terms": "یک پیش‌پرداخت و ۱۲ قسط مساوی؛ شرایط نهایی پس از بررسی درخواست.",
                 }))
         sections = [
