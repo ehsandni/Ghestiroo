@@ -8,7 +8,7 @@ from pathlib import Path
 from uuid import uuid4
 import pytest
 from PIL import Image
-from openpyxl import Workbook
+from openpyxl import Workbook, load_workbook
 
 TEST_DIR = tempfile.TemporaryDirectory(prefix="ghestiroo-admin-test-",ignore_cleanup_errors=True)
 os.environ["ADMIN_DATA_DIR"] = TEST_DIR.name
@@ -109,6 +109,83 @@ def ids(case,model):
 
 def cheque():
     return {"holder":"مشتری آزمون","national_id":"0123456789","bank":"بانک نمونه","sayad":str(int(uuid4().hex[:13],16)).zfill(16),"amount":"900000","due":"2027-01-01","beneficiary":"قسطی‌رو"}
+
+@pytest.mark.parametrize('scope,currency,expected', [
+    ('domestic', 'IRT', 303), ('domestic', 'USD', 400), ('domestic', 'EUR', 400),
+    ('international', 'IRT', 303), ('international', 'USD', 303), ('international', 'EUR', 303), ('international', 'TRY', 400),
+])
+def test_currency_and_authoritative_twelve_month_total(client, scope, currency, expected):
+    form = catalog_form('tickets', scope=scope, currency=currency, price='1', down_payment='۲۴۰', monthly_installment='۲۰')
+    response = post(client, '/admin/catalog/tickets/save', form)
+    assert response.status_code == expected, response.text
+    if expected == 303:
+        with SessionLocal() as db:
+            item = db.scalar(select(Catalog).where(Catalog.external_id == form['external_id']))
+            assert item.price == 480 and item.details['installment_months'] == 12
+            public = client.get('/internal/catalog/tickets?transport=flight&scope='+scope).json()['items']
+            assert next(row for row in public if row['id'] == item.id)['currency'] == currency
+
+
+@pytest.mark.parametrize('updates', [
+    {'monthly_installment': ''}, {'down_payment': '0'}, {'monthly_installment': '-1'},
+    {'down_payment': '9000000000000'}, {'trip_type': 'round-trip', 'return_date': ''},
+    {'trip_type': 'round-trip', 'return_date': '2029-12-01', 'return_time': '12:00'},
+    {'booking_deadline': '2031-01-01'}, {'price_valid_until': '2031-01-01'},
+    {'stops': '1', 'stop_description': ''}, {'stops': '9'},
+])
+def test_invalid_flight_terms_cannot_be_published(client, updates):
+    assert post(client, '/admin/catalog/tickets/save', catalog_form('tickets', **updates)).status_code == 400
+
+
+def test_round_trip_cleanup_content_and_spreadsheet_contract(client):
+    form = catalog_form('tickets', scope='domestic', trip_type='round-trip', return_date='2030-01-15', return_time='19:30', return_arrival='21:00', return_arrival_date='2030-01-15', return_luggage='25', return_class='اقتصادی')
+    assert post(client, '/admin/catalog/tickets/save', form).status_code == 303
+    with SessionLocal() as db:
+        item = db.scalar(select(Catalog).where(Catalog.external_id == form['external_id']))
+        identifier, version = item.id, item.version
+    assert post(client, '/admin/catalog/tickets/save', {**form, 'id': identifier, 'version': str(version), 'trip_type': 'one-way'}).status_code == 303
+    with SessionLocal() as db:
+        assert 'return_date' not in db.get(Catalog, identifier).details
+    content = {'title': 'عنوان قابل تنظیم آزمون', 'summary': 'متن معرفی', 'body': 'توضیحات', 'placement': 'intro', 'scope': 'domestic', 'status': 'published'}
+    assert post(client, '/admin/catalog/flight-content/save', content).status_code == 303
+    assert any(row['title'] == content['title'] for row in client.get('/internal/catalog/flight-content').json()['items'])
+    workbook = load_workbook(io.BytesIO(client.get('/admin/imports/template/tickets').content))
+    columns = list(next(workbook['Data'].values))
+    assert {'down_payment', 'monthly_installment', 'return_date', 'price_valid_until', 'trip_type'} <= set(columns)
+
+
+def test_legacy_closed_and_expired_flights_are_not_public(client):
+    identifiers = []
+    with SessionLocal.begin() as db:
+        for update in ({'monthly_installment': 0}, {'availability': 'closed'}, {'availability': 'sold_out'}, {'departure': '2020-01-01'}, {'price_valid_until': '2020-01-01'}, {'booking_deadline': '2020-01-01'}):
+            identifier = str(uuid4()); identifiers.append(identifier)
+            db.add(Catalog(id=identifier, kind='tickets', status='published', title='غیرقابل عرضه', price=120, currency='IRT', details={'scope': 'domestic', 'transport': 'flight', 'departure': '2030-01-01', 'down_payment': 12, 'monthly_installment': 9, 'installment_months': 12, **update}))
+    public = client.get('/internal/catalog/tickets?transport=flight').json()['items']
+    assert not set(identifiers) & {row['id'] for row in public}
+
+
+def test_flight_bulk_prices_keep_total_equal_to_payment_plan(client):
+    form = catalog_form('tickets', scope='domestic', down_payment='1000', monthly_installment='100')
+    assert post(client, '/admin/catalog/tickets/save', form).status_code == 303
+    with SessionLocal() as db:
+        identifier = db.scalar(select(Catalog.id).where(Catalog.external_id == form['external_id']))
+    data = {'products': identifier, 'fields': 'monthly_installment', 'method': 'percent', 'direction': 'increase', 'amount': '10', 'currency': 'IRT'}
+    assert post(client, '/admin/pricing', data).status_code == 303
+    with SessionLocal() as db:
+        item = db.get(Catalog, identifier)
+        assert item.price == 2320 and item.details['monthly_installment'] == 110
+    assert post(client, '/admin/pricing', {**data, 'fields': 'price'}).status_code == 400
+
+
+def test_flight_core_fields_and_legacy_content_editing(client):
+    for key in ('trip_type', 'availability', 'down_payment', 'monthly_installment'):
+        assert post(client, '/admin/catalog-fields/tickets/builtin/'+key+'/toggle').status_code == 400
+    with SessionLocal.begin() as db:
+        item = Catalog(kind='flight-content', title='راهنمای قدیمی', status='published', details={'body': 'متن راهنما'})
+        db.add(item); db.flush(); identifier = item.id
+    response = client.get('/admin/catalog/flight-content?edit='+identifier)
+    assert 'value="guide" selected' in response.text
+
 
 def test_all_admin_pages_render(client):
     pages=["", "/customers","/cases","/requests","/passengers","/queue/deposits","/queue/guarantees","/installments","/pricing","/imports","/posters","/reports","/audit","/settings","/staff","/password","/media"]
@@ -354,6 +431,8 @@ def test_passenger_revision_finance_gate_and_issue(client):
 
 def catalog_form(kind, **extra):
     result={f['key']:f['options'][0][0] for f in CATALOG[kind]['fields'] if f['type']=='select'}
+    if kind == 'tickets':
+        result.update(down_payment='12', monthly_installment='9')
     scope=extra.get('scope','international')
     with SessionLocal.begin() as db:
         countries={}
