@@ -7,7 +7,7 @@
 .inputLabel, .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 .composer textarea { display: block; width: 100%; min-height: 112px; resize: vertical; padding: 16px 18px; border: 1px solid rgb(52 75 99 / 20%); border-radius: 14px; color: var(--text); background: #fff; font: inherit; font-size: 14px; line-height: 2; transition: border-color .2s, box-shadow .2s; }
 .composer textarea::placeholder { color: #727987; opacity: 1; }
-.composer textarea:focus { outline: none; border-color: var(--action); box-shadow: 0 0 0 4px rgb(181 22 77 / 8%); }
+.composer textarea:focus { outline: none; border-color: var(--focus-ring); box-shadow: 0 0 0 2px var(--focus-halo); }
 .composer textarea[aria-invalid="true"] { border-color: var(--action); }
 .error { margin: 9px 0 0; color: #a01544; font-size: 12px; }
 .examples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }

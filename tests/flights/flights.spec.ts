@@ -1,15 +1,31 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-test("domestic and international search, currency budgets, details and selection", async ({ page }) => {
+test("admin currencies, international direct filter, passenger counter and selection", async ({ page }) => {
   await page.goto("/flights");
   await expect(page.getByRole("button", { name: "پرواز داخلی", exact: true })).toHaveAttribute("aria-pressed", "true");
   const cards = page.locator('article[aria-label^="پرواز"]');
   await expect(cards).toHaveCount(2);
+  await expect(page.getByLabel("فقط پرواز مستقیم")).toHaveCount(0);
+  const increase = page.getByRole("button", { name: "افزایش تعداد مسافر" });
+  const decrease = page.getByRole("button", { name: "کاهش تعداد مسافر" });
+  await expect(decrease).toBeDisabled();
+  for (let i = 1; i < 9; i++) await increase.click();
+  await expect(increase).toBeDisabled();
+  await expect(page.getByRole("group", { name: "تعداد مسافران" })).toContainText("۹ نفر");
+  await expect(page).toHaveURL(/travelers=9/);
+  for (let i = 9; i > 1; i--) await decrease.click();
+  await page.getByLabel("ساعت حرکت").focus();
+  await expect(page.getByLabel("ساعت حرکت")).toHaveCSS("outline-width", "1px");
   await page.screenshot({ path: "test-results/flights-desktop.png", fullPage: true });
   await page.getByLabel("مقصد", { exact: true }).selectOption("کیش");
   await expect(cards).toHaveCount(1);
   await expect(cards).toContainText("۷۵۰٬۰۰۰ تومان");
+  await page.getByLabel(/حداکثر مبلغ هر قسط/).fill("749999");
+  await expect(cards).toHaveCount(0);
+  await page.getByLabel(/حداکثر مبلغ هر قسط/).fill("750000");
+  await expect(cards).toHaveCount(1);
+  await page.getByLabel(/حداکثر مبلغ هر قسط/).fill("");
   await cards.locator("summary").click();
   await expect(cards).toContainText("۱۲ قسط برابر");
   await page.getByRole("button", { name: "انتخاب پرواز", exact: true }).click();
@@ -22,15 +38,16 @@ test("domestic and international search, currency budgets, details and selection
   await page.getByRole("button", { name: "پرواز خارجی", exact: true }).click();
   await expect(page.getByLabel("مقصد", { exact: true })).toHaveValue("");
   await expect(cards).toHaveCount(2);
-  await page.getByLabel("واحد پول", { exact: true }).selectOption("USD");
+  await expect(page.getByLabel("واحد پول", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel(/حداکثر مبلغ هر قسط/)).toHaveCount(0);
+  await page.getByLabel("فقط پرواز مستقیم").check();
   await expect(cards).toHaveCount(1);
   await expect(cards).toContainText("۳۰ دلار");
-  await page.getByLabel(/حداکثر مبلغ هر قسط/).fill("29");
-  await expect(cards).toHaveCount(0);
   await page.getByRole("button", { name: "پاک‌کردن فیلترهای بیشتر" }).click();
-  await expect(cards).toHaveCount(1);
-  await page.reload();
-  await expect(page.getByLabel("واحد پول", { exact: true })).toHaveValue("USD");
+  await expect(cards).toHaveCount(2);
+  await page.goto("/flights?scope=international&currency=USD");
+  await expect(cards).toHaveCount(2);
+  await expect(page).not.toHaveURL(/currency=/);
 });
 
 test("round-trip, empty states and mobile accessibility", async ({ page }) => {
@@ -45,10 +62,21 @@ test("round-trip, empty states and mobile accessibility", async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await expect(cards).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.getByRole("button", { name: "یک‌طرفه", exact: true }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.getByRole("button", { name: "رفت‌وبرگشت", exact: true }).click();
   }
   const accessibility = await new AxeBuilder({ page }).include("main").analyze();
   expect(accessibility.violations.filter(item => item.impact === "critical" || item.impact === "serious")).toEqual([]);
   await page.screenshot({ path: "test-results/flights-mobile.png", fullPage: true });
+  await page.goto("/home");
+  const search = page.getByRole("region", { name: "جست‌وجوی سفر", exact: true });
+  await search.getByRole("button", { name: "داخلی", exact: true }).click();
+  await search.getByRole("tab", { name: "پرواز", exact: true }).click();
+  await search.getByRole("button", { name: "افزایش تعداد مسافر" }).click();
+  await search.getByRole("button", { name: /جست‌وجوی سفر/ }).click();
+  await expect(page).toHaveURL(/travelers=3/);
+  await expect(page.getByRole("group", { name: "تعداد مسافران" })).toContainText("۳ نفر");
 });
 
 test("admin changes are reflected in flight offers and content", async ({ page }) => {

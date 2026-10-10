@@ -19,7 +19,7 @@
 .mobileBreak { display: none; }
 .searchArea { max-width: 660px; margin: 0 auto 54px; }
 .searchField { display: flex; min-height: 64px; align-items: center; gap: 12px; padding: 6px 18px 6px 8px; border: 1px solid #aab0b6; border-radius: 15px; background: #fff; box-shadow: 0 10px 28px rgb(7 26 51 / 4%); transition: border-color .18s, box-shadow .18s; }
-.searchField:focus-within { border-color: var(--pink); box-shadow: 0 0 0 3px rgb(181 22 77 / 10%); }
+.searchField:focus-within { border-color: var(--focus-ring); box-shadow: 0 0 0 2px var(--focus-halo); }
 .searchField > svg { flex-shrink: 0; width: 22px; height: 22px; color: #657487; }
 .searchField input { min-width: 0; width: 100%; height: 50px; border: 0; outline: none; color: var(--navy); background: transparent; font-size: 14px; }
 .searchField input::placeholder { color: #657080; opacity: 1; }

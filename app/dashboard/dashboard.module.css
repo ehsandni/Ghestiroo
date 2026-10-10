@@ -10,7 +10,7 @@
 .container { width: min(1280px, calc(100% - 64px)); margin-inline: auto; }
 .page svg { flex-shrink: 0; }
 .page a, .page button { -webkit-tap-highlight-color: transparent; }
-.page a:focus-visible, .page button:focus-visible { outline: 3px solid var(--pink); outline-offset: 4px; }
+.page a:focus-visible, .page button:focus-visible { outline: 1px solid var(--focus-ring); outline-offset: 2px; }
 .breadcrumb { display: flex; align-items: center; gap: 7px; margin-bottom: 24px; font-size: 11px; color: var(--dashboard-muted); }
 .breadcrumb a { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; }
 .breadcrumb a:hover { color: var(--pink); }
@@ -172,7 +172,7 @@
 .monthSelect input { width: 19px; height: 19px; margin: 0; accent-color: var(--pink); flex-shrink: 0; cursor: pointer; }
 .monthSelect small { margin-inline-start: auto; font-size: 10px; }
 .monthCard[data-selected] .monthSelect { border-color: #e4b9ca; color: #922850; background: #faedf2; }
-.page input:focus-visible, .page select:focus-visible, .page summary:focus-visible { outline: 3px solid var(--pink); outline-offset: 4px; }
+.page input:focus-visible, .page select:focus-visible, .page summary:focus-visible { outline: 1px solid var(--focus-ring); outline-offset: 2px; }
 .checkoutSummary { position: sticky; z-index: 2; bottom: 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-top: 22px; padding: 20px; border: 1px solid #d4b5c0; border-radius: 14px; background: #fffafc; box-shadow: 0 6px 30px #15203816; }
 .checkoutDetails { flex: 1; min-width: 0; }
 .checkoutDetails h4 { margin: 0 0 8px; font-size: 14px; }

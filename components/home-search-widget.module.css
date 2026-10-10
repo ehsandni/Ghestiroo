@@ -19,7 +19,7 @@
 .tabs button.activeTab { color: #fff; background: #102a43; box-shadow: 0 4px 10px rgb(16 42 67 / 18%); }
 .form { display: grid; grid-template-columns: 1.22fr 1fr 1fr 1.15fr auto; gap: 10px; }
 .field { display: grid; min-width: 0; min-height: 64px; gap: 2px; padding: 10px 13px; border: 1px solid #d8e2ea; border-radius: 13px; background: #fff; }
-.field:focus-within { border-color: #c21d5b; box-shadow: 0 0 0 3px #fff1f5; }
+.field:focus-within { border-color: var(--focus-ring); box-shadow: 0 0 0 2px var(--focus-halo); }
 .field span { color: #52667d; font-size: 11px; font-weight: 800; }
 .field input, .field select { width: 100%; min-width: 0; border: 0; outline: 0; color: #102a43; background: transparent; font: inherit; font-size: 14px; font-weight: 800; }
 .field select { appearance: auto; }

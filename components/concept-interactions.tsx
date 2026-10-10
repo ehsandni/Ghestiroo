@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, KeyboardEvent, ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { HomeVisualVariant } from "@/components/concept-home";
+import { PassengerCounter } from "./passenger-counter";
 import styles from "./concept-home.module.css";
 import { HomeSearchIcon } from "./home-search-icon";
 import { HomeSmartSearch } from "./home-smart-search";
@@ -58,7 +59,7 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
   const [product, setProduct] = useState<ProductType>("tour");
   const [destinations, setDestinations] = useState<Record<TravelScope, string>>({ international: "ترکیه", domestic: "مشهد" });
   const [date, setDate] = useState("مهر ۱۴۰۵");
-  const [travellers, setTravellers] = useState("۲ بزرگسال");
+  const [travellers, setTravellers] = useState(2);
   const [budget, setBudget] = useState(defaultBudget);
   const destination = destinations[scope];
   const visibleProducts = showScopeSelector ? homeProductTypes.filter((item) => scope === "international" || item.id !== "visa") : productTypes;
@@ -102,7 +103,7 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (product === "smart") return;
-    const query = new URLSearchParams({ product, destination, date, travellers, monthlyBudget: budget });
+    const query = new URLSearchParams({ product, destination, date, travelers: String(travellers), travellers: `${travellers.toLocaleString("fa-IR")} نفر`, monthlyBudget: budget });
     if (showScopeSelector) query.set("scope", scope);
     track("search_submitted", { variant, product, destination, ...(showScopeSelector ? { scope } : {}) });
     router.push(`${productRoutes[product]}?${query.toString()}`);
@@ -145,7 +146,7 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
       <form className={styles.searchForm} onFocus={registerStart} onSubmit={submit}>
         <label><span>مقصد</span><input aria-label="مقصد" onChange={(e) => setDestinations({ ...destinations, [scope]: e.target.value })} value={destination} /></label>
         <label><span>تاریخ سفر</span><select aria-label="تاریخ سفر" onChange={(e) => setDate(e.target.value)} value={date}><option>مهر ۱۴۰۵</option><option>آبان ۱۴۰۵</option><option>آذر ۱۴۰۵</option><option>تاریخ منعطف</option></select></label>
-        <label><span>مسافران</span><select aria-label="تعداد مسافران" onChange={(e) => setTravellers(e.target.value)} value={travellers}><option>۱ بزرگسال</option><option>۲ بزرگسال</option><option>۲ بزرگسال، ۱ کودک</option><option>خانوادگی</option></select></label>
+        <div className={styles.passengerField}><span>مسافران</span><PassengerCounter value={travellers} onChange={setTravellers} /></div>
         <label><span>{product === "visa" ? "نوع درخواست" : "بودجهٔ ماهانه"}</span><select aria-label="بودجه یا نوع درخواست" onChange={(e) => setBudget(e.target.value)} value={budget}>{product === "visa" ? <><option>ویزای توریستی</option><option>بررسی مدارک</option><option>مشاوره ویزا</option></> : <><option>تا ۵ میلیون تومان</option><option>تا ۱۰ میلیون تومان</option><option>تا ۱۵ میلیون تومان</option><option>بیش از ۲۰ میلیون تومان</option></>}</select></label>
         <button type="submit">{inquiryLabel ? `استعلام ${inquiryLabel}` : "جست‌وجوی سفر"} <span aria-hidden="true">←</span></button>
       </form>

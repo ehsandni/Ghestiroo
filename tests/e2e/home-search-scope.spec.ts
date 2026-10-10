@@ -56,7 +56,7 @@ test("domestic hotel search retains scope and trip choices in the existing hotel
   await tabs.getByRole("tab", { name: "هتل", exact: true }).click();
   await destination.fill("کیش");
   await search.getByRole("combobox", { name: "تاریخ سفر", exact: true }).selectOption("آبان ۱۴۰۵");
-  await search.getByRole("combobox", { name: "تعداد مسافران", exact: true }).selectOption("خانوادگی");
+  await search.getByRole("button", { name: "افزایش تعداد مسافر" }).click();
   await search.getByRole("combobox", { name: "بودجه یا نوع درخواست", exact: true }).selectOption("تا ۱۵ میلیون تومان");
   await search.getByRole("button", { name: /جست‌وجوی سفر/ }).click();
 
@@ -66,7 +66,7 @@ test("domestic hotel search retains scope and trip choices in the existing hotel
     product: "hotel",
     destination: "کیش",
     date: "آبان ۱۴۰۵",
-    travellers: "خانوادگی",
+    travellers: "۳ نفر",
     monthlyBudget: "تا ۱۵ میلیون تومان"
   });
 });
@@ -88,7 +88,7 @@ for (const [product, label] of [["train", "قطار"], ["bus", "اتوبوس"]] 
       await expect(destination).toHaveValue("تبریز");
       if (targetScope === "international") await international.click();
       await search.getByRole("combobox", { name: "تاریخ سفر", exact: true }).selectOption("تاریخ منعطف");
-      await search.getByRole("combobox", { name: "تعداد مسافران", exact: true }).selectOption("۲ بزرگسال، ۱ کودک");
+      await search.getByRole("button", { name: "افزایش تعداد مسافر" }).click();
       await search.getByRole("combobox", { name: "بودجه یا نوع درخواست", exact: true }).selectOption("تا ۵ میلیون تومان");
       await expect(search.locator("p")).toContainText(/تماس/);
       await search.getByRole("button", { name: `استعلام ${label}`, exact: true }).click();
@@ -99,7 +99,7 @@ for (const [product, label] of [["train", "قطار"], ["bus", "اتوبوس"]] 
         product,
         destination: targetScope === "domestic" ? "تبریز" : "استانبول",
         date: "تاریخ منعطف",
-        travellers: "۲ بزرگسال، ۱ کودک",
+        travellers: "۳ نفر",
         monthlyBudget: "تا ۵ میلیون تومان"
       });
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(/هر سفر،\s*با یک گفت‌وگو\s*شروع می‌شود\./);

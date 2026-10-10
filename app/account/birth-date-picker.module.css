@@ -1,6 +1,6 @@
 .trigger { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; padding: 14px 16px; border: 1px solid #dbe2eb; border-radius: 14px; background: #fafbfd; color: #64758b; font: inherit; font-size: 16px; text-align: right; cursor: pointer; box-shadow: 0 2px 3px #132d4b03; transition: border-color .18s, box-shadow .18s; }
 .trigger:hover { border-color: #a6b4c6; background: #fff; }
-.trigger:focus-visible, .trigger[aria-expanded="true"] { outline: 3px solid #b5164d1c; outline-offset: 2px; border-color: #b5164d; }
+.trigger:focus-visible, .trigger[aria-expanded="true"] { outline: 1px solid var(--focus-ring); outline-offset: 2px; border-color: var(--focus-ring); }
 .trigger[aria-invalid="true"] { border-color: #b4233d; }
 .trigger:disabled { background: #f6f7f9; color: #778394; cursor: not-allowed; }
 .trigger svg { flex-shrink: 0; width: 23px; height: 23px; color: #b5164d; }
@@ -36,5 +36,5 @@
 .footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #edf0f5; font-size: 11px; color: #64758b; }
 .footer button { min-height: 36px; border: 0; border-radius: 8px; padding: 5px 8px; background: #fff; color: #b5164d; font: inherit; font-size: 12px; cursor: pointer; }
 .footer button:disabled { color: #a0aab7; cursor: default; }
-.popup button:focus-visible { outline: 3px solid #bc799044; outline-offset: 2px; }
+.popup button:focus-visible { outline: 1px solid var(--focus-ring); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .trigger { transition: none; } }

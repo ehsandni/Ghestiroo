@@ -86,7 +86,7 @@
 .field input:not([type="radio"]), .field select, .field textarea { width: 100%; min-width: 0; min-height: 56px; padding: 14px 16px; border: 1px solid #dbe2eb; border-radius: 14px; color: #132d4b; background: #fafbfd; font-size: 16px; box-shadow: 0 2px 3px #132d4b03; transition: border-color .15s, box-shadow .15s, background .15s; }
 .field input::placeholder, .field textarea::placeholder { color: #617083; font-size: 13px; opacity: 1; }
 .field input:not([type="radio"]):hover:not(:disabled), .field textarea:hover:not(:disabled) { border-color: #a6b4c6; background: #fff; }
-.field input:not([type="radio"]):focus, .field select:focus, .field textarea:focus { border-color: #b5164d; outline: 3px solid #b5164d15; outline-offset: 1px; }
+.field input:not([type="radio"]):focus, .field select:focus, .field textarea:focus { border-color: var(--focus-ring); outline: 1px solid var(--focus-ring); outline-offset: 1px; }
 .field input[aria-invalid="true"], .field select[aria-invalid="true"], .field textarea[aria-invalid="true"] { border-color: #b4233d; background: #fffafb; }
 .field input:disabled, .field select:disabled, .field textarea:disabled { background: #fafbfc; opacity: 1; color: #6b788a; cursor: not-allowed; }
 .field textarea { resize: vertical; min-height: 96px; line-height: 2; }
@@ -96,7 +96,7 @@
 .genderGroup { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .genderGroup label { position: relative; display: flex; min-height: 56px; align-items: center; justify-content: center; gap: 9px; border: 1px solid #dbe2eb; border-radius: 14px; color: #52657d; background: #fafbfd; font-size: 15px; cursor: pointer; transition: background .15s, border-color .15s; }
 .genderGroup input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.genderGroup label:has(input:focus-visible) { outline: 3px solid #b5164d; outline-offset: 3px; }
+.genderGroup label:has(input:focus-visible) { outline: 1px solid var(--focus-ring); outline-offset: 2px; }
 .genderGroup label:has(input:disabled) { background: #fafbfc; cursor: not-allowed; }
 .genderGroup .selectedGender { background: #fcf4f7; border-color: #b5164d; color: #b5164d; }
 .genderGroup svg { width: 12px; height: 12px; }

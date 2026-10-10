@@ -24,7 +24,7 @@ export type FlightContent = {
 };
 export type FlightFilters = {
   scope: FlightScope; origin: string; destination: string; departure: string; returnDate: string;
-  tripType: "one-way" | "round-trip"; travelers: number; currency: string; airline: string;
+  tripType: "one-way" | "round-trip"; travelers: number; airline: string;
   cabin: string; direct: boolean; luggage: number; period: string; maxMonthly: string;
   sort: "recommended" | "departure" | "monthly" | "total";
 };
@@ -94,10 +94,17 @@ export function mapFlightContent(items: PublishedRecord[]): FlightContent[] {
 
 export function defaultFlightFilters(scope: FlightScope = "domestic"): FlightFilters {
   return { scope, origin: "", destination: "", departure: "", returnDate: "", tripType: "one-way", travelers: 1,
-    currency: scope === "domestic" ? "IRT" : "", airline: "", cabin: "", direct: false, luggage: 0, period: "", maxMonthly: "", sort: "recommended" };
+    airline: "", cabin: "", direct: false, luggage: 0, period: "", maxMonthly: "", sort: "recommended" };
+}
+
+// Use the admin's units; never compare dollars, euros and tomans as raw numbers.
+export function flightComparisonCurrency(offers: FlightOffer[], scope: FlightScope): FlightCurrency | null {
+  const currencies = new Set(offers.filter(offer => offer.scope === scope).map(offer => offer.currency));
+  return currencies.size === 1 ? [...currencies][0] : null;
 }
 
 export function filterFlights(offers: FlightOffer[], filters: FlightFilters): FlightOffer[] {
+  const comparisonCurrency = flightComparisonCurrency(offers, filters.scope);
   const same = (a: string, b: string) => normalizeFlightText(a) === normalizeFlightText(b);
   const matches = offers.filter(offer => {
     const hour = Number(offer.outbound.time.slice(0, 2));
@@ -106,17 +113,16 @@ export function filterFlights(offers: FlightOffer[], filters: FlightFilters): Fl
       && (!filters.destination || same(offer.destination, filters.destination) || same(offer.destinationCode, filters.destination))
       && (!filters.departure || offer.outbound.date === filters.departure)
       && (!filters.returnDate || filters.tripType !== "round-trip" || offer.inbound?.date === filters.returnDate)
-      && (!filters.currency || offer.currency === filters.currency)
       && (!filters.airline || offer.outbound.airline === filters.airline)
       && (!filters.cabin || offer.outbound.cabin === filters.cabin)
-      && (!filters.direct || offer.outbound.stops === 0 && (!offer.inbound || offer.inbound.stops === 0))
+      && (filters.scope !== "international" || !filters.direct || offer.outbound.stops === 0 && (!offer.inbound || offer.inbound.stops === 0))
       && offer.outbound.luggage >= filters.luggage && (!offer.inbound || offer.inbound.luggage >= filters.luggage)
       && (!filters.period || Math.floor(hour / 6).toString() === filters.period)
-      && (!filters.currency || !filters.maxMonthly || offer.monthly <= Number(filters.maxMonthly))
+      && (!comparisonCurrency || !filters.maxMonthly || offer.monthly <= Number(filters.maxMonthly))
       && (!offer.capacity || offer.availability === "on_request" || offer.capacity >= filters.travelers);
   });
-  // Monetary comparison is only meaningful after selecting one currency.
+  // Mixed-currency catalogs keep editorial order for monetary sorts.
   return matches.sort((a, b) => filters.sort === "departure" ? `${a.outbound.date}T${a.outbound.time}`.localeCompare(`${b.outbound.date}T${b.outbound.time}`)
-    : filters.currency && filters.sort === "monthly" ? a.monthly - b.monthly
-      : filters.currency && filters.sort === "total" ? a.price - b.price : 0);
+    : comparisonCurrency && filters.sort === "monthly" ? a.monthly - b.monthly
+      : comparisonCurrency && filters.sort === "total" ? a.price - b.price : 0);
 }
