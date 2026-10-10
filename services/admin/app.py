@@ -166,6 +166,11 @@ def catalog_page(request:Request,kind:str,db=Depends(session,scope="function")):
     config=catalog_config(db,kind)
     relations={field["target"]:list(db.scalars(select(Catalog).where(Catalog.kind==field["target"],Catalog.status!="archived").order_by(Catalog.title))) for field in config["fields"] if field.get("target")}
     values={**item.details,"title":item.title,"external_id":item.external_id or "","price":item.price,"currency":item.currency,"status":item.status,"sort_order":item.sort_order} if item else {"status":"draft","currency":"IRT"}
+    if kind == "tickets" and not item:
+        if scope_filter in SCOPES: values["scope"] = scope_filter
+        if transport_filter: values["transport"] = transport_filter
+    if kind == "flight-content" and item and not values.get("placement"):
+        values["placement"] = "guide"
     return render(request,db,"catalog.html",title=config["title"],active=kind,kind=kind,config=config,items=items,item=item,values=defaults(kind,values),relations=relations,q=q,page=page,total=total,scoped=kind in SCOPED_KINDS,scope_filter=scope_filter,transport_filter=transport_filter)
 
 @app.get("/admin/catalog-fields/{kind}",response_class=HTMLResponse)
@@ -752,6 +757,7 @@ def customer_file(request:Request,file_id:str,db=Depends(session,scope="function
 
 @app.get("/internal/published/{kind}")
 def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="function")):
+    from .flight_rules import flight_is_publishable
     if kind not in CATALOG or kind=="suppliers": raise HTTPException(404)
     query=select(Catalog).where(Catalog.kind==kind,Catalog.status=="published")
     if scope and scope not in SCOPES: fail("محدوده معتبر انتخاب کنید.")
@@ -762,7 +768,7 @@ def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="f
     if kind=="tickets" and transport: query=query.where(Catalog.details["transport"].as_string()==transport)
     items=db.scalars(query.order_by(Catalog.sort_order))
     field_rows=definitions(db,kind)
-    return [{"id":i.id,"title":i.title,"price":i.price,"currency":i.currency,"details":public_details(db,kind,i.details,field_rows)} for i in items]
+    return [{"id":i.id,"title":i.title,"price":i.price,"currency":i.currency,"details":public_details(db,kind,i.details,field_rows)} for i in items if kind != "tickets" or flight_is_publishable(i)]
 
 @app.get("/internal/catalog/{kind}")
 def public_catalog(kind:str,scope:str="",transport:str="",db=Depends(session,scope="function")):

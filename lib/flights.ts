@@ -1,0 +1,122 @@
+import type { PublishedCatalog, PublishedRecord } from "./public-catalog";
+
+export type FlightScope = "domestic" | "international";
+export type FlightCurrency = "IRT" | "USD" | "EUR";
+export const flightCurrencyLabels: Record<FlightCurrency, string> = { IRT: "تومان", USD: "دلار", EUR: "یورو" };
+export const FLIGHT_MONTHS = 12;
+export type FlightLeg = {
+  date: string; time: string; arrivalDate: string; arrival: string; number: string;
+  airline: string; logo: string; duration: number; stops: number; stopDescription: string;
+  cabin: string; luggage: number;
+};
+export type FlightOffer = {
+  id: string; title: string; scope: FlightScope; tripType: "one-way" | "round-trip";
+  origin: string; destination: string; originCode: string; destinationCode: string;
+  outbound: FlightLeg; inbound: FlightLeg | null; aircraft: string; cabinBaggage: number;
+  price: number; currency: FlightCurrency; downPayment: number; monthly: number;
+  availability: "available" | "on_request"; capacity: number; validity: string;
+  refund: string; changes: string; terms: string; body: string; documents: string; entry: string;
+  image: string; imageAlt: string; custom: { label: string; value: string }[];
+};
+export type FlightContent = {
+  id: string; placement: "intro" | "destinations" | "results" | "guide" | "faq";
+  scope: FlightScope | ""; title: string; summary: string; body: string; image: string; alt: string;
+};
+export type FlightFilters = {
+  scope: FlightScope; origin: string; destination: string; departure: string; returnDate: string;
+  tripType: "one-way" | "round-trip"; travelers: number; currency: string; airline: string;
+  cabin: string; direct: boolean; luggage: number; period: string; maxMonthly: string;
+  sort: "recommended" | "departure" | "monthly" | "total";
+};
+const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
+const number = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0;
+export const normalizeFlightText = (value: string) => value.replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/[\u200c\u200e\u200f]/g, "").trim().toLocaleLowerCase("fa");
+export const flightMedia = (value: unknown) => typeof value === "string" && /^[a-zA-Z0-9-]{1,80}$/.test(value) ? `/api/catalog/media/${value}` : "";
+export const flightMoney = (value: number, currency: FlightCurrency) => `${value.toLocaleString("fa-IR")} ${flightCurrencyLabels[currency]}`;
+export function flightDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
+  const date = new Date(`${value}T12:00:00Z`);
+  return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat("fa-IR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(date) : "";
+}
+export function flightToday() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+
+export function mapFlightOffers(catalog: PublishedCatalog, airlines: PublishedRecord[], today: string): FlightOffer[] {
+  const carriers = new Map(airlines.filter(item => item.details.transport === "flight" || !item.details.transport).map(item => [item.id, item]));
+  return catalog.items.flatMap(item => {
+    const d = item.details;
+    if (d.transport !== "flight" || (d.scope !== "domestic" && d.scope !== "international")) return [];
+    const currency = item.currency;
+    if (currency !== "IRT" && currency !== "USD" && currency !== "EUR" || d.scope === "domestic" && currency !== "IRT") return [];
+    const downPayment = number(d.down_payment), monthly = number(d.monthly_installment);
+    if (!downPayment || !monthly || d.installment_months !== FLIGHT_MONTHS || item.price !== downPayment + FLIGHT_MONTHS * monthly || !Number.isSafeInteger(item.price)) return [];
+    if (!text(d.origin) || !text(d.destination_text) || !flightDate(text(d.departure)) || text(d.departure) < today) return [];
+    if ([d.booking_deadline, d.price_valid_until].some(value => text(value) && text(value) < today)) return [];
+    if (d.availability === "closed" || d.availability === "sold_out") return [];
+    const leg = (returning: boolean): FlightLeg => {
+      const airline = carriers.get(text(returning ? d.return_airline || d.airline : d.airline));
+      return {
+        date: text(returning ? d.return_date : d.departure), time: text(returning ? d.return_time : d.time),
+        arrivalDate: text(returning ? d.return_arrival_date : d.arrival_date), arrival: text(returning ? d.return_arrival : d.arrival),
+        number: text(returning ? d.return_flight_number : d.flight_number), airline: airline?.title || "ایرلاین در اطلاعات تکمیلی",
+        logo: flightMedia(airline?.details.image), duration: number(returning ? d.return_duration_minutes : d.duration_minutes),
+        stops: number(returning ? d.return_stops : d.stops), stopDescription: text(returning ? d.return_stop_description : d.stop_description),
+        cabin: text(returning ? d.return_class : d.class), luggage: number(returning ? d.return_luggage : d.luggage),
+      };
+    };
+    const tripType = d.trip_type === "round-trip" ? "round-trip" : "one-way";
+    if (tripType === "round-trip" && (!flightDate(text(d.return_date)) || !text(d.return_time))) return [];
+    const custom = catalog.fields.filter(field => field.custom).flatMap(field => {
+      const value = d[field.key];
+      if (value === undefined || value === null || value === "" || typeof value === "object") return [];
+      const label = field.options.find(([key]) => key === String(value))?.[1];
+      return [{ label: field.label, value: label || (typeof value === "boolean" ? value ? "بله" : "خیر" : typeof value === "number" ? value.toLocaleString("fa-IR") : String(value)) }];
+    });
+    return [{ id: item.id, title: item.title, scope: d.scope, tripType, origin: text(d.origin), destination: text(d.destination_text),
+      originCode: text(d.origin_airport), destinationCode: text(d.destination_airport), outbound: leg(false), inbound: tripType === "round-trip" ? leg(true) : null,
+      aircraft: text(d.vehicle), cabinBaggage: number(d.cabin_baggage), price: item.price, currency, downPayment, monthly,
+      availability: d.availability === "on_request" ? "on_request" : "available", capacity: number(d.capacity), validity: text(d.price_valid_until),
+      refund: text(d.refund_rules), changes: text(d.change_rules), terms: text(d.installment_terms), body: text(d.body),
+      documents: text(d.passport_notes), entry: text(d.entry_requirements), image: flightMedia(d.image), imageAlt: text(d.alt), custom }];
+  });
+}
+
+export function mapFlightContent(items: PublishedRecord[]): FlightContent[] {
+  return items.flatMap(item => {
+    const placement = item.details.placement || "guide";
+    if (placement !== "intro" && placement !== "destinations" && placement !== "results" && placement !== "guide" && placement !== "faq") return [];
+    const scope = text(item.details.scope);
+    if (scope !== "" && scope !== "domestic" && scope !== "international") return [];
+    return [{ id: item.id, placement, scope, title: item.title, summary: text(item.details.summary), body: text(item.details.body), image: flightMedia(item.details.image), alt: text(item.details.alt) }];
+  });
+}
+
+export function defaultFlightFilters(scope: FlightScope = "domestic"): FlightFilters {
+  return { scope, origin: "", destination: "", departure: "", returnDate: "", tripType: "one-way", travelers: 1,
+    currency: scope === "domestic" ? "IRT" : "", airline: "", cabin: "", direct: false, luggage: 0, period: "", maxMonthly: "", sort: "recommended" };
+}
+
+export function filterFlights(offers: FlightOffer[], filters: FlightFilters): FlightOffer[] {
+  const same = (a: string, b: string) => normalizeFlightText(a) === normalizeFlightText(b);
+  const matches = offers.filter(offer => {
+    const hour = Number(offer.outbound.time.slice(0, 2));
+    return offer.scope === filters.scope && offer.tripType === filters.tripType
+      && (!filters.origin || same(offer.origin, filters.origin) || same(offer.originCode, filters.origin))
+      && (!filters.destination || same(offer.destination, filters.destination) || same(offer.destinationCode, filters.destination))
+      && (!filters.departure || offer.outbound.date === filters.departure)
+      && (!filters.returnDate || filters.tripType !== "round-trip" || offer.inbound?.date === filters.returnDate)
+      && (!filters.currency || offer.currency === filters.currency)
+      && (!filters.airline || offer.outbound.airline === filters.airline)
+      && (!filters.cabin || offer.outbound.cabin === filters.cabin)
+      && (!filters.direct || offer.outbound.stops === 0 && (!offer.inbound || offer.inbound.stops === 0))
+      && offer.outbound.luggage >= filters.luggage && (!offer.inbound || offer.inbound.luggage >= filters.luggage)
+      && (!filters.period || Math.floor(hour / 6).toString() === filters.period)
+      && (!filters.currency || !filters.maxMonthly || offer.monthly <= Number(filters.maxMonthly))
+      && (!offer.capacity || offer.availability === "on_request" || offer.capacity >= filters.travelers);
+  });
+  // Monetary comparison is only meaningful after selecting one currency.
+  return matches.sort((a, b) => filters.sort === "departure" ? `${a.outbound.date}T${a.outbound.time}`.localeCompare(`${b.outbound.date}T${b.outbound.time}`)
+    : filters.currency && filters.sort === "monthly" ? a.monthly - b.monthly
+      : filters.currency && filters.sort === "total" ? a.price - b.price : 0);
+}

@@ -5,8 +5,10 @@ from .models import Catalog, Rate
 from .catalog import CURRENCIES
 from .catalog_service import integer
 from .finance import fail, audit
+from .flight_rules import validate_flight
 
 PRICE_FIELDS={"price":"قیمت پایه", "flight_price":"هزینه جداگانه پرواز", "amount":"بزرگسال در بازه‌های هتل", "single":"یک‌تخته", "extra":"تخت اضافه", "child_bed":"کودک با تخت", "child_no_bed":"کودک بدون تخت", "infant":"نوزاد"}
+PRICE_FIELDS.update(down_payment="پیش‌پرداخت پرواز", monthly_installment="مبلغ هر قسط پرواز (۱۲ ماه)")
 
 def change_prices(db, user, data):
     ids=set(data.getlist("products")); fields=set(data.getlist("fields"))
@@ -20,6 +22,9 @@ def change_prices(db, user, data):
     changed=0
     for item in items:
         details=deepcopy(item.details); changes=[]
+        is_flight = item.kind == "tickets" and details.get("transport") == "flight"
+        if is_flight and "price" in fields:
+            fail("برای پرواز، پیش‌پرداخت و مبلغ هر قسط را تغییر دهید؛ جمع کل خودکار محاسبه می‌شود.")
         def adjust(old, unit, label):
             if method=="fixed" and unit!=currency: return old
             delta=(old*amount+50)//100 if method=="percent" else amount
@@ -29,7 +34,12 @@ def change_prices(db, user, data):
             return new
         if "price" in fields: item.price=adjust(item.price,item.currency,"price")
         for key in fields-{"price","amount"}:
+            if key in {"down_payment", "monthly_installment"} and not is_flight: continue
             if key in details and isinstance(details[key],int): details[key]=adjust(details[key],item.currency,key)
+        if is_flight and changes:
+            values = {"currency": item.currency, "status": item.status}
+            validate_flight(details, values)
+            item.price = values["price"]
         if item.kind=="hotels":
             for rate in db.scalars(select(Rate).where(Rate.record_id==item.id).with_for_update()):
                 values=deepcopy(rate.details)
