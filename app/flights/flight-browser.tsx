@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { defaultFlightFilters, filterFlights, flightComparisonCurrency, flightCurrencyLabels, flightDate, flightMoney, parseFlightMonths, FLIGHT_PERIODS, type FlightMonths, type FlightContent, type FlightFilters, type FlightLeg, type FlightOffer, type FlightScope } from "@/lib/flights";
+import { defaultFlightFilters, filterFlights, flightComparisonCurrency, flightCurrencyLabels, flightDate, flightMoney, flightWithPlan, parseFlightMonths, FLIGHT_PERIODS, type FlightMonths, type FlightContent, type FlightFilters, type FlightLeg, type FlightOffer, type FlightScope } from "@/lib/flights";
 import { defaultPassengers, parsePassengers, passengerQuery } from "@/lib/flight-passengers";
 import { FlightPassengerPicker } from "./flight-passenger-picker";
 import { FlightDetails } from "./flight-details";
@@ -41,7 +41,8 @@ export function FlightBrowser({ offers, content, unavailable, initial, today, de
   const router = useRouter();
   const { run } = usePurchaseGuard();
   function selectFlight(offer: FlightOffer) {
-    void run(() => { setDetailOffer(null); setSelected(offer); }, { returnTo: `/flights/${encodeURIComponent(offer.id)}/passengers?${passengerQuery(filters.passengers)}` });
+    const selectedOffer = flightWithPlan(offer, filters.months);
+    void run(() => { setDetailOffer(null); setSelected(selectedOffer); }, { returnTo: `/flights/${encodeURIComponent(offer.id)}/passengers?${passengerQuery(filters.passengers)}&months=${filters.months}` });
   }
   const set = <K extends keyof FlightFilters>(key: K, value: FlightFilters[K]) => setFilters(current => ({ ...current, [key]: value }));
   const scoped = offers.filter(offer => offer.scope === filters.scope);

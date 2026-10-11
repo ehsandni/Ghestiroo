@@ -28,7 +28,7 @@ test("selectable flight installments update all totals and survive the passenger
   await page.getByRole("dialog").getByRole("button", { name: "افزایش تعداد بزرگسال" }).click();
   await expect(page.getByRole("dialog")).toContainText("۲٬۳۹۵٬۵۵۶ تومان");
   await page.getByRole("button", { name: /ادامه و تکمیل اطلاعات مسافران/ }).click();
-  await expect(page).toHaveURL(/months=9/);
+  await expect(page).toHaveURL(/\/passengers\?.*months=9/);
   await expect(page.locator("aside")).toContainText("۹ قسط؛ مبلغ هر قسط مجموع");
   await expect(page.locator("aside")).toContainText("۲٬۳۹۵٬۵۵۶ تومان");
   await page.goto("/flights/flight-test-shiraz/passengers?months=12");
