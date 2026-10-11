@@ -10,6 +10,13 @@ document.querySelectorAll('[data-bus-form]').forEach(form => {
       const field = form.querySelector(`[data-bus-field="${key}"]`);
       if (field) field.hidden = scope?.value !== 'international';
     }
+    const months = form.elements.namedItem('preview_months')?.value;
+    form.querySelectorAll('[data-bus-plan-quote]').forEach(panel => {
+      panel.hidden = panel.dataset.busPlanQuote !== months;
+    });
+    form.querySelectorAll('[data-bus-plan-option]').forEach(option => {
+      option.dataset.selected = String(option.querySelector('input').checked);
+    });
   }
   form.addEventListener('change', update);
   update();

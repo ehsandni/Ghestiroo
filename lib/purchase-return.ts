@@ -4,7 +4,7 @@ const searchKeys = new Set([
   "travelers", "adults", "children", "infants", "infant_seats", "quota", "private", "carrier", "airline",
   "wagon", "beds", "grade", "amenity", "departure_after", "arrival_before", "max_duration", "budget",
   "sort", "outbound", "legs", "featured", "hotel", "transport", "services", "max_monthly", "max_down_payment",
-  "company", "terminalFrom", "terminalTo", "vehicle", "time", "availability", "service",
+  "company", "terminalFrom", "terminalTo", "vehicle", "time", "availability", "service", "months",
   "type", "currency", "page", "date_until", "nights", "stars", "board", "down_budget",
   "until", "downBudget", "available", "priced", "duration", "direct",
 ]);

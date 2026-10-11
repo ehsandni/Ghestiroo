@@ -3,7 +3,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { BirthDatePicker } from "@/app/account/birth-date-picker";
 import { usePurchaseGuard } from "@/components/purchase-guard";
 import { calendarDate, dateString, storedBirthDate } from "@/app/account/birth-date-calendar";
-import { blankPassenger, dateLabel, money, type BusCatalog, type BusOffer, type GroupQuote, type Passenger } from "@/app/buses/model";
+import { blankPassenger, dateLabel, money, type BusCatalog, type BusOffer, type GroupQuote, type Passenger, type InstallmentMonths } from "@/app/buses/model";
 import { Counter, Dialog } from "./controls";
 import { Price, Route } from "./service";
 import s from "./buses.module.css";
@@ -18,7 +18,7 @@ function SeatMap({ offer, selected, required, onChange }: { offer:BusOffer; sele
   </div></div><p className={s.note}>{selected.length.toLocaleString("fa-IR")} از {required.toLocaleString("fa-IR")} صندلی انتخاب شده است. راهروها خانه‌های خالی‌اند. ترتیب انتخاب، ترتیب تخصیص به مسافران دارای صندلی است.</p></div>;
 }
 
-export function BusRequest({ offer:initialOffer, initialCount, serviceChanged, today, onClose }: { offer:BusOffer; initialCount:number; serviceChanged:boolean; today:string; onClose:()=>void }) {
+export function BusRequest({ offer:initialOffer, months, initialCount, serviceChanged, today, onClose }: { offer:BusOffer; months:InstallmentMonths; initialCount:number; serviceChanged:boolean; today:string; onClose:()=>void }) {
   const { run, show, pending: checking } = usePurchaseGuard();
   const [offer,setOffer]=useState(initialOffer),[stage,setStage]=useState(0),[people,setPeople]=useState<Passenger[]>(()=>Array.from({length:Math.min(initialCount,initialOffer.max_passengers)},()=>blankPassenger(initialOffer.scope))),[seats,setSeats]=useState<string[]>([]),[preference,setPreference]=useState(""),[extras,setExtras]=useState<string[]>([]),[quote,setQuote]=useState<GroupQuote|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[code,setCode]=useState(""),[success,setSuccess]=useState("");
   const [notice,setNotice]=useState([serviceChanged ? "سرویس تغییر کرده است؛ انتخاب صندلی قبلی پاک شد. مسافران و صندلی‌های این سرویس را دوباره انتخاب کنید." : "", initialCount>offer.max_passengers ? `سقف این سرویس ${offer.max_passengers.toLocaleString("fa-IR")} مسافر است؛ تعداد را بررسی کنید.` : ""].filter(Boolean).join(" "));
@@ -27,7 +27,7 @@ export function BusRequest({ offer:initialOffer, initialCount, serviceChanged, t
   function update(index:number,patch:Partial<Passenger>) { setPeople(p=>p.map((person,i)=>i===index?{...person,...patch}:person)); if ("birth_date" in patch || "needs_seat" in patch) setQuote(null); }
   function count(value:number) { setPeople(p=>Array.from({length:value},(_,i)=>p[i]||blankPassenger(offer.scope))); setQuote(null); }
   async function calculate() {
-    const response=await fetch("/buses/quote",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({service_id:offer.id,revision:offer.revision,passengers:people.map(p=>({birth_date:p.birth_date,needs_seat:p.needs_seat})),extras})});
+    const response=await fetch("/buses/quote",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({service_id:offer.id,revision:offer.revision,months,passengers:people.map(p=>({birth_date:p.birth_date,needs_seat:p.needs_seat})),extras})});
     const data=await response.json();
     if(!response.ok) {setCode(response.status===409||response.status===410?"REFRESH":"");throw new Error(data.detail||"محاسبه انجام نشد.");}
     const result=data as GroupQuote; setQuote(result);return result;
@@ -44,7 +44,7 @@ export function BusRequest({ offer:initialOffer, initialCount, serviceChanged, t
       else if(stage===2) {await calculate();setStage(3);}
       else {
         if(!key.current)key.current=crypto.randomUUID();
-        if(!submission.current)submission.current={service_id:offer.id,revision:offer.revision,passengers:people,extras,seats,preference,quote_token:quote?.token,submission_key:key.current};
+        if(!submission.current)submission.current={service_id:offer.id,revision:offer.revision,months,passengers:people,extras,seats,preference,quote_token:quote?.token,submission_key:key.current};
         const response=await fetch("/buses/request",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(submission.current)});
         const data=await response.json();
         if(!response.ok) { if(response.status<500){submission.current=null;key.current="";} if(response.status===401)show({status:"unauthenticated"},purchaseReturn()); else if(data.code==="PROFILE_REQUIRED")show({status:"incomplete",missing:[]},purchaseReturn());setCode(response.status===401?"LOGIN":data.code || (response.status===409||response.status===410?"REFRESH":""));throw new Error(data.detail||"درخواست ثبت نشد.");}
@@ -59,7 +59,7 @@ export function BusRequest({ offer:initialOffer, initialCount, serviceChanged, t
   const persianBirth=(value:string)=>value?dateString(calendarDate(new Date(value+"T12:00:00Z"),"persian")):"";
   return <Dialog title={success?"درخواست شما ثبت شد":offer.origin.city+" به "+offer.destination.city} onClose={onClose}><div className={s.dialogBody}>
     {success ? <div className={s.success}><span>✓</span><h3>در انتظار بررسی کارشناس</h3><p>درخواست سفر ثبت شد. صندلی و صدور بلیط پس از تأیید شرکت و مراحل فعلی قسطی‌رو مشخص می‌شود.</p><a className={s.primary} href="/dashboard/requests">پیگیری در حساب من</a></div> : <>
-    <ol className={s.steps}>{["مسافران","صندلی","مشخصات","خلاصه"].map((label,i)=><li key={label} aria-current={stage===i?"step":undefined}><span>{(i+1).toLocaleString("fa-IR")}</span>{label}</li>)}</ol><Route offer={offer}/>
+    <ol className={s.steps}>{["مسافران","صندلی","مشخصات","خلاصه"].map((label,i)=><li key={label} aria-current={stage===i?"step":undefined}><span>{(i+1).toLocaleString("fa-IR")}</span>{label}</li>)}</ol><Route offer={offer}/><p className={s.planStatus}>{months.toLocaleString("fa-IR")} قسط ماهانه · مبلغ نهایی بر اساس ترکیب مسافران محاسبه می‌شود.</p>
     {notice&&<p role="status" className={s.note}>{notice}</p>}
     <form onSubmit={advance}><fieldset className={s.wizardFields} disabled={busy || checking}>
       {stage===0 && <><div className={s.sectionTitle}><h3>تعداد و ترکیب مسافران</h3><Counter count={people.length} max={offer.max_passengers} onChange={count}/></div><p className={s.note}>تاریخ تولد برای محاسبه سن در روز حرکت است. همه همراهان، حتی بدون صندلی، ثبت شوند. سقف درخواست این سرویس: {offer.max_passengers.toLocaleString("fa-IR")} نفر.</p>

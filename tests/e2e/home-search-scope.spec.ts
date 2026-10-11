@@ -150,6 +150,28 @@ test("bus scope keeps date and passenger count, resets incompatible filters and 
   await expect(scope.getByRole("button", { name: "داخلی", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
 
+test("bus installment selection defaults to six and survives scope, reload and history", async ({ page }) => {
+  await page.goto("/buses?scope=domestic&travelers=3");
+  const six = page.getByRole("radio", { name: "۶ ماهه، پیش‌فرض", exact: true });
+  const nine = page.getByRole("radio", { name: "۹ ماهه", exact: true });
+  await expect(six).toBeChecked();
+  await nine.check();
+  await expect(page).toHaveURL(/months=9/);
+  await page.getByRole("group", { name: "محدودهٔ سفر اتوبوس", exact: true }).getByRole("button", { name: "خارجی", exact: true }).click();
+  await expect(nine).toBeChecked();
+  expect(new URL(page.url()).searchParams.get("travelers")).toBe("3");
+  await page.reload();
+  await expect(nine).toBeChecked();
+  await six.focus();
+  await six.press("Space");
+  await expect(six).toBeChecked();
+  await expect(page).toHaveURL(/months=6/);
+  await page.goBack();
+  await expect(nine).toBeChecked();
+  await page.goForward();
+  await expect(six).toBeChecked();
+});
+
 for (const width of [1440, 360]) {
   test(`home search scope and all domestic services are keyboard accessible at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });

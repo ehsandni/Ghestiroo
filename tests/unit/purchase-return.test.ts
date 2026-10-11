@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { purchaseAccountHref, safeAuthReturn, safePurchaseReturn } from "@/lib/purchase-return";
 
 describe("purchase navigation", () => {
-  it.each(["/tours/istanbul-city-shopping", "/hotels?query=%DA%A9%DB%8C%D8%B4", "/flights/flight-1/passengers?travelers=3&adults=1&children=1&infants=1", "/trains/passengers?legs=a%2Cb&adults=2&private=true", "/buses?service=bus-1&travelers=2", "/visas", "/dashboard/requests#new-request"])("retains the travel selection: %s", value => {
+  it.each(["/tours/istanbul-city-shopping", "/hotels?query=%DA%A9%DB%8C%D8%B4", "/flights/flight-1/passengers?travelers=3&adults=1&children=1&infants=1", "/trains/passengers?legs=a%2Cb&adults=2&private=true", "/buses?service=bus-1&travelers=2&months=9", "/visas", "/dashboard/requests#new-request"])("retains the travel selection: %s", value => {
     expect(safePurchaseReturn(value)).toBe(value);
     const account = purchaseAccountHref(value);
     expect(new URL(account, "https://example.test").searchParams.get("returnTo")).toBe(value);

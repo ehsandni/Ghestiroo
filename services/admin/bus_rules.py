@@ -11,6 +11,15 @@ from .models import Catalog
 from .finance import fail, installment_quote
 from .bus_schema import SCHEMA
 
+INSTALLMENT_MONTHS = (3, 4, 6, 9)
+DEFAULT_MONTHS = 6
+
+
+def installment_months(value):
+    if type(value) is not int or value not in INSTALLMENT_MONTHS:
+        fail("مدت اقساط اتوبوس باید ۳، ۴، ۶ یا ۹ ماه باشد.")
+    return value
+
 
 def instant(value, label="زمان"):
     try:
@@ -29,9 +38,12 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
 
 
-def group_money(source, cash, travelers, seats, upfront=0):
-    final = next((row for row in source.get("final_quotes", []) if (row["cash"], row["travelers"], row["seats"]) == (cash, travelers, seats)), None)
-    return installment_quote(cash, source["deposit_bps"], source["interest_bps"], upfront, final["down"] if final else None, final["monthly"] if final else None)
+def group_money(source, cash, travelers, seats, upfront=0, months=DEFAULT_MONTHS):
+    installment_months(months)
+    # Unversioned approved rows belong to the original twelve-month offer.
+    # They must never silently become approved prices for a shorter term.
+    final = next((row for row in source.get("final_quotes", []) if (row.get("months", 12), row["cash"], row["travelers"], row["seats"]) == (months, cash, travelers, seats)), None)
+    return installment_quote(cash, source["deposit_bps"], source["interest_bps"], upfront, final["down"] if final else None, final["monthly"] if final else None, months=months, use_rounded_balance=True)
 
 
 def records(db):
@@ -91,7 +103,7 @@ def validate(kind, details, status, rows):
         if details.get(key): details[key] = instant(details[key]).isoformat()
     if details.get("arrival") and details.get("departure") and instant(details["arrival"]) <= instant(details["departure"]): fail("رسیدن باید پس از حرکت باشد؛ روز بعد و اختلاف ساعت را بررسی کنید.")
     if details.get("deadline") and details.get("departure") and instant(details["deadline"]) > instant(details["departure"]): fail("مهلت درخواست پس از حرکت نیست.")
-    for key, label, minimum, maximum, default in [("max_passengers", "سقف مسافران", 1, 20, 6), ("deposit_bps", "پیش‌پرداخت", 1, 10000, 3000), ("interest_bps", "سود ماهانه", 0, 10000, 600)]:
+    for key, label, minimum, maximum, default in [("max_passengers", "سقف مسافران", 1, 20, 6), ("deposit_bps", "پیش‌پرداخت (حداقل ۳۰ درصد)", 3000, 10000, 3000), ("interest_bps", "سود ماهانه", 0, 10000, 600)]:
         if details.get(key) is None: details[key] = default
         integer(details[key], label, minimum, maximum)
     if not published: return
@@ -123,10 +135,14 @@ def validate(kind, details, status, rows):
         for key in ["cash", "down", "monthly"]: integer(final.get(key), "مبلغ مصوب گروه", 1)
         integer(final.get("travelers"), "تعداد نفر گروه مصوب", 1, details["max_passengers"])
         integer(final.get("seats"), "صندلی گروه مصوب", 0, final["travelers"])
-        identifier = (final["cash"], final["travelers"], final["seats"])
+        months = final.get("months", 12)
+        if type(months) is not int or months not in (*INSTALLMENT_MONTHS, 12): fail("مدت مبلغ مصوب معتبر نیست.")
+        if months in INSTALLMENT_MONTHS and not (final["cash"]*3000+5000)//10000 <= final["down"] <= final["cash"]:
+            fail("پیش‌پرداخت مصوب باید حداقل ۳۰ درصد و حداکثر برابر مبلغ نقدی باشد.")
+        identifier = (months, final["cash"], final["travelers"], final["seats"])
         if identifier in final_keys: fail("برای این ترکیب گروه دو مبلغ مصوب ثبت شده است.")
         final_keys.add(identifier)
-        installment_quote(final["cash"], final_down=final["down"], final_monthly=final["monthly"])
+        installment_quote(final["cash"], final_down=final["down"], final_monthly=final["monthly"], months=months)
     if details.get("availability") == "available" and not all(details.get(k) for k in ["cash_price", "price_source", "price_until", "policy"]): fail("قابل درخواست با قیمت مشخص نیازمند نرخ، منبع، اعتبار و قواعد مسافر است؛ برای اطلاعات ناقص «نیازمند استعلام» را انتخاب کنید.")
 
 
@@ -166,6 +182,7 @@ def public_offer(item, rows, clock=None):
                       layout=layout.details if layout else None, seat_states=d.get("seat_states", []) if seat_mode else [], max_passengers=d["max_passengers"],
                       policy=dict(id=policy.id, version=policy.version, **policy.details) if policy_valid else None, currency=d["currency"],
                       unit_quote=group_money(d, d["cash_price"], 1, 1) if price_valid and policy_valid else None,
+                      installment_quotes={str(months):group_money(d, d["cash_price"], 1, 1, months=months) if price_valid and policy_valid else None for months in INSTALLMENT_MONTHS},
                       extras=d.get("extras", []) if price_valid else [], amenities=[s.strip() for s in d.get("amenities", "").splitlines() if s.strip()],
                       terms={k:d.get(k, "") for k in ["baggage", "prohibited", "attendance", "refund", "change", "no_show", "cancellation", "international_terms", "description", "border_note"]}, stops=d.get("stops", []))
         # Include every dependent record revision, even when its public text is unchanged.
@@ -187,7 +204,8 @@ def age_on(born, on):
     return departure.year-birth.year-((departure.month, departure.day) < (birth.month, birth.day))
 
 
-def quote(offer, source, passengers, extras):
+def quote(offer, source, passengers, extras, months=DEFAULT_MONTHS):
+    installment_months(months)
     if not isinstance(passengers, list) or not 1 <= len(passengers) <= offer["max_passengers"] or any(not isinstance(p, dict) for p in passengers): fail("تعداد و اطلاعات مسافران معتبر نیست.")
     if not isinstance(extras, list) or any(not isinstance(key, str) for key in extras) or len(set(extras)) != len(extras): fail("خدمات جانبی معتبر نیست.")
     valid_extras = {row["key"]:row for row in offer["extras"]}
@@ -215,7 +233,7 @@ def quote(offer, source, passengers, extras):
     selected = [valid_extras[key] for key in extras]
     upfront = sum(e["amount"] for e in selected if e["financed"] == "no")
     cash += sum(e["amount"] for e in selected if e["financed"] == "yes")
-    money = group_money(source, cash, len(passengers), seats, upfront) if known else None
-    result = dict(revision=offer["revision"], currency=offer["currency"], travelers=len(passengers), seats=seats, lines=lines, extras=selected, money=money, inquiry=not known or offer["availability"] == "on_request")
+    money = group_money(source, cash, len(passengers), seats, upfront, months) if known else None
+    result = dict(revision=offer["revision"], currency=offer["currency"], months=months, travelers=len(passengers), seats=seats, lines=lines, extras=selected, money=money, inquiry=not known or offer["availability"] == "on_request")
     result["token"] = digest(result)
     return result
