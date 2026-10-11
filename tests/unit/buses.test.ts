@@ -1,8 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BusBrowser } from "@/app/buses/bus-browser";
 import { busSearchHref, comparisonCurrency, contentForScope, filterOffers, initialFilters, installmentMonths, quoteForMonths, money, localDay, matchesPlace, normalize, placeOptions, restoreFilters, switchScope, validDate, type BusContent, type BusOffer, type Money } from "@/app/buses/model";
+// These tests render static scope/filter markup without the app layout. Real
+// eligibility and purchase interactions are covered by the purchase browser suite.
+vi.mock("@/components/purchase-guard", () => ({
+  usePurchaseGuard: () => ({ pending: false, run: () => { throw new Error("Static markup tests must not initiate purchases"); } }),
+}));
 function service(id="one", change:Partial<BusOffer>={}):BusOffer {
   return { id, revision:"v1",title:id,scope:"domestic",company:{id:"company",title:"آزمون"},vehicle:null,origin:{id:"west",title:"غرب",city_id:"tehran",city:"تهران",address:"آزمایشی",timezone:"Asia/Tehran",country:"IR"},destination:{id:"kaveh",title:"کاوه",city_id:"isfahan",city:"اصفهان",address:"آزمایشی",timezone:"Asia/Tehran",country:"IR"},boarding:null,alighting:null,departure:"2030-01-10T20:00:00Z",departure_date:"2030-01-10",arrival:"2030-01-11T02:00:00Z",arrival_approximate:true,duration_minutes:360,availability:"on_request",capacity:null,inventory_mode:"manual",inventory_updated:null,inventory_until:null,layout:null,seat_states:[],max_passengers:6,policy:null,currency:"IRT",unit_quote:null,extras:[],amenities:["تهویه"],terms:{},stops:[],...change };
 }

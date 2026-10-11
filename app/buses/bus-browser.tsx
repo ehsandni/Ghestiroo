@@ -2,6 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { usePurchaseGuard } from "@/components/purchase-guard";
 import { BusIcon, Counter, PlacePicker, TravelDate } from "@/components/buses/controls";
 import { ServiceCard, ServiceDetails } from "@/components/buses/service";
 import { InstallmentPlan } from "@/components/buses/installment-plan";
@@ -14,7 +15,17 @@ export function BusBrowser({ catalog, initial, today, unavailable }: { catalog:B
   const results=useRef<HTMLHeadingElement>(null);
   const lastService=useRef("");
   const [serviceChanged,setServiceChanged]=useState(false);
-  function selectService(offer:BusOffer) { setServiceChanged(!!lastService.current && lastService.current!==offer.id); lastService.current=offer.id; setSelected(offer); }
+  const { run } = usePurchaseGuard();
+  function selectService(offer:BusOffer) {
+    const query = new URLSearchParams(Object.entries(filters).filter(([,v])=>!!v)); query.set("service", offer.id);
+    void run(() => { setServiceChanged(!!lastService.current && lastService.current!==offer.id); lastService.current=offer.id; setDetails(null); setSelected(offer); }, { returnTo: `/buses?${query}` });
+  }
+  useEffect(() => {
+    const offer = catalog.offers.find(o => o.id === initial.service && !["closed", "sold_out"].includes(o.availability));
+    if (offer) selectService(offer);
+    // Resume the selected service once on return from account completion, not on filter changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initial.service]);
   const content=contentForScope(catalog.content,filters.scope);
   const intro=content.find(c=>c.section === "intro" && c.scope === filters.scope) || content.find(c=>c.section === "intro");
   const months=installmentMonths(filters.months);
@@ -70,7 +81,7 @@ export function BusBrowser({ catalog, initial, today, unavailable }: { catalog:B
     </div></details></div></aside><section id="bus-results" className={s.results} aria-label={`نتایج اتوبوس ${scopeLabel}`}>{unavailable ? <div className={s.empty}><BusIcon/><h3>دریافت سرویس‌ها کامل نشد</h3><p>کمی بعد دوباره تلاش کنید.</p><a className={s.secondary} href={`/buses?${new URLSearchParams(Object.entries(filters).filter(([,value])=>!!value))}`}>تلاش دوباره</a></div> : !scoped.length ? <div className={s.empty}><BusIcon/><h3>هنوز سرویس اتوبوس {scopeLabel} منتشر نشده است</h3><p>پس از انتشار برنامهٔ حرکت و شرایط شرکت، سرویس‌های {scopeLabel} در همین بخش نمایش داده می‌شوند.</p></div> : !found.length ? <div className={s.empty}><BusIcon/><h3>سرویس {scopeLabel} برای این انتخاب پیدا نشد</h3><p>مسیر، تاریخ یا فیلترها را تغییر دهید؛ نبود سرویس به معنی تکمیل ظرفیت نیست.</p><button type="button" className={s.secondary} onClick={clearSearch}>مشاهده همه سرویس‌های {scopeLabel}</button></div> : found.map(o=><ServiceCard key={o.id} offer={o} months={months} details={()=>setDetails(o)} select={()=>selectService(o)}/>)}<p className={s.note}>ثبت درخواست، پس از بررسی شرکت و طی فرایند فعلی قسطی‌رو پیگیری می‌شود. رزرو یا صدور قطعی در این مرحله انجام نمی‌شود.</p></section></div>
     {content.some(c=>c.section==="guide") && <section className={s.guides}>{content.filter(c=>c.section==="guide").map((c,i)=><article key={c.id}><span>{(i+1).toLocaleString("fa-IR")}</span><h3>{c.title}</h3><p>{c.body}</p></article>)}</section>}
     {content.some(c=>c.section==="faq") && <section className={s.faq}><h2>پرسش‌های سفر با اتوبوس {scopeLabel}</h2>{content.filter(c=>c.section==="faq").map(c=><details key={c.id}><summary>{c.title}</summary><p>{c.body}</p></details>)}</section>}
-    {details && <ServiceDetails offer={details} months={months} onClose={()=>setDetails(null)} onSelect={()=>{selectService(details);setDetails(null);}}/>}
+    {details && <ServiceDetails offer={details} months={months} onClose={()=>setDetails(null)} onSelect={()=>selectService(details)}/>}
     {selected && <BusRequest key={selected.id+selected.revision+months} offer={selected} months={months} initialCount={Number(filters.travelers)} serviceChanged={serviceChanged} today={today} onClose={()=>setSelected(null)}/>}
     </div>
   </>;

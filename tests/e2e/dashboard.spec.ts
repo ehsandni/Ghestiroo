@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { AuthPage } from "./pages/auth.page";
 import { DashboardPage } from "./pages/dashboard.page";
+import { completePurchaseProfile } from "./helpers/profile";
 
 for (const width of [1440, 390]) test(`customer finance stages wait for financial approval at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 1000 });
@@ -72,6 +73,7 @@ test("customer submits a travel inquiry and revises passenger documents", async 
   const auth = new AuthPage(page);
   await auth.openRegistration();
   await auth.register("Journey", "User", `09${randomInt(100_000_000, 1_000_000_000)}`, `journey-${randomUUID()}@example.test`, "StrongPassword123");
+  await completePurchaseProfile(page);
   const caseId = "b".repeat(32), requestId = "c".repeat(32);
   let created = false, requestBody = "", passengerBody = "";
   const passengers = { count: 1, passport_required: false, revision: 0, status: "missing", note: "", passengers: [] as Record<string, string>[] };

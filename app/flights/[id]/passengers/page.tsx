@@ -5,6 +5,8 @@ import { readPublicCatalog } from "@/lib/public-catalog";
 import { flightToday, mapFlightOffers } from "@/lib/flights";
 import { parsePassengers, passengerQuery, passengerSeats } from "@/lib/flight-passengers";
 import { PassengerForm } from "./passenger-form";
+import { checkPurchaseEligibility } from "@/app/account/actions";
+import { PurchaseAccess } from "@/components/purchase-guard";
 import styles from "./passengers.module.css";
 
 export const metadata: Metadata = { title: "تکمیل اطلاعات مسافران پرواز", robots: { index: false, follow: false } };
@@ -16,6 +18,8 @@ export default async function PassengerPage({ params, searchParams }: { params: 
   const group = parsePassengers(query);
   if (!group) return <div className={styles.page}><h1>ترکیب مسافران معتبر نیست</h1><p>حداقل یک بزرگسال، حداکثر ۹ بزرگسال و کودک و یک نوزاد به‌ازای هر بزرگسال انتخاب کن.</p><Link href="/flights">بازگشت و اصلاح مسافران ←</Link></div>;
   let offers;
+  const eligibility = await checkPurchaseEligibility();
+  if (eligibility.status !== "ready") return <PurchaseAccess eligibility={eligibility} returnTo={`/flights/${id}/passengers?${passengerQuery(group)}`} />;
   try {
     const [tickets, carriers] = await Promise.all([readPublicCatalog("tickets", "", "flight"), readPublicCatalog("airlines")]);
     offers = mapFlightOffers(tickets, carriers.items, flightToday());

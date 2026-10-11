@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PurchaseButton } from "@/app/account/purchase-button";
 import { boards, money, persianDate, transports, type ContentSection, type TourItem } from "./tour-model";
 import { TourPhoto, TourPreview } from "./tour-interactions";
 import styles from "./tours.module.css";
@@ -32,7 +33,7 @@ export function TourCard({ item }: { item: TourItem }) {
         {[["مدارک و شرایط ورود", item.documents], ["شرایط اقساط", item.terms], ["شرایط لغو سفر", item.refund]].map(([title, body]) => body && <details className={styles.detailSection} key={title}><summary>{title}</summary><p>{body}</p></details>)}
         {item.custom.length > 0 && <section className={styles.detailSection}><h3>اطلاعات تکمیلی</h3><dl className={styles.customFields}>{item.custom.map((field) => <div key={field.label}><dt>{field.label}</dt><dd>{field.value}</dd></div>)}</dl></section>}
         {item.gallery.length > 0 && <div className={styles.gallery}>{item.gallery.map((src) => <TourPhoto key={src} src={src} alt={item.title} />)}</div>}
-        <footer className={styles.detailFooter}><Link className={styles.primary} href={item.sample ? "/contact" : "/dashboard/requests#new-request"}>درخواست سفر و مشاوره</Link><Link href="/contact">ارتباط با کارشناس ←</Link></footer>
+        <footer className={styles.detailFooter}><PurchaseButton className={styles.primary} href={item.sample ? "/contact" : "/dashboard/requests#new-request"}>درخواست سفر و مشاوره</PurchaseButton><Link href="/contact">ارتباط با کارشناس ←</Link></footer>
       </TourPreview>
     </div>
   </article>;

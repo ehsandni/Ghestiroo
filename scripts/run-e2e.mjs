@@ -19,4 +19,5 @@ if (process.env.CI) {
   run("python", ["-m", "pip", "install", "-r", "services/admin/requirements.txt"]);
 }
 
+run(process.execPath, [require.resolve("@playwright/test/cli"), "test", "--config", "playwright.purchase.config.ts", "--output", "test-results/purchase"]);
 run(process.execPath, [require.resolve("@playwright/test/cli"), "test", ...process.argv.slice(2)]);
