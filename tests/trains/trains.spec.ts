@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { purchaseAccount } from "../purchase-guard/account";
+
+test.beforeEach(async ({ page }) => {
+  await purchaseAccount(page, "complete", "http://127.0.0.1:34174", "train-test-only-session-secret-with-32-characters");
+});
 const route =
   "/trains?origin=rail-test-tehran&destination=rail-test-mashhad&date=2030-01-10";
 test("station suggestions, Arabic search, keyboard and date validation", async ({
@@ -86,9 +91,14 @@ test("rail passenger picker, limits, details and price summary", async ({
       .evaluateAll((nodes) => new Set(nodes.map((node) => node.id)).size),
   ).toBe(6);
   await expect(page).not.toHaveURL(/document_number|birth_date/);
+  await page.context().clearCookies();
+  await page.reload();
+  const gate = page.getByRole("dialog", { name: "برای ادامه وارد حساب شوید" });
+  await expect(gate).toBeVisible();
   const login = new URL(
     (await page
-      .getByRole("link", { name: "ورود و تکمیل اطلاعات حساب" })
+      .getByRole("dialog", { name: "برای ادامه وارد حساب شوید" })
+      .getByRole("link", { name: "ورود به حساب" })
       .getAttribute("href")) || "",
     page.url(),
   );
@@ -96,6 +106,8 @@ test("rail passenger picker, limits, details and price summary", async ({
   expect(account.pathname).toBe("/account");
   expect(account.searchParams.get("returnTo")).toContain("/trains/passengers?");
   expect(account.searchParams.get("returnTo")).toContain("infant_seats=1");
+  await purchaseAccount(page, "complete", "http://127.0.0.1:34174", "train-test-only-session-secret-with-32-characters");
+  await page.reload();
   await page.getByRole("link", { name: "→ بازگشت به انتخاب قطار" }).click();
   await expect(
     page.getByRole("button", { name: /^تعداد مسافران:/ }),

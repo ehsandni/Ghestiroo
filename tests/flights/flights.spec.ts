@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { purchaseAccount } from "../purchase-guard/account";
+
+test.beforeEach(async ({ page }) => {
+  await purchaseAccount(page, "complete", "http://127.0.0.1:3154", "flight-test-only-session-secret-with-32-characters");
+});
 
 test("family picker rules, cancel, URL handoff and compact horizontal destinations", async ({ page }) => {
   await page.goto("/flights");
@@ -105,8 +110,11 @@ test("passport form keeps data on failure and retries the same submission", asyn
   await page.getByRole("button", { name: /ثبت اطلاعات و درخواست پرواز/ }).click();
   await expect(page.locator("main").getByRole("alert")).toContainText("مسافر ۲: تاریخ تولد با گروه کودک");
   await page.locator('[name="birth_date_1"]').fill("2019-01-01");
+  await page.context().clearCookies();
   await page.getByRole("button", { name: /ثبت اطلاعات و درخواست پرواز/ }).click();
-  await expect(page.locator("main").getByRole("alert")).toContainText("وارد حساب خودت شو");
+  await expect(page.getByRole("dialog", { name: "برای ادامه وارد حساب شوید" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await purchaseAccount(page, "complete", "http://127.0.0.1:3154", "flight-test-only-session-secret-with-32-characters");
   await expect(page.locator('[name="first_name_0"]')).toHaveValue("آزمون");
   let previousKey = "", attempts = 0;
   await page.route("**/api/flights/requests", async route => {

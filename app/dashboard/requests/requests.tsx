@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { PassengerDetails, type PassengerSubmission } from "./passenger-details";
+import { usePurchaseGuard } from "@/components/purchase-guard";
 import styles from "./requests.module.css";
 
 type Case = { travel_date?: string; travel_snapshot?: {scope?: "domestic" | "international"; room?: string; board?: string; hotel?: {title: string}; departure?: {departure: string; return_date: string; external_id: string}}; passenger_submission?: PassengerSubmission; id: string; code: string; title: string; state: string; state_label: string; total: number; down_payment: number; fee: number; months: number; guarantee_amount: number; original_required: boolean; terms: string; received: number; first_due: string; contract_accepted: boolean; booking_state: string; guarantee_note: string; payments: { id: string; kind: string; amount: number; status: string; note: string }[]; installments: { number: number; due: string; amount: number; paid: number }[]; files: { id: string; name: string }[] };
@@ -9,6 +10,7 @@ const money = (value: number) => value.toLocaleString("fa-IR") + " تومان";
 const dates = (value: string) => new Date(value).toLocaleDateString("fa-IR");
 
 export function FinanceRequests() {
+  const { run, show, pending: checking } = usePurchaseGuard();
   const [data, setData] = useState<Data | null>(null), [error, setError] = useState(""), [message, setMessage] = useState(""), [busy, setBusy] = useState(false);
   const reload = useCallback(async () => {
     try { const response = await fetch("/api/finance/cases", { cache: "no-store" }); const result = await response.json(); if (!response.ok) throw new Error(result.detail); setData(result); setError(""); }
@@ -16,12 +18,20 @@ export function FinanceRequests() {
   }, []);
   useEffect(() => { void reload(); }, [reload]);
   async function submit(event: FormEvent<HTMLFormElement>, id: string, action: string) {
-    event.preventDefault(); if (busy) return;
+    event.preventDefault(); if (busy || checking) return;
     const form = event.currentTarget; const body = new FormData(form);
+    const save = () => submitEligible(form, body, id, action);
+    if (["accept", "passengers"].includes(action)) await run(save, { returnTo: `/dashboard/requests#case-${id}` });
+    else await save();
+  }
+  async function submitEligible(form: HTMLFormElement, body: FormData, id: string, action: string) {
     setBusy(true); setError(""); setMessage("");
     try {
       const response = await fetch(`/api/finance/cases/${id}/${action}`, { method: "POST", body });
-      const result = await response.json(); if (!response.ok) throw new Error(result.detail || "ثبت درخواست انجام نشد.");
+      const result = await response.json();
+      if (response.status === 401) show({ status: "unauthenticated" });
+      else if (result.code === "PROFILE_REQUIRED") show({ status: "incomplete", missing: [] });
+      if (!response.ok) throw new Error(result.detail || "ثبت درخواست انجام نشد.");
       form.reset(); setMessage(action === "accept" ? "قرارداد پذیرفته شد؛ پرونده برای رزرو ارسال شد." : action === "passengers" ? "اطلاعات مسافران ثبت شد و منتظر بررسی عملیات است." : "مدارک ثبت شد و منتظر بررسی واحد مالی است."); await reload();
     } catch (e) { setError(e instanceof Error ? e.message : "ثبت درخواست انجام نشد."); } finally { setBusy(false); }
   }

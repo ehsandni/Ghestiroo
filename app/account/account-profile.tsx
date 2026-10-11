@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactN
 import { saveProfile } from "./actions";
 import { BirthDatePicker } from "./birth-date-picker";
 import { EmailEditor } from "./email-editor";
+import { purchaseAccountHref } from "@/lib/purchase-return";
 import { EMPTY_PROFILE, getProfileCompletion, getProfileFieldErrors, normalizeDigits, PROFILE_FIELDS, validateProfile, type Profile, type ProfileField } from "./profile-model";
 import styles from "./account-profile.module.css";
 
@@ -45,6 +46,8 @@ export function AccountProfile({ user, initialProfile, loadError, returnTo, exte
   const completion = getProfileCompletion(saved);
   const dirty = PROFILE_FIELDS.some(({ key }) => draft[key] !== saved[key]);
   const blocked = !user || loadError || sessionExpired;
+  const accountReturn = returnTo ? purchaseAccountHref(returnTo) : "/account";
+  const authSuffix = `?next=${encodeURIComponent(accountReturn)}`;
 
   useEffect(() => {
     if (!dirty) return;
@@ -121,7 +124,7 @@ export function AccountProfile({ user, initialProfile, loadError, returnTo, exte
           <section className={`${styles.readiness} ${completion.isComplete ? styles.ready : ""}`} aria-label="آمادگی برای رزرو"><span className={styles.readinessIcon}><Icon name={completion.isComplete ? "check" : "bag"} /></span><div><strong>{completion.isComplete ? "یک قدم نزدیک‌تر به سفر بعدی" : "پیش از رزرو، کمی بیشتر از شما بدانیم"}</strong><p>{completion.isComplete ? "اطلاعات لازم ذخیره شده است. به انتخابتان برگردید و دوباره اقدام کنید." : "مشاهدهٔ سفرها و قیمت‌ها آزاد است؛ برای اقدام به رزرو، این ۵ مورد را تکمیل کنید."}</p></div><span className={styles.readinessCount}>{fa(completion.completed)}<span> / {fa(completion.total)}</span></span></section>
           <section className={styles.formCard} id="profile" aria-labelledby="profile-title">
             <div className={styles.formHeading}><div><span className={styles.eyebrow}>اطلاعات حساب</span><h2 id="profile-title">پروفایل کاربری</h2><p>اطلاعات هویتی را مطابق مدارک خود وارد کنید.</p></div><span className={`${styles.statusPill} ${completion.isComplete ? styles.completePill : ""}`}><span />{completion.isComplete ? "پروفایل تکمیل است" : "نیازمند تکمیل"}</span></div>
-            {user ? <><div className={styles.ownerSummary}><div><span>نام و نام خانوادگی</span><strong>{user.name}</strong></div><span className={styles.ownerBadge}><Icon name="shield" />حساب شخصی</span></div><EmailEditor user={user} disabled={blocked || pending} hasUnsavedProfile={dirty} onPendingChange={setEmailPending} onSignedOut={() => { leavingForLogin.current = true; setSessionExpired(true); setDraft({ ...EMPTY_PROFILE }); setSaved({ ...EMPTY_PROFILE }); setErrors({}); setNotice(null); }} /></> : <div className={styles.signInNotice}><Icon name="lock" /><p>برای ذخیرهٔ اطلاعات در پروفایل شخصی، ابتدا <Link href="/login?next=%2Faccount">وارد حساب شوید</Link> یا <Link href="/register">ثبت‌نام کنید</Link>.</p></div>}
+            {user ? <><div className={styles.ownerSummary}><div><span>نام و نام خانوادگی</span><strong>{user.name}</strong></div><span className={styles.ownerBadge}><Icon name="shield" />حساب شخصی</span></div><EmailEditor user={user} disabled={blocked || pending} hasUnsavedProfile={dirty} onPendingChange={setEmailPending} onSignedOut={() => { leavingForLogin.current = true; setSessionExpired(true); setDraft({ ...EMPTY_PROFILE }); setSaved({ ...EMPTY_PROFILE }); setErrors({}); setNotice(null); }} /></> : <div className={styles.signInNotice}><Icon name="lock" /><p>برای ذخیرهٔ اطلاعات در پروفایل شخصی، ابتدا <Link href={`/login${authSuffix}`}>وارد حساب شوید</Link> یا <Link href={`/register${authSuffix}`}>ثبت‌نام کنید</Link>.</p></div>}
             {loadError ? <div className={styles.loadError} role="alert">دریافت اطلاعات ممکن نشد. برای جلوگیری از جایگزینی اطلاعات قبلی، فرم موقتاً غیرفعال است. <a href="/account">بارگذاری دوباره</a></div> : null}
             <form ref={formRef} onSubmit={submit} noValidate aria-busy={pending || emailPending}>
               <fieldset className={styles.formFields} disabled={blocked || pending || emailPending}><legend className={styles.srOnly}>اطلاعات لازم برای رزرو</legend>

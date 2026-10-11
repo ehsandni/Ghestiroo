@@ -1,4 +1,6 @@
 import { getCurrentUser } from "@/lib/auth";
+import { getProfile } from "@/app/account/profile-repository";
+import { getProfileCompletion } from "@/app/account/profile-model";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,6 +26,14 @@ async function forward(request: Request, context: { params: Promise<{ path: stri
   try {
     const body = request.method === "POST" ? await request.arrayBuffer() : undefined;
     if (body && body.byteLength > 10 * 1024 * 1024) return Response.json({ detail: "حداکثر حجم درخواست ۱۰ مگابایت است." }, { status: 413 });
+    let purchase = Boolean(body && /^cases\/[a-f0-9]{32}\/(?:passengers|accept)$/.test(path.join("/")));
+    if (body && path.join("/") === "requests") {
+      try {
+        const form = await new Request(request.url, { method: "POST", headers: { "Content-Type": request.headers.get("content-type") || "" }, body }).formData();
+        purchase = form.get("kind") !== "support";
+      } catch { return Response.json({ detail: "اطلاعات درخواست معتبر نیست." }, { status: 400 }); }
+    }
+    if (purchase && !getProfileCompletion(await getProfile(user.id)).isComplete) return Response.json({ detail: "ابتدا اطلاعات حساب خود را تکمیل کنید.", code: "PROFILE_REQUIRED" }, { status: 403, headers: { "Cache-Control": "no-store" } });
     const response = await fetch(`${backend}/internal/customer/${path.join("/")}`, { method: request.method, headers, body, cache: "no-store", signal: AbortSignal.timeout(30000) });
     const outgoing = new Headers({ "Content-Type": response.headers.get("content-type") || "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
     const disposition = response.headers.get("content-disposition");

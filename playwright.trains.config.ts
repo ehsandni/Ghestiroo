@@ -21,10 +21,13 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: "pnpm start --hostname 127.0.0.1 --port 34174",
+      command: "node tests/purchase-guard/server.mjs",
       url: "http://127.0.0.1:34174/trains",
       reuseExistingServer: false,
+      timeout: 180_000,
       env: {
+        PORT: "34174",
+        PURCHASE_TEST_EXTERNAL_BACKEND: "true",
         ADMIN_API_ORIGIN: "http://127.0.0.1:34164",
         ADMIN_BRIDGE_SECRET: "train-test-only-bridge-secret-123456789",
         AUTH_ALLOWED_ORIGINS: "http://127.0.0.1:34174",
