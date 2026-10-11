@@ -19,6 +19,7 @@ export default defineConfig({
       command: `${process.platform === "win32" ? "python" : "python3"} tests/trains/preview.py`,
       url: "http://127.0.0.1:34164/admin/login",
       reuseExistingServer: false,
+      timeout: 180_000,
     },
     {
       command: "node tests/purchase-guard/server.mjs",
