@@ -8,7 +8,7 @@ const cases = [
   ["هتل", "/hotels?query=", "درخواست رزرو"],
   ["ویزا", "/visas", "درخواست خرید اقساطی"],
   ["پرواز", "/flights", "انتخاب پرواز"],
-  ["قطار", "/trains?origin=a&destination=b&date=2030-01-10", "انتخاب قطار"],
+  ["قطار", "/trains?origin=rail-test-tehran&destination=rail-test-mashhad&date=2030-01-10", "انتخاب قطار"],
   ["اتوبوس", "/buses?travelers=2", "انتخاب سرویس"],
 ];
 for (const [name, path, button] of cases) {
