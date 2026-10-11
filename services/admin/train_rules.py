@@ -3,14 +3,26 @@ from datetime import date, datetime, timedelta, timezone
 from urllib.parse import urlsplit
 from fastapi import HTTPException
 from sqlalchemy import select
-from .models import Catalog
-from .finance import fail, simple_installment_quote
+from .models import Catalog, Setting
+from .finance import fail, simple_installment_quote, INSTALLMENT_MONTHS
 
 TEHRAN = timezone(timedelta(hours=3, minutes=30))
 COUNT_KEYS = ("adults", "children", "infants", "infant_seats")
+FARE_KEYS = dict(zip(COUNT_KEYS, ("adult_fare", "child_fare", "infant_fare", "infant_seat_fare")))
 RAIL_KINDS = {"trains", "train-stations", "train-vehicles", "train-policies", "train-content"}
 
 def today(): return datetime.now(TEHRAN).date().isoformat()
+
+def default_installment_months(db):
+    setting = db.get(Setting, "train_finance")
+    value = setting.value.get("default_months", 6) if setting else 6
+    return value if type(value) is int and value in INSTALLMENT_MONTHS else 6
+
+def fare_availability(details):
+    # Blank numeric CMS fields are stored as zero. Free lap infants need explicit confirmation.
+    return {key: bool((details.get(fare) or 0) > 0 or (
+        key == "infants" and details.get(fare) == 0 and details.get("infant_free_confirmed")
+    )) for key, fare in FARE_KEYS.items()}
 
 def calendar(value):
     try:
@@ -82,12 +94,11 @@ def validate_train_record(db, kind, d, values):
     if d.get("availability") == "available":
         if not policy_valid(p, d["departure"]) or not d.get("tariff_confirmed") or not d.get("price_source") or d.get("price_valid_until", "") < today(): fail("برای عرضه قابل درخواست، قواعد معتبر و تعرفه دارای منبع را تکمیل کنید؛ یا نیازمند استعلام انتخاب کنید.")
         if not d.get("capacity_known") or d.get("capacity", 0) <= 0: fail("ظرفیت قابل درخواست باید معلوم و مثبت باشد.")
-        if min(d.get("adult_fare", 0), d.get("child_fare", 0)) <= 0: fail("تعرفه بزرگسال و کودک را کامل کنید.")
-        if p.details.get("infant_seat") and d.get("infant_seat_fare", 0) <= 0: fail("تعرفه نوزاد با جایگاه را وارد کنید.")
+        if not fare_availability(d)["adults"]: fail("تعرفه بزرگسال را کامل کنید.")
         if d.get("private_compartment") and (not d.get("empty_fare_confirmed") or d.get("whole_compartments", 0) < 1): fail("تعرفه جای خالی و موجودی کوپه کامل را تأیید کنید.")
-        values["price"] = simple_installment_quote(d["adult_fare"], p.details["deposit_bps"], p.details["interest_bps"])["total"]
+        values["price"] = simple_installment_quote(d["adult_fare"], p.details["deposit_bps"], p.details["interest_bps"], months=default_installment_months(db))["total"]
 
-def public_offer(db, row):
+def public_offer(db, row, months=None):
     if row.kind != "trains" or row.status != "published": return None
     d = row.details
     try:
@@ -98,8 +109,7 @@ def public_offer(db, row):
     policy = db.get(Catalog, d.get("policy")) if d.get("policy") else None
     valid = policy_valid(policy, d["departure"])
     priced = bool(valid and d.get("tariff_confirmed") and d.get("price_source") and d.get("price_valid_until", "") >= today()
-                  and min(d.get("adult_fare", 0), d.get("child_fare", 0)) > 0
-                  and (not policy.details.get("infant_seat") or d.get("infant_seat_fare", 0) > 0))
+                  and fare_availability(d)["adults"])
     state = d.get("availability", "on_request")
     if state == "available" and (not priced or not d.get("capacity_known")): state = "on_request"
     if state == "available" and d.get("capacity", 0) == 0: state = "sold_out"
@@ -110,13 +120,17 @@ def public_offer(db, row):
     fields = ("departure", "time", "arrival_date", "arrival", "stops", "catering", "luggage", "documents", "station_rules", "refund_rules", "change_rules", "body", "image", "alt", "extras", "price_valid_until")
     output = {key: d.get(key) for key in fields}
     p = policy.details if valid else {}
+    months = default_installment_months(db) if months is None else months
+    quotes = {str(n): simple_installment_quote(d["adult_fare"], p["deposit_bps"], p["interest_bps"], months=n)
+              for n in INSTALLMENT_MONTHS} if priced and state == "available" else {}
     output.update(id=row.id, version=row.version, title=row.title, origin=station(origin), destination=station(destination),
         vehicle=dict(id=vehicle.id, title=vehicle.title, **{k: vehicle.details.get(k) for k in ("number", "wagon", "beds", "grade", "amenities")}),
         carrier=dict(id=carrier.id, title=carrier.title), availability=state, quota=quota, capacity=d.get("capacity") if d.get("capacity_known") else None,
         private_compartment=bool(d.get("private_compartment") and vehicle.details.get("wagon") == "compartment"),
         duration_minutes=int((end-start).total_seconds()/60), days=(end.date()-start.date()).days,
         policy={k: p.get(k) for k in ("infant_months", "child_months", "companion_years", "max_people", "infants_per_companion", "infant_seat", "private_infant_seat", "quota_exception_months", "source", "reviewed_on", "body", "finance_terms")} if valid else None,
-        adult_quote=simple_installment_quote(d["adult_fare"], p["deposit_bps"], p["interest_bps"]) if priced and state == "available" else None)
+        fare_available=fare_availability(d),
+        adult_quotes=quotes, adult_quote=quotes.get(str(months)))
     return output
 
 def counts_from(value):
@@ -131,13 +145,15 @@ def group_for(born, travel, p):
     return "infant" if age < p["infant_months"] else "child" if age < p["child_months"] else "adult"
 
 def quote_journey(db, payload):
+    months = payload.get("months", default_installment_months(db))
+    if type(months) is not int or months not in INSTALLMENT_MONTHS: fail("دوره اقساط باید ۳، ۴، ۶، ۹ یا ۱۲ ماه باشد.")
     ids = payload.get("legs")
     if not isinstance(ids, list) or len(ids) not in {1, 2} or any(not isinstance(i, str) or len(i)>80 for i in ids) or len(set(ids)) != len(ids): fail("یک مسیر رفت و در صورت نیاز یک مسیر برگشت انتخاب کنید.")
     counts = counts_from(payload.get("counts"))
     private = payload.get("private", False)
     if type(private) is not bool or payload.get("car_transport"): fail("گزینه سفر پشتیبانی نمی‌شود.")
     rows = [related(db, i, "trains") for i in ids]
-    offers = [public_offer(db, r) for r in rows]
+    offers = [public_offer(db, r, months) for r in rows]
     if any(o is None or o["availability"] in {"closed", "sold_out"} for o in offers): raise HTTPException(410, "این برنامه قابل درخواست نیست؛ جست‌وجو را تازه کنید.")
     if len(rows) == 2 and (rows[0].details["origin_station"] != rows[1].details["destination_station"] or rows[0].details["destination_station"] != rows[1].details["origin_station"] or moment(rows[1].details) <= moment(rows[0].details, True)): fail("برگشت باید مسیر معکوس و پس از رسیدن رفت باشد.")
     births = payload.get("birth_dates")
@@ -177,6 +193,8 @@ def quote_journey(db, payload):
         if private and not offer["private_compartment"]: fail("این واگن امکان کوپه دربست ندارد.")
         if private and p.get("private_infant_seat"):
             actual["infant_seats"] += actual["infants"]; actual["infants"] = 0
+        fares = fare_availability(d)
+        inquiry |= any(actual[key] and not fares[key] for key in COUNT_KEYS)
         seats = actual["adults"]+actual["children"]+actual["infant_seats"]
         beds = offer["vehicle"].get("beds") or 0
         compartments = (seats+beds-1)//beds if private and beds else 0
@@ -188,7 +206,7 @@ def quote_journey(db, payload):
         if not isinstance(extras, list) or any(not isinstance(e, str) for e in extras) or len(extras) != len(set(extras)): fail("خدمات انتخابی معتبر نیست.")
         available_extras = {e["code"]: e for e in d.get("extras", [])}
         if set(extras)-set(available_extras): fail("خدمت جانبی دیگر عرضه نمی‌شود.")
-        leg_cash = sum(actual[k]*d.get(fare, 0) for k, fare in zip(COUNT_KEYS, ("adult_fare", "child_fare", "infant_fare", "infant_seat_fare"))) + max(0, occupied-seats)*d.get("empty_fare", 0)
+        leg_cash = sum(actual[k]*(d.get(fare) or 0) for k, fare in FARE_KEYS.items()) + max(0, occupied-seats)*d.get("empty_fare", 0)
         for code in extras:
             extra = available_extras[code]
             if extra.get("payment") == "installments": leg_cash += extra["amount"]
@@ -205,5 +223,5 @@ def quote_journey(db, payload):
             policy_version=policy.version if policy else None, policy=dict(p),
             dependency_versions={record.id: record.version for record in dependencies(db, d)},
             vehicle_version=related(db,d["vehicle"],"train-vehicles").version))
-    quote = None if inquiry or not finance_parameters else simple_installment_quote(cash, *finance_parameters, upfront=upfront)
-    return dict(legs=snapshots, quote=quote, inquiry=bool(inquiry), counts=counts, private=private, age_verified=bool(age_verified))
+    quote = None if inquiry or not finance_parameters else simple_installment_quote(cash, *finance_parameters, months=months, upfront=upfront)
+    return dict(legs=snapshots, quote=quote, months=months, inquiry=bool(inquiry), counts=counts, private=private, age_verified=bool(age_verified))

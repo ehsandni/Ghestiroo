@@ -1,0 +1,16 @@
+<section class="panel" id="train-finance">
+  <span class="eyebrow">فروش بلیط قطار</span>
+  <h2>دوره پیش‌فرض اقساط قطار</h2>
+  <p class="muted">قیمت بلیط‌ها ابتدا بر اساس این دوره نمایش داده می‌شود. مسافر می‌تواند ۳، ۴، ۶، ۹ یا ۱۲ ماه را انتخاب کند. پیش‌پرداخت و نرخ سود ماهانه از قواعد مالی همان قطار خوانده می‌شوند.</p>
+  <form method="post" class="form-grid">
+    {{ token() }}
+    <input type="hidden" name="section" value="train_finance">
+    <label>دوره مبنای نمایش
+      <select name="default_months">
+        {% for n in [3,4,6,9,12] %}<option value="{{ n }}" {{ 'selected' if train_default_months==n }}>{{ n|fa }} ماهه</option>{% endfor %}
+      </select>
+    </label>
+    <p class="notice wide">مبنای اولیه ۶ ماه است. تغییر این تنظیم، مبالغ درخواست‌ها و پرونده‌های قبلی را تغییر نمی‌دهد.</p>
+    <button class="button primary">ذخیره تنظیمات اقساط قطار</button>
+  </form>
+</section>
