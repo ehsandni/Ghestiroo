@@ -32,6 +32,7 @@ export function safeTrainReturn(value: string) {
       "sort",
       "outbound",
       "legs",
+      "months",
     ]);
     const query = new URLSearchParams();
     for (const [key, val] of url.searchParams)

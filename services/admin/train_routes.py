@@ -9,7 +9,7 @@ from .db import session
 from .models import Catalog, TravelRequest, RequestMessage, now
 from .finance import fail, audit
 from .journey import portal_customer
-from .train_rules import public_offer, quote_journey, calendar, months_old, today
+from .train_rules import public_offer, quote_journey, calendar, months_old, today, default_installment_months
 from .flight_intake import field
 from .catalog_service import digits
 
@@ -70,9 +70,10 @@ def register_trains(app):
     @app.get("/internal/trains")
     def catalog(db=Depends(session,scope="function")):
         rows = db.scalars(select(Catalog).where(Catalog.kind=="trains",Catalog.status=="published").order_by(Catalog.sort_order,Catalog.id))
-        offers = [offer for row in rows if (offer := public_offer(db,row)) is not None]
+        default_months = default_installment_months(db)
+        offers = [offer for row in rows if (offer := public_offer(db,row,default_months)) is not None]
         content = [dict(id=r.id,title=r.title,**{k:r.details.get(k,"") for k in ("placement","summary","body","image","alt")}) for r in db.scalars(select(Catalog).where(Catalog.kind=="train-content",Catalog.status=="published").order_by(Catalog.sort_order,Catalog.id))]
-        return dict(offers=offers,content=content,today=today(),car_transport=False)
+        return dict(offers=offers,content=content,today=today(),car_transport=False,default_months=default_months)
 
     @app.post("/internal/trains/quote")
     async def quote(request:Request,db=Depends(session,scope="function")):

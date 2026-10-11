@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getProfile } from "@/app/account/profile-repository";
 import { getProfileCompletion } from "@/app/account/profile-model";
 import { readTrains } from "../train-data";
-import { filtersFrom, parseCounts, queryFor } from "../train-model";
+import { filtersFrom, parseCounts, queryFor, offerForMonths } from "../train-model";
 import { TrainPassengerForm } from "./passenger-form";
 import s from "../trains.module.css";
 export const metadata: Metadata = {
@@ -29,7 +29,7 @@ export default async function TrainPassengers({
   );
   const ids = (query.legs || "").split(","),
     counts = parseCounts(query),
-    filters = filtersFrom(query);
+    filters = filtersFrom(query, catalog?.default_months ?? 6);
   const offers = ids.map((id) => catalog?.offers.find((o) => o.id === id));
   const back = `/trains?${queryFor(filters)}`;
   if (
@@ -60,11 +60,12 @@ export default async function TrainPassengers({
   return (
     <TrainPassengerForm
       key={JSON.stringify(query)}
-      offers={offers.filter((o) => o !== undefined)}
+      offers={offers.filter((o) => o !== undefined).map((o) => offerForMonths(o, filters.months))}
       counts={counts}
       privateCompartment={filters.private}
+      months={filters.months}
       back={back}
-      query={query}
+      query={{ ...query, months: String(filters.months) }}
       today={catalog.today}
       ready={ready}
       signedIn={Boolean(user)}

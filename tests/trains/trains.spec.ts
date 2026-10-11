@@ -2,6 +2,26 @@ import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 const route =
   "/trains?origin=rail-test-tehran&destination=rail-test-mashhad&date=2030-01-10";
+
+test("installment selector changes prices and keeps the selected period through checkout", async ({page}) => {
+  await page.goto(route);
+  const options = page.getByRole("group", {name:"مدت اقساط",exact:true});
+  await expect(options.getByRole("button", {name:"اقساط ۶ ماهه",exact:true})).toHaveAttribute("aria-pressed","true");
+  const card = page.locator("article").filter({has:page.getByText("قابل درخواست",{exact:true})});
+  for (const [months, monthly] of [[3,550667],[4,434000],[6,317333],[9,239556],[12,200667]]) {
+    await options.getByRole("button",{name:`اقساط ${months.toLocaleString("fa-IR")} ماهه`,exact:true}).click();
+    await expect(page).toHaveURL(new RegExp(`months=${months}(?:&|$)`));
+    await expect(card).toContainText(`${monthly.toLocaleString("fa-IR")} تومان`);
+    await expect(card).toContainText(`هر یک از ${months.toLocaleString("fa-IR")} قسط`);
+  }
+  await card.getByRole("button",{name:"انتخاب قطار",exact:true}).click();
+  await expect(page.getByRole("dialog")).toContainText("هر یک از ۱۲ قسط");
+  await page.getByRole("button",{name:"ادامه و اطلاعات مسافران"}).click();
+  await expect(page).toHaveURL(/months=12/);
+  await expect(page.getByText("دورهٔ انتخابی شما:",{exact:false})).toContainText("۱۲ ماهه");
+  await page.getByRole("link",{name:"→ بازگشت به انتخاب قطار"}).click();
+  await expect(options.getByRole("button",{name:"اقساط ۱۲ ماهه",exact:true})).toHaveAttribute("aria-pressed","true");
+});
 test("station suggestions, Arabic search, keyboard and date validation", async ({
   page,
 }) => {
@@ -151,8 +171,9 @@ test("passenger form verifies birthdays and upfront extras against the server", 
     principal: 2000000,
     upfront_extras: 200000,
     down_payment: 800000,
-    monthly_installment: 200667,
-    total: 3208004,
+    monthly_installment: 317333,
+    months: 6,
+    total: 2703998,
   });
   await expect(
     page.getByRole("heading", { name: "خلاصهٔ بررسی‌شده سفر" }),
@@ -272,11 +293,26 @@ test("admin rail defaults, conditional fields and published fares reach the webs
   await page.locator('[name="private_compartment"]').check();
   await expect(page.locator('[name="empty_fare"]')).toBeVisible();
   await page.locator('[name="adult_fare"]').fill("3000000");
+  for (const fare of ["child_fare", "infant_fare", "infant_seat_fare"]) {
+    await page.locator(`[name="${fare}"]`).fill("");
+  }
   await page.getByRole("button", { name: "ذخیره محتوا", exact: true }).click();
   await expect(page).not.toHaveURL(/save$/);
   await page.goto(route);
   const card = page
     .locator("article")
     .filter({ has: page.getByText("قابل درخواست", { exact: true }) });
-  await expect(card).toContainText("۳۰۱٬۰۰۰ تومان");
+  await expect(card).toContainText("۴۷۶٬۰۰۰ تومان");
+  await card.getByRole("button", { name: "انتخاب قطار", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("جمع ۱ مسافر");
+  await expect(page.getByRole("dialog")).not.toContainText("این ترکیب نیازمند استعلام است");
+  await page.keyboard.press("Escape");
+  const initialInquiries = await page.getByRole("button", { name: "درخواست استعلام", exact: true }).count();
+  for (const group of ["children", "infants", "infant_seats"]) {
+    await page.goto(`${route}&${group}=1`);
+    await expect(page.getByRole("button", { name: "درخواست استعلام", exact: true })).toHaveCount(initialInquiries + 1);
+    await expect(page.getByText("قابل درخواست", { exact: true })).toHaveCount(0);
+  }
+  await page.goto(route);
+  await expect(card).toContainText("۴۷۶٬۰۰۰ تومان");
 });

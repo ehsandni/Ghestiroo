@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -15,6 +16,7 @@ import {
   fa,
   filterOffers,
   filtersFrom,
+  installmentMonths,
   money,
   queryFor,
   quotaLabels,
@@ -39,6 +41,7 @@ export function TrainBrowser({
   const router = useRouter(),
     { offers, content, today } = catalog;
   const [filters, setFilters] = useState(() => filtersFrom(initial)),
+    [selectedMonths, setSelectedMonths] = useState(() => filtersFrom(initial).months),
     [error, setError] = useState(""),
     [detail, setDetail] = useState<Offer | null>(null),
     [journey, setJourney] = useState<Journey | null>(null),
@@ -54,12 +57,13 @@ export function TrainBrowser({
   const initialKey = JSON.stringify(initial);
   useEffect(() => {
     setFilters(filtersFrom(JSON.parse(initialKey) as Record<string, string>));
+    setSelectedMonths(filtersFrom(JSON.parse(initialKey) as Record<string, string>).months);
     setJourney(null);
     setError("");
   }, [initialKey]);
   const applied = useMemo(
-    () => filtersFrom(JSON.parse(initialKey) as Record<string, string>),
-    [initialKey],
+    () => ({ ...filtersFrom(JSON.parse(initialKey) as Record<string, string>), months: selectedMonths }),
+    [initialKey, selectedMonths],
   );
   const resultError = searchError(applied, today);
   const shown = resultError ? [] : filterOffers(offers, applied);
@@ -140,6 +144,7 @@ export function TrainBrowser({
           legs: returning ? [outbound!.id, o.id] : [o.id],
           counts: applied.counts,
           private: applied.private,
+          months: applied.months,
         }),
       });
       const data = await response.json();
@@ -182,35 +187,43 @@ export function TrainBrowser({
   };
   return (
     <div className={s.page}>
-      <div className={s.container}>
-        <section className={s.hero}>
-          <div>
+      <section className={s.hero}>
+        <div className={s.heroImage}>
+          <Image
+            src={
+              intro?.image
+                ? `/api/catalog/media/${intro.image}`
+                : "/images/home-hero/hero-train.webp"
+            }
+            className={intro?.image ? undefined : s.defaultHeroImage}
+            alt={intro?.alt || "سفر با قطار"}
+            fill
+            sizes="(max-width: 760px) 100vw, (max-width: 1080px) 75vw, 65vw"
+            preload
+          />
+        </div>
+        <div className={s.container}>
+          <nav className={s.breadcrumb} aria-label="مسیر صفحه">
+            <Link href="/home">خانه</Link>
+            <span aria-hidden="true">/</span>
+            <span>بلیط قطار</span>
+          </nav>
+          <div className={s.heroCopy}>
             <span className={s.eyebrow}>
               <RailIcon /> سفر با قطار
             </span>
             <h1>{intro?.title || "از مسیر سفر لذت ببر."}</h1>
             <p>
               {intro?.summary ||
-                "قطارت را انتخاب کن؛ هزینهٔ سفر را با یک پیش‌پرداخت و ۱۲ قسط ماهانه برنامه‌ریزی کن."}
+                "قطارت را انتخاب کن؛ هزینهٔ سفر را با یک پیش‌پرداخت و اقساط ۳ تا ۱۲ماهه برنامه‌ریزی کن."}
             </p>
             <span className={s.heroNote}>
               انتخاب روشن، پرداخت قابل برنامه‌ریزی
             </span>
           </div>
-          <div className={s.heroImage}>
-            <Image
-              src={
-                intro?.image
-                  ? `/api/catalog/media/${intro.image}`
-                  : "/images/home-hero/hero-train.webp"
-              }
-              alt={intro?.alt || "سفر با قطار"}
-              fill
-              sizes="(max-width: 700px) 100vw, 440px"
-              priority
-            />
-          </div>
-        </section>
+        </div>
+      </section>
+      <div className={s.container}>
         <section
           className={s.searchPanel}
           aria-labelledby="rail-search-heading"
@@ -421,7 +434,35 @@ export function TrainBrowser({
           <span aria-live="polite">{fa(shown.length)} برنامه</span>
         </div>
         <div className={s.resultsLayout}>
-          <aside className={s.filters}>
+          <aside className={s.sidebar}>
+            <section className={s.installmentPanel} aria-labelledby="rail-installment-heading">
+              <div className={s.installmentHeading}>
+                <span className={s.installmentIcon} aria-hidden="true">◷</span>
+                <div><span className={s.installmentKicker}>پرداخت به سبک تو</span><h3 id="rail-installment-heading">چند ماهه بپردازی؟</h3></div>
+              </div>
+              <p>مدت دلخواهت را انتخاب کن و مبلغ قسط بلیط‌ها را ببین.</p>
+              <div className={s.installmentOptions} role="group" aria-label="مدت اقساط">
+                {installmentMonths.map((months) => (
+                  <button type="button" key={months} aria-pressed={selectedMonths === months}
+                    aria-label={`اقساط ${fa(months)} ماهه`}
+                    onClick={() => {
+                      setSelectedMonths(months);
+                      setFilters((f) => ({ ...f, months }));
+                      setJourney(null);
+                      setDetail(null);
+                      navigate({ ...applied, months });
+                    }}>
+                    <strong>{fa(months)}</strong><span>ماهه</span>
+                    {months === catalog.default_months && <small>مبنا</small>}
+                  </button>
+                ))}
+              </div>
+              <div className={s.installmentSelected} role="status" aria-live="polite">
+                <span aria-hidden="true">✓</span> قیمت‌ها با {fa(selectedMonths)} قسط ماهانه
+              </div>
+              <small className={s.installmentFootnote}>پیش‌پرداخت و جمع کل را روی هر بلیط ببین.</small>
+            </section>
+            <div className={s.filters}>
             <details
               open={filtersOpen}
               onToggle={(event) => setFiltersOpen(event.currentTarget.open)}
@@ -536,6 +577,7 @@ export function TrainBrowser({
                 </button>
               </form>
             </details>
+            </div>
           </aside>
           <section className={s.results} aria-label="نتایج جست‌وجوی قطار">
             <div className={s.resultToolbar}>
@@ -638,7 +680,7 @@ export function TrainBrowser({
                           </span>
                           <strong>
                             {money(o.adult_quote.monthly_installment)}
-                            <small>هر یک از ۱۲ قسط</small>
+                            <small>هر یک از {fa(o.adult_quote.months)} قسط</small>
                           </strong>
                         </>
                       ) : (

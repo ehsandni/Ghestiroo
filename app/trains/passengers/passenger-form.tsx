@@ -48,6 +48,7 @@ export function TrainPassengerForm({
   offers,
   counts,
   privateCompartment,
+  months,
   back,
   query,
   today,
@@ -57,6 +58,7 @@ export function TrainPassengerForm({
   offers: Offer[];
   counts: Counts;
   privateCompartment: boolean;
+  months: number;
   back: string;
   query: Record<string, string>;
   today: string;
@@ -90,6 +92,7 @@ export function TrainPassengerForm({
       legs: offers.map((o) => o.id),
       counts,
       private: privateCompartment,
+      months,
       extras,
       birth_dates: people.map((p) => p.birth_date),
     };
@@ -157,7 +160,7 @@ export function TrainPassengerForm({
         <h1>یک قدم تا درخواست سفرت</h1>
         <p className={s.note}>
           اطلاعات را مطابق مدرک هویتی وارد کن. تاریخ تولد در هر دو مسیر بررسی
-          می‌شود.
+          می‌شود. دورهٔ انتخابی شما: {fa(months)} ماهه.
         </p>
         {success ? (
           <section className={s.success} role="status">
@@ -487,7 +490,7 @@ export function TrainPassengerForm({
                 </section>
               ))}
               <p className={s.note}>
-                {fa(people.length)} مسافر · پیش‌پرداخت و ۱۲ قسط
+                {fa(people.length)} مسافر · پیش‌پرداخت و {fa(months)} قسط
                 <br />
                 قیمت و قواعد در لحظه ثبت دوباره بررسی می‌شوند.
               </p>
