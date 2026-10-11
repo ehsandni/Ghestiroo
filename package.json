@@ -12,7 +12,7 @@
     "lint": "tsc --noEmit",
     "check": "pnpm lint && pnpm build",
     "test:unit": "vitest run --coverage",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test && playwright test --config playwright.purchase.config.ts --output test-results/purchase",
     "test:tours": "playwright test --config playwright.tours.config.ts",
     "test:python": "python -m unittest discover -s services/tests -v"
   },
