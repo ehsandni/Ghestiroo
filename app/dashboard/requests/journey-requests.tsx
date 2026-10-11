@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { usePurchaseGuard } from "@/components/purchase-guard";
 import styles from "./requests.module.css";
 
 type Message = { id: string; author: string; author_kind: string; body: string; created_at: string };
 type TravelRequest = { id: string; title: string; kind: string; status_label: string; destination: string; travel_date: string; travelers: number; case_id: string | null; messages: Message[] };
 
 export function JourneyRequests() {
+  const { run, show, pending: checking } = usePurchaseGuard();
   const [requests, setRequests] = useState<TravelRequest[] | null>(null);
   const [error, setError] = useState(""), [notice, setNotice] = useState(""), [busy, setBusy] = useState(false);
   const submissionKey = useRef<string | null>(null);
@@ -22,11 +24,18 @@ export function JourneyRequests() {
   async function send(event: FormEvent<HTMLFormElement>, requestId?: string) {
     event.preventDefault(); if (busy) return;
     const form = event.currentTarget, body = new FormData(form);
+    const sendRequest = () => sendEligible(form, body, requestId);
+    if (!requestId && body.get("kind") !== "support") await run(sendRequest, { returnTo: "/dashboard/requests#new-request" });
+    else await sendRequest();
+  }
+  async function sendEligible(form: HTMLFormElement, body: FormData, requestId?: string) {
     if (!requestId) { submissionKey.current ||= crypto.randomUUID(); body.set("submission_key", submissionKey.current); }
     setBusy(true); setError(""); setNotice("");
     try {
       const response = await fetch(requestId ? `/api/finance/requests/${requestId}/message` : "/api/finance/requests", { method: "POST", body });
       const result = await response.json();
+      if (response.status === 401) show({ status: "unauthenticated" });
+      else if (result.code === "PROFILE_REQUIRED") show({ status: "incomplete", missing: [] });
       if (!response.ok) throw new Error(result.detail || "پیام ثبت نشد.");
       form.reset(); if (!requestId) submissionKey.current = null;
       setNotice("درخواست شما ثبت شد؛ پاسخ کارشناس را در همین بخش می‌بینید."); await reload();
@@ -41,7 +50,7 @@ export function JourneyRequests() {
         <label>موضوع<input name="title" required maxLength={240} placeholder="مثلاً تور خانوادگی استانبول" /></label><label>مقصد<input name="destination" maxLength={160} /></label>
         <label>تاریخ پیشنهادی سفر<input type="date" name="travel_date" /></label><label>تعداد مسافران<input name="travelers" type="number" min="1" max="20" defaultValue="1" required /></label>
         <label>بودجه کل تقریبی به تومان (اختیاری)<input name="budget" type="number" min="0" /></label><label className={styles.fullWidth}>توضیحات<textarea name="body" rows={4} required maxLength={5000} placeholder="زمان سفر، مقصد، شرایط موردنظر یا شماره پرونده‌ات را بنویس." /></label>
-        <button disabled={busy}>ثبت درخواست در پنل</button>
+        <button disabled={busy || checking}>ثبت درخواست در پنل</button>
       </form>
     </details>
     <div aria-live="polite">{error && <p role="alert" className={styles.error}>{error} <button onClick={reload}>تلاش دوباره</button></p>}{notice && <p className={styles.success}>{notice}</p>}</div>

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PurchaseButton } from "@/app/account/purchase-button";
 import { readPublicCatalog, type PublicCatalogKind, type PublishedField, type PublishedRecord } from "@/lib/public-catalog";
 import styles from "./published-catalog.module.css";
 
@@ -21,7 +21,7 @@ export async function PublishedCatalog({ kind, transport = "", query = "", featu
   const visible = new Set(["title", "scope", "transport", "city", "stars", "origin", "destination_text", "departure", "time", "vehicle", "class", "luggage", "price", "currency", "duration", "visa_type", "processing"]);
   const fields = catalog.fields.filter((field) => (field.custom || visible.has(field.key)) && (field.key === "title" || field.key === "price" || field.key === "currency" || items.some((item) => item.details[field.key] !== undefined && item.details[field.key] !== "")));
   return <div className={styles.wrapper}>
-    <div className={styles.tableScroll}><table className={styles.table}><caption>مقایسه مشخصات خدمات منتشرشده</caption><thead><tr>{fields.map((field) => <th key={field.key} scope="col">{field.label}</th>)}<th scope="col">درخواست</th></tr></thead><tbody>{items.map((item) => <tr key={item.id}>{fields.map((field) => <td key={field.key}>{field.key === "title" && typeof item.details.image === "string" ? <img className={styles.thumb} src={`/api/catalog/media/${item.details.image}`} alt={String(item.details.alt || "")} /> : null}{display(item, field)}</td>)}<td><Link href="/dashboard/requests">درخواست خرید اقساطی</Link></td></tr>)}</tbody></table></div>
+    <div className={styles.tableScroll}><table className={styles.table}><caption>مقایسه مشخصات خدمات منتشرشده</caption><thead><tr>{fields.map((field) => <th key={field.key} scope="col">{field.label}</th>)}<th scope="col">درخواست</th></tr></thead><tbody>{items.map((item) => <tr key={item.id}>{fields.map((field) => <td key={field.key}>{field.key === "title" && typeof item.details.image === "string" ? <img className={styles.thumb} src={`/api/catalog/media/${item.details.image}`} alt={String(item.details.alt || "")} /> : null}{display(item, field)}</td>)}<td><PurchaseButton href="/dashboard/requests">درخواست خرید اقساطی</PurchaseButton></td></tr>)}</tbody></table></div>
     <p className={styles.note}>شرایط نهایی اقساط و ظرفیت پس از بررسی درخواست مشخص می‌شود.</p>
   </div>;
 }

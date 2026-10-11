@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ user: vi.fn(), fetch: vi.fn() }));
+const mocks = vi.hoisted(() => ({ user: vi.fn(), profile: vi.fn(), fetch: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ getCurrentUser: mocks.user }));
+vi.mock("@/app/account/profile-repository", () => ({ getProfile: mocks.profile }));
 import { GET, POST } from "@/app/api/finance/[...path]/route";
 
 beforeEach(() => {
   mocks.user.mockResolvedValue({ id: "authenticated-user" });
+  mocks.profile.mockResolvedValue({ address: "تهران، خیابان نمونه، پلاک 12", postalCode: "0123456789", birthDate: "1375/06/15", gender: "female", nationalId: "0012345679" });
   mocks.fetch.mockReset(); mocks.fetch.mockResolvedValue(Response.json({ ok: true }));
   vi.stubGlobal("fetch", mocks.fetch);
   vi.stubEnv("ADMIN_API_ORIGIN", "http://backend.test");
@@ -13,6 +15,31 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 const context = (path: string) => ({ params: Promise.resolve({ path: path.split("/") }) });
+
+it("blocks an incomplete travel request but permits support without a purchase", async () => {
+  mocks.profile.mockResolvedValue({ address: "", postalCode: "", birthDate: "", gender: "", nationalId: "" });
+  const request = (kind: string) => new Request("https://ghestiroo.test/api/finance/requests", { method: "POST", headers: { Origin: "https://ghestiroo.test", "Content-Type": "application/x-www-form-urlencoded" }, body: `kind=${kind}` });
+  const response = await POST(request("travel"), context("requests"));
+  expect(response.status).toBe(403); expect(await response.json()).toMatchObject({ code: "PROFILE_REQUIRED" });
+  expect(mocks.fetch).not.toHaveBeenCalled();
+  expect((await POST(request("support"), context("requests"))).status).toBe(200);
+});
+
+it.each(["passengers", "accept"])("blocks case %s when the saved profile is incomplete", async action => {
+  mocks.profile.mockResolvedValue({ address: "", postalCode: "", birthDate: "", gender: "", nationalId: "" });
+  const path = `cases/${"b".repeat(32)}/${action}`;
+  const response = await POST(new Request("https://ghestiroo.test/api/finance/" + path, { method: "POST", headers: { Origin: "https://ghestiroo.test", "Content-Type": "application/x-www-form-urlencoded" }, body: "accepted=yes" }), context(path));
+  expect(response.status).toBe(403); expect(mocks.fetch).not.toHaveBeenCalled();
+});
+
+it("fails closed on a profile read error but does not restrict existing installment payments", async () => {
+  mocks.profile.mockRejectedValue(new Error("PROFILE_READ_FAILED"));
+  const path = `cases/${"b".repeat(32)}`;
+  const request = () => new Request("https://ghestiroo.test/api/finance/" + path, { method: "POST", headers: { Origin: "https://ghestiroo.test", "Content-Type": "application/x-www-form-urlencoded" }, body: "accepted=yes" });
+  expect((await POST(request(), context(path + "/accept"))).status).toBe(503);
+  expect(mocks.fetch).not.toHaveBeenCalled();
+  expect((await POST(request(), context(path + "/payment"))).status).toBe(200);
+});
 
 it.each(["requests", "requests/" + "a".repeat(32) + "/message", "cases/" + "b".repeat(32) + "/passengers"])("forwards %s using session identity only", async path => {
   const response = await POST(new Request("https://ghestiroo.test/api/finance/" + path, { method: "POST", headers: { Origin: "https://ghestiroo.test", "x-customer-id": "forged-user", "Content-Type": "application/x-www-form-urlencoded" }, body: "body=test" }), context(path));

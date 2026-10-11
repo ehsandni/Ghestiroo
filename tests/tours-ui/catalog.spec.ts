@@ -21,7 +21,7 @@ test("published catalog renders real filters, scope, dates, 12 payments and pagi
   await cards.first().getByRole("button", { name: /^مشاهده تور/ }).click();
   await expect(page.getByRole("dialog")).toContainText("نوبت‌های سفر");
   await expect(page.getByRole("dialog")).toContainText("۱۲ قسط ماهانه");
-  await expect(page.getByRole("dialog").getByRole("link", { name: "درخواست سفر و مشاوره" })).toHaveAttribute("href", "/dashboard/requests#new-request");
+  await expect(page.getByRole("dialog").getByRole("button", { name: "درخواست سفر و مشاوره" })).toBeVisible();
   await expect(page.getByRole("dialog")).not.toContainText("TEST-ONLY-PRIVATE");
 });
 

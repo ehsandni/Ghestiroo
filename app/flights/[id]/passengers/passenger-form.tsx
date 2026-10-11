@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
+import { usePurchaseGuard } from "@/components/purchase-guard";
 import { flightDate, flightMoney, type FlightOffer } from "@/lib/flights";
 import { passengerLabels, passengerQuery, passengerSummary, passengerTotal, passengerTypeAt, passengerTypes, type FlightPassengers } from "@/lib/flight-passengers";
 import { FlightDetails } from "../../flight-details";
@@ -12,6 +13,7 @@ const keys = ["first_name", "last_name", "gender", "nationality", "birth_date", 
 const digits = (value: string) => value.replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) - (digit >= "۰" ? 1776 : 1632)));
 
 export function PassengerForm({ offer, group, today }: { offer: FlightOffer; group: FlightPassengers; today: string }) {
+  const { run, show, pending: checking } = usePurchaseGuard();
   const count = passengerTotal(group), types = passengerTypes(group);
   const router = useRouter();
   const foreign = offer.scope === "international";
@@ -25,8 +27,14 @@ export function PassengerForm({ offer, group, today }: { offer: FlightOffer; gro
   const accountPath = `/account?returnTo=${encodeURIComponent(returnTo)}`;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); if (pending.current || sent) return;
-    const form = event.currentTarget, data = new FormData(form);
+    event.preventDefault();
+    const form = event.currentTarget;
+    // Snapshot before the eligibility check disables the fieldset (disabled controls are omitted from FormData).
+    const data = new FormData(form);
+    await run(() => submitEligible(form, data), { returnTo });
+  }
+  async function submitEligible(form: HTMLFormElement, data: FormData) {
+    if (pending.current || sent) return;
     const passengers = Array.from({ length: count }, (_, index) => Object.fromEntries(keys.map(key => [key, String(data.get(`${key}_${index}`) || "").trim()])));
     const mismatch = passengers.findIndex((person, index) => passengerTypeAt(person.birth_date, offer.outbound.date) !== types[index]);
     if (mismatch >= 0) {
@@ -42,6 +50,8 @@ export function PassengerForm({ offer, group, today }: { offer: FlightOffer; gro
       }) });
       const result = await response.json();
       if (!response.ok) {
+        if (response.status === 401) show({ status: "unauthenticated" }, returnTo);
+        else if (result.code === "PROFILE_REQUIRED") show({ status: "incomplete", missing: [] }, returnTo);
         setAccountNeeded(response.status === 401 || result.code === "PROFILE_REQUIRED"); setChanged(response.status === 409 || response.status === 410);
         throw new Error(typeof result.detail === "string" ? result.detail : "ثبت اطلاعات انجام نشد. دوباره تلاش کن.");
       }
@@ -59,7 +69,7 @@ export function PassengerForm({ offer, group, today }: { offer: FlightOffer; gro
     <ol className={styles.steps} aria-label="مراحل درخواست پرواز"><li>۱ <span>انتخاب پرواز و تعداد</span></li><li aria-current="step">۲ <span>اطلاعات مسافران</span></li><li>۳ <span>ثبت و پیگیری درخواست</span></li></ol>
     <header className={styles.heading}><span>یک قدم نزدیک‌تر به سفر</span><h1>مشخصات هم‌سفرها را کامل کن</h1><p>{passengerSummary(group)} · اطلاعات هر نفر را مطابق مدرک شناسایی او وارد کن. گروه سنی بر اساس سن در تاریخ پرواز رفت محاسبه می‌شود.</p></header>
     <div className={styles.layout}><form onSubmit={submit} className={styles.form}>
-      <fieldset disabled={busy} className={styles.formFields}>
+      <fieldset disabled={busy || checking} className={styles.formFields}>
         {Array.from({ length: count }, (_, index) => <fieldset key={index} className={styles.person}><legend><span>{(index + 1).toLocaleString("fa-IR")}</span> مسافر {(index + 1).toLocaleString("fa-IR")} · {passengerLabels[types[index]]}</legend>
           <div className={styles.grid}>
             <label>نام<input name={`first_name_${index}`} required maxLength={100} autoComplete="off" /></label>
@@ -75,7 +85,7 @@ export function PassengerForm({ offer, group, today }: { offer: FlightOffer; gro
         <label className={styles.consent}><input key={offer.version} type="checkbox" required />صحت مشخصات مسافران و شرایط این پرواز را تأیید می‌کنم.</label>
       </fieldset>
       {error && <div ref={errorRef} tabIndex={-1} role="alert" className={styles.error}><p>{error}</p>{accountNeeded && <p><a href={`/login?next=${encodeURIComponent(accountPath)}`} target="_blank" rel="noopener noreferrer">ورود و تکمیل حساب در پنجرهٔ جدید</a>؛ سپس به همین فرم برگرد و دوباره ثبت را بزن.</p>}{changed && <button type="button" className={styles.detailsButton} onClick={() => router.refresh()}>دریافت اطلاعات به‌روز پرواز</button>}</div>}
-      <div className={styles.submitRow}><p>درخواست برای بررسی ظرفیت و هماهنگی سفر ثبت می‌شود.</p><button className={styles.primary} disabled={busy} aria-busy={busy}>{busy ? "در حال ثبت اطلاعات…" : "ثبت اطلاعات و درخواست پرواز ←"}</button></div>
+      <div className={styles.submitRow}><p>درخواست برای بررسی ظرفیت و هماهنگی سفر ثبت می‌شود.</p><button className={styles.primary} disabled={busy || checking} aria-busy={busy || checking}>{busy ? "در حال ثبت اطلاعات…" : checking ? "در حال بررسی حساب…" : "ثبت اطلاعات و درخواست پرواز ←"}</button></div>
     </form><aside className={styles.summary}><span className={styles.summaryBadge}>{offer.tripType === "round-trip" ? "رفت‌وبرگشت" : "یک‌طرفه"} · {count.toLocaleString("fa-IR")} مسافر</span><h2>{offer.origin} <span aria-hidden="true">←</span> {offer.destination}</h2><p>{offer.outbound.airline}</p><div className={styles.dates}><span>رفت</span><b>{flightDate(offer.outbound.date)} · <bdi>{offer.outbound.time}</bdi></b>{offer.inbound && <><span>برگشت</span><b>{flightDate(offer.inbound.date)} · <bdi>{offer.inbound.time}</bdi></b></>}</div><button className={styles.detailsButton} type="button" onClick={() => setDetails(true)}>جزئیات و شرایط پرواز ⌄</button><dl><div><dt>مبلغ هر نفر</dt><dd>{flightMoney(offer.price, offer.currency)}</dd></div><div><dt>پیش‌پرداخت مجموع</dt><dd>{flightMoney(offer.downPayment * count, offer.currency)}</dd></div><div className={styles.installment}><dt>۱۲ قسط؛ مبلغ هر قسط مجموع</dt><dd>{flightMoney(offer.monthly * count, offer.currency)}</dd></div><div className={styles.total}><dt>جمع کل {count.toLocaleString("fa-IR")} نفر</dt><dd>{flightMoney(offer.price * count, offer.currency)}</dd></div></dl><p>{passengerSummary(group)}</p><p>مبلغ‌ها بر اساس نرخ فعلی هر نفر در پیشنهاد انتخابی محاسبه شده‌اند؛ نرخ جداگانه‌ای برای کودک یا نوزاد تعریف نشده است.</p></aside></div>
     {details && <FlightDetails offer={offer} onClose={() => setDetails(false)} />}
   </div>;
