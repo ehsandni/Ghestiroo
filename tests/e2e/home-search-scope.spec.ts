@@ -71,7 +71,7 @@ test("domestic hotel search retains scope and trip choices in the existing hotel
   });
 });
 
-for (const [product, label] of [["train", "قطار"], ["bus", "اتوبوس"]] as const) {
+for (const [product, label] of [["train", "قطار"]] as const) {
   for (const targetScope of ["domestic", "international"] as const) {
     test(`${targetScope} ${product} inquiry preserves its selection across scopes and sends trip details`, async ({ page }) => {
       await page.goto("/home");
@@ -106,6 +106,49 @@ for (const [product, label] of [["train", "قطار"], ["bus", "اتوبوس"]] 
     });
   }
 }
+
+for (const targetScope of ["domestic", "international"] as const) {
+  test(`home bus search opens the ${targetScope} catalog with the selected destination and group`, async ({ page }) => {
+    await page.goto("/home");
+    const { search, domestic, international, tabs, destination } = searchControls(page);
+    await tabs.getByRole("tab", { name: "اتوبوس", exact: true }).click();
+    await expect(destination).toHaveValue("");
+    await destination.fill("استانبول");
+    await domestic.click();
+    await destination.fill("تبریز");
+    await international.click();
+    await expect(destination).toHaveValue("استانبول");
+    if (targetScope === "domestic") await domestic.click();
+    await expect(search.getByRole("combobox", { name: "تاریخ سفر", exact: true })).toHaveCount(0);
+    await expect(search.getByRole("combobox", { name: "بودجه یا نوع درخواست", exact: true })).toHaveCount(0);
+    await search.getByRole("button", { name: "افزایش تعداد مسافر" }).click();
+    await search.getByRole("button", { name: /مشاهده اتوبوس‌های/ }).click();
+    await expect(page).toHaveURL(/\/buses\?/);
+    expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual({
+      scope: targetScope, travelers: "3", destinationText: targetScope === "domestic" ? "تبریز" : "استانبول"
+    });
+    const scope = page.getByRole("group", { name: "محدودهٔ سفر اتوبوس", exact: true });
+    await expect(scope.getByRole("button", { name: targetScope === "domestic" ? "داخلی" : "خارجی", exact: true })).toHaveAttribute("aria-pressed", "true");
+  });
+}
+
+test("bus scope keeps date and passenger count, resets incompatible filters and supports browser history", async ({ page }) => {
+  await page.goto("/buses?scope=international&date=2030-01-10&travelers=3&budget=100&company=foreign-only");
+  const scope = page.getByRole("group", { name: "محدودهٔ سفر اتوبوس", exact: true });
+  await expect(scope.getByRole("button", { name: "خارجی", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await scope.getByRole("button", { name: "داخلی", exact: true }).click();
+  const query = new URL(page.url()).searchParams;
+  expect(query.get("scope")).toBe("domestic");
+  expect(query.get("date")).toBe("2030-01-10");
+  expect(query.get("travelers")).toBe("3");
+  expect(query.has("company")).toBe(false);
+  expect(query.has("budget")).toBe(false);
+  await page.goBack();
+  await expect(scope.getByRole("button", { name: "خارجی", exact: true })).toHaveAttribute("aria-pressed", "true");
+  expect(new URL(page.url()).searchParams.get("budget")).toBe("100");
+  await page.goForward();
+  await expect(scope.getByRole("button", { name: "داخلی", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
 
 for (const width of [1440, 360]) {
   test(`home search scope and all domestic services are keyboard accessible at ${width}px`, async ({ page }, testInfo) => {

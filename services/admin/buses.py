@@ -97,12 +97,27 @@ def register_buses(app, render, redirect):
         item = rows.get(request.query_params.get("edit", ""))
         if item and item.kind != "bus-"+kind: raise HTTPException(404)
         values = {f["key"]:f["default"] for f in SCHEMA[kind][1]}
+        scope_filter = request.query_params.get("scope", "")
+        if scope_filter not in {"domestic", "international"} or kind not in {"services", "page-content"}:
+            scope_filter = ""
+        if scope_filter and not item: values["scope"] = scope_filter
         if item: values.update(item.details)
+        listed = [r for r in rows.values() if r.kind == "bus-"+kind]
+        if scope_filter:
+            listed = [r for r in listed if r.details.get("scope") == scope_filter or
+                      (kind == "page-content" and r.details.get("scope") in {None, "", "all"})]
+        relation_labels = {}
+        for row in rows.values():
+            if row.kind == "bus-cities":
+                relation_labels[row.id] = f"{row.title} · {row.details.get('country', '')} · {row.details.get('timezone', '')}"
+            elif row.kind == "bus-terminals":
+                city = rows.get(row.details.get("city"))
+                relation_labels[row.id] = f"{city.title}، {row.title} · {city.details.get('country', '')}" if city else row.title
         preview = None
         if kind == "services" and values.get("cash_price"):
             preview = group_money(values, values["cash_price"], 1, 1)
         return render(request, db, "buses.html", title=SCHEMA[kind][0], active="buses", schema=SCHEMA, kind=kind, fields=SCHEMA[kind][1], values=values, item=item, preview=preview,
-                      items=sorted([r for r in rows.values() if r.kind == "bus-"+kind], key=lambda r:(r.sort_order, r.title)), relations={k:[r for r in rows.values() if r.kind == "bus-"+k and r.status != "archived"] for k in SCHEMA})
+                      scope_filter=scope_filter, relation_labels=relation_labels, items=sorted(listed, key=lambda r:(r.sort_order, r.title)), relations={k:[r for r in rows.values() if r.kind == "bus-"+k and r.status != "archived"] for k in SCHEMA})
 
     @app.post("/admin/buses/{kind}/save")
     async def save(request: Request, kind: str, db=Depends(session, scope="function")):
@@ -147,6 +162,7 @@ def register_buses(app, render, redirect):
                     if not value.startswith("https://"): fail("منبع قواعد باید نشانی https معتبر باشد.")
             details[key] = value
         validate(kind, details, status, rows)
+        if kind == "page-content" and not details.get("scope"): details["scope"] = "all"
         if not item:
             item = Catalog(kind="bus-"+kind)
             db.add(item)
@@ -155,7 +171,8 @@ def register_buses(app, render, redirect):
         except ValueError: fail("ترتیب نمایش معتبر نیست.")
         db.flush()
         audit(db, user.username, "bus.saved", item.id, "kind="+kind+"; status="+status)
-        return redirect("/admin/buses/"+kind+"?edit="+item.id, "ذخیره شد؛ پیشنهادهای صفحه از سرویس‌های معتبر منتشرشده ساخته می‌شوند.")
+        scope_query = "&scope="+details["scope"] if kind in {"services", "page-content"} and details.get("scope") in {"domestic", "international"} else ""
+        return redirect("/admin/buses/"+kind+"?edit="+item.id+scope_query, "ذخیره شد؛ پیشنهادهای صفحه از سرویس‌های معتبر منتشرشده ساخته می‌شوند.")
 
     @app.get("/internal/buses/catalog")
     def catalog(db=Depends(session, scope="function")):

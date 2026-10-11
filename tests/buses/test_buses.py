@@ -223,6 +223,86 @@ def test_identity_not_in_public_and_foreign_domestic_remains_domestic(db):
     catalog=TestClient(app).get("/internal/buses/catalog")
     assert catalog.status_code==200 and "document_number" not in catalog.text
 
+def test_cms_scope_filter_new_service_and_edit_keep_their_scope(db):
+    client = staff_client(db)
+    page = client.get("/admin/buses/services?scope=international")
+    assert page.status_code == 200
+    scope_options = re.search(r'<select name="scope">(.*?)</select>', page.text, re.S).group(1)
+    assert 'value="international" selected' in scope_options
+    assert '?edit=bus-foreign&amp;scope=international' in page.text
+    assert '?edit=bus-snapshot' not in page.text
+    assert "استانبول، پایانه آزمایشی استانبول · TR" in page.text
+    edited = client.get("/admin/buses/services?scope=international&edit=bus-snapshot")
+    scope_options = re.search(r'<select name="scope">(.*?)</select>', edited.text, re.S).group(1)
+    assert 'value="domestic" selected' in scope_options
+    token = re.search(r'name="csrf" value="([^"]+)"', page.text).group(1)
+    source = db.get(Catalog, "bus-foreign")
+    data = {key: json.dumps(value) if isinstance(value, list) else "" if value is None else str(value) for key, value in source.details.items()}
+    data.update(csrf=token, title="خارجی جدید آزمایشی", status="published")
+    saved = client.post("/admin/buses/services/save", data=data)
+    assert saved.status_code == 303, saved.text
+    assert "scope=international" in saved.headers["location"]
+    created = db.scalar(select(Catalog).where(Catalog.title == data["title"]))
+    assert public_offer(created, records(db))["scope"] == "international"
+
+
+def test_cms_scope_content_and_legacy_shared_content(db):
+    client = staff_client(db)
+    intro = db.get(Catalog, "intro")
+    intro.details = {k: v for k, v in intro.details.items() if k != "scope"}
+    db.commit()
+    page = client.get("/admin/buses/page-content?scope=international&edit=intro")
+    scope_options = re.search(r'<select name="scope">(.*?)</select>', page.text, re.S).group(1)
+    assert 'value="all" selected' in scope_options
+    token = re.search(r'name="csrf" value="([^"]+)"', page.text).group(1)
+    data = dict(csrf=token, title="راهنمای خارجی آزمایشی", status="published", scope="international", section="guide", body="شرایط همان شرکت")
+    saved = client.post("/admin/buses/page-content/save", data=data)
+    assert saved.status_code == 303, saved.text
+    foreign = db.scalar(select(Catalog).where(Catalog.title == data["title"]))
+    foreign_list = client.get("/admin/buses/page-content?scope=international").text
+    domestic_list = client.get("/admin/buses/page-content?scope=domestic").text
+    assert '?edit=intro' in foreign_list and '?edit=intro' in domestic_list
+    assert f'?edit={foreign.id}' in foreign_list and f'?edit={foreign.id}' not in domestic_list
+    content = TestClient(app).get("/internal/buses/catalog").json()["content"]
+    assert next(c for c in content if c["id"] == foreign.id)["scope"] == "international"
+    assert client.post("/admin/buses/page-content/save", data=dict(data, scope="invalid")).status_code == 400
+    legacy = client.post("/admin/buses/page-content/save", data={k: v for k, v in dict(data, title="محتوای مشترک قدیمی").items() if k != "scope"})
+    assert legacy.status_code == 303, legacy.text
+    assert db.scalar(select(Catalog).where(Catalog.title == "محتوای مشترک قدیمی")).details["scope"] == "all"
+
+
+def test_scope_publication_requires_the_correct_countries(db):
+    source, _ = offer(db)
+    rows = records(db)
+    for changes in [dict(scope="international"), dict(destination="istanbul-terminal")]:
+        with pytest.raises(HTTPException):
+            validate("services", dict(source.details, **changes), "published", rows)
+    foreign, _ = offer(db, "bus-foreign")
+    validate("services", deepcopy(foreign.details), "published", rows)
+
+
+def test_international_request_requires_passport_and_keeps_currency_and_route(db):
+    identifier = str(uuid4())
+    db.add(WebsiteUser(id=identifier, email="foreign-bus@example.invalid", name="مسافر آزمایشی", phone="09120000002", password_hash="unused-test-hash"))
+    db.commit()
+    source, o = offer(db, "bus-foreign")
+    passenger = person()
+    priced = quote(o, source.details, [passenger], [])
+    data = dict(service_id=o["id"], revision=o["revision"], passengers=[passenger], extras=[], seats=[], quote_token=priced["token"], submission_key=str(uuid4()))
+    headers = {"authorization": "Bearer " + os.environ["ADMIN_BRIDGE_SECRET"], "x-customer-id": identifier}
+    client = TestClient(app)
+    refused = client.post("/internal/customer/bus-requests", json=data, headers=headers)
+    assert refused.status_code == 400 and "گذرنامه" in refused.text
+    passenger.update(document_type="passport", document_number="TEST12345", expiry="2031-01-01")
+    saved = client.post("/internal/customer/bus-requests", json=data, headers=headers)
+    assert saved.status_code == 200, saved.text
+    snapshot = db.get(TravelRequest, saved.json()["id"]).bus_details
+    assert snapshot["offer"]["scope"] == "international"
+    assert snapshot["offer"]["destination"]["country"] == "TR"
+    assert snapshot["quote"]["currency"] == "USD"
+    assert snapshot["passengers"][0]["document_type"] == "passport"
+
+
 def test_migration_has_single_head_and_upgrades_temporary_database():
     from services.admin.initialize import initialize, verify_schema
     Base.metadata.drop_all(engine)
