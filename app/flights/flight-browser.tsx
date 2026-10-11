@@ -26,6 +26,12 @@ function initialFilters(initial: Record<string, string>): FlightFilters {
     passengers: parsePassengers(initial) || defaultPassengers() };
 }
 
+function FlightHeroImage({ src, alt }: { src?: string; alt?: string }) {
+  const [failed, setFailed] = useState(false);
+  const custom = Boolean(src) && !failed;
+  return <Image className={styles.heroImage} src={custom ? src! : "/images/home-hero/hero-flight.webp"} alt={custom ? alt || "" : ""} fill sizes="(max-width: 760px) 100vw, (max-width: 900px) 75vw, 65vw" loading="eager" fetchPriority="high" unoptimized={custom} onError={custom ? () => setFailed(true) : undefined} />;
+}
+
 export function FlightBrowser({ offers, content, unavailable, initial, today }: { offers: FlightOffer[]; content: FlightContent[]; unavailable: boolean; initial: Record<string, string>; today: string }) {
   const [filters, setFilters] = useState(() => initialFilters(initial));
   const [detailOffer, setDetailOffer] = useState<FlightOffer | null>(null);
@@ -76,12 +82,12 @@ export function FlightBrowser({ offers, content, unavailable, initial, today }: 
 
   return <div className={styles.page}>
     <section className={styles.hero}>
+      <div className={styles.heroVisual}><FlightHeroImage key={intro?.image || "default"} src={intro?.image} alt={intro?.alt} /></div>
       <div className={styles.container}>
         <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/home">خانه</Link><span aria-hidden="true">/</span><span>بلیط هواپیما</span></nav>
-        <div className={styles.heroRow}><div><span className={styles.eyebrow}>پرواز با قسطی‌رو</span><h1>{intro?.title || "مقصد را تو انتخاب کن؛ سبک‌تر سفر کن."}</h1><p>{intro?.summary || "پروازهای داخلی و خارجی، با یک پیش‌پرداخت و ۱۲ قسط ماهانه."}</p>{intro?.body && <p>{intro.body}</p>}</div>
-          <div className={styles.heroStamp} aria-label="۱۲ قسط ماهانه"><FlightIcon /><strong>۱۲</strong><span>قسط ماهانه</span></div>
+        <div className={styles.heroCopy}><span className={styles.eyebrow}>پرواز با قسطی‌رو</span><h1>{intro?.title || "مقصد را تو انتخاب کن؛ سبک‌تر سفر کن."}</h1><p>{intro?.summary || "پروازهای داخلی و خارجی، با یک پیش‌پرداخت و ۱۲ قسط ماهانه."}</p>{intro?.body && <p>{intro.body}</p>}
+          <div className={styles.heroPayment}><span aria-hidden="true">۱۲</span>یک پیش‌پرداخت + ۱۲ قسط ماهانه</div>
         </div>
-        {intro?.image && <Image className={styles.heroImage} src={intro.image} alt={intro.alt} width={1040} height={250} unoptimized />}
       </div>
     </section>
 
