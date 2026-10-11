@@ -21,7 +21,7 @@ await cp(snapshot, temporary, { recursive: true, dereference: true, filter: sour
 // Linux links may lose resolution after flattening the traced standalone tree;
 // allow fallback to this checkout's exact installed runtime dependencies.
 const require = createRequire(import.meta.url);
-const runtimeDependencies = [dirname(dirname(require.resolve("next/package.json"))), join(root, "node_modules")].join(delimiter);
+const runtimeDependencies = [dirname(dirname(require.resolve("next/package.json"))), join(root, "node_modules/.pnpm/node_modules"), join(root, "node_modules")].join(delimiter);
 await cp(join(root, ".next/static"), join(temporary, ".next/static"), { recursive: true });
 await cp(join(root, "public"), join(temporary, "public"), { recursive: true });
 await mkdir(join(temporary, "data/account-profiles"), { recursive: true });
