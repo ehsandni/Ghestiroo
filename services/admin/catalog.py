@@ -164,15 +164,21 @@ CATALOG["tour-content"]["fields"] = [
     f("empty_title", "عنوان نتیجه خالی", when={"section": ["hero"]}),
     f("empty_body", "توضیح نتیجه خالی", "textarea", when={"section": ["hero"]}),
 ]
-# Flight offers use one explicit currency and twelve equal monthly installments.
+# Formula-based flight offers use 3/4/6/9 months; legacy manual quotes remain intact.
 # These fields also become columns in the existing Excel import/export contract.
 ROUND_TRIP = {"transport": ["flight"], "trip_type": ["round-trip"]}
 CATALOG["tickets"]["fields"] += [
     f("trip_type", "نوع مسیر پرواز", "select", options=[("one-way", "یک‌طرفه"), ("round-trip", "رفت‌وبرگشت")], when=FLIGHT, publish_required=True),
-    f("down_payment", "پیش‌پرداخت پرواز", "number", when=FLIGHT, publish_required=True,
-      help="در همان واحد پول انتخاب‌شده؛ مبلغ کل پرواز از پیش‌پرداخت + ۱۲ قسط محاسبه می‌شود."),
-    f("monthly_installment", "مبلغ هر یک از ۱۲ قسط", "number", when=FLIGHT, publish_required=True,
-      help="۱۲ قسط برابر؛ مبلغ‌ها عدد صحیح در واحد انتخاب‌شده هستند. برای پرواز داخلی فقط تومان مجاز است."),
+    f("cash_price", "قیمت نقدی هر نفر برای اقساط انتخابی", "number", when=FLIGHT,
+      help="با ثبت قیمت نقدی، دوره‌های ۳، ۴، ۶ و ۹ماهه فعال می‌شوند؛ مبنای محاسبه ۶ ماه است. خالی یا صفر: حفظ طرح دستی قدیمی ۱۲ماهه."),
+    f("deposit_percent", "درصد پیش‌پرداخت پرواز", "number", when=FLIGHT, default=30,
+      help="عدد صحیح بین ۱ تا ۹۹؛ پیش‌فرض ۳۰ درصد."),
+    f("monthly_interest_percent", "درصد سود ساده ماهانه پرواز", "number", when=FLIGHT, default=6,
+      help="عدد صحیح بین صفر تا ۱۰۰؛ سود روی مانده اولیه محاسبه می‌شود؛ پیش‌فرض ۶ درصد."),
+    f("down_payment", "پیش‌پرداخت پرواز", "number", when=FLIGHT,
+      help="با قیمت نقدی، خودکار محاسبه می‌شود؛ بدون قیمت نقدی، مبلغ طرح قدیمی است."),
+    f("monthly_installment", "مبلغ قسط پایه پرواز", "number", when=FLIGHT,
+      help="با قیمت نقدی: مبلغ هر یک از ۶ قسط؛ بدون قیمت نقدی: مبلغ هر یک از ۱۲ قسط قدیمی."),
     f("availability", "وضعیت عرضه پرواز", "select", options=AVAILABILITY, when=FLIGHT, publish_required=True),
     f("booking_deadline", "آخرین روز درخواست پرواز", "date", when=FLIGHT),
     f("price_valid_until", "اعتبار قیمت تا", "date", when=FLIGHT),
@@ -192,7 +198,7 @@ CATALOG["tickets"]["fields"] += [
     f("return_luggage", "بار مجاز برگشت به کیلوگرم", "number", when=ROUND_TRIP),
     f("return_class", "کلاس پرواز برگشت", when=ROUND_TRIP),
     f("change_rules", "قوانین تغییر تاریخ پرواز", "textarea", when=FLIGHT),
-    f("installment_terms", "شرایط طرح ۱۲ماهه پرواز", "textarea", when=FLIGHT),
+    f("installment_terms", "شرایط اقساط پرواز", "textarea", when=FLIGHT),
     f("body", "اطلاعات تکمیلی پرواز", "textarea", when=FLIGHT),
     f("image", "تصویر مقصد پرواز", "file", when=FLIGHT),
     f("alt", "شرح تصویر مقصد", when=FLIGHT),

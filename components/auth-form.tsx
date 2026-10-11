@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { safeAuthReturn } from "@/lib/purchase-return";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import styles from "./auth-form.module.css";
@@ -28,8 +29,7 @@ async function post(path: string, payload: Record<string, string>): Promise<ApiR
 
 function returnUrl(): string {
   const next = new URLSearchParams(window.location.search).get("next");
-  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/login")
-    ? next : "/dashboard";
+  return safeAuthReturn(next) || "/dashboard";
 }
 
 function FieldError({ id, text }: { id: string; text?: string }) {
@@ -159,7 +159,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       <span className={styles.successMark} aria-hidden="true">✓</span>
       <h2>{mode === "register" ? "حساب شما آماده است" : "رمز عبور تغییر کرد"}</h2>
       <p>{mode === "register" ? "حالا می‌توانید سفرها را ببینید و حساب خود را مدیریت کنید." : "با رمز تازه وارد حساب خود شوید."}</p>
-      <Link className={styles.submit} href={mode === "register" ? "/dashboard" : "/login"}>{mode === "register" ? "رفتن به حساب کاربری" : "ورود به حساب"}</Link>
+      <Link className={styles.submit} href={mode === "register" ? returnUrl() : "/login"}>{mode === "register" ? "رفتن به حساب کاربری" : "ورود به حساب"}</Link>
       {mode === "register" ? <Link className={styles.mutedLink} href="/tours">جست‌وجوی سفر</Link> : null}
     </div>
   );

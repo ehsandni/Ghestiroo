@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { usePurchaseGuard } from "@/components/purchase-guard";
 import { BirthDatePicker } from "@/app/account/birth-date-picker";
 import {
   calendarDate,
@@ -65,6 +66,7 @@ export function TrainPassengerForm({
   ready: boolean;
   signedIn: boolean;
 }) {
+  const { run, show, pending: checking } = usePurchaseGuard();
   const [people, setPeople] = useState(() =>
       Array.from({ length: countTotal(counts) }, emptyPerson),
     ),
@@ -103,6 +105,9 @@ export function TrainPassengerForm({
       setError("تاریخ تولد تمام مسافران را وارد کنید.");
       return;
     }
+    await run(reviewEligible, { returnTo: ownUrl });
+  }
+  async function reviewEligible() {
     setBusy(true);
     setError("");
     try {
@@ -123,6 +128,9 @@ export function TrainPassengerForm({
     }
   }
   async function submit() {
+    await run(submitEligible, { returnTo: ownUrl });
+  }
+  async function submitEligible() {
     if (busy || !journey) return;
     setBusy(true);
     setError("");
@@ -140,6 +148,8 @@ export function TrainPassengerForm({
       });
       const result = await response.json();
       if (!response.ok) {
+        if (response.status === 401) show({ status: "unauthenticated" }, ownUrl);
+        else if (result.code === "PROFILE_REQUIRED") show({ status: "incomplete", missing: [] }, ownUrl);
         if (response.status === 409) setJourney(null);
         throw new Error(result.detail || "ثبت درخواست کامل نشد.");
       }
@@ -255,7 +265,7 @@ export function TrainPassengerForm({
                           });
                         }}
                         today={today}
-                        disabled={busy}
+                        disabled={busy || checking}
                         invalid={false}
                         describedBy={`birth-${index}`}
                       />
@@ -450,14 +460,14 @@ export function TrainPassengerForm({
                 </section>
               )}
               <div className={s.submitActions}>
-                <button type="submit" className={s.secondary} disabled={busy}>
+                <button type="submit" className={s.secondary} disabled={busy || checking}>
                   {busy ? "در حال بررسی…" : "بررسی قیمت و شرایط"}
                 </button>
                 {journey && (
                   <button
                     type="button"
                     className={s.primary}
-                    disabled={busy || !ready}
+                    disabled={busy || checking || !ready}
                     onClick={() => void submit()}
                   >
                     تأیید و ثبت درخواست سفر

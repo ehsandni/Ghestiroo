@@ -4,7 +4,12 @@ import { defaultPassengers, passengerSeats, type FlightPassengers } from "./flig
 export type FlightScope = "domestic" | "international";
 export type FlightCurrency = "IRT" | "USD" | "EUR";
 export const flightCurrencyLabels: Record<FlightCurrency, string> = { IRT: "تومان", USD: "دلار", EUR: "یورو" };
-export const FLIGHT_MONTHS = 12;
+export const FLIGHT_MONTHS = 6;
+export const FLIGHT_PERIODS = [3, 4, 6, 9] as const;
+export type FlightMonths = typeof FLIGHT_PERIODS[number];
+export const parseFlightMonths = (value: unknown, fallback: FlightMonths = FLIGHT_MONTHS): FlightMonths =>
+  FLIGHT_PERIODS.find(months => value === months || value === String(months)) ?? fallback;
+export type FlightPlan = { months: number; price: number; downPayment: number; monthly: number };
 export type FlightLeg = {
   date: string; time: string; arrivalDate: string; arrival: string; number: string;
   airline: string; logo: string; duration: number; stops: number; stopDescription: string;
@@ -14,7 +19,7 @@ export type FlightOffer = {
   id: string; version: number; title: string; scope: FlightScope; tripType: "one-way" | "round-trip";
   origin: string; destination: string; originCode: string; destinationCode: string;
   outbound: FlightLeg; inbound: FlightLeg | null; aircraft: string; cabinBaggage: number;
-  price: number; currency: FlightCurrency; downPayment: number; monthly: number;
+  price: number; currency: FlightCurrency; downPayment: number; monthly: number; months: number; plans: FlightPlan[];
   availability: "available" | "on_request"; capacity: number; validity: string;
   refund: string; changes: string; terms: string; body: string; documents: string; entry: string;
   image: string; imageAlt: string; custom: { label: string; value: string }[];
@@ -24,7 +29,7 @@ export type FlightContent = {
   scope: FlightScope | ""; title: string; summary: string; body: string; image: string; alt: string;
 };
 export type FlightFilters = {
-  scope: FlightScope; origin: string; destination: string; departure: string; returnDate: string;
+  scope: FlightScope; origin: string; destination: string; departure: string; returnDate: string; months: FlightMonths;
   tripType: "one-way" | "round-trip"; passengers: FlightPassengers; airline: string;
   cabin: string; direct: boolean; luggage: number; period: string; maxMonthly: string;
   sort: "recommended" | "departure" | "monthly" | "total";
@@ -51,7 +56,17 @@ export function mapFlightOffers(catalog: PublishedCatalog, airlines: PublishedRe
     const currency = item.currency;
     if (currency !== "IRT" && currency !== "USD" && currency !== "EUR" || d.scope === "domestic" && currency !== "IRT") return [];
     const downPayment = number(d.down_payment), monthly = number(d.monthly_installment);
-    if (!downPayment || !monthly || d.installment_months !== FLIGHT_MONTHS || item.price !== downPayment + FLIGHT_MONTHS * monthly || !Number.isSafeInteger(item.price)) return [];
+    const baseMonths = number(d.installment_months);
+    if (!downPayment || !monthly || ![3, 4, 6, 9, 12].includes(baseMonths) || item.price !== downPayment + baseMonths * monthly || !Number.isSafeInteger(item.price)) return [];
+    const plans: FlightPlan[] = Array.isArray(d.installment_plans) ? d.installment_plans.flatMap(value => {
+      if (!value || typeof value !== "object") return [];
+      const months = number(value.months), price = number(value.price), down = number(value.down_payment), payment = number(value.monthly_installment);
+      return [3, 4, 6, 9, 12].includes(months) && down > 0 && payment > 0 && price === down + months * payment
+        ? [{ months, price, downPayment: down, monthly: payment }] : [];
+    }) : baseMonths === 12 && !d.cash_price ? [{ months: 12, price: item.price, downPayment, monthly }] : [];
+    const legacy = plans.length === 1 && plans[0].months === 12 && !d.cash_price;
+    if (!legacy && (plans.length !== 4 || !FLIGHT_PERIODS.every(months => plans.some(plan => plan.months === months)))) return [];
+    if (!plans.some(plan => plan.months === baseMonths && plan.price === item.price && plan.downPayment === downPayment && plan.monthly === monthly)) return [];
     if (!text(d.origin) || !text(d.destination_text) || !flightDate(text(d.departure)) || text(d.departure) < today) return [];
     if ([d.booking_deadline, d.price_valid_until].some(value => text(value) && text(value) < today)) return [];
     if (d.availability === "closed" || d.availability === "sold_out") return [];
@@ -76,7 +91,7 @@ export function mapFlightOffers(catalog: PublishedCatalog, airlines: PublishedRe
     });
     return [{ id: item.id, version: number(item.version), title: item.title, scope: d.scope, tripType, origin: text(d.origin), destination: text(d.destination_text),
       originCode: text(d.origin_airport), destinationCode: text(d.destination_airport), outbound: leg(false), inbound: tripType === "round-trip" ? leg(true) : null,
-      aircraft: text(d.vehicle), cabinBaggage: number(d.cabin_baggage), price: item.price, currency, downPayment, monthly,
+      aircraft: text(d.vehicle), cabinBaggage: number(d.cabin_baggage), price: item.price, currency, downPayment, monthly, months: baseMonths, plans,
       availability: d.availability === "on_request" ? "on_request" : "available", capacity: number(d.capacity), validity: text(d.price_valid_until),
       refund: text(d.refund_rules), changes: text(d.change_rules), terms: text(d.installment_terms), body: text(d.body),
       documents: text(d.passport_notes), entry: text(d.entry_requirements), image: flightMedia(d.image), imageAlt: text(d.alt), custom }];
@@ -94,8 +109,15 @@ export function mapFlightContent(items: PublishedRecord[]): FlightContent[] {
 }
 
 export function defaultFlightFilters(scope: FlightScope = "domestic"): FlightFilters {
-  return { scope, origin: "", destination: "", departure: "", returnDate: "", tripType: "one-way", passengers: defaultPassengers(),
+  return { scope, origin: "", destination: "", departure: "", returnDate: "", months: FLIGHT_MONTHS, tripType: "one-way", passengers: defaultPassengers(),
     airline: "", cabin: "", direct: false, luggage: 0, period: "", maxMonthly: "", sort: "recommended" };
+}
+
+export function flightWithPlan(offer: FlightOffer, months: number): FlightOffer {
+  // Legacy manual offers stay explicitly 12-month; no invented cash principal.
+  const plan = offer.plans.find(plan => plan.months === months) || offer.plans.find(plan => plan.months === 12);
+  if (!plan) throw new Error("FLIGHT_PLAN_UNAVAILABLE");
+  return { ...offer, ...plan };
 }
 
 // Use the admin's units; never compare dollars, euros and tomans as raw numbers.
@@ -107,7 +129,7 @@ export function flightComparisonCurrency(offers: FlightOffer[], scope: FlightSco
 export function filterFlights(offers: FlightOffer[], filters: FlightFilters): FlightOffer[] {
   const comparisonCurrency = flightComparisonCurrency(offers, filters.scope);
   const same = (a: string, b: string) => normalizeFlightText(a) === normalizeFlightText(b);
-  const matches = offers.filter(offer => {
+  const matches = offers.map(offer => flightWithPlan(offer, filters.months)).filter(offer => {
     const hour = Number(offer.outbound.time.slice(0, 2));
     return offer.scope === filters.scope && offer.tripType === filters.tripType
       && (!filters.origin || same(offer.origin, filters.origin) || same(offer.originCode, filters.origin))

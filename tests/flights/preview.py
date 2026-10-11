@@ -42,6 +42,8 @@ with tempfile.TemporaryDirectory(prefix="ghestiroo-flight-preview-", ignore_clea
                        "installment_terms": "طرح آزمایشی: یک پیش‌پرداخت و ۱۲ قسط برابر.", "body": "این پرواز فقط در محیط آزمایش محلی وجود دارد."}
             if trip == "round-trip":
                 details.update(return_date="2030-01-15", return_time="18:00", return_arrival="20:00", return_arrival_date="2030-01-15", return_luggage=25, return_class="اقتصادی", return_stops=0, return_duration_minutes=120)
+            if slug in {"shiraz", "dubai", "istanbul", "istanbul-eur"}:
+                details.update(cash_price={"shiraz":10000000,"dubai":20000000,"istanbul":600,"istanbul-eur":500}[slug], deposit_percent=30, monthly_interest_percent=6, installment_terms="اقساط انتخابی بر اساس دوره انتخاب‌شده؛ پیش‌پرداخت ۳۰ درصد.")
             values = {"currency": currency, "status": "published"}
             validate_flight(details, values)
             db.add(Catalog(id="flight-test-" + slug, kind="tickets", title="پرواز آزمایشی تهران به " + destination, status="published", currency=currency, price=values["price"], sort_order=index, details=details))

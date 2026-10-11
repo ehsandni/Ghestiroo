@@ -97,6 +97,7 @@
 .searchTabs button { min-height: 38px; border: 0; border-radius: 999px; padding: 0 17px; color: var(--text-secondary); background: transparent; font-size: 13px; font-weight: 650; cursor: pointer; }
 .searchTabs .activeTab { color: #fff; background: var(--navy-ui); box-shadow: 0 6px 16px rgb(7 29 58 / 14%); }
 .searchForm { display: grid; grid-template-columns: 1.15fr 1fr 1fr 1.15fr auto; gap: 10px; }
+.busSearchForm { grid-template-columns: 1.5fr 1fr auto; }
 .searchForm :is(label, .passengerField) { display: grid; min-width: 0; min-height: 66px; align-content: center; gap: 2px; padding: 9px 13px; border: 1px solid rgb(52 75 99 / 18%); border-radius: var(--radius-sm); background: rgb(255 255 255 / 72%); }
 [data-visual-theme="luxury-minimal"] .searchForm :is(label, .passengerField) { background: #fffdfa; }
 .searchForm :is(label, .passengerField):focus-within { border-color: var(--focus-ring); box-shadow: 0 0 0 2px var(--focus-halo); }

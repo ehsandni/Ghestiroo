@@ -4,6 +4,7 @@ import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { SupportChat } from "@/components/support-chat";
+import { PurchaseGuardProvider } from "@/components/purchase-guard";
 
 const estedad = localFont({
   src: "../node_modules/@fontsource-variable/estedad/files/estedad-arabic-wght-normal.woff2",
@@ -38,7 +39,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <a className="skip-link" href="#main-content">پرش به محتوای اصلی</a>
         <SiteHeader />
-        <main id="main-content">{children}</main>
+        <PurchaseGuardProvider><main id="main-content">{children}</main></PurchaseGuardProvider>
         <SiteFooter />
         <SupportChat />
       </body>

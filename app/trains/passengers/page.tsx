@@ -1,8 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getCurrentUser } from "@/lib/auth";
-import { getProfile } from "@/app/account/profile-repository";
-import { getProfileCompletion } from "@/app/account/profile-model";
+import { checkPurchaseEligibility } from "@/app/account/actions";
+import { PurchaseAccess } from "@/components/purchase-guard";
 import { readTrains } from "../train-data";
 import { filtersFrom, parseCounts, queryFor, offerForMonths } from "../train-model";
 import { TrainPassengerForm } from "./passenger-form";
@@ -17,10 +16,10 @@ export default async function TrainPassengers({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [params, catalog, user] = await Promise.all([
+  const [params, catalog, eligibility] = await Promise.all([
     searchParams,
     readTrains().catch(() => null),
-    getCurrentUser(),
+    checkPurchaseEligibility(),
   ]);
   const query = Object.fromEntries(
     Object.entries(params).filter(
@@ -49,14 +48,7 @@ export default async function TrainPassengers({
         </div>
       </div>
     );
-  let ready = false;
-  if (user) {
-    try {
-      ready = getProfileCompletion(await getProfile(user.id)).isComplete;
-    } catch {
-      ready = false;
-    }
-  }
+  if (eligibility.status !== "ready") return <PurchaseAccess eligibility={eligibility} returnTo={`/trains/passengers?${new URLSearchParams(query)}`} />;
   return (
     <TrainPassengerForm
       key={JSON.stringify(query)}
@@ -67,8 +59,8 @@ export default async function TrainPassengers({
       back={back}
       query={{ ...query, months: String(filters.months) }}
       today={catalog.today}
-      ready={ready}
-      signedIn={Boolean(user)}
+      ready={true}
+      signedIn={true}
     />
   );
 }

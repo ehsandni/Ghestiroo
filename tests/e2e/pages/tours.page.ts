@@ -13,6 +13,8 @@ export class ToursPage {
     const dialog = this.page.getByRole("dialog", { name: "آنتالیا؛ ساحل و اقامت" });
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText("۱۲ قسط ماهانه");
-    await expect(dialog.getByRole("link", { name: "درخواست سفر و مشاوره" })).toHaveAttribute("href", "/contact");
+    await dialog.getByRole("button", { name: "درخواست سفر و مشاوره" }).click();
+    await expect(this.page.getByRole("dialog", { name: "برای ادامه وارد حساب شوید" })).toBeVisible();
+    await expect(this.page).toHaveURL(/\/tours$/);
   }
 }

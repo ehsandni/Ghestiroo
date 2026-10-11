@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { readBuses } from "./data";
 import { BusBrowser } from "./bus-browser";
 import { localDay } from "./model";
-export const metadata: Metadata = { title: "بلیط اتوبوس با اقساط ۱۲ماهه", description: "سرویس‌های اتوبوس را بر اساس مسیر، پایانه و زمان حرکت مقایسه کنید و درخواست سفر با پیش‌پرداخت و ۱۲ قسط ثبت کنید." };
+export const metadata: Metadata = { title: "بلیط اتوبوس داخلی و خارجی با اقساط ۳ تا ۹ ماهه", description: "سرویس‌های اتوبوس داخلی و خارجی را بر اساس مسیر، پایانه و زمان حرکت مقایسه کنید و درخواست سفر با پیش‌پرداخت و اقساط ۳، ۴، ۶ یا ۹ ماهه ثبت کنید." };
 export const dynamic = "force-dynamic";
 export default async function BusesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [query, catalog] = await Promise.all([searchParams, readBuses().then(data => ({ ...data, failed: false })).catch(() => ({ offers: [], content: [], failed: true }))]);

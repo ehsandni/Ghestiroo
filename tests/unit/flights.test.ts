@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultFlightFilters, filterFlights, mapFlightOffers, mapFlightContent, flightMoney } from "@/lib/flights";
+import { defaultFlightFilters, filterFlights, mapFlightOffers, mapFlightContent, flightMoney, flightWithPlan, parseFlightMonths } from "@/lib/flights";
 import type { PublishedRecord } from "@/lib/public-catalog";
 
 const record = (details: Record<string, unknown> = {}, overrides: Partial<PublishedRecord> = {}): PublishedRecord => ({
@@ -9,6 +9,37 @@ const record = (details: Record<string, unknown> = {}, overrides: Partial<Publis
 const map = (items: PublishedRecord[]) => mapFlightOffers({ items, fields: [] }, [], "2026-10-10");
 
 describe("published flight payment and filtering", () => {
+  const plans = [
+    { months: 3, price: 11259999, down_payment: 3000000, monthly_installment: 2753333 },
+    { months: 4, price: 11680000, down_payment: 3000000, monthly_installment: 2170000 },
+    { months: 6, price: 12520002, down_payment: 3000000, monthly_installment: 1586667 },
+    { months: 9, price: 13780002, down_payment: 3000000, monthly_installment: 1197778 },
+  ];
+  const flexible = () => record({ cash_price: 10000000, installment_months: 6, down_payment: 3000000, monthly_installment: 1586667, installment_plans: plans }, { price: 12520002 });
+  it("defaults to six months and selects server-approved prices before filtering and sorting", () => {
+    const [flight] = map([flexible()]);
+    expect(defaultFlightFilters().months).toBe(6);
+    expect(parseFlightMonths("9")).toBe(9);
+    expect(parseFlightMonths("12", 4)).toBe(4);
+    expect(parseFlightMonths(["3"], 6)).toBe(6);
+    for (const plan of plans) {
+      const selected = flightWithPlan(flight, plan.months);
+      expect(selected.price).toBe(selected.downPayment + plan.months * selected.monthly);
+      expect(selected.monthly).toBe(plan.monthly_installment);
+      expect(selected.currency).toBe("IRT");
+    }
+    expect(filterFlights([flight], { ...defaultFlightFilters(), months: 3, maxMonthly: "2000000" })).toHaveLength(0);
+    expect(filterFlights([flight], { ...defaultFlightFilters(), months: 9, maxMonthly: "2000000" })[0].months).toBe(9);
+    expect(flight.months).toBe(6); // selecting does not mutate the base offer
+    expect(flightWithPlan(map([record()])[0], 3).months).toBe(12);
+  });
+  it("rejects incomplete or inconsistent selectable plans instead of inventing prices", () => {
+    const item = flexible();
+    for (const bad of [plans.slice(1), [...plans, plans[0]], plans.map(p => ({ ...p, price: 1 }))]) {
+      expect(map([{ ...item, details: { ...item.details, installment_plans: bad } }])).toHaveLength(0);
+    }
+    expect(() => flightWithPlan(map([item])[0], 8)).toThrow("FLIGHT_PLAN_UNAVAILABLE");
+  });
   it("shows an exact deposit plus twelve equal payments in the original currency", () => {
     const [flight] = map([record()]);
     expect(flight.price).toBe(flight.downPayment + 12 * flight.monthly);

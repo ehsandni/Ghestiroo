@@ -98,11 +98,12 @@ jobs:
           cache: pip
           cache-dependency-path: services/requirements.txt
       - run: pnpm install --frozen-lockfile
-      - run: python -m pip install -r services/requirements.txt
+      - run: python -m pip install -r services/requirements.txt -r services/admin/requirements.txt
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm build
       - run: pnpm test:e2e
       - run: pnpm exec playwright test --config playwright.trains.config.ts --output test-results/trains
+      - run: pnpm exec playwright test --config playwright.flights.config.ts --output test-results/flights
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

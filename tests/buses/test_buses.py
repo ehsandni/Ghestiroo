@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from services.admin.db import Base, engine, SessionLocal
 from services.admin.models import Catalog, Staff, TravelRequest, WebsiteUser
-from services.admin.bus_rules import public_offer, quote, validate, records, age_on
+from services.admin.bus_rules import public_offer, quote, validate, records, age_on, group_money, INSTALLMENT_MONTHS
 from services.admin.finance import installment_quote
 from services.admin.buses import passenger_intake
 from services.admin.bus_schema import SCHEMA
@@ -58,7 +58,7 @@ def test_cms_render_crud_draft_publication_csrf_and_version(db):
         response=client.get("/admin/buses/"+kind)
         assert response.status_code==200,response.text
     page=client.get("/admin/buses/services?edit=bus-snapshot")
-    assert page.status_code==200 and "۱۰۰٬۳۳۳" in page.text
+    assert page.status_code==200 and "۱۵۸٬۶۶۷" in page.text
     token=re.search(r'name="csrf" value="([^"]+)"',page.text).group(1)
     url="/admin/buses/services/save"
     assert client.post(url,data=dict(title="ناقص",status="draft")).status_code==403
@@ -117,7 +117,7 @@ def test_age_tariffs_seats_and_extras(db):
     o["departure_date"]="2026-10-10"
     result=quote(o,source.details,[person(),person("2015-01-01"),person("2025-01-01")],["service","cash-extra"])
     assert result["seats"]==2 and result["travelers"]==3
-    assert result["money"]==installment_quote(2000000,upfront_extra=20000)
+    assert result["money"]==installment_quote(2000000,upfront_extra=20000,months=6,use_rounded_balance=True)
     assert [r["cash"] for r in result["lines"]]==[1000000,800000,100000]
     assert age_on("2012-01-11","2030-01-10")==17
     with pytest.raises(HTTPException): quote(o,source.details,[person("2015-01-01")],[])
@@ -130,11 +130,11 @@ def test_inquiry_does_not_invent_price(db):
 
 def test_finance_approved_group_amounts_are_exactly_scoped(db):
     source,o=offer(db)
-    source.details=dict(source.details,final_quotes=[dict(cash=1000000,travelers=1,seats=1,down=400000,monthly=100000)])
+    source.details=dict(source.details,final_quotes=[dict(months=6,cash=1000000,travelers=1,seats=1,down=400000,monthly=100000)])
     db.commit();source,o=offer(db)
-    assert o["unit_quote"]["total"]==1600000
+    assert o["unit_quote"]["total"]==1000000
     assert quote(o,source.details,[person()],[])["money"]==o["unit_quote"]
-    assert quote(o,source.details,[person(),person()],[])["money"]==installment_quote(2000000)
+    assert quote(o,source.details,[person(),person()],[])["money"]==installment_quote(2000000,months=6,use_rounded_balance=True)
 
 def test_invalid_dates_map_dependencies_and_currency(db):
     source,_=offer(db); rows=records(db)
@@ -188,14 +188,17 @@ def test_passport_expiry_uses_destination_local_calendar_day(db):
     p["expiry"]="2030-01-12"
     assert passenger_intake(o,[p],priced)[0]["expiry"]=="2030-01-12"
 
-def test_server_request_idempotency_snapshot_and_seat_conflict(db):
+@pytest.mark.parametrize("months", [3, 4, 6, 9])
+def test_server_request_idempotency_snapshot_and_seat_conflict(db, months):
     identifier=str(uuid4())
     db.add(WebsiteUser(id=identifier,email="bus-test@example.invalid",name="کاربر آزمون",phone="09120000001",password_hash="unused-test-hash"));db.commit()
     source,o=offer(db); passengers=[person()]
-    priced=quote(o,source.details,passengers,[])
-    data=dict(service_id=o["id"],revision=o["revision"],passengers=passengers,extras=[],seats=["1"],preference="کنار پنجره",quote_token=priced["token"],submission_key=str(uuid4()))
+    priced=quote(o,source.details,passengers,[],months)
+    data=dict(service_id=o["id"],revision=o["revision"],months=months,passengers=passengers,extras=[],seats=["1"],preference="کنار پنجره",quote_token=priced["token"],submission_key=str(uuid4()))
     headers={"authorization":"Bearer "+os.environ["ADMIN_BRIDGE_SECRET"],"x-customer-id":identifier}
     client=TestClient(app)
+    changed_period=client.post("/internal/customer/bus-requests",json=dict(data,months=4 if months==3 else 3),headers=headers)
+    assert changed_period.status_code==409,changed_period.text
     invalid=client.post("/internal/customer/bus-requests",json=dict(data,seats=["2"]),headers=headers)
     assert invalid.status_code==409,invalid.text
     # Generate a checksum-valid synthetic national ID for the fixture.
@@ -208,6 +211,8 @@ def test_server_request_idempotency_snapshot_and_seat_conflict(db):
     assert client.post("/internal/customer/bus-requests",json=dict(data,preference="تغییر داده"),headers=headers).status_code==409
     item=db.get(TravelRequest,first.json()["id"])
     assert item.bus_details["passengers"][0]["seat"]=="1"
+    assert item.bus_details["quote"]["months"]==months
+    assert item.bus_details["quote"]["money"]["months"]==months
     snapshot=deepcopy(item.bus_details)
     source.details=dict(source.details,cash_price=2000000);db.commit()
     db.refresh(item);assert item.bus_details==snapshot
@@ -222,6 +227,163 @@ def test_identity_not_in_public_and_foreign_domestic_remains_domestic(db):
     assert result[0]["nationality"]=="AF" and o["scope"]=="domestic"
     catalog=TestClient(app).get("/internal/buses/catalog")
     assert catalog.status_code==200 and "document_number" not in catalog.text
+
+def test_cms_scope_filter_new_service_and_edit_keep_their_scope(db):
+    client = staff_client(db)
+    page = client.get("/admin/buses/services?scope=international")
+    assert page.status_code == 200
+    scope_options = re.search(r'<select name="scope">(.*?)</select>', page.text, re.S).group(1)
+    assert 'value="international" selected' in scope_options
+    assert '?edit=bus-foreign&amp;scope=international' in page.text
+    assert '?edit=bus-snapshot' not in page.text
+    assert "استانبول، پایانه آزمایشی استانبول · TR" in page.text
+    edited = client.get("/admin/buses/services?scope=international&edit=bus-snapshot")
+    scope_options = re.search(r'<select name="scope">(.*?)</select>', edited.text, re.S).group(1)
+    assert 'value="domestic" selected' in scope_options
+    token = re.search(r'name="csrf" value="([^"]+)"', page.text).group(1)
+    source = db.get(Catalog, "bus-foreign")
+    data = {key: json.dumps(value) if isinstance(value, list) else "" if value is None else str(value) for key, value in source.details.items()}
+    data.update(csrf=token, title="خارجی جدید آزمایشی", status="published")
+    saved = client.post("/admin/buses/services/save", data=data)
+    assert saved.status_code == 303, saved.text
+    assert "scope=international" in saved.headers["location"]
+    created = db.scalar(select(Catalog).where(Catalog.title == data["title"]))
+    assert public_offer(created, records(db))["scope"] == "international"
+
+
+def test_cms_scope_content_and_legacy_shared_content(db):
+    client = staff_client(db)
+    intro = db.get(Catalog, "intro")
+    intro.details = {k: v for k, v in intro.details.items() if k != "scope"}
+    db.commit()
+    page = client.get("/admin/buses/page-content?scope=international&edit=intro")
+    scope_options = re.search(r'<select name="scope">(.*?)</select>', page.text, re.S).group(1)
+    assert 'value="all" selected' in scope_options
+    token = re.search(r'name="csrf" value="([^"]+)"', page.text).group(1)
+    data = dict(csrf=token, title="راهنمای خارجی آزمایشی", status="published", scope="international", section="guide", body="شرایط همان شرکت")
+    saved = client.post("/admin/buses/page-content/save", data=data)
+    assert saved.status_code == 303, saved.text
+    foreign = db.scalar(select(Catalog).where(Catalog.title == data["title"]))
+    foreign_list = client.get("/admin/buses/page-content?scope=international").text
+    domestic_list = client.get("/admin/buses/page-content?scope=domestic").text
+    assert '?edit=intro' in foreign_list and '?edit=intro' in domestic_list
+    assert f'?edit={foreign.id}' in foreign_list and f'?edit={foreign.id}' not in domestic_list
+    content = TestClient(app).get("/internal/buses/catalog").json()["content"]
+    assert next(c for c in content if c["id"] == foreign.id)["scope"] == "international"
+    assert client.post("/admin/buses/page-content/save", data=dict(data, scope="invalid")).status_code == 400
+    legacy = client.post("/admin/buses/page-content/save", data={k: v for k, v in dict(data, title="محتوای مشترک قدیمی").items() if k != "scope"})
+    assert legacy.status_code == 303, legacy.text
+    assert db.scalar(select(Catalog).where(Catalog.title == "محتوای مشترک قدیمی")).details["scope"] == "all"
+
+
+def test_scope_publication_requires_the_correct_countries(db):
+    source, _ = offer(db)
+    rows = records(db)
+    for changes in [dict(scope="international"), dict(destination="istanbul-terminal")]:
+        with pytest.raises(HTTPException):
+            validate("services", dict(source.details, **changes), "published", rows)
+    foreign, _ = offer(db, "bus-foreign")
+    validate("services", deepcopy(foreign.details), "published", rows)
+
+
+def test_international_request_requires_passport_and_keeps_currency_and_route(db):
+    identifier = str(uuid4())
+    db.add(WebsiteUser(id=identifier, email="foreign-bus@example.invalid", name="مسافر آزمایشی", phone="09120000002", password_hash="unused-test-hash"))
+    db.commit()
+    source, o = offer(db, "bus-foreign")
+    passenger = person()
+    priced = quote(o, source.details, [passenger], [])
+    data = dict(service_id=o["id"], revision=o["revision"], passengers=[passenger], extras=[], seats=[], quote_token=priced["token"], submission_key=str(uuid4()))
+    headers = {"authorization": "Bearer " + os.environ["ADMIN_BRIDGE_SECRET"], "x-customer-id": identifier}
+    client = TestClient(app)
+    refused = client.post("/internal/customer/bus-requests", json=data, headers=headers)
+    assert refused.status_code == 400 and "گذرنامه" in refused.text
+    passenger.update(document_type="passport", document_number="TEST12345", expiry="2031-01-01")
+    saved = client.post("/internal/customer/bus-requests", json=data, headers=headers)
+    assert saved.status_code == 200, saved.text
+    snapshot = db.get(TravelRequest, saved.json()["id"]).bus_details
+    assert snapshot["offer"]["scope"] == "international"
+    assert snapshot["offer"]["destination"]["country"] == "TR"
+    assert snapshot["quote"]["currency"] == "USD"
+    assert snapshot["passengers"][0]["document_type"] == "passport"
+
+
+@pytest.mark.parametrize("months,monthly,total", [(3,275333,1125999),(4,217000,1168000),(6,158667,1252002),(9,119778,1378002)])
+def test_installment_plans_match_card_group_and_quote_api(db, months, monthly, total):
+    source, o = offer(db)
+    expected = dict(cash=1000000, down_payment=300000, monthly_installment=monthly, months=months, upfront_extra=0, total=total)
+    assert o["installment_quotes"][str(months)] == expected
+    assert o["unit_quote"] == o["installment_quotes"]["6"]
+    client = TestClient(app)
+    response = client.post("/internal/buses/quote", json=dict(service_id=o["id"], revision=o["revision"], months=months, passengers=[person()], extras=[]))
+    assert response.status_code == 200, response.text
+    assert response.json()["months"] == months
+    assert response.json()["money"] == expected
+    assert set(o["installment_quotes"]) == {str(m) for m in INSTALLMENT_MONTHS}
+
+
+@pytest.mark.parametrize("months", [0, -3, 5, 12, True, "6", 6.5, None])
+def test_invalid_bus_installment_periods_are_rejected(db, months):
+    _, o = offer(db)
+    response = TestClient(app).post("/internal/buses/quote", json=dict(service_id=o["id"], revision=o["revision"], months=months, passengers=[person()], extras=[]))
+    assert response.status_code == 400
+
+
+def test_rate_and_deposit_changes_apply_to_every_plan_and_change_revision(db):
+    source, before = offer(db)
+    for deposit in [0, 2999, 10001]:
+        with pytest.raises(HTTPException):
+            validate("services", dict(source.details, deposit_bps=deposit), "published", records(db))
+    source.details = dict(source.details, deposit_bps=4000, interest_bps=500)
+    db.commit()
+    _, after = offer(db)
+    assert before["revision"] != after["revision"]
+    assert after["installment_quotes"]["6"]["down_payment"] == 400000
+    assert after["installment_quotes"]["6"]["monthly_installment"] == 130000
+    assert after["installment_quotes"]["6"]["total"] == 1180000
+    assert TestClient(app).post("/internal/buses/quote", json=dict(service_id=before["id"], revision=before["revision"], months=6, passengers=[person()], extras=[])).status_code == 409
+
+
+def test_approved_prices_are_scoped_to_period_and_legacy_twelve_month_rows_stay_legacy(db):
+    source, _ = offer(db)
+    legacy = dict(cash=1000000, travelers=1, seats=1, down=400000, monthly=100000)
+    source.details = dict(source.details, final_quotes=[legacy, dict(legacy, months=3, monthly=240000)])
+    db.commit()
+    source, o = offer(db)
+    assert o["installment_quotes"]["3"]["monthly_installment"] == 240000
+    assert o["installment_quotes"]["6"]["monthly_installment"] == 158667
+    assert source.details["final_quotes"][0] == legacy
+    for invalid in [dict(legacy, months=6, down=299999), dict(legacy, months=6, down=1000001)]:
+        with pytest.raises(HTTPException):
+            validate("services", dict(source.details, final_quotes=[invalid]), "published", records(db))
+    with pytest.raises(HTTPException):
+        validate("services", dict(source.details, final_quotes=[dict(legacy, months=3)]*2), "published", records(db))
+
+
+def test_plan_group_rounding_uses_actual_remaining_money_and_inquiry_keeps_term(db):
+    source, o = offer(db)
+    group = quote(o, source.details, [person(), person()], ["cash-extra"], 6)
+    assert group["money"]["monthly_installment"] == 317333
+    assert group["money"]["total"] == 2523998
+    # Cash 5, rounded deposit 2 -> actual balance 3; six months at 6% is 1 per month.
+    assert group_money(source.details, 5, 1, 1, months=6)["monthly_installment"] == 1
+    source, inquiry = offer(db, "bus-inquiry")
+    result = quote(inquiry, source.details, [person()], [], 9)
+    assert result["money"] is None and result["months"] == 9
+    assert all(value is None for value in inquiry["installment_quotes"].values())
+
+
+def test_admin_preview_defaults_to_six_months_and_enforces_minimum_deposit(db):
+    client = staff_client(db)
+    page = client.get("/admin/buses/services?edit=bus-snapshot")
+    assert re.search(r'name="preview_months" value="6" checked', page.text)
+    assert 'name="deposit_bps" type="number" value="3000" min="3000"' in page.text
+    assert 'data-bus-plan-quote="6"  aria-live=' in page.text
+    assert "۱۵۸٬۶۶۷" in page.text
+    token = re.search(r'name="csrf" value="([^"]+)"', page.text).group(1)
+    response = client.post("/admin/buses/services/save", data=dict(csrf=token, title="کمتر از حد مجاز", status="draft", deposit_bps="۲۹۹۹"))
+    assert response.status_code == 400
+
 
 def test_migration_has_single_head_and_upgrades_temporary_database():
     from services.admin.initialize import initialize, verify_schema

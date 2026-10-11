@@ -8,22 +8,25 @@ def fail(message): raise HTTPException(400, message)
 
 INSTALLMENT_MONTHS = (3, 4, 6, 9, 12)
 
-def installment_quote(cash, deposit_bps=3000, interest_bps=600, upfront_extra=0, final_down=None, final_monthly=None, *, months=12):
+def installment_quote(cash, deposit_bps=3000, interest_bps=600, upfront_extra=0, final_down=None, final_monthly=None, *, months=12, use_rounded_balance=False):
     """Integer money, round-half-up, simple interest on the ORIGINAL balance.
 
     One group quotation is calculated once. The monthly amount uses the exact
-    unrounded balance ratio: P * .70 * (1 + .06 * months) / months.
-    Existing callers retain the 12-month default; rail passes its selected term.
+    unrounded balance ratio: P * (1 - deposit) * (1 + rate * months) / months.
+    Existing callers retain the twelve-month default.
     This does not alter existing contracts or their settlement schedule.
     """
-    if type(months) is not int or months not in INSTALLMENT_MONTHS: fail("دوره اقساط معتبر نیست.")
-    if any(type(n) is not int for n in (cash, deposit_bps, interest_bps, upfront_extra)):
+    if any(type(n) is not int for n in (cash, deposit_bps, interest_bps, upfront_extra, months)):
         fail("مبلغ و پارامتر مالی باید عدد صحیح باشند.")
+    if months not in INSTALLMENT_MONTHS: fail("مدت اقساط معتبر نیست.")
     if not 0 <= cash <= 9_000_000_000_000 or not 0 <= upfront_extra <= 9_000_000_000_000 or not 1 <= deposit_bps <= 10000 or not 0 <= interest_bps <= 10000:
         fail("پارامتر مالی خارج از محدوده مجاز است.")
     def rounded(numerator, denominator): return (2 * numerator + denominator) // (2 * denominator)
     down = rounded(cash * deposit_bps, 10000)
-    monthly = rounded(cash * (10000-deposit_bps) * (10000+interest_bps*months), 10000*10000*months)
+    # Bus plans charge interest on the actual remainder after the rounded deposit.
+    # Preserve the original ratio calculation for existing flight/train callers.
+    balance_ratio = (cash-down)*10000 if use_rounded_balance else cash*(10000-deposit_bps)
+    monthly = rounded(balance_ratio * (10000+interest_bps*months), 10000*10000*months)
     if final_down is not None or final_monthly is not None:
         if type(final_down) is not int or type(final_monthly) is not int or final_down <= 0 or final_monthly <= 0:
             fail("مبالغ نهایی مصوب باید پیش‌پرداخت و اقساط مثبت داشته باشند.")

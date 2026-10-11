@@ -3,6 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { usePurchaseGuard } from "@/components/purchase-guard";
+import { PurchaseButton } from "@/app/account/purchase-button";
 import {
   PassengerPicker,
   RailDialog,
@@ -40,6 +42,7 @@ export function TrainBrowser({
 }) {
   const router = useRouter(),
     { offers, content, today } = catalog;
+  const { run } = usePurchaseGuard();
   const [filters, setFilters] = useState(() => filtersFrom(initial)),
     [selectedMonths, setSelectedMonths] = useState(() => filtersFrom(initial).months),
     [error, setError] = useState(""),
@@ -122,6 +125,14 @@ export function TrainBrowser({
     router.push(`/trains?${queryFor(next)}`, { scroll: false });
   }
   async function choose(o: Offer) {
+    const query = queryFor(applied);
+    query.set("legs", returning ? `${outbound!.id},${o.id}` : o.id);
+    const returnTo = applied.trip === "round" && !returning
+      ? `/trains?${queryFor({ ...applied, origin: o.origin.id, destination: o.destination.id, date: o.departure, outbound: o.id })}`
+      : `/trains/passengers?${query}`;
+    await run(() => chooseEligible(o), { returnTo });
+  }
+  async function chooseEligible(o: Offer) {
     if (applied.trip === "round" && !returning) {
       navigate({
         ...applied,
@@ -786,17 +797,12 @@ export function TrainBrowser({
           <p className={s.note}>
             پس از ثبت تاریخ تولد، گروه سنی هر مسیر و مبلغ دوباره بررسی می‌شوند.
           </p>
-          <button
-            type="button"
+          <PurchaseButton
             className={s.primary}
-            onClick={() => {
-              const q = queryFor(applied);
-              q.set("legs", journey.legs.map((l) => l.offer.id).join(","));
-              router.push(`/trains/passengers?${q}`);
-            }}
+            href={`/trains/passengers?${queryFor(applied)}&legs=${journey.legs.map(l => l.offer.id).join(",")}`}
           >
             ادامه و اطلاعات مسافران
-          </button>
+          </PurchaseButton>
         </RailDialog>
       )}
     </div>

@@ -4,7 +4,7 @@ export const publicCatalogKinds = ["hotels", "tours", "tickets", "visas", "desti
 export type PublicCatalogKind = typeof publicCatalogKinds[number];
 export type PublishedRecord = { id: string; version?: number; title: string; price: number; currency: string; details: Record<string, unknown> };
 export type PublishedField = { key: string; label: string; type: string; options: [string, string][]; custom: boolean };
-export type PublishedCatalog = { items: PublishedRecord[]; fields: PublishedField[] };
+export type PublishedCatalog = { items: PublishedRecord[]; fields: PublishedField[]; flight_default_months?: number };
 
 export async function readPublicCatalog(kind: PublicCatalogKind, scope = "", transport = ""): Promise<PublishedCatalog> {
   const origin = process.env.ADMIN_API_ORIGIN;
