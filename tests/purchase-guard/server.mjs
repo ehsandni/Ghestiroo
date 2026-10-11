@@ -1,6 +1,6 @@
 // Run a production snapshot with disposable accounts; never load the project's .env or data.
 import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { basename, delimiter, dirname, join, relative, resolve, sep } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
@@ -17,11 +17,11 @@ await cp(snapshot, temporary, { recursive: true, dereference: true, filter: sour
   const path = relative(snapshot, source);
   return path !== "data" && !path.startsWith(`data${sep}`) && !basename(source).startsWith(".env");
 } });
-// Standalone tracing can omit helper export targets on Linux/pnpm. Copy the
-// exact installed helper package, not a network dependency or a shared data dir.
+// The disposable snapshot isolates env/data, not dependency versions. pnpm's
+// Linux links may lose resolution after flattening the traced standalone tree;
+// allow fallback to this checkout's exact installed runtime dependencies.
 const require = createRequire(import.meta.url);
-const nextRequire = createRequire(require.resolve("next/package.json"));
-await cp(dirname(nextRequire.resolve("@swc/helpers/package.json")), join(temporary, "node_modules/@swc/helpers"), { recursive: true, dereference: true });
+const runtimeDependencies = [dirname(dirname(require.resolve("next/package.json"))), join(root, "node_modules")].join(delimiter);
 await cp(join(root, ".next/static"), join(temporary, ".next/static"), { recursive: true });
 await cp(join(root, "public"), join(temporary, "public"), { recursive: true });
 await mkdir(join(temporary, "data/account-profiles"), { recursive: true });
@@ -51,6 +51,7 @@ const backend = createServer((request, response) => {
 if (!externalBackend) await new Promise(resolve => backend.listen(3168, "127.0.0.1", resolve));
 const child = spawn(process.execPath, [join(temporary, "server.js")], { cwd: temporary, stdio: "inherit", env: {
   ...process.env, NODE_ENV: "production", HOSTNAME: "127.0.0.1", PORT: String(port), PGHOST: "", DATABASE_URL: "",
+  NODE_PATH: runtimeDependencies,
   SESSION_SECRET: externalBackend ? process.env.SESSION_SECRET : "purchase-test-only-secret-with-32-characters", AUTH_ALLOWED_ORIGINS: origin, AUTH_SECURE_COOKIES: "false",
   ADMIN_API_ORIGIN: externalBackend ? process.env.ADMIN_API_ORIGIN : "http://127.0.0.1:3168", ADMIN_BRIDGE_SECRET: externalBackend ? process.env.ADMIN_BRIDGE_SECRET : "purchase-test-only-bridge-secret", SMS_DRIVER: "console", SMS_TEST_MODE: "true",
 } });
