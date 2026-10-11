@@ -258,6 +258,14 @@ async def create_case(request:Request,db=Depends(session,scope="function")):
         if traveler_count!=lead.travelers: fail("تعداد مسافران باید با درخواست قطار برابر باشد.")
         travel_date=lead.travel_date
         snapshot={"scope":"domestic","transport":"train","train":rail}
+    if lead and lead.flight_details:
+        flight=lead.flight_details["offer"]
+        if policy.months != flight.get("installment_months",12):
+            fail("دوره طرح پرونده باید با دوره اقساط انتخاب‌شده در درخواست پرواز برابر باشد.")
+        if traveler_count != lead.travelers: fail("تعداد مسافران باید با درخواست پرواز برابر باشد.")
+        snapshot={**snapshot,"scope":flight["scope"],"transport":"flight","flight":flight}
+        travel_date=lead.travel_date
+        passport_required=passport_required or flight["scope"]=="international"
     item=Case(code="QR-"+now().strftime("%y%m%d")+"-"+secrets.token_hex(3).upper(),customer_id=customer.id,product_id=product_id,title=title[:240],total=total,down_payment=down,fee=fee,months=policy.months,guarantee_amount=guarantee,original_required=policy.original_required,first_due=first_due,terms=terms,travel_date=travel_date,traveler_count=traveler_count,passport_required=passport_required,travel_snapshot=snapshot)
     db.add(item); db.flush(); audit(db,user.username,"case.created",item.id,item.code)
     if lead:
@@ -524,12 +532,21 @@ async def staff_toggle(request:Request,staff_id:str,db=Depends(session,scope="fu
 @app.get("/admin/settings",response_class=HTMLResponse)
 def settings(request:Request,db=Depends(session,scope="function")):
     require(request,db,"settings")
-    return render(request,db,"settings.html",title="شرایط اقساط و تنظیمات",active="settings",policies=list(db.scalars(select(Policy).order_by(Policy.months))),bank=db.get(Setting,"bank"))
+    from .flight_pricing import default_flight_months
+    return render(request,db,"settings.html",title="شرایط اقساط و تنظیمات",active="settings",policies=list(db.scalars(select(Policy).order_by(Policy.months))),bank=db.get(Setting,"bank"),flight_default_months=default_flight_months(db))
 
 @app.post("/admin/settings")
 async def settings_save(request:Request,db=Depends(session,scope="function")):
     user,data=await form_data(request,db,"settings")
-    if data.get("section")=="bank":
+    if data.get("section")=="flight_installments":
+        from .flight_pricing import FLIGHT_PERIODS
+        months=integer(data.get("default_months"))
+        if months not in FLIGHT_PERIODS: fail("دوره پیش‌فرض پرواز باید ۳، ۴، ۶ یا ۹ ماه باشد.")
+        item=db.get(Setting,"flight_installments")
+        value={"default_months":months}
+        if item: item.value=value
+        else: db.add(Setting(key="flight_installments",value=value))
+    elif data.get("section")=="bank":
         value={key:str(data.get(key,""))[:200] for key in ["bank","holder","iban","account"]}
         item=db.get(Setting,"bank")
         if item: item.value=value
@@ -778,7 +795,15 @@ def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="f
     if kind=="tickets" and transport: query=query.where(Catalog.details["transport"].as_string()==transport)
     items=db.scalars(query.order_by(Catalog.sort_order))
     field_rows=definitions(db,kind)
-    return [{"id":i.id,"version":i.version,"title":i.title,"price":i.price,"currency":i.currency,"details":public_details(db,kind,i.details,field_rows)} for i in items if kind != "tickets" or flight_is_publishable(i)]
+    result=[]
+    for i in items:
+        if kind=="tickets" and not flight_is_publishable(i): continue
+        details=public_details(db,kind,i.details,field_rows)
+        if kind=="tickets" and i.details.get("transport")=="flight":
+            from .flight_pricing import flight_plans
+            details["installment_plans"]=flight_plans(i.details)
+        result.append({"id":i.id,"version":i.version,"title":i.title,"price":i.price,"currency":i.currency,"details":details})
+    return result
 
 @app.get("/internal/catalog/{kind}")
 def public_catalog(kind:str,scope:str="",transport:str="",db=Depends(session,scope="function")):
@@ -787,7 +812,11 @@ def public_catalog(kind:str,scope:str="",transport:str="",db=Depends(session,sco
     rows=definitions(db,kind)
     private={row.key for row in rows if not row.public}
     fields=[{"key":field["key"],"label":field["label"],"type":field["type"],"options":field.get("options") or [],"custom":field.get("custom",False)} for field in config["fields"] if field["key"] not in private|{"internal_note","external_id","status","price_source"} and field["type"] not in {"file","files","repeat","relation","multirelation"}]
-    return {"items":items,"fields":fields}
+    result={"items":items,"fields":fields}
+    if kind=="tickets":
+        from .flight_pricing import default_flight_months
+        result["flight_default_months"]=default_flight_months(db)
+    return result
 
 @app.get("/internal/public-files/{file_id}")
 def public_file(file_id:str,db=Depends(session,scope="function")):

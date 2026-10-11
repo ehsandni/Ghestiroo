@@ -91,7 +91,7 @@ async def save_record(db,user,kind,data,item=None):
             if key=="departures" and (any(not r.get("external_id") or not r.get("departure") for r in value) or len({r["external_id"] for r in value})!=len(value)):
                 fail("هر نوبت باید شناسه یکتا و تاریخ رفت داشته باشد.")
         elif typ=="checkbox": value=raw=="on"
-        elif typ=="number": value=integer(raw)
+        elif typ=="number": value=integer(raw, field.get("default", 0) if kind=="tickets" and context.get("transport")=="flight" else 0)
         else:
             value=str(raw).strip()
             if len(value)>30000: fail("متن بیش از اندازه طولانی است.")
@@ -131,6 +131,8 @@ async def save_record(db,user,kind,data,item=None):
             if values.get("status") == "published" and bool(link) != bool(details.get("link_label")):
                 fail("لینک دکمه و متن آن را با هم وارد کنید.")
     if kind == "tickets":
+        if item and item.details.get("cash_price") and details.get("transport") == "flight" and not details.get("cash_price"):
+            fail("برای حفظ شرایط اقساط، قیمت نقدی این پرواز را حذف نکنید؛ مبلغ معتبر جدید وارد کنید.")
         validate_flight(details, values)
         return_carrier = db.get(Catalog, details["return_airline"]) if details.get("return_airline") else None
         if return_carrier and return_carrier.details.get("transport", "flight") != "flight":

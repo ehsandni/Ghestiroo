@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { defaultFlightFilters, filterFlights, flightComparisonCurrency, flightCurrencyLabels, flightDate, flightMoney, type FlightContent, type FlightFilters, type FlightLeg, type FlightOffer, type FlightScope } from "@/lib/flights";
+import { defaultFlightFilters, filterFlights, flightComparisonCurrency, flightCurrencyLabels, flightDate, flightMoney, parseFlightMonths, FLIGHT_PERIODS, type FlightMonths, type FlightContent, type FlightFilters, type FlightLeg, type FlightOffer, type FlightScope } from "@/lib/flights";
 import { defaultPassengers, parsePassengers, passengerQuery } from "@/lib/flight-passengers";
 import { FlightPassengerPicker } from "./flight-passenger-picker";
 import { FlightDetails } from "./flight-details";
@@ -18,12 +18,12 @@ export function FlightIcon({ kind = "plane" }: { kind?: "plane" | "search" | "sw
   </svg>;
 }
 
-function initialFilters(initial: Record<string, string>): FlightFilters {
+function initialFilters(initial: Record<string, string>, defaultMonths: FlightMonths): FlightFilters {
   const defaults = defaultFlightFilters(initial.scope === "international" ? "international" : "domestic");
   const date = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value || "") ? value : "";
   return { ...defaults, origin: initial.origin || "", destination: initial.destination || "", departure: date(initial.departure || initial.date),
     returnDate: date(initial.return_date), tripType: initial.trip_type === "round-trip" ? "round-trip" : "one-way",
-    passengers: parsePassengers(initial) || defaultPassengers() };
+    months: parseFlightMonths(initial.months, defaultMonths), passengers: parsePassengers(initial) || defaultPassengers() };
 }
 
 function FlightHeroImage({ src, alt }: { src?: string; alt?: string }) {
@@ -32,8 +32,8 @@ function FlightHeroImage({ src, alt }: { src?: string; alt?: string }) {
   return <Image className={styles.heroImage} src={custom ? src! : "/images/home-hero/hero-flight.webp"} alt={custom ? alt || "" : ""} fill sizes="(max-width: 760px) 100vw, (max-width: 900px) 75vw, 65vw" loading="eager" fetchPriority="high" unoptimized={custom} onError={custom ? () => setFailed(true) : undefined} />;
 }
 
-export function FlightBrowser({ offers, content, unavailable, initial, today }: { offers: FlightOffer[]; content: FlightContent[]; unavailable: boolean; initial: Record<string, string>; today: string }) {
-  const [filters, setFilters] = useState(() => initialFilters(initial));
+export function FlightBrowser({ offers, content, unavailable, initial, today, defaultMonths = 6 }: { offers: FlightOffer[]; content: FlightContent[]; unavailable: boolean; initial: Record<string, string>; today: string; defaultMonths?: FlightMonths }) {
+  const [filters, setFilters] = useState(() => initialFilters(initial, defaultMonths));
   const [detailOffer, setDetailOffer] = useState<FlightOffer | null>(null);
   const [selected, setSelected] = useState<FlightOffer | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(true);
@@ -67,11 +67,12 @@ export function FlightBrowser({ offers, content, unavailable, initial, today }: 
   useEffect(() => {
     const query = new URLSearchParams(passengerQuery(filters.passengers));
     query.set("scope", filters.scope); query.set("trip_type", filters.tripType);
+    query.set("months", String(filters.months));
     for (const [key, value] of [["origin", filters.origin], ["destination", filters.destination], ["departure", filters.departure], ["return_date", filters.tripType === "round-trip" ? filters.returnDate : ""]]) if (value) query.set(key, value);
     window.history.replaceState(null, "", `/flights?${query}${window.location.hash}`);
-  }, [filters.scope, filters.tripType, filters.origin, filters.destination, filters.departure, filters.returnDate, filters.passengers]);
+  }, [filters.scope, filters.tripType, filters.origin, filters.destination, filters.departure, filters.returnDate, filters.passengers, filters.months]);
 
-  function changeScope(scope: FlightScope) { setFilters(current => ({ ...defaultFlightFilters(scope), passengers: current.passengers })); }
+  function changeScope(scope: FlightScope) { setFilters(current => ({ ...defaultFlightFilters(scope), passengers: current.passengers, months: current.months })); }
   function viewResults(event?: FormEvent) {
     event?.preventDefault();
     resultsRef.current?.focus({ preventScroll: true });
@@ -85,8 +86,8 @@ export function FlightBrowser({ offers, content, unavailable, initial, today }: 
       <div className={styles.heroVisual}><FlightHeroImage key={intro?.image || "default"} src={intro?.image} alt={intro?.alt} /></div>
       <div className={styles.container}>
         <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/home">خانه</Link><span aria-hidden="true">/</span><span>بلیط هواپیما</span></nav>
-        <div className={styles.heroCopy}><span className={styles.eyebrow}>پرواز با قسطی‌رو</span><h1>{intro?.title || "مقصد را تو انتخاب کن؛ سبک‌تر سفر کن."}</h1><p>{intro?.summary || "پروازهای داخلی و خارجی، با یک پیش‌پرداخت و ۱۲ قسط ماهانه."}</p>{intro?.body && <p>{intro.body}</p>}
-          <div className={styles.heroPayment}><span aria-hidden="true">۱۲</span>یک پیش‌پرداخت + ۱۲ قسط ماهانه</div>
+        <div className={styles.heroCopy}><span className={styles.eyebrow}>پرواز با قسطی‌رو</span><h1>{intro?.title || "مقصد را تو انتخاب کن؛ سبک‌تر سفر کن."}</h1><p>{intro?.summary || "پروازهای داخلی و خارجی، با یک پیش‌پرداخت و دورهٔ اقساط دلخواه تو."}</p>{intro?.body && <p>{intro.body}</p>}
+          <div className={styles.heroPayment}><span aria-hidden="true">{filters.months.toLocaleString("fa-IR")}</span>یک پیش‌پرداخت + {filters.months.toLocaleString("fa-IR")} قسط ماهانه</div>
         </div>
       </div>
     </section>
@@ -98,7 +99,7 @@ export function FlightBrowser({ offers, content, unavailable, initial, today }: 
           <button type="button" aria-pressed={filters.scope === "international"} onClick={() => changeScope("international")}>پرواز خارجی</button>
         </div></div>
         <form onSubmit={viewResults}>
-          <div className={styles.searchOptions}><div className={styles.tripSwitch} role="group" aria-label="نوع مسیر"><button type="button" aria-pressed={filters.tripType === "one-way"} onClick={() => setFilters(current => ({ ...current, tripType: "one-way", returnDate: "" }))}>یک‌طرفه</button><button type="button" aria-pressed={filters.tripType === "round-trip"} onClick={() => set("tripType", "round-trip")}>رفت‌وبرگشت</button></div><span>پیش‌پرداخت + ۱۲ قسط</span></div>
+          <div className={styles.searchOptions}><div className={styles.tripSwitch} role="group" aria-label="نوع مسیر"><button type="button" aria-pressed={filters.tripType === "one-way"} onClick={() => setFilters(current => ({ ...current, tripType: "one-way", returnDate: "" }))}>یک‌طرفه</button><button type="button" aria-pressed={filters.tripType === "round-trip"} onClick={() => set("tripType", "round-trip")}>رفت‌وبرگشت</button></div><span>پیش‌پرداخت + {filters.months.toLocaleString("fa-IR")} قسط</span></div>
           <div className={styles.searchFields} data-round-trip={filters.tripType === "round-trip"}>
             <label>مبدأ<select aria-label="مبدأ" value={filters.origin} onChange={event => setFilters(current => ({ ...current, origin: event.target.value, destination: "" }))}><option value="">همه مبدأها</option>{filters.origin && !origins.includes(filters.origin) && <option>{filters.origin}</option>}{origins.map(city => <option key={city}>{city}</option>)}</select></label>
             <button className={styles.swap} type="button" aria-label="جابه‌جایی مبدأ و مقصد" onClick={() => setFilters(current => ({ ...current, origin: current.destination, destination: current.origin }))}><FlightIcon kind="swap" /></button>
@@ -112,7 +113,7 @@ export function FlightBrowser({ offers, content, unavailable, initial, today }: 
       </section>
 
       {quickDestinations.length > 0 && <section className={styles.destinations} aria-labelledby="flight-destinations-title"><div className={styles.sectionHeading}><div><span className={styles.eyebrow}>یک انتخاب نزدیک‌تر به سفر</span><h2 id="flight-destinations-title">{destinationsCopy?.title || "به کجا پرواز کنیم؟"}</h2>{destinationsCopy?.summary && <p>{destinationsCopy.summary}</p>}</div><button className={styles.textButton} onClick={() => changeScope(filters.scope)}>همه مسیرها <FlightIcon kind="arrow" /></button></div>
-        <div className={styles.destinationList} role="region" aria-label="مسیرهای پیشنهادی؛ پیمایش افقی" tabIndex={0}>{quickDestinations.map(({ city, offers: cityOffers }) => <button key={city} className={styles.destination} aria-pressed={filters.destination === city} onClick={() => { setFilters(current => ({ ...defaultFlightFilters(current.scope), passengers: current.passengers, destination: city, tripType: cityOffers.some(offer => offer.tripType === "one-way") ? "one-way" : "round-trip" })); }}>
+        <div className={styles.destinationList} role="region" aria-label="مسیرهای پیشنهادی؛ پیمایش افقی" tabIndex={0}>{quickDestinations.map(({ city, offers: cityOffers }) => <button key={city} className={styles.destination} aria-pressed={filters.destination === city} onClick={() => { setFilters(current => ({ ...defaultFlightFilters(current.scope), passengers: current.passengers, months: current.months, destination: city, tripType: cityOffers.some(offer => offer.tripType === "one-way") ? "one-way" : "round-trip" })); }}>
           {cityOffers.some(offer => offer.image) ? <Image src={cityOffers.find(offer => offer.image)!.image} alt="" width={64} height={64} unoptimized /> : <span className={styles.cityIcon}><FlightIcon /></span>}<span><strong>{city}</strong><small>{cityOffers.length.toLocaleString("fa-IR")} پرواز</small></span><span className={styles.cityArrow} aria-hidden="true">↗</span>
         </button>)}</div>{destinationsCopy?.body && <p className={styles.muted}>{destinationsCopy.body}</p>}
       </section>}
@@ -120,7 +121,22 @@ export function FlightBrowser({ offers, content, unavailable, initial, today }: 
       <section className={styles.resultsSection} aria-labelledby="flight-results-title">
         <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>{filters.scope === "domestic" ? "پروازهای داخلی" : "پروازهای خارجی"}</span><h2 id="flight-results-title" tabIndex={-1} ref={resultsRef}>{resultsCopy?.title || "پرواز مناسب تو، با پرداخت ماهانه"}</h2><p>{resultsCopy?.summary || "مسیر، زمان و شرایط پرواز را کنار مبلغ پرداختت مقایسه کن."}</p></div></div>
         <div className={styles.resultsLayout}>
-          <aside className={styles.filters} aria-label="فیلترهای پرواز"><details open={filtersOpen} onToggle={event => setFiltersOpen(event.currentTarget.open)}><summary><span><FlightIcon kind="filter" />فیلتر پروازها</span><span className={styles.filterChevron} aria-hidden="true">⌄</span></summary><div className={styles.filterBody}>
+          <aside className={styles.filters} aria-label="فیلترهای پرواز">
+            <section className={styles.installmentPanel} aria-labelledby="flight-installment-title">
+              <span className={styles.installmentEyebrow}>پرداخت، به انتخاب تو</span>
+              <h3 id="flight-installment-title">چند ماهه پرداخت می‌کنی؟</h3>
+              <p>دوره را انتخاب کن؛ مبلغ قسط و جمع کل بلیط‌ها به‌روز می‌شود.</p>
+              <div className={styles.installmentOptions} role="group" aria-label="دوره اقساط پرواز">
+                {FLIGHT_PERIODS.map(months => <button type="button" key={months} aria-pressed={filters.months === months} aria-label={`اقساط ${months.toLocaleString("fa-IR")} ماهه`} onClick={() => setFilters(current => ({ ...current, months, maxMonthly: "" }))}>
+                  <span className={styles.installmentCheck} aria-hidden="true">{filters.months === months ? "✓" : ""}</span>
+                  <strong>{months.toLocaleString("fa-IR")}</strong><span>ماهه</span>
+                  {months === defaultMonths && <small>پیش‌فرض</small>}
+                </button>)}
+              </div>
+              <div className={styles.installmentStatus} role="status">انتخاب شما: <b>{filters.months.toLocaleString("fa-IR")} قسط ماهانه</b></div>
+              {scoped.some(offer => offer.months === 12) && <small className={styles.legacyNote}>بلیط‌های «طرح ثابت ۱۲ماهه» با شرایط قبلی نمایش داده می‌شوند.</small>}
+            </section>
+            <details open={filtersOpen} onToggle={event => setFiltersOpen(event.currentTarget.open)}><summary><span><FlightIcon kind="filter" />فیلتر پروازها</span><span className={styles.filterChevron} aria-hidden="true">⌄</span></summary><div className={styles.filterBody}>
             {comparisonCurrency && <label>حداکثر مبلغ هر قسط<small> ({flightCurrencyLabels[comparisonCurrency]})</small><input type="number" min="0" step="1" inputMode="numeric" placeholder="بدون محدودیت" value={filters.maxMonthly} onChange={event => set("maxMonthly", event.target.value)} /></label>}
             <label>شرکت هواپیمایی<select value={filters.airline} onChange={event => set("airline", event.target.value)}><option value="">همه ایرلاین‌ها</option>{options(scoped.map(offer => offer.outbound.airline)).map(name => <option key={name}>{name}</option>)}</select></label>
             <label>ساعت حرکت<select value={filters.period} onChange={event => set("period", event.target.value)}><option value="">تمام ساعت‌ها</option><option value="0">بامداد · ۰۰ تا ۰۶</option><option value="1">صبح · ۰۶ تا ۱۲</option><option value="2">بعدازظهر · ۱۲ تا ۱۸</option><option value="3">شب · ۱۸ تا ۲۴</option></select></label>
@@ -128,7 +144,7 @@ export function FlightBrowser({ offers, content, unavailable, initial, today }: 
             <label>حداقل بار مجاز<select value={filters.luggage} onChange={event => set("luggage", Number(event.target.value))}><option value="0">مهم نیست</option>{[15, 20, 25, 30].map(weight => <option value={weight} key={weight}>{weight.toLocaleString("fa-IR")} کیلوگرم</option>)}</select></label>
             {filters.scope === "international" && <label className={styles.checkbox}><input type="checkbox" checked={filters.direct} onChange={event => set("direct", event.target.checked)} />فقط پرواز مستقیم</label>}
             {hasExtra && <button className={styles.textButton} onClick={resetExtra}>پاک‌کردن فیلترهای بیشتر</button>}
-          </div></details><div className={styles.filterNote}><strong>یک پیش‌پرداخت.<br />دوازده قدم تا تسویه.</strong><p>مبلغ کل و جزئیات پرداخت هر پرواز را پیش از انتخاب ببین.</p></div></aside>
+          </div></details><div className={styles.filterNote}><strong>یک پیش‌پرداخت.<br />یک برنامه متناسب با تو.</strong><p>مبلغ کل و جزئیات پرداخت هر پرواز را پیش از انتخاب ببین.</p></div></aside>
           <div className={styles.resultList}>
             <div className={styles.resultsToolbar}><span role="status" aria-live="polite">{results.length.toLocaleString("fa-IR")} پرواز مطابق انتخاب شما</span><label>مرتب‌سازی<select value={filters.sort} onChange={event => set("sort", event.target.value as FlightFilters["sort"])}><option value="recommended">پیشنهاد قسطی‌رو</option><option value="departure">زودترین حرکت</option><option value="monthly" disabled={!comparisonCurrency}>کمترین مبلغ قسط</option><option value="total" disabled={!comparisonCurrency}>کمترین مبلغ کل</option></select></label></div>
             {unavailable ? <div className={styles.empty} role="alert"><FlightIcon /><h3>دریافت پروازها انجام نشد</h3><p>لطفاً چند لحظه بعد دوباره تلاش کن.</p><button className={styles.primary} onClick={() => router.refresh()}>تلاش دوباره</button></div> : results.length === 0 ? <div className={styles.empty}><FlightIcon /><h3>{scoped.length ? "برای این انتخاب پروازی پیدا نشد" : "پروازهای این بخش به‌زودی اینجا قرار می‌گیرند"}</h3><p>{scoped.length ? "تاریخ یا مسیر دیگری را انتخاب کن، یا فیلترها را بردار." : "برای بررسی مسیر و تاریخ دلخواهت، با کارشناس سفر در ارتباط باش."}</p>{scoped.length > 0 && <button className={styles.primary} onClick={() => changeScope(filters.scope)}>نمایش همه پروازهای این بخش</button>}<Link className={styles.textButton} href="/contact?product=flight">مشاوره برای انتخاب پرواز <FlightIcon kind="arrow" /></Link></div> : results.map(offer => <FlightCard key={offer.id} offer={offer} onSelect={() => selectFlight(offer)} onDetails={() => setDetailOffer(offer)} />)}
@@ -160,7 +176,7 @@ function FlightCard({ offer, onSelect, onDetails }: { offer: FlightOffer; onSele
         <Leg offer={offer} leg={offer.outbound} />{offer.inbound && <Leg offer={offer} leg={offer.inbound} returning />}
         <div className={styles.flightFacts}><span><FlightIcon kind="bag" />{offer.outbound.luggage.toLocaleString("fa-IR")} کیلوگرم بار</span>{offer.outbound.number && <span>شماره پرواز <bdi>{offer.outbound.number}</bdi></span>}{offer.availability === "on_request" && <span>نیازمند استعلام ظرفیت</span>}</div>
       </div>
-      <div className={styles.payment}><span className={styles.priceLabel}>مبلغ کل برای هر نفر</span><strong className={styles.total}>{flightMoney(offer.price, offer.currency)}</strong><div className={styles.paymentLine}><span>پیش‌پرداخت</span><b>{flightMoney(offer.downPayment, offer.currency)}</b></div><div className={styles.monthly}><span>۱۲ قسط ماهانه، هر قسط</span><strong>{flightMoney(offer.monthly, offer.currency)}</strong></div><button className={styles.primary} onClick={onSelect}>انتخاب پرواز <FlightIcon kind="arrow" /></button>{offer.validity && <small>اعتبار قیمت تا {flightDate(offer.validity)}</small>}</div>
+      <div className={styles.payment}><span className={styles.priceLabel}>مبلغ کل برای هر نفر</span><strong className={styles.total}>{flightMoney(offer.price, offer.currency)}</strong><div className={styles.paymentLine}><span>پیش‌پرداخت</span><b>{flightMoney(offer.downPayment, offer.currency)}</b></div><div className={styles.monthly}><span>{offer.months === 12 ? "طرح ثابت ۱۲ماهه؛ هر قسط" : `${offer.months.toLocaleString("fa-IR")} قسط ماهانه، هر قسط`}</span><strong>{flightMoney(offer.monthly, offer.currency)}</strong></div><button className={styles.primary} onClick={onSelect}>انتخاب پرواز <FlightIcon kind="arrow" /></button>{offer.validity && <small>اعتبار قیمت تا {flightDate(offer.validity)}</small>}</div>
     </div>
     <button className={styles.cardDetails} type="button" aria-haspopup="dialog" onClick={onDetails}><span>جزئیات پرواز و شرایط پرداخت</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
   </article>;

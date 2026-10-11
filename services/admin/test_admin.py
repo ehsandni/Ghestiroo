@@ -126,6 +126,52 @@ def test_currency_and_authoritative_twelve_month_total(client, scope, currency, 
             assert next(row for row in public if row['id'] == item.id)['currency'] == currency
 
 
+@pytest.mark.parametrize('scope,currency', [('domestic','IRT'),('international','IRT'),('international','USD'),('international','EUR')])
+def test_flexible_flight_quotes_are_server_calculated_and_public(client, scope, currency):
+    form=catalog_form('tickets',scope=scope,currency=currency,cash_price='10000000',price='1',down_payment='1',monthly_installment='1')
+    response=post(client,'/admin/catalog/tickets/save',form)
+    assert response.status_code==303,response.text
+    with SessionLocal() as db:
+        item=db.scalar(select(Catalog).where(Catalog.external_id==form['external_id']))
+        assert item.price==12520002
+        assert item.details['installment_months']==6
+        assert item.details['deposit_percent']==30 and item.details['monthly_interest_percent']==6
+        identifier=item.id
+    catalog=client.get('/internal/catalog/tickets?transport=flight').json()
+    offer=next(i for i in catalog['items'] if i['id']==identifier)
+    assert offer['currency']==currency
+    assert [(p['months'],p['monthly_installment']) for p in offer['details']['installment_plans']]==[(3,2753333),(4,2170000),(6,1586667),(9,1197778)]
+    assert all(p['price']==p['down_payment']+p['months']*p['monthly_installment'] for p in offer['details']['installment_plans'])
+    bulk={'products':identifier,'fields':'monthly_installment','method':'percent','direction':'increase','amount':'10','currency':currency}
+    assert post(client,'/admin/pricing',bulk).status_code==400
+    bulk['fields']='cash_price'
+    assert post(client,'/admin/pricing',bulk).status_code==303
+    with SessionLocal() as db:
+        item=db.get(Catalog,identifier)
+        assert item.details['cash_price']==11000000
+        assert item.price==13771998
+        form.update(id=identifier,version=str(item.version),cash_price='0')
+    assert post(client,'/admin/catalog/tickets/save',form).status_code==400
+
+
+@pytest.mark.parametrize('params', [dict(cash_price=1),dict(cash_price=9000000000000),dict(cash_price=100,deposit_percent=100),dict(cash_price=100,monthly_interest_percent=101)])
+def test_flight_formula_rejects_zero_payments_invalid_rates_and_overflow(params):
+    from .flight_pricing import flight_plans
+    from fastapi import HTTPException
+    with pytest.raises(HTTPException): flight_plans(params)
+
+
+def test_flight_settings_only_change_default_and_not_prices(client):
+    catalog=client.get('/internal/catalog/tickets?transport=flight').json()
+    assert catalog['flight_default_months']==6
+    assert post(client,'/admin/settings',{'section':'flight_installments','default_months':'9'}).status_code==303
+    updated=client.get('/internal/catalog/tickets?transport=flight').json()
+    assert updated['flight_default_months']==9 and updated['items']==catalog['items']
+    assert post(client,'/admin/settings',{'section':'flight_installments','default_months':'12'}).status_code==400
+    assert post(client,'/admin/settings',{'section':'flight_installments','default_months':'6'}).status_code==303
+    assert 'flight-installments' in client.get('/admin/settings').text
+
+
 @pytest.mark.parametrize('updates', [
     {'monthly_installment': ''}, {'down_payment': '0'}, {'monthly_installment': '-1'},
     {'down_payment': '9000000000000'}, {'trip_type': 'round-trip', 'return_date': ''},
@@ -398,6 +444,52 @@ def flight_family_payload():
     return data
 
 
+@pytest.mark.parametrize('months', [3,4,6,9])
+def test_selected_flight_period_is_revalidated_and_snapshotted(client, months):
+    from .flight_rules import validate_flight
+    from .flight_pricing import flight_plans
+    from .models import TravelRequest
+    data=flight_intake_payload()
+    with SessionLocal.begin() as db:
+        offer=db.get(Catalog,data['flight_id'])
+        details={**offer.details,'cash_price':10000000,'deposit_percent':30,'monthly_interest_percent':6}
+        values={'status':'published','currency':'IRT'}
+        validate_flight(details,values)
+        offer.details=details; offer.price=values['price']; db.flush()
+        data['offer_version']=offer.version
+        plan=next(p for p in flight_plans(details) if p['months']==months)
+    headers=portal_account()
+    data.update(installment_months=months,quote={key:plan[key] for key in ('price','down_payment','monthly_installment')})
+    data['quote']['currency']='IRT'
+    for invalid in [0,8,12,True,'3',[],None]:
+        assert client.post('/internal/customer/flight-requests',headers=headers,json={**data,'installment_months':invalid}).status_code==400
+    assert client.post('/internal/customer/flight-requests',headers=headers,json={**data,'quote':{**data['quote'],'price':1}}).status_code==409
+    response=client.post('/internal/customer/flight-requests',headers=headers,json=data)
+    assert response.status_code==200,response.text
+    identifier=response.json()['id']
+    with SessionLocal.begin() as db:
+        lead=db.get(TravelRequest,identifier)
+        assert lead.flight_details['offer']['installment_months']==months
+        assert lead.flight_details['offer']['price']==plan['price']
+        customer=lead.customer_id
+        wrong_policy=db.scalar(select(Policy).where(Policy.months==12)).id
+        right_policy=db.scalar(select(Policy).where(Policy.months==months)).id
+        offer=db.get(Catalog,data['flight_id'])
+        changed={**offer.details,'cash_price':11000000}
+        validate_flight(changed,values); offer.details=changed; offer.price=values['price']
+    # Existing request retains the accepted quote even after a catalog update.
+    with SessionLocal() as db:
+        assert db.get(TravelRequest,identifier).flight_details['offer']['price']==plan['price']
+    case_data={'request_id':identifier,'customer_id':customer,'policy_id':wrong_policy,'title':'پرواز دوره انتخابی','traveler_count':'1','total':str(plan['price']),'down_payment':str(plan['down_payment']),'fee':'0','guarantee_amount':'15000000','first_due':'2030-01-01','terms':'شرایط قطعی'}
+    assert post(client,'/admin/cases',case_data).status_code==400
+    case_data['policy_id']=right_policy
+    response=post(client,'/admin/cases',case_data)
+    assert response.status_code==303,response.text
+    with SessionLocal() as db:
+        case=db.get(Case,db.get(TravelRequest,identifier).case_id)
+        assert case.months==months and case.travel_snapshot['flight']['installment_months']==months
+
+
 def test_flight_family_composition_saved_and_infant_does_not_consume_seat(client):
     from .models import TravelRequest
     data = flight_family_payload()
@@ -512,7 +604,7 @@ def test_flight_intake_prefills_case_but_keeps_finance_and_document_gates(client
     rid=response.json()['id']
     with SessionLocal() as db:
         customer_id=db.get(TravelRequest,rid).customer_id
-        policy=db.scalar(select(Policy).where(Policy.months==3)).id
+        policy=db.scalar(select(Policy).where(Policy.months==12)).id
     response=post(client,'/admin/cases',{'request_id':rid,'customer_id':customer_id,'product_id':data['flight_id'],'policy_id':policy,'title':'درخواست پرواز','traveler_count':'1','total':'1000000','down_payment':'300000','guarantee_amount':'900000','fee':'0','first_due':'2030-01-01','terms':'شرایط قطعی'})
     assert response.status_code==303,response.text
     case=client.get('/internal/customer/cases',headers=headers).json()['cases'][0]
