@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BusBrowser } from "@/app/buses/bus-browser";
-import { busSearchHref, comparisonCurrency, contentForScope, filterOffers, initialFilters, localDay, matchesPlace, normalize, placeOptions, restoreFilters, switchScope, validDate, type BusContent, type BusOffer } from "@/app/buses/model";
+import { busSearchHref, comparisonCurrency, contentForScope, filterOffers, initialFilters, installmentMonths, quoteForMonths, money, localDay, matchesPlace, normalize, placeOptions, restoreFilters, switchScope, validDate, type BusContent, type BusOffer, type Money } from "@/app/buses/model";
 function service(id="one", change:Partial<BusOffer>={}):BusOffer {
   return { id, revision:"v1",title:id,scope:"domestic",company:{id:"company",title:"آزمون"},vehicle:null,origin:{id:"west",title:"غرب",city_id:"tehran",city:"تهران",address:"آزمایشی",timezone:"Asia/Tehran",country:"IR"},destination:{id:"kaveh",title:"کاوه",city_id:"isfahan",city:"اصفهان",address:"آزمایشی",timezone:"Asia/Tehran",country:"IR"},boarding:null,alighting:null,departure:"2030-01-10T20:00:00Z",departure_date:"2030-01-10",arrival:"2030-01-11T02:00:00Z",arrival_approximate:true,duration_minutes:360,availability:"on_request",capacity:null,inventory_mode:"manual",inventory_updated:null,inventory_until:null,layout:null,seat_states:[],max_passengers:6,policy:null,currency:"IRT",unit_quote:null,extras:[],amenities:["تهویه"],terms:{},stops:[],...change };
 }
@@ -36,6 +36,41 @@ describe("bus routes and filters",()=>{
   });
 });
 
+describe("bus installment selection", () => {
+  const price = (months: number, monthly: number): Money => ({ cash: 1000000, down_payment: 300000, monthly_installment: monthly, months, upfront_extra: 0, total: 300000 + months * monthly });
+  const offers = [
+    service("one", { unit_quote: price(6, 158667), installment_quotes: { "3": price(3, 275333), "6": price(6, 158667) } }),
+    service("two", { unit_quote: price(6, 180000), installment_quotes: { "3": price(3, 270000), "6": price(6, 180000) } })
+  ];
+  it("defaults to six months and validates incoming periods", () => {
+    expect(initialFilters().months).toBe("6");
+    expect(installmentMonths("۹")).toBe(9);
+    for (const invalid of ["12", "5", "-3", "NaN", "0", "6.1"]) expect(initialFilters({ months: invalid }).months).toBe("6");
+    const filters = initialFilters({ months: "9", date: "2030-01-10", travelers: "3" });
+    expect(switchScope(filters, "international").months).toBe("9");
+    expect(restoreFilters(Object.fromEntries(new URLSearchParams(filters)), offers).months).toBe("9");
+  });
+  it("uses the selected server quote for sorting and monthly budget filtering", () => {
+    expect(filterOffers(offers, initialFilters({ months: "3", sort: "monthly" })).map(o => o.id)).toEqual(["two", "one"]);
+    expect(filterOffers(offers, initialFilters({ months: "6", sort: "monthly" })).map(o => o.id)).toEqual(["one", "two"]);
+    expect(filterOffers(offers, initialFilters({ months: "3", budget: "200000" }))).toEqual([]);
+    expect(filterOffers(offers, initialFilters({ months: "6", budget: "160000" })).map(o => o.id)).toEqual(["one"]);
+    expect(quoteForMonths(offers[0], 9)).toBeNull();
+    expect(quoteForMonths(service("legacy", { unit_quote: price(12, 100333) }), 6)).toBeNull();
+  });
+  it.each([3, 6])("renders the selected %i-month plan and its amount without client-side recalculation", months => {
+    const html = renderToStaticMarkup(createElement(BusBrowser, { catalog: { offers: [offers[0]], content: [] }, initial: { months: String(months) }, today: "2026-10-11", unavailable: false }));
+    const radios = html.match(/<input[^>]*type="radio"[^>]*>/g) ?? [];
+    expect(radios).toHaveLength(4);
+    const checked = radios.filter(input => input.includes('checked=""'));
+    expect(checked).toHaveLength(1);
+    expect(checked[0]).toContain(`value="${months}"`);
+    expect(html).toContain(`هر یک از ${months.toLocaleString("fa-IR")} قسط`);
+    expect(html).toContain(money(offers[0].installment_quotes![String(months)]!.monthly_installment, "IRT"));
+    expect(html).not.toContain("۱۲ قسط");
+  });
+});
+
 describe("domestic and international bus journeys", () => {
   const domestic = service();
   const international = service("foreign", { scope: "international", currency: "USD", destination: { ...domestic.destination, id: "istanbul-terminal", city_id: "istanbul", city: "استانبول", title: "پایانه آزمایشی", country: "TR", timezone: "Europe/Istanbul" } });
@@ -53,8 +88,12 @@ describe("domestic and international bus journeys", () => {
     const html = renderToStaticMarkup(createElement(BusBrowser, { catalog: { offers: [], content: [] }, initial: { scope: "international", travelers: "3", destinationText: "استانبول" }, today: "2026-10-10", unavailable: true }));
     expect(html).toContain("دریافت سرویس‌ها کامل نشد");
     expect(html).toMatch(/aria-pressed="true"[^>]*>خارجی<\/button>/);
-    expect(html).toContain('href="/buses?scope=international');
-    expect(html).toContain("travelers=3");
+    const retry = html.match(/href="(\/buses\?[^\"]+)"/);
+    expect(retry).not.toBeNull();
+    const query = new URL(retry![1].replaceAll("&amp;", "&"), "https://example.invalid").searchParams;
+    expect(query.get("scope")).toBe("international");
+    expect(query.get("travelers")).toBe("3");
+    expect(query.get("months")).toBe("6");
     expect(html).not.toContain("هنوز سرویس اتوبوس خارجی منتشر نشده است");
   });
 

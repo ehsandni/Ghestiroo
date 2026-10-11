@@ -14,7 +14,7 @@ from .finance import audit, fail
 from .storage import save_upload
 from .catalog_service import digits, safe_link
 from .bus_schema import SCHEMA
-from .bus_rules import records, validate, public_offer, quote, digest, age_on, group_money, instant
+from .bus_rules import records, validate, public_offer, quote, digest, age_on, group_money, instant, INSTALLMENT_MONTHS, DEFAULT_MONTHS
 
 
 async def payload(request):
@@ -102,6 +102,8 @@ def register_buses(app, render, redirect):
             scope_filter = ""
         if scope_filter and not item: values["scope"] = scope_filter
         if item: values.update(item.details)
+        if kind == "services":
+            values["final_quotes"] = [dict(row, months=row.get("months", 12)) for row in values.get("final_quotes", [])]
         listed = [r for r in rows.values() if r.kind == "bus-"+kind]
         if scope_filter:
             listed = [r for r in listed if r.details.get("scope") == scope_filter or
@@ -114,10 +116,12 @@ def register_buses(app, render, redirect):
                 city = rows.get(row.details.get("city"))
                 relation_labels[row.id] = f"{city.title}، {row.title} · {city.details.get('country', '')}" if city else row.title
         preview = None
+        previews = {}
         if kind == "services" and values.get("cash_price"):
             preview = group_money(values, values["cash_price"], 1, 1)
+            previews = {months:group_money(values, values["cash_price"], 1, 1, months=months) for months in INSTALLMENT_MONTHS}
         return render(request, db, "buses.html", title=SCHEMA[kind][0], active="buses", schema=SCHEMA, kind=kind, fields=SCHEMA[kind][1], values=values, item=item, preview=preview,
-                      scope_filter=scope_filter, relation_labels=relation_labels, items=sorted(listed, key=lambda r:(r.sort_order, r.title)), relations={k:[r for r in rows.values() if r.kind == "bus-"+k and r.status != "archived"] for k in SCHEMA})
+                      previews=previews, default_months=DEFAULT_MONTHS, installment_months=INSTALLMENT_MONTHS, scope_filter=scope_filter, relation_labels=relation_labels, items=sorted(listed, key=lambda r:(r.sort_order, r.title)), relations={k:[r for r in rows.values() if r.kind == "bus-"+k and r.status != "archived"] for k in SCHEMA})
 
     @app.post("/admin/buses/{kind}/save")
     async def save(request: Request, kind: str, db=Depends(session, scope="function")):
@@ -185,7 +189,7 @@ def register_buses(app, render, redirect):
     async def pricing(request: Request, db=Depends(session, scope="function")):
         data = await payload(request)
         source, offer = selected_offer(db, data)
-        return quote(offer, source.details, data.get("passengers"), data.get("extras", []))
+        return quote(offer, source.details, data.get("passengers"), data.get("extras", []), data.get("months", DEFAULT_MONTHS))
 
     @app.post("/internal/customer/bus-requests")
     async def submit(request: Request, db=Depends(session, scope="function")):
@@ -200,7 +204,7 @@ def register_buses(app, render, redirect):
             return dict(ok=True, id=existing.id)
         if db.scalar(select(func.count()).select_from(TravelRequest).where(TravelRequest.customer_id == customer.id, TravelRequest.created_at > now()-timedelta(hours=1))) >= 10: raise HTTPException(429, "درخواست‌های شما ثبت شده‌اند؛ در کارتابل همان درخواست پیگیری کنید.")
         source, offer = selected_offer(db, data, lock=True)
-        priced = quote(offer, source.details, data.get("passengers"), data.get("extras", []))
+        priced = quote(offer, source.details, data.get("passengers"), data.get("extras", []), data.get("months", DEFAULT_MONTHS))
         if data.get("quote_token") != priced["token"]: raise HTTPException(409, "قیمت یا ترکیب مسافران تغییر کرده است؛ خلاصه را دوباره بررسی کنید.")
         people = passenger_intake(offer, data["passengers"], priced)
         choices = data.get("seats", [])

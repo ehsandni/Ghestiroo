@@ -1,4 +1,7 @@
 export type Money = { cash: number; down_payment: number; monthly_installment: number; months: number; upfront_extra: number; total: number };
+export const INSTALLMENT_MONTHS = [3, 4, 6, 9] as const;
+export type InstallmentMonths = (typeof INSTALLMENT_MONTHS)[number];
+export const DEFAULT_MONTHS: InstallmentMonths = 6;
 export type Place = { id: string; title: string; address: string; city_id: string; city: string; timezone: string; country: string };
 export type Band = { key: string; label: string; min_age: number; max_age: number; seat: "yes" | "no"; fare_bps: number; companion: "yes" | "no" };
 export type BusScope = "domestic" | "international";
@@ -13,18 +16,26 @@ export type BusOffer = {
   layout: { columns: number; driver_column: number; seats: { number: string; row: number; column: number }[] } | null;
   seat_states: { number: string; status: "free" | "reserved" | "blocked" }[]; max_passengers: number;
   policy: { id: string; version: number; source: string; valid_until: string; terms: string; bands: Band[]; adult_age: number; max_dependents: number | null; seat_restrictions: string } | null;
-  currency: string; unit_quote: Money | null; extras: { key: string; label: string; amount: number; financed: "yes" | "no" }[];
+  currency: string; unit_quote: Money | null; installment_quotes?: Record<string, Money | null>; extras: { key: string; label: string; amount: number; financed: "yes" | "no" }[];
   amenities: string[]; terms: Record<string, string>; stops: { place: string; note: string }[];
 };
 export type BusContent = { id: string; title: string; scope?: BusScope | "all" | ""; section: "intro" | "destination" | "guide" | "faq"; body: string; city: string; image: string; alt: string };
 export type BusCatalog = { offers: BusOffer[]; content: BusContent[] };
 export type Passenger = { first_name: string; last_name: string; birth_date: string; nationality: string; document_type: "national_id" | "passport" | "residence"; document_number: string; expiry: string; needs_seat: boolean };
-export type GroupQuote = { revision: string; token: string; currency: string; travelers: number; seats: number; money: Money | null; inquiry: boolean; lines: { index: number; label: string; needs_seat: boolean; cash: number | null }[]; extras: BusOffer["extras"] };
-export type Filters = { scope: BusScope; origin: string; destination: string; destinationText: string; date: string; company: string; terminalFrom: string; terminalTo: string; vehicle: string; grade: string; time: string; amenity: string; budget: string; availability: string; sort: string; travelers: string };
+export type GroupQuote = { revision: string; token: string; currency: string; months: InstallmentMonths; travelers: number; seats: number; money: Money | null; inquiry: boolean; lines: { index: number; label: string; needs_seat: boolean; cash: number | null }[]; extras: BusOffer["extras"] };
+export type Filters = { scope: BusScope; months: string; origin: string; destination: string; destinationText: string; date: string; company: string; terminalFrom: string; terminalTo: string; vehicle: string; grade: string; time: string; amenity: string; budget: string; availability: string; sort: string; travelers: string };
 export const availabilityLabels = { available: "قابل درخواست", on_request: "نیازمند استعلام", sold_out: "تکمیل ظرفیت", closed: "بسته" };
 export const termLabels: Record<string, string> = { baggage: "بار و اضافه‌بار", prohibited: "اقلام ممنوع", attendance: "حضور و مدارک", refund: "استرداد بلیط", change: "تغییر سفر", no_show: "عدم حضور", cancellation: "لغو توسط شرکت", international_terms: "سفر خارجی", description: "توضیحات", border_note: "عبور از مرز" };
 export const normalize = (s: string) => s.normalize("NFKC").replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/[\s\u200c\u200d]+/g, "").toLocaleLowerCase("fa");
 export const digits = (s: string) => s.replace(/[۰-۹٠-٩]/g, c => String(c.charCodeAt(0) - (c.charCodeAt(0) >= 1776 ? 1776 : 1632)));
+export function installmentMonths(value: string): InstallmentMonths {
+  const months = Number(digits(value));
+  return INSTALLMENT_MONTHS.includes(months as InstallmentMonths) ? months as InstallmentMonths : DEFAULT_MONTHS;
+}
+export function quoteForMonths(offer: BusOffer, months: number): Money | null {
+  const quote = offer.installment_quotes ? offer.installment_quotes[String(months)] : offer.unit_quote;
+  return quote?.months === months ? quote : null;
+}
 export const money = (value: number, currency: string) => `${value.toLocaleString("fa-IR")} ${{ IRT: "تومان", USD: "دلار", EUR: "یورو" }[currency] || currency}`;
 export const dateLabel = (iso: string, zone = "Asia/Tehran") => new Intl.DateTimeFormat("fa-IR", { dateStyle: "long", timeZone: zone }).format(new Date(iso.length === 10 ? iso+"T12:00:00Z" : iso));
 export const timeLabel = (iso: string, zone: string) => new Intl.DateTimeFormat("fa-IR", { hour: "2-digit", minute: "2-digit", timeZone: zone }).format(new Date(iso));
@@ -32,7 +43,7 @@ export const localDay = (iso: string, zone: string) => new Intl.DateTimeFormat("
 export function validDate(value: string) { return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value; }
 export function initialFilters(values: Record<string, string> = {}): Filters {
   const budget = digits(values.budget || "");
-  return { scope: values.scope === "international" ? "international" : "domestic", origin: values.origin || "", destination: values.destination || "", destinationText: values.destination ? "" : (values.destinationText || "").trim().slice(0, 120), date: values.date || "", company: values.company || "", terminalFrom: values.terminalFrom || "", terminalTo: values.terminalTo || "", vehicle: values.vehicle || "", grade: values.grade || "", time: values.time || "", amenity: values.amenity || "", budget: /^\d{1,13}$/.test(budget) ? budget : "", availability: values.availability || "", sort: values.sort || "departure", travelers: /^([1-9]|1[0-9]|20)$/.test(values.travelers || "") ? values.travelers : "1" };
+  return { months: String(installmentMonths(values.months || "")), scope: values.scope === "international" ? "international" : "domestic", origin: values.origin || "", destination: values.destination || "", destinationText: values.destination ? "" : (values.destinationText || "").trim().slice(0, 120), date: values.date || "", company: values.company || "", terminalFrom: values.terminalFrom || "", terminalTo: values.terminalTo || "", vehicle: values.vehicle || "", grade: values.grade || "", time: values.time || "", amenity: values.amenity || "", budget: /^\d{1,13}$/.test(budget) ? budget : "", availability: values.availability || "", sort: values.sort || "departure", travelers: /^([1-9]|1[0-9]|20)$/.test(values.travelers || "") ? values.travelers : "1" };
 }
 export function busSearchHref(scope: BusScope, destinationText: string, travelers: number) {
   const query = new URLSearchParams({ scope, travelers: String(travelers) });
@@ -41,7 +52,7 @@ export function busSearchHref(scope: BusScope, destinationText: string, traveler
 }
 export function switchScope(filters: Filters, scope: BusScope): Filters {
   if (filters.scope === scope) return filters;
-  return initialFilters({ scope, date: filters.date, travelers: filters.travelers });
+  return initialFilters({ scope, date: filters.date, travelers: filters.travelers, months: filters.months });
 }
 export function contentForScope(content: BusContent[], scope: BusScope) {
   return content.filter(item => !item.scope || item.scope === "all" || item.scope === scope);
@@ -78,10 +89,11 @@ export function filterOffers(offers: BusOffer[], f: Filters) {
   const scoped = offers.filter(o => matchesRoute(o, f));
   const currency = comparisonCurrency(scoped);
   const found = scoped.filter(o => {
+    const quote = quoteForMonths(o, Number(f.months));
     const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: o.origin.timezone }).format(new Date(o.departure)));
-    return (!f.company || o.company.id === f.company) && (!f.terminalFrom || o.origin.id === f.terminalFrom) && (!f.terminalTo || o.destination.id === f.terminalTo) && (!f.vehicle || o.vehicle?.id === f.vehicle) && (!f.grade || o.vehicle?.grade === f.grade) && (!f.amenity || o.amenities.includes(f.amenity)) && (!f.time || Math.floor(hour/6) === Number(f.time)) && (!f.availability || o.availability === f.availability) && (!f.budget || !currency || (o.unit_quote && o.unit_quote.monthly_installment <= Number(digits(f.budget))));
+    return (!f.company || o.company.id === f.company) && (!f.terminalFrom || o.origin.id === f.terminalFrom) && (!f.terminalTo || o.destination.id === f.terminalTo) && (!f.vehicle || o.vehicle?.id === f.vehicle) && (!f.grade || o.vehicle?.grade === f.grade) && (!f.amenity || o.amenities.includes(f.amenity)) && (!f.time || Math.floor(hour/6) === Number(f.time)) && (!f.availability || o.availability === f.availability) && (!f.budget || !currency || (quote && quote.monthly_installment <= Number(digits(f.budget))));
   });
-  const value = (o: BusOffer) => f.sort === "duration" ? o.duration_minutes : currency && f.sort === "monthly" ? o.unit_quote?.monthly_installment : currency && f.sort === "total" ? o.unit_quote?.total : Date.parse(o.departure);
+  const value = (o: BusOffer) => f.sort === "duration" ? o.duration_minutes : currency && f.sort === "monthly" ? quoteForMonths(o, Number(f.months))?.monthly_installment : currency && f.sort === "total" ? quoteForMonths(o, Number(f.months))?.total : Date.parse(o.departure);
   return found.sort((a,b) => (value(a) ?? Infinity) - (value(b) ?? Infinity) || a.id.localeCompare(b.id));
 }
 export const blankPassenger = (scope: string): Passenger => ({ first_name: "", last_name: "", birth_date: "", nationality: "IR", document_type: scope === "international" ? "passport" : "national_id", document_number: "", expiry: "", needs_seat: true });
