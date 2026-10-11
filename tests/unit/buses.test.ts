@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { comparisonCurrency, filterOffers, initialFilters, localDay, matchesPlace, normalize, placeOptions, validDate, type BusOffer } from "@/app/buses/model";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { BusBrowser } from "@/app/buses/bus-browser";
+import { busSearchHref, comparisonCurrency, contentForScope, filterOffers, initialFilters, localDay, matchesPlace, normalize, placeOptions, restoreFilters, switchScope, validDate, type BusContent, type BusOffer } from "@/app/buses/model";
 function service(id="one", change:Partial<BusOffer>={}):BusOffer {
   return { id, revision:"v1",title:id,scope:"domestic",company:{id:"company",title:"آزمون"},vehicle:null,origin:{id:"west",title:"غرب",city_id:"tehran",city:"تهران",address:"آزمایشی",timezone:"Asia/Tehran",country:"IR"},destination:{id:"kaveh",title:"کاوه",city_id:"isfahan",city:"اصفهان",address:"آزمایشی",timezone:"Asia/Tehran",country:"IR"},boarding:null,alighting:null,departure:"2030-01-10T20:00:00Z",departure_date:"2030-01-10",arrival:"2030-01-11T02:00:00Z",arrival_approximate:true,duration_minutes:360,availability:"on_request",capacity:null,inventory_mode:"manual",inventory_updated:null,inventory_until:null,layout:null,seat_states:[],max_passengers:6,policy:null,currency:"IRT",unit_quote:null,extras:[],amenities:["تهویه"],terms:{},stops:[],...change };
 }
@@ -30,5 +33,70 @@ describe("bus routes and filters",()=>{
   it("uses local date at midnight and preserves incoming passenger count",()=>{
     expect(localDay("2030-01-10T21:00:00Z","Asia/Tehran")).toBe("2030-01-11");
     expect(initialFilters({travelers:"4"}).travelers).toBe("4");
+  });
+});
+
+describe("domestic and international bus journeys", () => {
+  const domestic = service();
+  const international = service("foreign", { scope: "international", currency: "USD", destination: { ...domestic.destination, id: "istanbul-terminal", city_id: "istanbul", city: "استانبول", title: "پایانه آزمایشی", country: "TR", timezone: "Europe/Istanbul" } });
+  const offers = [domestic, international];
+
+  it.each([{ offers: [] }, { offers: [domestic] }])("always renders both scope choices, including when no foreign service is published (%j)", ({ offers: available }) => {
+    const html = renderToStaticMarkup(createElement(BusBrowser, { catalog: { offers: available, content: [] }, initial: { scope: "international" }, today: "2026-10-10", unavailable: false }));
+    expect(html).toMatch(/aria-pressed="false"[^>]*>داخلی<\/button>/);
+    expect(html).toMatch(/aria-pressed="true"[^>]*>خارجی<\/button>/);
+    expect(html).toContain("هنوز سرویس اتوبوس خارجی منتشر نشده است");
+    expect(html).not.toContain('aria-label="one"');
+  });
+
+  it("keeps the requested scope and query in a retry after a catalog failure", () => {
+    const html = renderToStaticMarkup(createElement(BusBrowser, { catalog: { offers: [], content: [] }, initial: { scope: "international", travelers: "3", destinationText: "استانبول" }, today: "2026-10-10", unavailable: true }));
+    expect(html).toContain("دریافت سرویس‌ها کامل نشد");
+    expect(html).toMatch(/aria-pressed="true"[^>]*>خارجی<\/button>/);
+    expect(html).toContain('href="/buses?scope=international');
+    expect(html).toContain("travelers=3");
+    expect(html).not.toContain("هنوز سرویس اتوبوس خارجی منتشر نشده است");
+  });
+
+  it("clears incompatible route, company and currency filters while keeping date and group size", () => {
+    const previous = initialFilters({ scope: "international", destination: "city:istanbul", date: "2030-01-10", travelers: "4", company: "foreign-company", budget: "100", sort: "monthly", terminalTo: "istanbul-terminal" });
+    expect(switchScope(previous, "international")).toBe(previous);
+    expect(switchScope(previous, "domestic")).toEqual(initialFilters({ scope: "domestic", date: "2030-01-10", travelers: "4" }));
+    const restored = restoreFilters(Object.fromEntries(new URLSearchParams(previous)), offers);
+    expect(restored).toEqual(previous);
+    expect(filterOffers(offers, initialFilters({ scope: "international" }))).toEqual([international]);
+    expect(filterOffers(offers, initialFilters({ scope: "domestic", destination: "city:istanbul" }))).toEqual([]);
+  });
+
+  it("passes home choices as text and resolves only a unique place in the chosen scope", () => {
+    const url = new URL(busSearchHref("international", "  استانبول  ", 3), "https://example.invalid");
+    expect(url.pathname).toBe("/buses");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ scope: "international", destinationText: "استانبول", travelers: "3" });
+    const filters = restoreFilters(Object.fromEntries(url.searchParams), offers);
+    expect(filters.destination).toBe("city:istanbul");
+    expect(filters.destinationText).toBe("");
+    expect(filterOffers(offers, filters)).toEqual([international]);
+    const otherScope = restoreFilters({ scope: "domestic", destinationText: "استانبول" }, offers);
+    expect(otherScope.destination).toBe("");
+    expect(filterOffers(offers, otherScope)).toEqual([]);
+    expect(restoreFilters({ destinationText: "اصفهان، كاوه" }, offers).destination).toBe("terminal:kaveh");
+  });
+
+  it("does not invent a destination for missing or ambiguous city names", () => {
+    const otherCity = service("other", { destination: { ...domestic.destination, city_id: "another-isfahan", id: "another-terminal" } });
+    const filters = restoreFilters({ destinationText: "اصفهان" }, [domestic, otherCity]);
+    expect(filters.destination).toBe("");
+    expect(filterOffers([domestic, otherCity], filters)).toHaveLength(2);
+    expect(filterOffers(offers, restoreFilters({ scope: "international", destinationText: "ناموجود" }, offers))).toEqual([]);
+    expect(new URL(busSearchHref("international", "", 2), "https://example.invalid").searchParams.has("destinationText")).toBe(false);
+  });
+
+  it("keeps legacy shared content and selects the matching scope's intro and guides", () => {
+    const content = (id: string, scope?: BusContent["scope"], section: BusContent["section"] = "intro"): BusContent => ({ id, title: id, scope, section, body: "", city: "", image: "", alt: "" });
+    const entries = [content("shared"), content("domestic-only", "domestic"), content("international-only", "international"), content("common-faq", "all", "faq")];
+    expect(contentForScope(entries, "international").map(c => c.id)).toEqual(["shared", "international-only", "common-faq"]);
+    const html = renderToStaticMarkup(createElement(BusBrowser, { catalog: { offers: [], content: entries }, initial: { scope: "international" }, today: "2026-10-10", unavailable: false }));
+    expect(html).toContain("<h1>international-only</h1>");
+    expect(html).not.toContain("domestic-only");
   });
 });

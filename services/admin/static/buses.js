@@ -6,8 +6,10 @@ document.querySelectorAll('[data-bus-form]').forEach(form => {
       const field = form.querySelector(`[data-bus-field="${key}"]`);
       if (field) field.hidden = inventory?.value !== 'snapshot';
     }
-    const international = form.querySelector('[data-bus-field="international_terms"]');
-    if (international) international.hidden = scope?.value !== 'international';
+    for (const key of ['international_terms', 'border_note']) {
+      const field = form.querySelector(`[data-bus-field="${key}"]`);
+      if (field) field.hidden = scope?.value !== 'international';
+    }
   }
   form.addEventListener('change', update);
   update();

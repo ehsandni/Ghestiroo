@@ -9,6 +9,7 @@ import styles from "./concept-home.module.css";
 import { HomeSearchIcon } from "./home-search-icon";
 import { HomeSmartSearch } from "./home-smart-search";
 import { HomeServiceHero } from "./home-service-hero";
+import { busSearchHref } from "@/app/buses/model";
 
 type ConceptEvent =
   | "theme_variant_viewed"
@@ -48,7 +49,7 @@ type ProductType = (typeof homeProductTypes)[number]["id"];
 type TravelScope = "international" | "domestic";
 const defaultBudget = "تا ۱۰ میلیون تومان";
 const productRoutes: Record<Exclude<ProductType, "smart">, string> = {
-  tour: "/tours", flight: "/flights", hotel: "/hotels", visa: "/services", train: "/contact", bus: "/contact"
+  tour: "/tours", flight: "/flights", hotel: "/hotels", visa: "/services", train: "/contact", bus: "/buses"
 };
 
 export function ConceptSearch({ variant, showScopeSelector = false, withHero = false }: { variant: HomeVisualVariant; showScopeSelector?: boolean; withHero?: boolean }) {
@@ -58,12 +59,13 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
   const [scope, setScope] = useState<TravelScope>("international");
   const [product, setProduct] = useState<ProductType>("tour");
   const [destinations, setDestinations] = useState<Record<TravelScope, string>>({ international: "ترکیه", domestic: "مشهد" });
+  const [busDestinations, setBusDestinations] = useState<Record<TravelScope, string>>({ international: "", domestic: "" });
   const [date, setDate] = useState("مهر ۱۴۰۵");
   const [travellers, setTravellers] = useState(2);
   const [budget, setBudget] = useState(defaultBudget);
-  const destination = destinations[scope];
+  const destination = product === "bus" ? busDestinations[scope] : destinations[scope];
   const visibleProducts = showScopeSelector ? homeProductTypes.filter((item) => scope === "international" || item.id !== "visa") : productTypes;
-  const inquiryLabel = product === "train" ? "قطار" : product === "bus" ? "اتوبوس" : null;
+  const inquiryLabel = product === "train" ? "قطار" : null;
 
   function registerStart() {
     if (started.current) return;
@@ -103,6 +105,11 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (product === "smart") return;
+    if (product === "bus") {
+      track("search_submitted", { variant, product, destination, scope });
+      router.push(busSearchHref(scope, destination, travellers));
+      return;
+    }
     const query = new URLSearchParams({ product, destination, date, travelers: String(travellers), travellers: `${travellers.toLocaleString("fa-IR")} نفر`, monthlyBudget: budget });
     if (showScopeSelector) query.set("scope", scope);
     track("search_submitted", { variant, product, destination, ...(showScopeSelector ? { scope } : {}) });
@@ -143,14 +150,14 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
       </div>
       <div role="tabpanel" id={`${searchId}-panel`} aria-labelledby={`${searchId}-${product}`}>
       {product === "smart" ? <HomeSmartSearch key={scope} scope={scope} /> : <>
-      <form className={styles.searchForm} onFocus={registerStart} onSubmit={submit}>
-        <label><span>مقصد</span><input aria-label="مقصد" onChange={(e) => setDestinations({ ...destinations, [scope]: e.target.value })} value={destination} /></label>
-        <label><span>تاریخ سفر</span><select aria-label="تاریخ سفر" onChange={(e) => setDate(e.target.value)} value={date}><option>مهر ۱۴۰۵</option><option>آبان ۱۴۰۵</option><option>آذر ۱۴۰۵</option><option>تاریخ منعطف</option></select></label>
+      <form className={`${styles.searchForm} ${product === "bus" ? styles.busSearchForm : ""}`} onFocus={registerStart} onSubmit={submit}>
+        <label><span>{product === "bus" ? "شهر مقصد (اختیاری)" : "مقصد"}</span><input aria-label="مقصد" placeholder={product === "bus" ? "همه مقصدها" : undefined} maxLength={product === "bus" ? 120 : undefined} onChange={(e) => product === "bus" ? setBusDestinations({ ...busDestinations, [scope]: e.target.value }) : setDestinations({ ...destinations, [scope]: e.target.value })} value={destination} /></label>
+        {product !== "bus" && <label><span>تاریخ سفر</span><select aria-label="تاریخ سفر" onChange={(e) => setDate(e.target.value)} value={date}><option>مهر ۱۴۰۵</option><option>آبان ۱۴۰۵</option><option>آذر ۱۴۰۵</option><option>تاریخ منعطف</option></select></label>}
         <div className={styles.passengerField}><span>مسافران</span><PassengerCounter value={travellers} onChange={setTravellers} /></div>
-        <label><span>{product === "visa" ? "نوع درخواست" : "بودجهٔ ماهانه"}</span><select aria-label="بودجه یا نوع درخواست" onChange={(e) => setBudget(e.target.value)} value={budget}>{product === "visa" ? <><option>ویزای توریستی</option><option>بررسی مدارک</option><option>مشاوره ویزا</option></> : <><option>تا ۵ میلیون تومان</option><option>تا ۱۰ میلیون تومان</option><option>تا ۱۵ میلیون تومان</option><option>بیش از ۲۰ میلیون تومان</option></>}</select></label>
-        <button type="submit">{inquiryLabel ? `استعلام ${inquiryLabel}` : "جست‌وجوی سفر"} <span aria-hidden="true">←</span></button>
+        {product !== "bus" && <label><span>{product === "visa" ? "نوع درخواست" : "بودجهٔ ماهانه"}</span><select aria-label="بودجه یا نوع درخواست" onChange={(e) => setBudget(e.target.value)} value={budget}>{product === "visa" ? <><option>ویزای توریستی</option><option>بررسی مدارک</option><option>مشاوره ویزا</option></> : <><option>تا ۵ میلیون تومان</option><option>تا ۱۰ میلیون تومان</option><option>تا ۱۵ میلیون تومان</option><option>بیش از ۲۰ میلیون تومان</option></>}</select></label>}
+        <button type="submit">{product === "bus" ? `مشاهده اتوبوس‌های ${scope === "domestic" ? "داخلی" : "خارجی"}` : inquiryLabel ? `استعلام ${inquiryLabel}` : "جست‌وجوی سفر"} <span aria-hidden="true">←</span></button>
       </form>
-      <p className={styles.searchNote}><span aria-hidden="true">✓</span> {inquiryLabel ? `برای استعلام قیمت و ظرفیت ${inquiryLabel}، به صفحهٔ تماس با کارشناس می‌روی.` : "قیمت کل و نمونهٔ پرداخت ماهانه پیش از ادامهٔ رزرو نمایش داده می‌شود."}</p>
+      <p className={styles.searchNote}><span aria-hidden="true">✓</span> {product === "bus" ? "تاریخ حرکت، مبدأ، پایانه و شرایط اقساط را در مرحله بعد انتخاب کنید." : inquiryLabel ? `برای استعلام قیمت و ظرفیت ${inquiryLabel}، به صفحهٔ تماس با کارشناس می‌روی.` : "قیمت کل و نمونهٔ پرداخت ماهانه پیش از ادامهٔ رزرو نمایش داده می‌شود."}</p>
       </>}
       </div>
     </section>
