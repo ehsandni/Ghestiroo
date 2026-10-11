@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
 import argon2 from "argon2";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -16,6 +17,11 @@ await cp(snapshot, temporary, { recursive: true, dereference: true, filter: sour
   const path = relative(snapshot, source);
   return path !== "data" && !path.startsWith(`data${sep}`) && !basename(source).startsWith(".env");
 } });
+// Standalone tracing can omit helper export targets on Linux/pnpm. Copy the
+// exact installed helper package, not a network dependency or a shared data dir.
+const require = createRequire(import.meta.url);
+const nextRequire = createRequire(require.resolve("next/package.json"));
+await cp(dirname(nextRequire.resolve("@swc/helpers/package.json")), join(temporary, "node_modules/@swc/helpers"), { recursive: true, dereference: true });
 await cp(join(root, ".next/static"), join(temporary, ".next/static"), { recursive: true });
 await cp(join(root, "public"), join(temporary, "public"), { recursive: true });
 await mkdir(join(temporary, "data/account-profiles"), { recursive: true });
