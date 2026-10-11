@@ -40,25 +40,39 @@
   outline-offset: 3px;
 }
 .hero {
-  display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  align-items: center;
-  gap: 40px;
-  padding: 44px 0 34px;
-  min-height: 250px;
+  position: relative;
+  isolation: isolate;
+  min-height: 410px;
+  overflow: hidden;
+  background: #f5f6f5;
+}
+.breadcrumb {
+  display: flex;
+  gap: 12px;
+  padding-top: 24px;
+  color: var(--rail-muted);
+  font-size: 12px;
+}
+.breadcrumb a:hover {
+  color: var(--rail-berry);
+}
+.heroCopy {
+  max-width: 580px;
+  padding: 38px 0 86px;
 }
 .hero h1 {
-  font-size: clamp(27px, 3vw, 40px);
-  line-height: 1.8;
-  font-weight: 750;
-  margin: 10px 0;
+  font-size: clamp(30px, 3.2vw, 44px);
+  line-height: 1.65;
+  font-weight: 760;
+  letter-spacing: -0.8px;
+  margin: 12px 0 14px;
 }
 .hero p {
-  max-width: 540px;
+  max-width: 465px;
   font-size: 14px;
   line-height: 2.1;
   color: var(--rail-muted);
-  margin: 0 0 14px;
+  margin: 0 0 20px;
 }
 .eyebrow {
   display: inline-flex;
@@ -78,19 +92,31 @@
   color: #667266;
 }
 .heroImage {
-  position: relative;
-  height: 218px;
-  overflow: hidden;
-  border-radius: 22px;
-  background: #f3f5f7;
+  position: absolute;
+  inset: 0 35% 0 0;
+  z-index: -1;
+}
+.heroImage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(270deg, #f5f6f5 0%, rgb(245 246 245 / 65%) 24%, transparent 75%),
+    linear-gradient(0deg, #f5f6f5, transparent 25%);
 }
 .heroImage img {
   object-fit: cover;
   object-position: center 48%;
 }
+.heroImage .defaultHeroImage {
+  /* Keep the train on the open side of the banner, away from the copy fade. */
+  object-position: right center;
+  transform: scaleX(-1);
+}
 .searchPanel {
   position: relative;
   z-index: 2;
+  margin-top: -48px;
   background: #fff;
   border: 1px solid var(--rail-line);
   box-shadow: 0 12px 40px #172f4810;
@@ -342,6 +368,122 @@
   border-radius: 13px;
   padding: 18px;
   align-self: start;
+}
+.sidebar {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+}
+.installmentPanel {
+  padding: 18px 14px;
+  border: 1px solid #254763;
+  border-radius: 18px;
+  color: #fff;
+  background: linear-gradient(145deg, #213f5b, #10283f);
+  box-shadow: 0 10px 28px #10283f18;
+}
+.installmentHeading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.installmentIcon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #ffffff12;
+  color: #ffd3e1;
+  font-size: 25px;
+}
+.installmentKicker {
+  font-size: 9px;
+  color: #eab2c7;
+}
+.installmentHeading h3 {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 750;
+}
+.installmentPanel > p {
+  margin: 14px 0;
+  color: #d5e0eb;
+  font-size: 11px;
+  line-height: 1.9;
+}
+.installmentOptions {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+}
+.installmentOptions button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  grid-column: span 2;
+  min-height: 74px;
+  border: 1px solid #ffffff38;
+  border-radius: 11px;
+  color: #fff;
+  background: #ffffff0c;
+  padding: 8px 4px 14px;
+}
+.installmentOptions button:nth-last-child(-n + 2) {
+  grid-column: span 3;
+}
+.installmentOptions strong {
+  font-size: 23px;
+  line-height: 1.3;
+}
+.installmentOptions button > span {
+  font-size: 10px;
+}
+.installmentOptions small {
+  position: absolute;
+  bottom: -5px;
+  font-size: 9px;
+  border-radius: 5px;
+  padding: 0 6px;
+  background: #f7d5e2;
+  color: #711036;
+}
+.installmentOptions button:hover {
+  background: #ffffff24;
+  border-color: #fff;
+}
+.installmentOptions button[aria-pressed="true"] {
+  background: #fff;
+  border-color: #fff;
+  color: #a01243;
+  box-shadow: 0 3px 12px #0002;
+}
+.installmentPanel :focus-visible {
+  outline: 2px solid #ffd3e1;
+  outline-offset: 3px;
+}
+.installmentSelected {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  margin-top: 20px;
+  padding-top: 13px;
+  border-top: 1px solid #ffffff26;
+  font-size: 10px;
+}
+.installmentSelected > span {
+  color: #ffc7dc;
+}
+.installmentFootnote {
+  display: block;
+  margin-top: 7px;
+  font-size: 9px;
+  line-height: 1.8;
+  color: #c2d0df;
 }
 .filters summary {
   font-size: 14px;
@@ -1092,11 +1234,11 @@
   .routeLine strong {
     font-size: 18px;
   }
-  .hero {
-    gap: 25px;
+  .heroCopy {
+    max-width: 520px;
   }
   .heroImage {
-    height: 200px;
+    inset-inline-start: 25%;
   }
   .passengerLayout {
     grid-template-columns: minmax(0, 1fr) 260px;
@@ -1107,24 +1249,26 @@
     padding: 0 20px;
   }
   .hero {
-    grid-template-columns: 1fr;
-    gap: 15px;
-    padding: 26px 0 22px;
-    min-height: 0;
+    min-height: 390px;
   }
   .heroImage {
-    display: none;
+    inset: 0;
+    opacity: 0.28;
+  }
+  .heroImage::after {
+    background:
+      linear-gradient(270deg, #f5f6f5 0%, rgb(245 246 245 / 35%) 70%),
+      linear-gradient(0deg, #f5f6f5, transparent);
+  }
+  .heroCopy {
+    padding: 28px 0 85px;
   }
   .hero h1 {
     font-size: 29px;
-    margin: 5px 0;
   }
   .hero p {
-    font-size: 12px;
+    font-size: 13px;
     max-width: 100%;
-  }
-  .heroNote {
-    display: none;
   }
   .searchPanel {
     padding: 14px;
@@ -1167,6 +1311,22 @@
   }
   .resultsLayout {
     display: block;
+  }
+  .sidebar {
+    margin-bottom: 20px;
+  }
+  .installmentPanel {
+    padding: 18px;
+  }
+  .installmentOptions {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .installmentOptions button,
+  .installmentOptions button:nth-last-child(-n + 2) {
+    grid-column: auto;
+  }
+  .installmentHeading h3 {
+    font-size: 17px;
   }
   .filters {
     margin-bottom: 20px;

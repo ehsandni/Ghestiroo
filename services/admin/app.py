@@ -252,7 +252,8 @@ async def create_case(request:Request,db=Depends(session,scope="function")):
         rail=lead.train_details
         quoted=rail.get("quote")
         if product_id: fail("برای درخواست قطار، پیشنهاد اختصاصی کارشناس را انتخاب کنید.")
-        if policy.months!=12: fail("پرونده قطار به طرح ۱۲ماهه نیاز دارد.")
+        rail_months=quoted["months"] if quoted else rail.get("months",12)
+        if policy.months!=rail_months: fail("مدت طرح پرونده باید با دوره اقساط انتخاب‌شده در درخواست قطار برابر باشد.")
         if quoted and (total!=quoted["total"] or down!=quoted["down_payment"] or fee!=0):
             fail("مبالغ پرونده قطار باید با نسخه تأییدشده درخواست برابر باشند؛ سود در جمع کل محاسبه شده و کارمزد اضافه صفر است.")
         if traveler_count!=lead.travelers: fail("تعداد مسافران باید با درخواست قطار برابر باشد.")
@@ -533,12 +534,19 @@ async def staff_toggle(request:Request,staff_id:str,db=Depends(session,scope="fu
 def settings(request:Request,db=Depends(session,scope="function")):
     require(request,db,"settings")
     from .flight_pricing import default_flight_months
-    return render(request,db,"settings.html",title="شرایط اقساط و تنظیمات",active="settings",policies=list(db.scalars(select(Policy).order_by(Policy.months))),bank=db.get(Setting,"bank"),flight_default_months=default_flight_months(db))
+    from .train_rules import default_installment_months
+    return render(request,db,"settings.html",title="شرایط اقساط و تنظیمات",active="settings",policies=list(db.scalars(select(Policy).order_by(Policy.months))),bank=db.get(Setting,"bank"),flight_default_months=default_flight_months(db),train_default_months=default_installment_months(db))
 
 @app.post("/admin/settings")
 async def settings_save(request:Request,db=Depends(session,scope="function")):
     user,data=await form_data(request,db,"settings")
-    if data.get("section")=="flight_installments":
+    if data.get("section")=="train_finance":
+        months=integer(data.get("default_months"))
+        if months not in {3,4,6,9,12}: fail("دوره انتخابی معتبر نیست.")
+        item=db.get(Setting,"train_finance")
+        if item: item.value={**item.value,"default_months":months}
+        else: db.add(Setting(key="train_finance",value={"default_months":months}))
+    elif data.get("section")=="flight_installments":
         from .flight_pricing import FLIGHT_PERIODS
         months=integer(data.get("default_months"))
         if months not in FLIGHT_PERIODS: fail("دوره پیش‌فرض پرواز باید ۳، ۴، ۶ یا ۹ ماه باشد.")
