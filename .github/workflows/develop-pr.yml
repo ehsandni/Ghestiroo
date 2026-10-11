@@ -103,6 +103,7 @@ jobs:
       - run: pnpm build
       - run: pnpm test:e2e
       - run: pnpm exec playwright test --config playwright.trains.config.ts --output test-results/trains
+      - run: pnpm exec playwright test --config playwright.flights.config.ts --output test-results/flights
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

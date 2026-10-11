@@ -23,7 +23,7 @@ export function PassengerForm({ offer, group, today }: { offer: FlightOffer; gro
   const [requestId, setRequestId] = useState("");
   const pending = useRef(false), submissionKey = useRef("");
   const errorRef = useRef<HTMLDivElement>(null);
-  const returnTo = `/flights/${encodeURIComponent(offer.id)}/passengers?${passengerQuery(group)}`;
+  const returnTo = `/flights/${encodeURIComponent(offer.id)}/passengers?${passengerQuery(group)}&months=${offer.months}`;
   const accountPath = `/account?returnTo=${encodeURIComponent(returnTo)}`;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -46,7 +46,7 @@ export function PassengerForm({ offer, group, today }: { offer: FlightOffer; gro
     try {
       const response = await fetch("/api/flights/requests", { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(35_000), body: JSON.stringify({
         submission_key: submissionKey.current, flight_id: offer.id, offer_version: offer.version, travelers: count, passenger_counts: group, passengers,
-        quote: { price: offer.price, currency: offer.currency, down_payment: offer.downPayment, monthly_installment: offer.monthly },
+        installment_months: offer.months, quote: { price: offer.price, currency: offer.currency, down_payment: offer.downPayment, monthly_installment: offer.monthly },
       }) });
       const result = await response.json();
       if (!response.ok) {
@@ -65,7 +65,7 @@ export function PassengerForm({ offer, group, today }: { offer: FlightOffer; gro
 
   if (sent) return <div className={styles.page}><section className={styles.success} role="status"><span aria-hidden="true">✓</span><h1>اطلاعات مسافران ثبت شد</h1><p>درخواست پرواز {offer.origin} به {offer.destination} برای {count.toLocaleString("fa-IR")} مسافر به کارشناس ارسال شد.</p><p>وضعیت بررسی و پاسخ کارشناس را در حساب خودت پیگیری کن.</p><Link className={styles.primary} href={`/dashboard/requests#request-${requestId}`}>پیگیری درخواست ←</Link><Link href={`/flights?scope=${offer.scope}`}>بازگشت به پروازها</Link></section></div>;
   return <div className={styles.page}>
-    <Link className={styles.back} href={`/flights?scope=${offer.scope}&${passengerQuery(group)}`}>→ بازگشت به پروازها</Link>
+    <Link className={styles.back} href={`/flights?scope=${offer.scope}&${passengerQuery(group)}&months=${offer.months}`}>→ بازگشت به پروازها</Link>
     <ol className={styles.steps} aria-label="مراحل درخواست پرواز"><li>۱ <span>انتخاب پرواز و تعداد</span></li><li aria-current="step">۲ <span>اطلاعات مسافران</span></li><li>۳ <span>ثبت و پیگیری درخواست</span></li></ol>
     <header className={styles.heading}><span>یک قدم نزدیک‌تر به سفر</span><h1>مشخصات هم‌سفرها را کامل کن</h1><p>{passengerSummary(group)} · اطلاعات هر نفر را مطابق مدرک شناسایی او وارد کن. گروه سنی بر اساس سن در تاریخ پرواز رفت محاسبه می‌شود.</p></header>
     <div className={styles.layout}><form onSubmit={submit} className={styles.form}>
@@ -82,11 +82,11 @@ export function PassengerForm({ offer, group, today }: { offer: FlightOffer; gro
             {passport[index] && <><label>تاریخ انقضای گذرنامه (میلادی)<input name={`expiry_${index}`} type="date" required min={offer.inbound ? offer.inbound.arrivalDate || offer.inbound.date : offer.outbound.arrivalDate || offer.outbound.date} /></label><label>نام لاتین مطابق گذرنامه<input name={`latin_first_name_${index}`} required maxLength={100} dir="ltr" autoComplete="off" /></label><label>نام خانوادگی لاتین مطابق گذرنامه<input name={`latin_last_name_${index}`} required maxLength={100} dir="ltr" autoComplete="off" /></label></>}
           </div>
         </fieldset>)}
-        <label className={styles.consent}><input key={offer.version} type="checkbox" required />صحت مشخصات مسافران و شرایط این پرواز را تأیید می‌کنم.</label>
+        <label className={styles.consent}><input key={`${offer.version}-${offer.months}`} type="checkbox" required />صحت مشخصات مسافران و شرایط این پرواز را تأیید می‌کنم.</label>
       </fieldset>
       {error && <div ref={errorRef} tabIndex={-1} role="alert" className={styles.error}><p>{error}</p>{accountNeeded && <p><a href={`/login?next=${encodeURIComponent(accountPath)}`} target="_blank" rel="noopener noreferrer">ورود و تکمیل حساب در پنجرهٔ جدید</a>؛ سپس به همین فرم برگرد و دوباره ثبت را بزن.</p>}{changed && <button type="button" className={styles.detailsButton} onClick={() => router.refresh()}>دریافت اطلاعات به‌روز پرواز</button>}</div>}
       <div className={styles.submitRow}><p>درخواست برای بررسی ظرفیت و هماهنگی سفر ثبت می‌شود.</p><button className={styles.primary} disabled={busy || checking} aria-busy={busy || checking}>{busy ? "در حال ثبت اطلاعات…" : checking ? "در حال بررسی حساب…" : "ثبت اطلاعات و درخواست پرواز ←"}</button></div>
-    </form><aside className={styles.summary}><span className={styles.summaryBadge}>{offer.tripType === "round-trip" ? "رفت‌وبرگشت" : "یک‌طرفه"} · {count.toLocaleString("fa-IR")} مسافر</span><h2>{offer.origin} <span aria-hidden="true">←</span> {offer.destination}</h2><p>{offer.outbound.airline}</p><div className={styles.dates}><span>رفت</span><b>{flightDate(offer.outbound.date)} · <bdi>{offer.outbound.time}</bdi></b>{offer.inbound && <><span>برگشت</span><b>{flightDate(offer.inbound.date)} · <bdi>{offer.inbound.time}</bdi></b></>}</div><button className={styles.detailsButton} type="button" onClick={() => setDetails(true)}>جزئیات و شرایط پرواز ⌄</button><dl><div><dt>مبلغ هر نفر</dt><dd>{flightMoney(offer.price, offer.currency)}</dd></div><div><dt>پیش‌پرداخت مجموع</dt><dd>{flightMoney(offer.downPayment * count, offer.currency)}</dd></div><div className={styles.installment}><dt>۱۲ قسط؛ مبلغ هر قسط مجموع</dt><dd>{flightMoney(offer.monthly * count, offer.currency)}</dd></div><div className={styles.total}><dt>جمع کل {count.toLocaleString("fa-IR")} نفر</dt><dd>{flightMoney(offer.price * count, offer.currency)}</dd></div></dl><p>{passengerSummary(group)}</p><p>مبلغ‌ها بر اساس نرخ فعلی هر نفر در پیشنهاد انتخابی محاسبه شده‌اند؛ نرخ جداگانه‌ای برای کودک یا نوزاد تعریف نشده است.</p></aside></div>
+    </form><aside className={styles.summary}><span className={styles.summaryBadge}>{offer.tripType === "round-trip" ? "رفت‌وبرگشت" : "یک‌طرفه"} · {count.toLocaleString("fa-IR")} مسافر</span><h2>{offer.origin} <span aria-hidden="true">←</span> {offer.destination}</h2><p>{offer.outbound.airline}</p><div className={styles.dates}><span>رفت</span><b>{flightDate(offer.outbound.date)} · <bdi>{offer.outbound.time}</bdi></b>{offer.inbound && <><span>برگشت</span><b>{flightDate(offer.inbound.date)} · <bdi>{offer.inbound.time}</bdi></b></>}</div><button className={styles.detailsButton} type="button" onClick={() => setDetails(true)}>جزئیات و شرایط پرواز ⌄</button><dl><div><dt>مبلغ هر نفر</dt><dd>{flightMoney(offer.price, offer.currency)}</dd></div><div><dt>پیش‌پرداخت مجموع</dt><dd>{flightMoney(offer.downPayment * count, offer.currency)}</dd></div><div className={styles.installment}><dt>{offer.months.toLocaleString("fa-IR")} قسط؛ مبلغ هر قسط مجموع</dt><dd>{flightMoney(offer.monthly * count, offer.currency)}</dd></div><div className={styles.total}><dt>جمع کل {count.toLocaleString("fa-IR")} نفر</dt><dd>{flightMoney(offer.price * count, offer.currency)}</dd></div></dl><p>{passengerSummary(group)}</p><p>مبلغ‌ها بر اساس نرخ فعلی هر نفر در پیشنهاد انتخابی محاسبه شده‌اند؛ نرخ جداگانه‌ای برای کودک یا نوزاد تعریف نشده است.</p></aside></div>
     {details && <FlightDetails offer={offer} onClose={() => setDetails(false)} />}
   </div>;
 }

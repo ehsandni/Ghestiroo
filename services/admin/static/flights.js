@@ -16,11 +16,34 @@ document.querySelectorAll('[data-catalog-kind="tickets"]').forEach(form => {
     form.querySelector('[data-flight-payment-note]').hidden = !flight;
     form.querySelector('[data-flight-currency-error]').hidden = !invalid;
     form.elements.price.readOnly = flight;
+    const flexible = flight && amount('cash_price') > 0;
+    form.elements.down_payment.readOnly = flexible;
+    form.elements.monthly_installment.readOnly = flexible;
     if (flight) {
-      const total = amount('down_payment') + 12 * amount('monthly_installment');
+      const cash = amount('cash_price'), deposit = amount('deposit_percent'), interest = amount('monthly_interest_percent');
+      const output = form.querySelector('[data-flight-total]');
+      if (flexible && (![cash, deposit, interest].every(Number.isSafeInteger) || deposit < 1 || deposit > 99 || interest < 0 || interest > 100)) {
+        output.textContent = 'قیمت نقدی و درصدهای معتبر وارد کنید.';
+        form.elements.price.value = '';
+        return;
+      }
+      const round = (n, d) => Number((2n * n + d) / (2n * d));
+      const plans = flexible ? [3, 4, 6, 9].map(months => {
+        const down = round(BigInt(cash) * BigInt(deposit), 100n);
+        const monthly = round(BigInt(cash) * BigInt(100 - deposit) * BigInt(100 + interest * months), BigInt(10000 * months));
+        return { months, down, monthly, total: down + months * monthly };
+      }) : [];
+      if (flexible) {
+        const base = plans.find(plan => plan.months === 6);
+        form.elements.down_payment.value = String(base.down);
+        form.elements.monthly_installment.value = String(base.monthly);
+      }
+      const total = amount('down_payment') + (flexible ? 6 : 12) * amount('monthly_installment');
       form.elements.price.value = Number.isSafeInteger(total) ? String(total) : '';
-      form.querySelector('[data-flight-total]').textContent = Number.isSafeInteger(total)
-        ? 'جمع کل هر نفر: ' + total.toLocaleString('fa-IR') + ' ' + ({ IRT: 'تومان', USD: 'دلار', EUR: 'یورو' }[currency.value] || currency.value) : 'مبلغ معتبر وارد کنید.';
+      const money = n => n.toLocaleString('fa-IR') + ' ' + ({ IRT: 'تومان', USD: 'دلار', EUR: 'یورو' }[currency.value] || currency.value);
+      output.style.whiteSpace = 'pre-line';
+      output.textContent = flexible ? plans.map(plan => `${plan.months.toLocaleString('fa-IR')} ماهه: هر قسط ${money(plan.monthly)} · جمع کل ${money(plan.total)}`).join('\n')
+        : Number.isSafeInteger(total) ? 'طرح قدیمی ۱۲ماهه · جمع کل هر نفر: ' + money(total) : 'مبلغ معتبر وارد کنید.';
     }
   }
   form.addEventListener('input', update);

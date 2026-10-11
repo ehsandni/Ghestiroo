@@ -8,7 +8,7 @@ from .models import CatalogField
 from .finance import fail, audit
 
 FIELD_TYPES = {"text": "متن کوتاه", "textarea": "متن چندخطی", "number": "عدد صحیح", "select": "فهرست انتخابی", "checkbox": "بله / خیر", "date": "تاریخ", "time": "ساعت", "email": "ایمیل"}
-PROTECTED = {"title", "status", "external_id", "price", "currency", "scope", "transport", "sort_order", "price_mode", "section"}
+PROTECTED = {"title", "status", "external_id", "price", "currency", "scope", "transport", "sort_order", "price_mode", "section", "cash_price", "deposit_percent", "monthly_interest_percent", "down_payment", "monthly_installment"}
 
 
 def protected(field):

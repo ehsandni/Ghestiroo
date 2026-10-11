@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from .models import Catalog
 from .flight_rules import flight_is_publishable
+from .flight_pricing import flight_plans, default_flight_months
 from .catalog_service import digits
 from .finance import fail
 
@@ -48,8 +49,13 @@ def validate_flight_intake(db, payload):
         raise HTTPException(409, "ظرفیت اعلام‌شده کمتر از تعداد مسافران است. انتخاب خود را به‌روز کنید.")
     if type(payload.get("offer_version")) is not int or payload["offer_version"] != offer.version:
         raise HTTPException(409, "اطلاعات یا شرایط پرواز تغییر کرده است؛ جزئیات به‌روز را ببینید و دوباره تأیید کنید.")
-    quote = {"price": offer.price, "currency": offer.currency, "down_payment": details["down_payment"], "monthly_installment": details["monthly_installment"]}
-    if payload.get("quote") != quote:
+    plans = flight_plans(details)
+    months = payload.get("installment_months", default_flight_months(db) if details.get("cash_price") else 12)
+    plan = next((p for p in plans if type(months) is int and p["months"] == months), None)
+    if not plan: fail("دوره اقساط این پرواز معتبر نیست؛ دوباره انتخاب کنید.")
+    quote = {key: plan[key] for key in ("price", "down_payment", "monthly_installment")}
+    quote["currency"] = offer.currency
+    if payload.get("quote") != quote or any(type(payload["quote"].get(key)) is not int for key in ("price", "down_payment", "monthly_installment")):
         raise HTTPException(409, "قیمت یا شرایط پرداخت پرواز تغییر کرده است. اطلاعات به‌روز را ببینید و دوباره تأیید کنید.")
     rows = payload.get("passengers")
     if not isinstance(rows, list) or len(rows) != count:
@@ -98,5 +104,5 @@ def validate_flight_intake(db, payload):
             raise HTTPException(error.status_code, f"مسافر {index + 1}: {error.detail}") from None
     snapshot_keys = ("scope", "origin", "destination_text", "origin_airport", "destination_airport", "departure", "time", "arrival", "arrival_date", "flight_number", "class", "luggage", "trip_type", "return_date", "return_time", "return_arrival", "return_arrival_date", "return_flight_number", "return_class", "return_luggage")
     snapshot = {key: details.get(key, "") for key in snapshot_keys}
-    snapshot.update(id=offer.id, title=offer.title, version=offer.version, **quote)
+    snapshot.update(id=offer.id, title=offer.title, version=offer.version, installment_months=months, **quote)
     return {"offer": snapshot, "passengers": passengers, "passenger_counts": counts}
