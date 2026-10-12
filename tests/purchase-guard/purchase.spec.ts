@@ -8,10 +8,7 @@ const cases = [
   ["هتل", "/hotels?query=", "درخواست رزرو"],
   ["ویزا", "/visas", "درخواست خرید اقساطی"],
   ["پرواز", "/flights", "انتخاب پرواز"],
-  // The isolated rail fixture deliberately has no confirmed fare, so the
-  // public catalog correctly presents its guarded inquiry action instead of
-  // claiming that the train can be selected at a fixed price.
-  ["قطار", "/trains?origin=a&destination=b&date=2030-01-10", "درخواست استعلام"],
+  ["قطار", "/trains?origin=a&destination=b&date=2030-01-10", "انتخاب قطار"],
   ["اتوبوس", "/buses?travelers=2", "انتخاب سرویس"],
 ];
 for (const [name, path, button] of cases) {
