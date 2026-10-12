@@ -870,5 +870,7 @@ from .train_routes import register_trains
 register_trains(app)
 from .buses import register_buses
 register_buses(app, render, redirect)
+from .hotel_routes import register_hotels
+register_hotels(app)
 from .catalog_editor import register_editor
 register_editor(app)
