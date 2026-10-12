@@ -5,7 +5,7 @@ export type FlightScope = "domestic" | "international";
 export type FlightCurrency = "IRT" | "USD" | "EUR";
 export const flightCurrencyLabels: Record<FlightCurrency, string> = { IRT: "تومان", USD: "دلار", EUR: "یورو" };
 export const FLIGHT_MONTHS = 6;
-export const FLIGHT_PERIODS = [3, 4, 6, 9] as const;
+export const FLIGHT_PERIODS = [3, 4, 6, 9, 12] as const;
 export type FlightMonths = typeof FLIGHT_PERIODS[number];
 export const parseFlightMonths = (value: unknown, fallback: FlightMonths = FLIGHT_MONTHS): FlightMonths =>
   FLIGHT_PERIODS.find(months => value === months || value === String(months)) ?? fallback;
@@ -65,7 +65,7 @@ export function mapFlightOffers(catalog: PublishedCatalog, airlines: PublishedRe
         ? [{ months, price, downPayment: down, monthly: payment }] : [];
     }) : baseMonths === 12 && !d.cash_price ? [{ months: 12, price: item.price, downPayment, monthly }] : [];
     const legacy = plans.length === 1 && plans[0].months === 12 && !d.cash_price;
-    if (!legacy && (plans.length !== 4 || !FLIGHT_PERIODS.every(months => plans.some(plan => plan.months === months)))) return [];
+    if (!legacy && (plans.length !== FLIGHT_PERIODS.length || !FLIGHT_PERIODS.every(months => plans.some(plan => plan.months === months)) || plans.some(plan => plan.downPayment !== downPayment))) return [];
     if (!plans.some(plan => plan.months === baseMonths && plan.price === item.price && plan.downPayment === downPayment && plan.monthly === monthly)) return [];
     if (!text(d.origin) || !text(d.destination_text) || !flightDate(text(d.departure)) || text(d.departure) < today) return [];
     if ([d.booking_deadline, d.price_valid_until].some(value => text(value) && text(value) < today)) return [];
@@ -113,9 +113,11 @@ export function defaultFlightFilters(scope: FlightScope = "domestic"): FlightFil
     airline: "", cabin: "", direct: false, luggage: 0, period: "", maxMonthly: "", sort: "recommended" };
 }
 
+export const isLegacyFlightPlan = (offer: FlightOffer) => offer.plans.length === 1 && offer.plans[0].months === 12;
+
 export function flightWithPlan(offer: FlightOffer, months: number): FlightOffer {
   // Legacy manual offers stay explicitly 12-month; no invented cash principal.
-  const plan = offer.plans.find(plan => plan.months === months) || offer.plans.find(plan => plan.months === 12);
+  const plan = offer.plans.find(plan => plan.months === months) || (isLegacyFlightPlan(offer) ? offer.plans[0] : undefined);
   if (!plan) throw new Error("FLIGHT_PLAN_UNAVAILABLE");
   return { ...offer, ...plan };
 }

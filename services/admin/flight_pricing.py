@@ -2,7 +2,7 @@
 from .finance import fail
 from .models import Setting
 
-FLIGHT_PERIODS = (3, 4, 6, 9)
+FLIGHT_PERIODS = (3, 4, 6, 9, 12)
 DEFAULT_FLIGHT_MONTHS = 6
 MAX_AMOUNT = 9_000_000_000_000
 

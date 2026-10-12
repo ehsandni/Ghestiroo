@@ -541,7 +541,7 @@ async def settings_save(request:Request,db=Depends(session,scope="function")):
     if data.get("section")=="flight_installments":
         from .flight_pricing import FLIGHT_PERIODS
         months=integer(data.get("default_months"))
-        if months not in FLIGHT_PERIODS: fail("دوره پیش‌فرض پرواز باید ۳، ۴، ۶ یا ۹ ماه باشد.")
+        if months not in FLIGHT_PERIODS: fail("دوره پیش‌فرض پرواز باید ۳، ۴، ۶، ۹ یا ۱۲ ماه باشد.")
         item=db.get(Setting,"flight_installments")
         value={"default_months":months}
         if item: item.value=value
