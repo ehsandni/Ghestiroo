@@ -7,13 +7,8 @@ import { useEffect, useMemo, useState } from "react";
 import { usePurchaseGuard } from "@/components/purchase-guard";
 import { TravelViewTracker } from "@/components/travel-view-tracker";
 import { PurchaseButton } from "@/app/account/purchase-button";
-import {
-  PassengerPicker,
-  RailDialog,
-  RailIcon,
-  StationPicker,
-  TravelDatePicker,
-} from "./train-controls";
+import { RailDialog, RailIcon } from "./train-controls";
+import { TrainSearchForm } from "./train-search";
 import { PriceSummary, RouteLine, TrainDetails } from "./train-details";
 import {
   countTotal,
@@ -75,47 +70,9 @@ export function TrainBrowser({
   const outbound = offers.find((o) => o.id === applied.outbound),
     returning = applied.trip === "round" && Boolean(outbound);
   const intro = content.find((c) => c.placement === "intro");
-  const stations = [
-    ...new Map(
-      offers
-        .flatMap((o) => [o.origin, o.destination])
-        .map((station) => [station.id, station]),
-    ).values(),
-  ];
-  const origins = stations.filter(
-    (station) =>
-      offers.some((o) => o.origin.id === station.id) ||
-      station.id === filters.origin,
-  );
-  const viewedOrigin = stations.find(station => station.id === applied.origin);
-  const viewedDestination = stations.find(station => station.id === applied.destination);
-  const destinations = stations.filter(
-    (station) =>
-      !filters.origin ||
-      offers.some(
-        (o) =>
-          o.origin.id === filters.origin && o.destination.id === station.id,
-      ) ||
-      station.id === filters.destination,
-  );
-  const matching = offers.filter(
-    (o) =>
-      (!filters.origin || o.origin.id === filters.origin) &&
-      (!filters.destination || o.destination.id === filters.destination),
-  );
-  const policies = matching.map((o) => o.policy).filter((p) => p !== null);
-  const policy =
-    policies.length &&
-    policies.every(
-      (p) =>
-        p.infant_months === policies[0].infant_months &&
-        p.child_months === policies[0].child_months &&
-        p.max_people === policies[0].max_people &&
-        p.companion_years === policies[0].companion_years &&
-        p.infants_per_companion === policies[0].infants_per_companion,
-    )
-      ? policies[0]
-      : null;
+  const stations = [...new Map(offers.flatMap((offer) => [offer.origin, offer.destination]).map((station) => [station.id, station])).values()];
+  const viewedOrigin = stations.find((station) => station.id === applied.origin);
+  const viewedDestination = stations.find((station) => station.id === applied.destination);
   const routes = [
     ...new Map(
       offers.map((o) => [`${o.origin.id}:${o.destination.id}`, o]),
@@ -242,127 +199,9 @@ export function TrainBrowser({
       <div className={s.container}>
         <section
           className={s.searchPanel}
-          aria-labelledby="rail-search-heading"
+          aria-label="جست‌وجوی بلیط قطار"
         >
-          <div className={s.searchTop}>
-            <h2 id="rail-search-heading">جست‌وجوی بلیط قطار</h2>
-            <div className={s.quotaSwitch} role="group" aria-label="سهمیه مسافران">
-              {[
-                "general",
-                ...new Set(offers.map((o) => o.quota).filter((q) => q !== "general")),
-              ].map((q) => (
-                <button
-                  type="button"
-                  key={q}
-                  aria-pressed={filters.quota === q}
-                  onClick={() => change({ quota: q })}
-                >
-                  {quotaLabels[q]}
-                </button>
-              ))}
-            </div>
-          </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const message = searchError(filters, today);
-              if (message) {
-                setError(message);
-                return;
-              }
-              navigate({ ...filters, outbound: "" });
-            }}
-          >
-            <div className={s.settings}>
-              <div className={s.segments} role="group" aria-label="نوع سفر">
-                {[
-                  ["one", "یک‌طرفه"],
-                  ["round", "رفت‌وبرگشت"],
-                ].map(([value, label]) => (
-                  <button
-                    type="button"
-                    key={value}
-                    aria-pressed={filters.trip === value}
-                    onClick={() => change({ trip: value })}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              {offers.some((o) => o.private_compartment) && (
-                <label className={s.checkbox}>
-                  <input
-                    type="checkbox"
-                    checked={filters.private}
-                    onChange={(e) => change({ private: e.target.checked })}
-                  />
-                  کوپه دربست می‌خواهم
-                </label>
-              )}
-              <span className={s.settingsNote}>
-                پیش‌پرداخت + {fa(filters.months)} قسط
-              </span>
-            </div>
-            <div
-              className={`${s.searchFields} ${filters.trip === "round" ? s.roundSearch : ""}`}
-            >
-              <StationPicker
-                label="مبدأ"
-                value={filters.origin}
-                options={origins}
-                onChange={(id) => change({ origin: id, destination: "" })}
-              />
-              <button
-                type="button"
-                className={s.swap}
-                aria-label="جابه‌جایی مبدأ و مقصد"
-                onClick={() =>
-                  change({
-                    origin: filters.destination,
-                    destination: filters.origin,
-                  })
-                }
-              >
-                <RailIcon kind="swap" />
-              </button>
-              <StationPicker
-                label="مقصد"
-                value={filters.destination}
-                options={destinations}
-                onChange={(id) => change({ destination: id })}
-              />
-              <TravelDatePicker
-                label="تاریخ رفت"
-                value={filters.date}
-                min={today}
-                onChange={(date) =>
-                  change({
-                    date,
-                    return_date:
-                      filters.return_date < date ? "" : filters.return_date,
-                  })
-                }
-              />
-              {filters.trip === "round" && (
-                <TravelDatePicker
-                  label="تاریخ برگشت"
-                  value={filters.return_date}
-                  min={filters.date || today}
-                  onChange={(return_date) => change({ return_date })}
-                />
-              )}
-              <PassengerPicker
-                value={filters.counts}
-                onChange={(counts) => change({ counts })}
-                policy={policy}
-                seatSupported={policies.some((p) => p.infant_seat)}
-              />
-              <button className={s.primary} type="submit">
-                <RailIcon kind="search" />
-                جست‌وجو
-              </button>
-            </div>
-          </form>
+          <TrainSearchForm catalog={catalog} filters={filters} onChange={change} onError={setError} onSubmit={navigate} />
         </section>
         {(error || resultError) && (
           <p role="alert" className={s.error}>

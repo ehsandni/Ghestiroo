@@ -79,3 +79,5 @@
   .dateField > summary:focus-visible .dateValue, .dateField[open] .dateValue { outline-color: Highlight; }
 }
 @media (prefers-reduced-motion: reduce) { .submit { transition: none; } }
+.panel.embedded { width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.embedded .hints { margin-top: 0; }
