@@ -45,6 +45,7 @@ def test_public_destinations_and_private_data(client):
     assert "PRIVATE" not in response.text and "hotel-hidden" not in response.text
     hotel = next(row for row in response.json()["items"] if row["scope"] == "international")
     assert hotel["country"] == "ترکیه" and hotel["city"] == "استانبول"
+    assert hotel["extra_fields"] == [dict(key="custom_view", label="نمای اتاق", value="رو به باغ")]
 
 def test_all_periods_quote_entire_stay_once_and_capacity(client):
     hotel = quote(client)

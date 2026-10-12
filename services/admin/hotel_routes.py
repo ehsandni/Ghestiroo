@@ -15,14 +15,29 @@ from .journey import portal_customer
 def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
-def hotel_data(item, countries, destinations, stay, details):
+def extra_fields(fields, details):
+    result = []
+    for field in fields:
+        if not field.active or not field.public or not field.key.startswith("custom_"):
+            continue
+        if field.scope and field.scope != details.get("scope"):
+            continue
+        value = details.get(field.key)
+        if value is None or value == "" or not isinstance(value, (str, int, bool)):
+            continue
+        if isinstance(value, bool): value = "بله" if value else "خیر"
+        elif field.field_type == "select": value = dict(field.options).get(str(value), value)
+        result.append(dict(key=field.key, label=field.label, value=value))
+    return result
+
+def hotel_data(item, countries, destinations, stay, details, fields):
     destination = destinations.get(details.get("destination"))
     country = countries.get(details.get("country") or (destination.details.get("country") if destination else ""))
     return dict(id=item.id, version=item.version, title=item.title, scope=details.get("scope"),
         country=country.title if country else "", province=details.get("province", ""),
         city=details.get("city") or (destination.title if destination else ""),
         **{key: details.get(key, "") for key in ("latin_title", "district", "address", "stars", "summary", "body", "rules", "refund_rules", "amenities", "image", "alt", "gallery", "check_in", "check_out", "local_charges", "entry_requirements", "passport_notes", "reception_documents")},
-        rooms=public_rooms(item.details, stay))
+        rooms=public_rooms(item.details, stay), extra_fields=extra_fields(fields, details))
 
 async def payload(request):
     if not request.headers.get("content-type", "").startswith("application/json"): raise HTTPException(415)
@@ -43,7 +58,7 @@ def register_hotels(app):
         countries = {row.id: row for row in records if row.kind == "countries"}
         destinations = {row.id: row for row in records if row.kind == "destinations"}
         fields = definitions(db, "hotels")
-        items = [hotel_data(row, countries, destinations, stay, public_details(db, "hotels", row.details, fields))
+        items = [hotel_data(row, countries, destinations, stay, public_details(db, "hotels", row.details, fields), fields)
                  for row in records if row.kind == "hotels" and row.details.get("scope") in {"domestic", "international"}]
         return {"items": items, "stay": stay, "today": today().isoformat()}
 

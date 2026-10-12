@@ -17,15 +17,20 @@ def room(identifier="double", price=3_000_000, **changes):
         refund_rules="شرایط لغو آزمایشی؛ فقط برای بررسی رابط.") | changes
 
 def seed(db):
-    from services.admin.models import Catalog, ManagedFile, WebsiteUser
+    from services.admin.models import Catalog, CatalogField, ManagedFile, WebsiteUser
     from services.admin.storage import UPLOADS
     db.add(WebsiteUser(id=USER_ID, email="hotel@example.test", name="مسافر آزمایشی", phone="09123456789", password_hash="test-only"))
     db.add(Catalog(id="hotel-country-tr", kind="countries", title="ترکیه", status="published", details={"flag": "TR"}))
+    db.add_all([
+        CatalogField(kind="hotels", key="custom_view", label="نمای اتاق", field_type="select", options=[["", "انتخاب کنید…"], ["garden", "رو به باغ"]], active=True, public=True),
+        CatalogField(kind="hotels", key="custom_private", label="PRIVATE-LABEL", field_type="text", active=True, public=False),
+        CatalogField(kind="hotels", key="custom_disabled", label="PRIVATE-DISABLED", field_type="text", active=False, public=True),
+    ])
     base = dict(scope="domestic", city="کیش", province="هرمزگان", address="بلوار ساحلی، نشانی آزمایشی", stars=5,
         summary="اقامت آرام در کنار ساحل با صبحانه", body="این هتل و تمام قیمت‌های آن فقط برای تست رابط هستند.",
         amenities="اینترنت\nاستخر\nرستوران\nپارکینگ\nپذیرش شبانه‌روزی", check_in="14:00", check_out="12:00",
         deposit_percent=30, monthly_interest_percent=6, price_source="PRIVATE-HOTEL-SOURCE", internal_note="PRIVATE-HOTEL-NOTE",
-        rules="شرایط پذیرش آزمایشی", room_offers=[room(), room("suite", 4_600_000, room="سوئیت خانوادگی", occupancy=4, area=58, bed="یک تخت دونفره و دو تخت یک‌نفره"), room("closed", room="اتاق تکمیل ظرفیت", availability="sold_out", rooms_available=0)])
+        custom_view="garden", custom_private="PRIVATE-VALUE", custom_disabled="PRIVATE-HIDDEN", rules="شرایط پذیرش آزمایشی", room_offers=[room(), room("suite", 4_600_000, room="سوئیت خانوادگی", occupancy=4, area=58, bed="یک تخت دونفره و دو تخت یک‌نفره"), room("closed", room="اتاق تکمیل ظرفیت", availability="sold_out", rooms_available=0)])
     root = Path(__file__).resolve().parents[2]
     for suffix in ("kish", "istanbul", "antalya"):
         filename = f"hotel-{suffix}.webp"

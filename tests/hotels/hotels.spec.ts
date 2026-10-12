@@ -72,6 +72,9 @@ test("complete account sends an authoritative hotel request and can track it", a
 });
 test("keyboard details and accessibility", async ({ page }) => {
   await page.goto(detail);
+  await expect(page.locator("#hotel-about dt").filter({ hasText: "نمای اتاق" })).toBeVisible();
+  await expect(page.locator("#hotel-about dd").filter({ hasText: "رو به باغ" })).toBeVisible();
+  await expect(page.locator("#main-content")).not.toContainText("PRIVATE");
   const room = page.getByRole("article", { name: "اتاق دوتخته رو به باغ", exact: true });
   await room.locator("summary").filter({ hasText: "جزئیات اتاق" }).focus(); await page.keyboard.press("Enter");
   await expect(room.getByText("شرایط لغو آزمایشی؛ فقط برای بررسی رابط.", { exact: true })).toBeVisible();

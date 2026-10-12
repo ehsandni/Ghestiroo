@@ -185,6 +185,10 @@
 .infoSection h2 { margin: 0 0 16px; font-size: 21px; }
 .infoSection h3 { font-size: 15px; }
 .infoSection p { color: var(--hotel-muted); font-size: 13px; white-space: pre-line; }
+.extraFields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.extraFields > div { min-width: 0; padding-top: 12px; border-top: 1px solid #e5e7e9; }
+.extraFields dt { font-size: 12px; font-weight: 650; }
+.extraFields dd { margin: 5px 0 0; color: var(--hotel-muted); font-size: 12px; white-space: pre-line; overflow-wrap: anywhere; }
 .amenities { display: grid; grid-template-columns: repeat(3,1fr); gap: 15px; padding: 0; list-style: none; font-size: 12px; }
 .amenities li { display: flex; gap: 8px; align-items: center; }
 .amenities span { color: #56775d; }
@@ -283,6 +287,7 @@
   .roomMain { padding: 20px; }
   .roomPayment { padding: 4px 20px 20px; border-inline-start: 0; border-top: 1px solid #e9eaeb; }
   .infoSection { padding: 22px 18px; }
+  .extraFields { grid-template-columns: 1fr; }
   .amenities { grid-template-columns: repeat(2,1fr); }
   .dialog { padding: 20px; }
   .dialog header h2 { font-size: 18px; }
