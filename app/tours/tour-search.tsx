@@ -9,12 +9,10 @@ import styles from "./tour-search.module.css";
 
 type Options = { destinations: string[]; origins: string[]; carriers: string[] };
 
-function SearchIcon({ kind }: { kind: "pin" | "calendar" | "people" | "wallet" | "filter" }) {
+function SearchIcon({ kind }: { kind: "calendar" | "people" | "filter" }) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {kind === "pin" ? <><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" /><circle cx="12" cy="10" r="2.5" /></>
-      : kind === "calendar" ? <><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M7 3v4m10-4v4M3 11h18m-14 5h3m4 0h3" /></>
+    {kind === "calendar" ? <><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M7 3v4m10-4v4M3 11h18m-14 5h3m4 0h3" /></>
       : kind === "people" ? <><circle cx="9" cy="7" r="3" /><path d="M3 21v-3a6 6 0 0 1 12 0v3M17 4a3 3 0 0 1 0 6m2 11v-3a6 6 0 0 0-2-4" /></>
-      : kind === "wallet" ? <><rect x="3" y="5" width="18" height="15" rx="3" /><path d="M3 9h18m0 4h-5v4h5" /></>
       : <><path d="M3 7h18M3 17h18" /><circle cx="9" cy="7" r="2" fill="white" /><circle cx="15" cy="17" r="2" fill="white" /></>}
   </svg>;
 }
@@ -39,21 +37,22 @@ export function TourSearch({ filters, title, options, today }: { filters: Filter
   function closeDates() { if (dates.current) dates.current.open = false; dateTrigger.current?.focus(); }
 
   return <section className={styles.panel} aria-labelledby="tour-search-heading">
-    <div className={styles.top}><div><span className={styles.kicker}>جست‌وجوی تور</span><h2 id="tour-search-heading">{title}</h2></div>
+    <div className={styles.top}><h2 id="tour-search-heading">{title}</h2>
       <nav className={styles.scopes} aria-label="نوع تور">{[["all", "همه تورها"], ["international", "تور خارجی"], ["domestic", "تور داخلی"]].map(([type, label]) =>
         <Link key={type} href={tourUrl(filtersFrom({ type }))} aria-current={filters.type === type ? "page" : undefined}>{label}</Link>)}</nav>
     </div>
     <Form action="/tours" scroll={false} onSubmit={() => { if (dates.current) dates.current.open = false; }}>
       <input type="hidden" name="type" value={filters.type} />
+      <div className={styles.hints}><span>سقف بودجه برای هر نفر در ارز انتخاب‌شده</span><span>یک پیش‌پرداخت + ۱۲ قسط ماهانه</span></div>
       <div className={styles.mainFields}>
-        <label className={styles.field}><span className={styles.caption}><SearchIcon kind="pin" />مقصد</span>
+        <label className={styles.field}><span className={styles.caption}>مقصد</span>
           <input name="destination" list="tour-destinations" defaultValue={filters.destination} placeholder="شهر، کشور یا نام تور" maxLength={160} autoComplete="off" />
           <datalist id="tour-destinations">{options.destinations.map(value => <option key={value} value={value} />)}</datalist>
         </label>
         <details className={styles.dateField} ref={dates}
           onBlur={event => { if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }}
           onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); closeDates(); } }}>
-          <summary ref={dateTrigger}><span className={styles.caption}><SearchIcon kind="calendar" />زمان حرکت</span><span className={styles.dateValue}>{dateLabel}<span aria-hidden="true">⌄</span></span></summary>
+          <summary ref={dateTrigger}><span className={styles.caption}>زمان حرکت</span><span className={styles.dateValue}><span>{dateLabel}</span><SearchIcon kind="calendar" /></span></summary>
           <div className={styles.datePanel}>
             <div className={styles.dateInputs}>
               <label>تاریخ حرکت از<input aria-label="تاریخ حرکت از" name="date" type="date" min={today} value={date} onChange={event => { setDate(event.target.value); if (until && until < event.target.value) setUntil(""); }} />{date && <small>{persianDate(date)}</small>}</label>
@@ -63,17 +62,16 @@ export function TourSearch({ filters, title, options, today }: { filters: Filter
             <div className={styles.dateActions}><button type="button" onClick={() => { setDate(""); setUntil(""); }}>همه زمان‌ها</button><button type="button" onClick={closeDates}>تأیید بازه</button></div>
           </div>
         </details>
-        <label className={styles.field}><span className={styles.caption}><SearchIcon kind="people" />تعداد مسافر</span>
-          <select aria-label="تعداد مسافر" name="travelers" defaultValue={filters.travelers}>{Array.from({ length: 9 }, (_, i) => <option key={i} value={i + 1}>{(i + 1).toLocaleString("fa-IR")} نفر</option>)}</select>
+        <label className={styles.field}><span className={styles.caption}>تعداد مسافر</span>
+          <span className={styles.travelers}><SearchIcon kind="people" /><select aria-label="تعداد مسافر" name="travelers" defaultValue={filters.travelers}>{Array.from({ length: 9 }, (_, i) => <option key={i} value={i + 1}>{(i + 1).toLocaleString("fa-IR")} نفر</option>)}</select></span>
         </label>
-        <div className={styles.field}><label className={styles.caption} htmlFor="tour-budget"><SearchIcon kind="wallet" />سقف قسط ماهانه</label>
-          <div className={styles.money}><input id="tour-budget" name="budget" inputMode="numeric" defaultValue={filters.budget || ""} placeholder="بدون محدودیت" maxLength={20} />
-            <select name="currency" aria-label="واحد پول بودجه و مرتب‌سازی" value={currency} onChange={event => setCurrency(event.target.value)}><option value="">انتخاب ارز</option>{Object.entries(currencies).filter(([key]) => filters.type === "domestic" ? key === "IRT" : filters.type === "international" ? key !== "IRT" : true).map(([key, value]) => <option value={key} key={key}>{value}</option>)}</select>
+        <div className={styles.field}><label className={styles.caption} htmlFor="tour-budget">سقف قسط ماهانه</label>
+          <div className={styles.money}><input id="tour-budget" name="budget" inputMode="numeric" defaultValue={filters.budget || ""} placeholder="نامحدود" maxLength={20} />
+            <select name="currency" aria-label="واحد پول بودجه و مرتب‌سازی" value={currency} onChange={event => setCurrency(event.target.value)}><option value="">ارز</option>{Object.entries(currencies).filter(([key]) => filters.type === "domestic" ? key === "IRT" : filters.type === "international" ? key !== "IRT" : true).map(([key, value]) => <option value={key} key={key}>{value}</option>)}</select>
           </div>
         </div>
-        <SearchButton />
+        <SearchButton className={styles.submit} />
       </div>
-      <div className={styles.hints}><span>یک پیش‌پرداخت + ۱۲ قسط ماهانه</span><span>سقف بودجه برای هر نفر در ارز انتخاب‌شده</span></div>
       <details className={styles.advanced} open={advancedCount > 0}><summary><span><SearchIcon kind="filter" />فیلترهای بیشتر{advancedCount > 0 && <b>{advancedCount.toLocaleString("fa-IR")}</b>}</span><span aria-hidden="true">⌄</span></summary>
         <div className={styles.advancedFields}>
           <label>مبدأ<select name="origin" defaultValue={filters.origin}><option value="">همه مبدأها</option>{choices(options.origins, filters.origin).map(value => <option key={value}>{value}</option>)}</select></label>

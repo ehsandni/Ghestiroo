@@ -14,9 +14,9 @@ export function TourPhoto({ src, alt, hero = false }: { src: string; alt: string
   </div>;
 }
 
-export function SearchButton() {
+export function SearchButton({ className = styles.primary }: { className?: string }) {
   const { pending } = useFormStatus();
-  return <button className={styles.primary} disabled={pending}>{pending ? "در حال جست‌وجو…" : "جست‌وجوی تور"}<span aria-hidden="true">←</span></button>;
+  return <button type="submit" className={className} disabled={pending}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></svg>{pending ? "در حال جست‌وجو…" : "جست‌وجوی تور"}</button>;
 }
 
 export function TourPreview({ title, id, children }: { title: string; id: string; children: ReactNode }) {
