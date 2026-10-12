@@ -5,7 +5,7 @@ import { completePurchaseProfile } from "../e2e/helpers/profile";
 
 const cases = [
   ["تور", "/tours/istanbul-city-shopping", "ادامه و انتخاب تور"],
-  ["هتل", "/hotels?query=", "درخواست رزرو"],
+  ["هتل", "/hotels/hotel-one?date=2030-01-10&until=2030-01-12", "رزرو این اتاق"],
   ["ویزا", "/visas", "درخواست خرید اقساطی"],
   ["پرواز", "/flights", "انتخاب پرواز"],
   ["قطار", "/trains?origin=a&destination=b&date=2030-01-10", "انتخاب قطار"],

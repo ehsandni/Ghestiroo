@@ -73,6 +73,7 @@ jobs:
       - run: python -m pytest services/admin/test_admin.py -q
       - run: python -m pytest tests/trains/test_train_service.py -q
       - run: python -m pytest tests/buses/test_buses.py -q
+      - run: python -m pytest tests/hotels/test_hotels.py -q
 
   e2e:
     if: ${{ github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft }}
@@ -105,6 +106,7 @@ jobs:
       - run: pnpm exec playwright test --config playwright.trains.config.ts --output test-results/trains
       - run: pnpm exec playwright test --config playwright.flights.config.ts --output test-results/flights
       - run: pnpm exec playwright test --config playwright.company-logos.config.ts --output test-results/company-logos
+      - run: pnpm exec playwright test --config playwright.hotels.config.ts --output test-results/hotels
       - run: pnpm exec playwright test --config playwright.catalog-editor.config.ts --output test-results/catalog-editor
       - uses: actions/upload-artifact@v4
         if: failure()

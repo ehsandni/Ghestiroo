@@ -44,6 +44,7 @@ const backend = createServer((request, response) => {
   if (path === "/internal/trains") data = { offers: [rail], content: [], today: new Date().toISOString().slice(0, 10), car_transport: false };
   if (path === "/internal/buses/catalog") data = { offers: [bus], content: [] };
   if (path === "/internal/catalog/tickets") data = { items: [flight], fields: [] };
+  if (path === "/internal/hotels") data = { today: "2026-10-12", stay: { checkin: "2030-01-10", checkout: "2030-01-12", rooms: 1, guests: 2, nights: 2 }, items: [{ id: "hotel-one", version: 1, title: "هتل آزمایشی", scope: "domestic", city: "کیش", province: "هرمزگان", country: "", address: "آزمایشی", stars: 4, amenities: "", gallery: [], rooms: [{ external_id: "double", room: "اتاق دوتخته", occupancy: 2, availability: "on_request", requestable: true, plans: [], currency: "IRT", starts: "2030-01-01", ends: "2030-12-31", board: "صبحانه" }] }] };
   if (path === "/internal/catalog/hotels" || path === "/internal/catalog/visas") data = { items: [{ id: "service-one", title: "خدمت آزمایشی", price: 1000000, currency: "IRT", details: { scope: "domestic" } }], fields: [{ key: "title", label: "عنوان", type: "text", options: [], custom: false }] };
   if (path === "/internal/customer/requests") data = { requests: [] };
   if (path === "/internal/customer/cases") data = { cases: [], notifications: [], bank: {} };
