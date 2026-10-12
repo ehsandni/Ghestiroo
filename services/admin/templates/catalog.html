@@ -36,7 +36,7 @@
               <textarea name="{{ field.key }}" rows="4" {% if required %}required{% endif %}>{{ value }}</textarea>
             {% elif field.type in ['select','relation'] %}
               <select name="{{ field.key }}" {% if required %}required{% endif %}>
-                {% if field.type=='relation' %}<option value="">انتخاب کنید…</option>{% for target in relations[field.target] %}<option value="{{ target.id }}" {% if field.target=='airlines' %}data-carrier-transport="{{ target.details.get('transport','flight') }}"{% endif %} {% if value==target.id %}selected{% endif %}>{{ target.title }}</option>{% endfor %}
+                {% if field.type=='relation' %}<option value="">انتخاب کنید…</option>{% for target in relations[field.target] if kind!='train-vehicles' or field.target!='airlines' or target.details.get('transport')=='train' %}<option value="{{ target.id }}" {% if field.target=='airlines' %}data-carrier-transport="{{ target.details.get('transport','flight') }}"{% endif %} {% if value==target.id %}selected{% endif %}>{{ target.title }}</option>{% endfor %}
                 {% else %}{% for key,label in field.options %}<option value="{{ key }}" {% if value==key %}selected{% endif %}>{{ label }}</option>{% endfor %}{% endif %}
               </select>
             {% elif field.type in ['file','files'] %}

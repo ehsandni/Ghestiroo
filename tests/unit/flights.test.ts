@@ -8,6 +8,22 @@ const record = (details: Record<string, unknown> = {}, overrides: Partial<Publis
 });
 const map = (items: PublishedRecord[]) => mapFlightOffers({ items, fields: [] }, [], "2026-10-10");
 
+it("reuses current company names and logos for outbound and return flights", () => {
+  const carrier = (id: string, title: string, image: string): PublishedRecord => ({ id, title, price: 0, currency: "IRT", details: { transport: "flight", image } });
+  const ticket = record({ airline: "out-carrier", return_airline: "back-carrier", trip_type: "round-trip", return_date: "2030-01-15", return_time: "12:00" });
+  const carriers = [carrier("out-carrier", "شرکت رفت", "a".repeat(32)), carrier("back-carrier", "شرکت برگشت", "b".repeat(32))];
+  const [offer] = mapFlightOffers({ items: [ticket], fields: [] }, carriers, "2026-10-10");
+  expect(offer.outbound.airline).toBe("شرکت رفت");
+  expect(offer.outbound.logo).toBe(`/api/catalog/media/${"a".repeat(32)}`);
+  expect(offer.inbound?.logo).toBe(`/api/catalog/media/${"b".repeat(32)}`);
+  carriers[0].title = "نام جدید";
+  carriers[0].details.image = "c".repeat(32);
+  const [updated] = mapFlightOffers({ items: [ticket], fields: [] }, carriers, "2026-10-10");
+  expect(updated.outbound.airline).toBe("نام جدید");
+  expect(updated.outbound.logo).toContain("c".repeat(32));
+  expect(ticket.details.image).toBeUndefined();
+});
+
 describe("published flight payment and filtering", () => {
   const plans = [
     { months: 3, price: 11259999, down_payment: 3000000, monthly_installment: 2753333 },

@@ -10,7 +10,7 @@ def configure(catalog, f, common, media, content):
         f("city", "شهر", publish_required=True), f("code", "کد رسمی ایستگاه"),
         f("aliases", "نام‌های دیگر برای جست‌وجو"), *media])
     catalog["train-vehicles"] = item("قطارها و واگن‌ها", [*common,
-        f("carrier", "شرکت ریلی", "relation", target="airlines", publish_required=True),
+        f("carrier", "شرکت ریلی", "relation", target="airlines", publish_required=True, help="نام و لوگو از شرکت انتخاب‌شده خوانده می‌شود؛ نیازی به بارگذاری لوگو برای هر قطار نیست."),
         f("number", "شماره قطار", publish_required=True),
         f("wagon", "نوع واگن", "select", options=[("compartment", "کوپه‌ای"), ("saloon", "سالنی")]),
         f("beds", "ظرفیت هر کوپه", "number", when={"wagon": ["compartment"]}, publish_required=True),

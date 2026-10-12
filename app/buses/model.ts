@@ -8,7 +8,7 @@ export type BusScope = "domestic" | "international";
 export const scopeLabels: Record<BusScope, string> = { domestic: "داخلی", international: "خارجی" };
 export type BusOffer = {
   id: string; revision: string; title: string; scope: BusScope;
-  company: { id: string; title: string }; vehicle: { id: string; title: string; model: string; grade: string } | null;
+  company: { id: string; title: string; image?: string }; vehicle: { id: string; title: string; model: string; grade: string } | null;
   origin: Place; destination: Place; boarding: { id: string; title: string; address: string } | null; alighting: { id: string; title: string; address: string } | null;
   departure: string; departure_date: string; arrival: string | null; arrival_approximate: boolean; duration_minutes: number | null;
   availability: "available" | "on_request" | "sold_out" | "closed"; capacity: number | null;

@@ -41,6 +41,32 @@ def quote(r,**kw):
 def change(record,**kw):
     with SessionLocal.begin() as db:
         row=db.get(Catalog,record.id);row.details={**row.details,**kw}
+
+def test_shared_rail_logo_upload_is_reused_and_updated(client, records):
+    import io
+    from PIL import Image
+    buffer = io.BytesIO()
+    Image.new("RGBA", (80, 40), (255, 0, 0, 0)).save(buffer, "PNG")
+    token = re.search(r'name="csrf" value="([^"]+)"', client.get("/admin").text).group(1)
+    with SessionLocal() as db:
+        carrier = db.get(Catalog, records["carrier"].id)
+        data = dict(csrf=token, id=carrier.id, version=carrier.version, title=carrier.title, status="published", transport="train")
+    saved = client.post("/admin/catalog/airlines/save", data=data, files={"image":("logo.png", buffer.getvalue(), "image/png")}, follow_redirects=False)
+    assert saved.status_code == 303, saved.text
+    with SessionLocal() as db:
+        offers = [public_offer(db, db.get(Catalog, records[key].id)) for key in ("out", "back")]
+        logo = offers[0]["carrier"]["image"]
+        assert logo and offers[1]["carrier"]["image"] == logo
+        assert not db.get(Catalog, records["out"].id).details.get("image")
+        carrier = db.get(Catalog, records["carrier"].id)
+        data.update(version=carrier.version, title="نام جدید شرکت ریلی")
+    response = client.get("/internal/public-files/" + logo)
+    assert response.status_code == 200
+    assert Image.open(io.BytesIO(response.content)).getpixel((0, 0))[3] == 0
+    assert client.post("/admin/catalog/airlines/save", data=data, follow_redirects=False).status_code == 303
+    with SessionLocal() as db:
+        current = public_offer(db, db.get(Catalog, records["out"].id))["carrier"]
+        assert current["title"] == data["title"] and current["image"] == logo
 def account():
     identifier=str(uuid4())
     with SessionLocal.begin() as db:db.add(WebsiteUser(id=identifier,email=identifier+"@test.invalid",name="آزمون",phone="09"+str(int(uuid4().hex[:12],16))[:9],password_hash="test-only"))

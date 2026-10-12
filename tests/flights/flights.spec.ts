@@ -55,14 +55,15 @@ test("admin controls the default period and previews formula prices", async ({ p
   const token = (await login.text()).match(/name="csrf" value="([^"]+)"/)![1];
   await page.request.post(origin + "/admin/login", { form: { csrf: token, username: "flighttest", password: "Flight-test-only-Password-4689" } });
   await page.goto(origin + "/admin/settings#flight-installments");
-  await expect(page.locator('[name="default_months"]')).toHaveValue("6");
-  await page.locator('[name="default_months"]').selectOption("4");
+  const flightDefaultMonths = page.locator("#flight-installments [name=default_months]");
+  await expect(flightDefaultMonths).toHaveValue("6");
+  await flightDefaultMonths.selectOption("4");
   await page.getByRole("button", { name: "ذخیره پیش‌فرض پرواز" }).click();
   await page.goto("/flights?trip_type=round-trip");
   await expect(page.getByRole("button", { name: "اقساط ۴ ماهه" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator('article[aria-label^="پرواز"]')).toContainText("۲٬۱۷۰٬۰۰۰ تومان");
   await page.goto(origin + "/admin/settings#flight-installments");
-  await page.locator('[name="default_months"]').selectOption("6");
+  await page.locator("#flight-installments [name=default_months]").selectOption("6");
   await page.getByRole("button", { name: "ذخیره پیش‌فرض پرواز" }).click();
   await page.goto(origin + "/admin/catalog/tickets?edit=flight-test-shiraz");
   await expect(page.locator('[name="cash_price"]')).toHaveValue("10000000");
