@@ -4,7 +4,8 @@ import { TourDetailPage } from "./tour-detail.page";
 // These two tests cover client retry/consent behavior only. The real account gate is
 // covered in detail.spec.ts; the authenticated request/finance boundary is covered in Python.
 // No user is created and no request is written: only the action result and final POST are mocked.
-test.describe.configure({ timeout: 60_000 });
+// This dev-server suite may compile both checkout and login on the first visit.
+test.describe.configure({ timeout: 120_000 });
 const selection = "departure=D1&transport=T1&hotel=H1&months=12&travelers=1";
 
 async function mockReadyEligibility(page: Page) {
@@ -18,7 +19,7 @@ async function mockReadyEligibility(page: Page) {
   });
 }
 
-test("UI-only mocked submission retries reuse the same key and display the successful tracking link", async ({ page }) => {
+test("UI-only mocked submission retries reuse the same key and open shared checkout", async ({ page }) => {
   const detail = new TourDetailPage(page);
   await detail.open("tour-10", selection);
   await detail.expectAmounts("۱۵٬۷۹۲٬۰۰۰");
@@ -37,8 +38,8 @@ test("UI-only mocked submission retries reuse the same key and display the succe
   await expect(detail.acceptance).toBeChecked();
   await expect(detail.request).toBeEnabled();
   await detail.request.click();
-  await expect(page.getByRole("status").filter({ hasText: "درخواست تور ثبت شد" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "پیگیری درخواست" })).toHaveAttribute("href", `/dashboard/requests#request-${id}`);
+  // This fixture only mocks eligibility: the real checkout still requires login.
+  await expect(page).toHaveURL(url => url.pathname === "/login" && url.searchParams.get("next") === `/checkout/${id}`, { timeout: 30_000 });
   expect(requests).toHaveLength(2);
   expect(requests[0]).toEqual(requests[1]);
   expect(requests[0]).toMatchObject({ tour_id: "tour-10", departure_id: "D1", transport_id: "T1", hotel_option_id: "H1", installment_months: 12, travelers: 1 });
@@ -71,7 +72,7 @@ test("UI-only mocked stale quote clears consent and requires a refreshed quote b
   await expect(detail.request).toBeDisabled();
   await detail.acceptance.check();
   await detail.request.click();
-  await expect(page.getByRole("status").filter({ hasText: "درخواست تور ثبت شد" })).toBeVisible();
+  await expect(page).toHaveURL(url => url.pathname === "/login" && url.searchParams.get("next") === `/checkout/${"b".repeat(32)}`, { timeout: 30_000 });
   expect(requests).toHaveLength(2);
   expect(requests[0].submission_key).not.toBe(requests[1].submission_key);
 });

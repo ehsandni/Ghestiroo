@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { checkoutPath } from "@/lib/checkout-path";
 import { useRef, useState } from "react";
 import { usePurchaseGuard } from "@/components/purchase-guard";
 import { BirthDatePicker } from "@/app/account/birth-date-picker";
@@ -66,6 +68,7 @@ export function TrainPassengerForm({
   ready: boolean;
   signedIn: boolean;
 }) {
+  const router = useRouter();
   const { run, show, pending: checking } = usePurchaseGuard();
   const [people, setPeople] = useState(() =>
       Array.from({ length: countTotal(counts) }, emptyPerson),
@@ -153,7 +156,9 @@ export function TrainPassengerForm({
         if (response.status === 409) setJourney(null);
         throw new Error(result.detail || "ثبت درخواست کامل نشد.");
       }
+      const next = checkoutPath(result.id);
       setSuccess(true);
+      router.push(next);
     } catch (e) {
       setError(e instanceof Error ? e.message : "خطا در ثبت درخواست");
     } finally {

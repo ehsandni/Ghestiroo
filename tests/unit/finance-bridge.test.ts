@@ -60,3 +60,23 @@ it("does not expose staff review routes through the customer bridge", async () =
   expect((await POST(new Request("https://ghestiroo.test/api/finance/x", { method: "POST" }), context("cases/" + "b".repeat(32) + "/passengers/review"))).status).toBe(404);
   expect(mocks.fetch).not.toHaveBeenCalled();
 });
+
+it("reads checkout with the signed-in user's identity, never a caller supplied identity", async () => {
+  const path = `requests/${"a".repeat(32)}/checkout`;
+  const response = await GET(new Request("https://ghestiroo.test/api/finance/" + path, { headers: { "x-customer-id": "forged" } }), context(path));
+  expect(response.status).toBe(200);
+  expect(mocks.fetch).toHaveBeenCalledWith("http://backend.test/internal/customer/" + path, expect.objectContaining({ headers: expect.objectContaining({ "x-customer-id": "authenticated-user" }) }));
+});
+
+it("requires profile completion for purchase confirmation but not repayment initiation", async () => {
+  mocks.profile.mockResolvedValue({ address: "", postalCode: "", birthDate: "", gender: "", nationalId: "" });
+  const request = () => new Request("https://ghestiroo.test/api/finance/x", { method: "POST", headers: { Origin: "https://ghestiroo.test", "Content-Type": "application/x-www-form-urlencoded" }, body: "months=6&accepted=yes" });
+  expect((await POST(request(), context(`requests/${"a".repeat(32)}/confirm`))).status).toBe(403);
+  expect(mocks.fetch).not.toHaveBeenCalled();
+  expect((await POST(request(), context(`cases/${"a".repeat(32)}/gateway`))).status).toBe(200);
+});
+
+it.each(["gateway/callback", `cases/${"a".repeat(32)}/gateway/verify`, `cases/${"a".repeat(32)}/guarantee/approve`, `requests/${"a".repeat(32)}/checkout/admin`])("does not expose privileged or callback path %s", async path => {
+  expect((await POST(new Request("https://ghestiroo.test/api/finance/x", { method: "POST", headers: { Origin: "https://ghestiroo.test" } }), context(path))).status).toBe(404);
+  expect(mocks.fetch).not.toHaveBeenCalled();
+});

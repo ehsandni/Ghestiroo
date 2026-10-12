@@ -209,8 +209,7 @@ test("passport form keeps data on failure and retries the same submission", asyn
   await expect(page.locator("main").getByRole("alert")).toContainText("خطای آزمایشی ارتباط");
   await expect(page.locator('[name="document_number_0"]')).toHaveValue("A12345678");
   await page.getByRole("button", { name: /ثبت اطلاعات و درخواست پرواز/ }).click();
-  await expect(page.getByRole("heading", { name: "اطلاعات مسافران ثبت شد" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /پیگیری درخواست/ })).toHaveAttribute("href", `/dashboard/requests#request-${"a".repeat(32)}`);
+  await expect(page).toHaveURL(`/checkout/${"a".repeat(32)}`);
   expect(page.url()).not.toContain("A12345678");
 });
 
@@ -358,5 +357,5 @@ test("updated flight conditions refresh without losing passengers and require re
   await expect(page.getByRole("checkbox")).not.toBeChecked();
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: /ثبت اطلاعات و درخواست پرواز/ }).click();
-  await expect(page.getByRole("heading", { name: "اطلاعات مسافران ثبت شد" })).toBeVisible();
+  await expect(page).toHaveURL(`/checkout/${"b".repeat(32)}`);
 });
