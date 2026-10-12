@@ -1,42 +1,55 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PurchaseButton } from "@/app/account/purchase-button";
-import { getTour, tours } from "@/lib/tour-catalog";
+import { loadTours } from "../tour-data";
+import { loadTourConfiguration } from "../tour-configuration-data";
+import { TourPhoto } from "../tour-interactions";
+import { TourBuilder } from "../tour-builder";
+import { money, persianDate, type Query } from "../tour-model";
+import styles from "../tour-detail.module.css";
 
-export function generateStaticParams() {
-  return tours.map(({ slug }) => ({ slug }));
-}
+export const dynamic = "force-dynamic";
 
-export default async function TourDetailsPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function TourDetailsPage({ params, searchParams }: {
+  params: Promise<{ slug: string }>; searchParams: Promise<Query>;
+}) {
   const { slug } = await params;
-  const tour = getTour(slug);
-  if (!tour) notFound();
-
-  return (
-    <section className="page-section">
-      <div className="container detail-layout">
-        <div>
-          <Link className="breadcrumb" href="/tours">تور ها <span aria-hidden="true">←</span></Link>
-          <span className="eyebrow">{tour.featured ? "تور ویژه" : "پیشنهاد تازه"}</span>
-          <h1>{tour.name}</h1>
-          <p className="lead-copy">{tour.overview}</p>
-          <div className="tour-facts">
-            <span>مقصد: {tour.destination}</span><span>{tour.duration}</span>
-          </div>
-          <section className="included-card" aria-labelledby="included-title">
-            <h2 id="included-title">این پیشنهاد شامل چیست؟</h2>
-            <ul>{tour.included.map((item) => <li key={item}>{item}</li>)}</ul>
-          </section>
+  if (!/^[a-zA-Z0-9_-]{1,100}$/.test(slug)) notFound();
+  const [catalog, result, initial] = await Promise.all([loadTours(), loadTourConfiguration(slug), searchParams]);
+  const tour = catalog.items.find(item => item.id === slug);
+  if (!tour) {
+    if (catalog.unavailable) return <section className={styles.page}><div className={styles.container}><h1>اطلاعات تور موقتاً در دسترس نیست</h1><p>لطفاً کمی بعد دوباره تلاش کن.</p><Link href="/tours">بازگشت به تورها</Link></div></section>;
+    notFound();
+  }
+  return <div className={styles.page}>
+    <div className={styles.container}>
+      <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/tours">تورهای داخلی و خارجی</Link><span aria-hidden="true">/</span><span>{tour.title}</span></nav>
+      <header className={styles.hero}>
+        <div className={styles.heroCopy}><span className={styles.eyebrow}>{tour.scope === "domestic" ? "سفر در ایران" : "کشف یک مقصد تازه"}</span><h1>{tour.title}</h1><p>{tour.summary}</p>
+          <div className={styles.facts}>{tour.destination && <span>{tour.destination}{tour.country && `، ${tour.country}`}</span>}{tour.origin && <span>حرکت از {tour.origin}</span>}{tour.nights > 0 && <span>{tour.nights.toLocaleString("fa-IR")} شب اقامت</span>}{tour.days > 0 && <span>{tour.days.toLocaleString("fa-IR")} روز سفر</span>}</div>
+          <a href="#choose-tour" className={styles.heroLink}>سفرت را انتخاب کن <span aria-hidden="true">↓</span></a>
         </div>
-        <aside className={`tour-detail-visual ${tour.visual}`}>
-          <span>ساختار پرداخت</span>
-          <strong>{tour.payment}</strong>
-          <p>{tour.total}</p>
-          <div className="tour-guarantee"><b>۱ فقره</b><span>چک تضمین؛ مبلغ وابسته به مدت انتخابی</span></div>
-          <small>فرمول مبلغ چک هنوز نهایی نشده است و پس از اعلام شما به محاسبه‌گر متصل خواهد شد.</small>
-          <PurchaseButton className="primary-button">ادامه و انتخاب تور</PurchaseButton>
-        </aside>
-      </div>
-    </section>
-  );
+        <div className={styles.heroImage}><TourPhoto src={tour.image} alt={tour.alt || tour.title} hero /></div>
+      </header>
+      {tour.sample && <p className={styles.notice}>این صفحه و مبلغ‌های آن نمونهٔ طراحی هستند؛ برای پیشنهاد واقعی با کارشناس در ارتباط باش.</p>}
+      <nav className={styles.anchorNav} aria-label="بخش‌های تور"><a href="#choose-tour">انتخاب و قیمت</a><a href="#tour-information">درباره سفر</a>{tour.itinerary.length > 0 && <a href="#tour-itinerary">برنامه سفر</a>}<a href="#tour-conditions">مدارک و شرایط</a></nav>
+      <section id="choose-tour" className={styles.selectionSection} aria-label="انتخاب پکیج تور">
+        {result.configuration?.mode === "configurable" ? <TourBuilder key={`${tour.id}-${result.configuration.version}`} configuration={result.configuration} tour={tour} initial={initial} /> : <div className={styles.legacy}>
+          <div><span className={styles.eyebrow}>برنامه سفر شما</span><h2>{result.unavailable ? "دریافت گزینه‌های سفر کامل نشد" : "هماهنگی تاریخ و اقامت"}</h2><p>{result.unavailable ? "برای دریافت آخرین گزینه‌ها صفحه را دوباره بارگذاری کن یا با کارشناس در ارتباط باش." : "تاریخ حرکت، هتل و رفت‌وبرگشت این پیشنهاد با کارشناس هماهنگ می‌شود."}</p></div>
+          {tour.payment && !result.unavailable && <dl><div><dt>پیش‌پرداخت هر نفر</dt><dd>{money(tour.payment.down, tour.payment.currency)}</dd></div><div><dt>۱۲ قسط ماهانه</dt><dd>{money(tour.payment.monthly, tour.payment.currency)}</dd></div><div><dt>جمع کل هر نفر</dt><dd>{money(tour.payment.total, tour.payment.currency)}</dd></div></dl>}
+          <Link href="/contact" className={styles.primary}>مشاوره درباره این تور</Link>
+        </div>}
+      </section>
+      <section id="tour-information" className={styles.information}>
+        <div><span className={styles.eyebrow}>جزئیات تجربهٔ سفر</span><h2>درباره این تور</h2><p>{tour.body || tour.summary}</p></div>
+        {tour.services.length > 0 && <div className={styles.included}><h3>خدمات همراه سفر</h3><ul>{tour.services.map((service, i) => <li key={i}>{service}</li>)}</ul></div>}
+      </section>
+      {tour.itinerary.length > 0 && <section id="tour-itinerary" className={styles.itinerary}><h2>برنامه سفر</h2><ol>{tour.itinerary.map((step, i) => <li key={i}><span className={styles.step}>{(i + 1).toLocaleString("fa-IR")}</span><div><h3>{step.title}</h3>{step.city && <small>{step.city}{step.days > 0 && ` · ${step.days.toLocaleString("fa-IR")} روز`}</small>}<p>{step.body}</p></div></li>)}</ol></section>}
+      <section id="tour-conditions" className={styles.conditions}><h2>پیش از انتخاب بدانید</h2>{[["مدارک و شرایط ورود", tour.documents], ["شرایط پرداخت اقساطی", tour.terms], ["قوانین لغو و استرداد", tour.refund]].map(([title, body]) => body && <details key={title}><summary>{title}</summary><p>{body}</p></details>)}
+        {tour.custom.map(field => <div key={field.label}><h3>{field.label}</h3><p>{field.value}</p></div>)}
+        <p>ثبت درخواست به معنی رزرو قطعی نیست؛ ظرفیت و جزئیات سفر پیش از ادامهٔ فرایند بررسی می‌شوند.</p>
+        {tour.payment?.validUntil && <small>اعتبار پیشنهاد پایه تا {persianDate(tour.payment.validUntil)}</small>}
+      </section>
+      {tour.gallery.length > 0 && <section className={styles.gallery} aria-label="تصاویر تور">{tour.gallery.map(src => <TourPhoto key={src} src={src} alt={tour.title} />)}</section>}
+    </div>
+  </div>;
 }

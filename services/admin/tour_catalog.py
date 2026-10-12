@@ -1,0 +1,44 @@
+"""Configurable tour fields: dated, per-person complete-stay/round-trip prices."""
+
+
+def configure(catalog, f):
+    active = {"price_mode": ["configurable"]}
+    for field in catalog["tours"]["fields"]:
+        if field["key"] == "price_mode":
+            field["options"].append(("configurable", "انتخاب تاریخ، رفت‌وبرگشت و هتل با اقساط انتخابی"))
+            field["help"] = "طرح دستی قبلی ۱۲ماهه حفظ می‌شود. در حالت انتخابی، نرخ کامل اقامت و رفت‌وبرگشت هر نفر را برای هر تاریخ ثبت کنید."
+        if field["key"] in {"price_basis", "price_valid_until", "price_source"}:
+            field["when"] = {"price_mode": ["installments", "configurable"]}
+        if field["key"] == "price":
+            field["label"] = "جمع کل پیشنهاد پایه"
+            field["help"] = "طرح دستی: جمع ۱۲ماهه. طرح انتخابی: کمترین پیشنهاد معتبر ۱۲ماهه از تاریخ، حمل‌ونقل و هتل قابل انتخاب محاسبه می‌شود."
+    catalog["tours"]["fields"] += [
+        f("deposit_percent", "درصد پیش‌پرداخت تور", "number", default=30, when=active,
+          help="بین ۱ تا ۹۹؛ درصد از جمع نقدی پکیج انتخاب‌شده."),
+        f("monthly_interest_percent", "درصد سود ساده ماهانه تور", "number", default=6, when=active,
+          help="صفر تا ۱۰۰؛ مانند پرواز، سود بر مانده اولیه پس از پیش‌پرداخت محاسبه می‌شود."),
+        f("default_months", "دوره پیش‌فرض تور", "select", options=[("12", "۱۲ ماه"), ("3", "۳ ماه"), ("4", "۴ ماه"), ("6", "۶ ماه"), ("9", "۹ ماه")], when=active),
+        f("service_amount", "سایر خدمات پکیج برای هر نفر", "number", when=active,
+          help="همان ارز تور؛ جدا از هزینه کامل هتل، رفت‌وبرگشت و ویزا. صفر یعنی هزینه جدا ندارد."),
+        f("visa_mode", "وضعیت هزینه ویزا", "select", options=[("inquiry", "نیازمند استعلام؛ بدون جمع قیمت"), ("not_required", "بدون نیاز به ویزا"), ("included", "در خدمات پکیج لحاظ شده"), ("separate", "هزینه جدا در جمع پکیج")], when={**active, "scope": ["international"]}),
+        f("visa_amount", "هزینه ویزای هر نفر", "number", when={**active, "scope": ["international"]},
+          help="فقط در حالت هزینه جدا؛ همان دلار یا یوروی تور. در سایر حالت‌ها صفر باشد."),
+        f("transport_options", "گزینه‌های رفت‌وبرگشت هر نوبت", "repeat", when=active,
+          help="هر ردیف یک رفت‌وبرگشت کامل برای یک تاریخ است. شناسه یکتا، نوبت، شرکت، نوع وسیله و مبلغ هر نفر لازم است. ظرفیت صفر یعنی نامعلوم و نیازمند استعلام.",
+          row_relations={"carrier_id": "airlines", "return_carrier_id": "airlines"},
+          options=[("external_id", "شناسه یکتای گزینه", "text"), ("departure_id", "نوبت حرکت", "tour-departure"),
+                   ("transport", "نوع رفت‌وبرگشت", "transport"), ("title", "عنوان گزینه", "text"),
+                   ("carrier_id", "شرکت رفت", "select"), ("return_carrier_id", "شرکت برگشت؛ خالی یعنی شرکت رفت", "select"),
+                   ("outbound_number", "شماره پرواز / سرویس رفت", "text"), ("outbound_time", "ساعت حرکت رفت", "time"),
+                   ("outbound_arrival_time", "ساعت رسیدن رفت", "time"), ("return_number", "شماره پرواز / سرویس برگشت", "text"),
+                   ("return_time", "ساعت حرکت برگشت", "time"), ("return_arrival_time", "ساعت رسیدن برگشت", "time"),
+                   ("amount", "مبلغ کامل رفت‌وبرگشت هر نفر", "number"), ("availability", "وضعیت عرضه", "availability"), ("capacity", "ظرفیت مسافر", "number")]),
+        f("hotel_options", "نرخ اقامت در هر نوبت", "repeat", when=active,
+          help="هتل را ابتدا در هتل‌های قابل انتخاب تور تیک بزنید. مبلغ، کل اقامت هر نفر است نه نرخ یک شب. گزینه حمل‌ونقل خالی یعنی همه گزینه‌های همان نوبت؛ برای ترکیب خاص آن را انتخاب کنید.",
+          row_relations={"hotel_id": "hotels"},
+          options=[("external_id", "شناسه یکتای نرخ", "text"), ("departure_id", "نوبت حرکت", "tour-departure"),
+                   ("transport_id", "محدود به گزینه رفت‌وبرگشت", "tour-transport"), ("hotel_id", "هتل", "select"),
+                   ("room", "نوع اتاق / مبنای نرخ", "text"), ("board", "خدمات؛ BB / HB / ALL", "text"),
+                   ("nights", "تعداد شب", "number"), ("amount", "مبلغ کل اقامت هر نفر", "number"),
+                   ("availability", "وضعیت عرضه", "availability"), ("capacity", "ظرفیت مسافر", "number")]),
+    ]

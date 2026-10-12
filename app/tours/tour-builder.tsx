@@ -1,0 +1,150 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { PurchaseButton } from "@/app/account/purchase-button";
+import type { TourConfiguration, TourQuote, TourSelection, TourRequestPayload } from "@/lib/tour-configuration";
+import { boards, media, money, normalizePersian, persianDate, transports, type Query, type TourItem } from "./tour-model";
+import { TourPhoto } from "./tour-interactions";
+import { selectionFor, selectionQuery } from "./tour-selection";
+import styles from "./tour-detail.module.css";
+
+function availability(option: { availability: string; capacity: number | null }) {
+  return option.availability === "on_request" || option.capacity === null ? "ظرفیت با استعلام" : `${option.capacity.toLocaleString("fa-IR")} نفر ظرفیت`;
+}
+
+export function TourBuilder({ configuration: config, tour, initial }: { configuration: Extract<TourConfiguration, { mode: "configurable" }>; tour: TourItem; initial: Query }) {
+  const router = useRouter();
+  const [selection, setSelection] = useState(() => selectionFor(config, initial));
+  const [quote, setQuote] = useState<{ key: string; value: TourQuote } | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [revision, setRevision] = useState(0);
+  const [hotelSearch, setHotelSearch] = useState("");
+  const [stars, setStars] = useState("");
+  const [accepted, setAccepted] = useState("");
+  const [sending, setSending] = useState(false);
+  const [success, setSuccess] = useState("");
+  const submissionKey = useRef("");
+  const query = selectionQuery(selection);
+  const currentQuote = quote?.key === query ? quote.value : null;
+  const returnTo = `/tours/${encodeURIComponent(config.id)}?${query}`;
+  const availableFor = (option: { availability: string; capacity: number | null }) => option.capacity === null || option.capacity >= selection.travelers;
+  const departures = config.departures.filter(availableFor);
+  const travelOptions = config.transports.filter(t => t.departure_id === selection.departure && availableFor(t));
+  const hotelOptions = config.hotels.filter(h => h.departure_id === selection.departure && (!h.transport_id || h.transport_id === selection.transport) && availableFor(h));
+  const visibleHotels = hotelOptions.filter(h => (!stars || String(h.stars) === stars) && normalizePersian(`${h.title} ${h.room}`).includes(normalizePersian(hotelSearch)));
+  const departure = config.departures.find(d => d.id === selection.departure);
+
+  function change(values: Partial<TourSelection>) {
+    const next = selectionFor(config, Object.fromEntries(Object.entries({ ...selection, ...values }).map(([key, value]) => [key, String(value)])));
+    setSelection(next); setAccepted(""); setError(""); setQuote(null); setLoading(false); submissionKey.current = "";
+    if (values.departure || values.transport) { setHotelSearch(""); setStars(""); }
+    window.history.replaceState(null, "", `/tours/${encodeURIComponent(config.id)}?${selectionQuery(next)}#choose-tour`);
+  }
+
+  useEffect(() => {
+    function restore() {
+      setSelection(selectionFor(config, Object.fromEntries(new URLSearchParams(window.location.search))));
+      setQuote(null); setAccepted(""); setError(""); submissionKey.current = "";
+    }
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, [config]);
+
+  useEffect(() => {
+    if (!selection.departure || !selection.transport || !selection.hotel || success) { setLoading(false); return; }
+    const controller = new AbortController();
+    setLoading(true); setError(""); setAccepted("");
+    fetch(`/api/tours/${encodeURIComponent(config.id)}/quote?${query}`, { signal: controller.signal, cache: "no-store" })
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "قیمت این ترکیب در دسترس نیست.");
+        if (data.version !== config.version || data.currency !== config.currency) throw new Error("اطلاعات این تور به‌روز شده است؛ آخرین گزینه‌ها را دریافت کن.");
+        if (data.tour_id !== config.id || data.departure?.id !== selection.departure || data.transport?.id !== selection.transport || data.hotel?.id !== selection.hotel || data.travelers !== selection.travelers || data.installment_months !== selection.months || typeof data.fingerprint !== "string") throw new Error("پاسخ قیمت معتبر نیست؛ دوباره تلاش کن.");
+        if (!controller.signal.aborted) setQuote({ key: query, value: data as TourQuote });
+      }).catch(reason => { if (!controller.signal.aborted) { setQuote(null); setError(reason instanceof Error ? reason.message : "دریافت قیمت کامل نشد."); } })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [config.id, config.version, config.currency, query, selection.departure, selection.transport, selection.hotel, selection.months, selection.travelers, revision, success]);
+
+  async function submit() {
+    if (!currentQuote || accepted !== currentQuote.fingerprint || sending || success) return;
+    setSending(true); setError("");
+    submissionKey.current ||= crypto.randomUUID();
+    const payload: TourRequestPayload = { tour_id: config.id, departure_id: selection.departure, transport_id: selection.transport, hotel_option_id: selection.hotel,
+      installment_months: selection.months, travelers: selection.travelers, accepted_fingerprint: currentQuote.fingerprint, submission_key: submissionKey.current };
+    try {
+      const response = await fetch("/api/tours/requests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      const data = await response.json();
+      if (!response.ok) {
+        if ([409, 410].includes(response.status)) { setQuote(null); setAccepted(""); submissionKey.current = ""; }
+        throw new Error(typeof data.detail === "string" ? data.detail : "ثبت درخواست کامل نشد؛ دوباره تلاش کن.");
+      }
+      if (data.ok !== true || typeof data.id !== "string" || !data.id) throw new Error("تأیید ثبت دریافت نشد؛ دوباره تلاش کن.");
+      setSuccess(data.id);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "ارتباط کامل نشد؛ انتخاب‌ها حفظ شده‌اند."); }
+    finally { setSending(false); }
+  }
+
+  return <div className={styles.builder}>
+    <div className={styles.choices}>
+      <div className={styles.chooseHeading}><div><span className={styles.eyebrow}>سفر، به انتخاب تو</span><h2>پکیج خودت را بساز</h2><p>تاریخ، رفت‌وبرگشت و اقامت را انتخاب کن؛ سپس برنامهٔ پرداخت را ببین.</p></div>
+        <label className={styles.travelers}>تعداد مسافران تور<select aria-label="تعداد مسافران تور" value={selection.travelers} disabled={sending || !!success} onChange={e => change({ travelers: Number(e.target.value) })}>{Array.from({ length: 9 }, (_, i) => <option key={i} value={i + 1}>{(i + 1).toLocaleString("fa-IR")} نفر</option>)}</select></label>
+      </div>
+      <fieldset className={styles.panel} disabled={sending || !!success}>
+        <legend>۱. تاریخ حرکت</legend><p className={styles.hint}>هر نوبت، رفت‌وبرگشت و اقامت مخصوص خود را دارد.</p>
+        <div className={styles.dates}>{departures.map(d => <label className={styles.dateOption} key={d.id} data-selected={selection.departure === d.id}>
+          <input type="radio" name="departure" value={d.id} checked={selection.departure === d.id} onChange={() => change({ departure: d.id, transport: "", hotel: "" })} />
+          <strong>{persianDate(d.date)}</strong><span>تا {persianDate(d.return_date)}</span><small>{availability(d)}</small>
+        </label>)}</div>
+        {!departures.length && <p className={styles.notice}>نوبت قابل انتخاب برای این تعداد مسافر ثبت نشده است. برای بررسی زمان سفر با کارشناس در ارتباط باش.</p>}
+      </fieldset>
+      <fieldset className={styles.panel} disabled={sending || !!success || !selection.departure}>
+        <legend>۲. رفت‌وبرگشت</legend><p className={styles.hint}>مبلغ هر گزینه برای رفت و برگشتِ یک نفر است.</p>
+        <div className={styles.transportList}>{travelOptions.map(t => <label key={t.id} className={styles.transportOption} data-selected={selection.transport === t.id}>
+          <div className={styles.optionHeading}><input type="radio" name="transport" value={t.id} checked={selection.transport === t.id} onChange={() => change({ transport: t.id, hotel: "" })} /><strong>{t.title}</strong><span className={styles.tag}>{transports[t.transport]}</span></div>
+          <div className={styles.legs}><div><span className={styles.legBadge}>رفت</span><div><strong>{tour.origin || "مبدأ"} <span aria-hidden="true">←</span> {tour.destination || "مقصد"}</strong><small>{t.carrier}{t.outbound_number && ` · ${t.outbound_number}`}</small></div><div className={styles.time}><b>{t.outbound_time || "—"}</b><small>{t.outbound_arrival_time && `رسیدن ${t.outbound_arrival_time}`}</small></div></div>
+            <div><span className={styles.legBadge}>برگشت</span><div><strong>{tour.destination || "مقصد"} <span aria-hidden="true">←</span> {tour.origin || "مبدأ"}</strong><small>{t.return_carrier || t.carrier}{t.return_number && ` · ${t.return_number}`}</small></div><div className={styles.time}><b>{t.return_time || "—"}</b><small>{t.return_arrival_time && `رسیدن ${t.return_arrival_time}`}</small></div></div></div>
+          <div className={styles.optionFooter}><small>{availability(t)}</small><strong>{money(t.amount, config.currency)}</strong></div>
+        </label>)}</div>
+        {selection.departure && !travelOptions.length && <p className={styles.notice}>رفت‌وبرگشت قابل انتخاب برای این نوبت ثبت نشده است.</p>}
+      </fieldset>
+      <fieldset className={styles.panel} disabled={sending || !!success || !selection.transport}>
+        <legend>۳. هتل و اتاق</legend><p className={styles.hint}>{selection.transport ? "مبلغ اقامت برای هر نفر و تمام شب‌های درج‌شده است." : "ابتدا گزینهٔ رفت‌وبرگشت را انتخاب کن."}</p>
+        {selection.transport && <><div className={styles.hotelFilters}><label>جست‌وجوی هتل<input type="search" value={hotelSearch} onChange={e => setHotelSearch(e.target.value)} placeholder="نام هتل یا اتاق" /></label><label>درجه هتل<select value={stars} onChange={e => setStars(e.target.value)}><option value="">همه هتل‌ها</option>{[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n.toLocaleString("fa-IR")} ستاره</option>)}</select></label></div>
+          <div className={styles.hotelList}>{visibleHotels.map(h => <label key={h.id} className={styles.hotelOption} data-selected={selection.hotel === h.id}>
+            <div className={styles.hotelPhoto}><TourPhoto src={media(h.image)} alt={h.title} /></div><div className={styles.hotelCopy}><div className={styles.optionHeading}><input type="radio" name="hotel" value={h.id} checked={selection.hotel === h.id} onChange={() => change({ hotel: h.id })} /><strong>{h.title}</strong></div>
+              {h.stars > 0 && <span className={styles.hotelStars}>{h.stars.toLocaleString("fa-IR")} ستاره <span aria-hidden="true">✧</span></span>}<p>{h.room} · {boards[h.board] || h.board} · {h.nights.toLocaleString("fa-IR")} شب</p><div className={styles.optionFooter}><small>{availability(h)}</small><strong>{money(h.amount, config.currency)}</strong></div></div>
+          </label>)}</div>
+          {!visibleHotels.length && <p className={styles.notice}>{hotelOptions.length ? "هتلی مطابق این فیلتر پیدا نشد." : "اقامت قابل انتخاب برای این رفت‌وبرگشت ثبت نشده است."}</p>}
+        </>}
+      </fieldset>
+      <noscript>برای انتخاب گزینه‌ها و محاسبه قیمت، جاوااسکریپت مرورگر را فعال کن یا با پشتیبانی در ارتباط باش.</noscript>
+    </div>
+    <aside className={styles.summary} aria-label="خلاصه قیمت تور">
+      <fieldset className={styles.installments} disabled={sending || !!success}><legend>۴. برنامه اقساط</legend><p>یک پیش‌پرداخت + تعداد قسط دلخواه تو</p><div className={styles.months}>{config.months.map(months => <label key={months} data-selected={selection.months === months}><input type="radio" name="months" value={months} checked={selection.months === months} onChange={() => change({ months })} /><b>{months.toLocaleString("fa-IR")}</b><span>ماه</span></label>)}</div></fieldset>
+      <div className={styles.summaryBody}>
+        <h3>خلاصهٔ انتخاب شما</h3><p className={styles.summaryDate}>{departure ? `${persianDate(departure.date)} · ${selection.travelers.toLocaleString("fa-IR")} مسافر` : "تاریخ سفر را انتخاب کن"}</p>
+        <div aria-live="polite" aria-busy={loading}>
+          {currentQuote ? <div data-testid="tour-quote"><p className={styles.selectedHotel}>{currentQuote.hotel.title} · {currentQuote.hotel.room}</p><p className={styles.hint}>{currentQuote.transport.title}</p>
+            <dl className={styles.breakdown}><div><dt>اقامت هر نفر</dt><dd>{money(currentQuote.breakdown.hotel, currentQuote.currency)}</dd></div><div><dt>رفت‌وبرگشت هر نفر</dt><dd>{money(currentQuote.breakdown.transport, currentQuote.currency)}</dd></div>{currentQuote.breakdown.services > 0 && <div><dt>سایر خدمات هر نفر</dt><dd>{money(currentQuote.breakdown.services, currentQuote.currency)}</dd></div>}
+              {config.scope === "international" && <div><dt>هزینه ویزای هر نفر</dt><dd>{config.visa.mode === "not_required" ? "نیاز نیست" : config.visa.mode === "included" ? "در خدمات پکیج" : money(currentQuote.breakdown.visa, currentQuote.currency)}</dd></div>}
+              <div className={styles.cashTotal}><dt>مبنای قیمت هر نفر</dt><dd>{money(currentQuote.per_person.cash_price, currentQuote.currency)}</dd></div></dl>
+            <p className={styles.hint}>{currentQuote.price_basis}</p>
+            <div className={styles.payment}><span>برنامه پرداخت برای {selection.travelers.toLocaleString("fa-IR")} نفر</span><dl><div><dt>پیش‌پرداخت</dt><dd>{money(currentQuote.total.down_payment, currentQuote.currency)}</dd></div><div><dt>هر یک از {selection.months.toLocaleString("fa-IR")} قسط</dt><dd>{money(currentQuote.total.monthly_installment, currentQuote.currency)}</dd></div></dl><div className={styles.finalTotal}><span>جمع کل اقساطی</span><strong>{money(currentQuote.total.price, currentQuote.currency)}</strong></div></div>
+            <p className={styles.validity}>اعتبار قیمت تا {persianDate(currentQuote.valid_until)}{currentQuote.availability === "on_request" && " · ظرفیت نیازمند استعلام"}</p>
+          </div> : <p className={styles.quoteEmpty}>{loading && selection.hotel ? "در حال محاسبهٔ قیمت این انتخاب…" : "با انتخاب تاریخ، رفت‌وبرگشت و هتل، ریزقیمت و مبلغ اقساط اینجا نمایش داده می‌شود."}</p>}
+        </div>
+        {error && <div className={styles.error} role="alert"><p>{error}</p><button type="button" onClick={() => { setQuote(null); setAccepted(""); setRevision(n => n + 1); router.refresh(); }}>دریافت آخرین قیمت و گزینه‌ها</button></div>}
+        {success ? <div className={styles.success} role="status"><strong>درخواست تور ثبت شد</strong><p>انتخاب‌ها برای بررسی به کارشناس ارسال شدند.</p><Link href={`/dashboard/requests#request-${encodeURIComponent(success)}`}>پیگیری درخواست ←</Link></div> : <>
+          <label className={styles.accept}><input type="checkbox" disabled={!currentQuote || sending} checked={!!currentQuote && accepted === currentQuote.fingerprint} onChange={e => setAccepted(e.target.checked && currentQuote ? currentQuote.fingerprint : "")} />انتخاب‌ها و برنامه پرداخت نمایش‌داده‌شده را بررسی کردم.</label>
+          <PurchaseButton className={styles.primary} disabled={!currentQuote || accepted !== currentQuote.fingerprint || sending} returnTo={returnTo} onEligible={submit}>{sending ? "در حال ثبت درخواست…" : "ثبت درخواست این تور"}</PurchaseButton>
+          <p className={styles.hint}>این مرحله درخواست بررسی است؛ رزرو قطعی یا پرداخت انجام نمی‌شود.</p>
+        </>}
+        <Link className={styles.support} href="/contact">برای انتخاب نیاز به راهنمایی داری؟</Link>
+      </div>
+    </aside>
+  </div>;
+}

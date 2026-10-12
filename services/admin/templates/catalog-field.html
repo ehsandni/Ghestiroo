@@ -2,7 +2,7 @@
       {% set required=field_required(field,values) %}
       <div class="catalog-field {{ 'wide' if field.type in ['textarea','repeat','multirelation'] else '' }}" data-field="{{ field.key }}" data-when='{{ field.get("when",{})|tojson }}' data-always-required="{{ 'true' if field.required else 'false' }}" data-publish-required="{{ 'true' if field.get('publish_required') else 'false' }}" {% if not field_active(field,values) %}hidden{% endif %}>
         {% if field.type=='repeat' %}
-          <fieldset class="repeat" data-repeat data-fields='{{ field.options|tojson }}' data-column-rules='{{ field.get("column_rules",{})|tojson }}'><legend>{{ field.label }}</legend><input type="hidden" name="{{ field.key }}" value='{{ (value or [])|tojson }}'><div class="repeat-rows"></div><button type="button" class="button small" data-add-row>+ افزودن ردیف جدید</button></fieldset>
+          <fieldset class="repeat" data-repeat data-fields='{{ field.options|tojson }}' data-row-options='{{ field.get("row_options",{})|tojson }}' data-column-rules='{{ field.get("column_rules",{})|tojson }}'><legend>{{ field.label }}</legend><input type="hidden" name="{{ field.key }}" value='{{ (value or [])|tojson }}'><div class="repeat-rows"></div><button type="button" class="button small" data-add-row>+ افزودن ردیف جدید</button></fieldset>
         {% elif field.type=='checkbox' %}
           <label class="checkbox"><input type="checkbox" name="{{ field.key }}" {% if value %}checked{% endif %}>{{ field.label }}</label>
         {% elif field.type=='multirelation' %}

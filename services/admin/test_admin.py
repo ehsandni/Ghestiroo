@@ -1326,3 +1326,147 @@ def test_editor_preview_is_authorized_and_read_only(client):
     finally:
         with SessionLocal.begin() as db:
             db.scalar(select(Staff).where(Staff.username=="testowner")).role = "owner"
+
+
+def configurable_tour_fixture(scope="domestic"):
+    """Explicit complete-stay prices; never derive a tour from general hotel rates."""
+    from copy import deepcopy
+    prefix = "tour-config-" + uuid4().hex[:8]
+    details = dict(scope=scope, transport="mixed", origin="تهران", destination=prefix+"-city", duration=5, nights=4,
+        country=prefix+"-country" if scope == "international" else "", price_mode="configurable", default_months=12,
+        deposit_percent=30, monthly_interest_percent=6, service_amount=100, visa_mode="separate" if scope == "international" else "not_required",
+        visa_amount=50 if scope == "international" else 0, price_basis="هر نفر در اتاق دوتخته", price_source="PRIVATE-SUPPLIER-REFERENCE",
+        price_valid_until="2030-12-31", internal_note="PRIVATE-OPERATIONS-NOTE", hotels=[prefix+"-hotel"],
+        departures=[dict(external_id="D1", departure="2030-03-01", return_date="2030-03-05", capacity=5, availability="available"),
+                    dict(external_id="D2", departure="2030-04-01", return_date="2030-04-05", capacity=5, availability="available")],
+        transport_options=[dict(external_id="T1", departure_id="D1", transport="flight", title="پرواز رفت‌وبرگشت", carrier_id=prefix+"-flight", amount=1000, capacity=4, availability="available", outbound_time="08:00", return_time="19:00"),
+                           dict(external_id="T2", departure_id="D1", transport="bus", title="اتوبوس رفت‌وبرگشت", carrier_id=prefix+"-bus", amount=600, capacity=5, availability="available"),
+                           dict(external_id="T3", departure_id="D2", transport="train", title="قطار رفت‌وبرگشت", carrier_id=prefix+"-train", amount=800, capacity=5, availability="available")],
+        hotel_options=[dict(external_id="H1", departure_id="D1", transport_id="", hotel_id=prefix+"-hotel", room="دوتخته", board="BB", nights=4, amount=2000, capacity=3, availability="available"),
+                       dict(external_id="H2", departure_id="D1", transport_id="T1", hotel_id=prefix+"-hotel", room="سوئیت ویژه پرواز", board="HB", nights=4, amount=3000, capacity=2, availability="available"),
+                       dict(external_id="H3", departure_id="D2", transport_id="", hotel_id=prefix+"-hotel", room="دوتخته", board="BB", nights=4, amount=2500, capacity=5, availability="available")])
+    with SessionLocal.begin() as db:
+        db.add(Catalog(id=prefix+"-country", kind="countries", title="کشور آزمون", status="published", details={"flag":"TR" if scope == "international" else "IR"}))
+        db.add(Catalog(id=prefix+"-city", kind="destinations", title="شهر آزمون", status="published", details={"country":prefix+"-country"}))
+        db.add(Catalog(id=prefix+"-hotel", kind="hotels", title="هتل انتخابی آزمون", status="published", details=dict(scope=scope, destination=prefix+"-city", city="شهر آزمون", address="نشانی", stars=4)))
+        for transport in ("flight", "train", "bus"):
+            db.add(Catalog(id=prefix+"-"+transport, kind="airlines", title="شرکت "+transport, status="published", details={"transport":transport}))
+        db.add(Catalog(id=prefix, kind="tours", title="تور انتخابی آزمون", status="published", currency="EUR" if scope == "international" else "IRT", details=deepcopy(details)))
+    return prefix, details
+
+
+@pytest.mark.parametrize("scope", ["domestic", "international"])
+def test_configurable_tour_quotes_all_periods_and_component_prices(client, scope):
+    identifier, _ = configurable_tour_fixture(scope)
+    base = "/api/public/tours/"+identifier
+    response = client.get(base+"/configuration")
+    assert response.status_code == 200, response.text
+    assert response.headers["cache-control"] == "no-store"
+    config = response.json()
+    assert config["default_months"] == 12 and config["months"] == [3,4,6,9,12]
+    assert len(config["departures"]) == 2 and len(config["transports"]) == 3 and len(config["hotels"]) == 3
+    assert "PRIVATE" not in response.text
+    cash = 3150 if scope == "international" else 3100
+    from .flight_pricing import flight_plans
+    plans = flight_plans(dict(cash_price=cash, deposit_percent=30, monthly_interest_percent=6))
+    for plan in plans:
+        result = client.get(base+"/quote", params=dict(departure="D1", transport="T1", hotel="H1", months=plan["months"], travelers=2))
+        assert result.status_code == 200, result.text
+        quote = result.json()
+        assert quote["breakdown"] == dict(hotel=2000, transport=1000, services=100, visa=50 if scope == "international" else 0, cash_price=cash)
+        assert quote["per_person"] == dict(cash_price=cash, **{key:plan[key] for key in ("price", "down_payment", "monthly_installment")})
+        assert quote["total"] == {key:value*2 for key,value in quote["per_person"].items()}
+        assert quote["availability"] == "available" and re.fullmatch(r"[a-f0-9]{64}", quote["fingerprint"])
+    listing = next(row for row in client.get("/internal/catalog/tours").json()["items"] if row["id"] == identifier)
+    assert listing["details"]["starting_plan"]["cash_price"] == cash-400
+    assert listing["price"] == listing["details"]["starting_plan"]["price"]
+
+
+@pytest.mark.parametrize("selection", [dict(departure="D1", transport="T3", hotel="H1"), dict(departure="D1", transport="T2", hotel="H2"),
+    dict(departure="D1", transport="T1", hotel="H3"), dict(departure="D1", transport="T1", hotel="H1", travelers=4),
+    dict(departure="D1", transport="T1", hotel="H1", months=5), dict(departure="D1", transport="T1", hotel="H1", travelers=0)])
+def test_configurable_tour_rejects_mismatched_choices_and_capacity(client, selection):
+    identifier, _ = configurable_tour_fixture()
+    assert client.get(f"/api/public/tours/{identifier}/quote", params=selection).status_code in {400,409}
+
+
+@pytest.mark.parametrize("change", ["expired", "deadline", "sold-out", "visa", "currency", "hotel", "carrier", "overflow", "fractional", "time"])
+def test_configurable_tour_fails_closed_on_changed_inventory(client, change):
+    from copy import deepcopy
+    identifier, _ = configurable_tour_fixture("international")
+    with SessionLocal.begin() as db:
+        tour = db.get(Catalog, identifier)
+        details = deepcopy(tour.details)
+        if change == "expired": details["price_valid_until"] = "2020-01-01"
+        elif change == "deadline": details["departures"][0]["booking_deadline"] = "2020-01-01"
+        elif change == "sold-out": details["transport_options"][0]["availability"] = "sold_out"
+        elif change == "visa": details.update(visa_mode="inquiry", visa_amount=0)
+        elif change == "currency": tour.currency = "IRT"
+        elif change == "hotel": db.get(Catalog, identifier+"-hotel").status = "archived"
+        elif change == "carrier": db.get(Catalog, identifier+"-flight").details = {"transport":"bus"}
+        elif change == "overflow": details["hotel_options"][0]["amount"] = 9_000_000_000_000
+        elif change == "fractional": details["hotel_options"][0]["amount"] = 0.5
+        elif change == "time": details["transport_options"][0]["return_time"] = "25:30"
+        tour.details = details
+    response = client.get(f"/api/public/tours/{identifier}/quote", params=dict(departure="D1", transport="T1", hotel="H1"))
+    assert response.status_code in {400,409,410}, response.text
+
+
+def test_configurable_tour_admin_roundtrip_validation_and_snapshot(client):
+    from copy import deepcopy
+    from .models import TravelRequest
+    identifier, details = configurable_tour_fixture()
+    form = {key:json.dumps(value) if isinstance(value, list) and key != "hotels" else str(value) if not isinstance(value, list) else value for key,value in details.items()}
+    form.update(id=identifier, version="1", title="تور انتخابی ویرایش‌شده", currency="IRT", status="published", price="0", default_months="12")
+    result = post(client, "/admin/catalog/tours/save", form)
+    assert result.status_code == 303, result.text
+    with SessionLocal() as db:
+        tour = db.get(Catalog, identifier)
+        assert tour.details["default_months"] == "12" and tour.details["transport_options"][0]["amount"] == 1000
+        version = tour.version
+    malformed = deepcopy(details["hotel_options"])
+    malformed[0]["departure_id"] = "unknown"
+    assert post(client, "/admin/catalog/tours/save", {**form, "version":str(version), "hotel_options":json.dumps(malformed)}).status_code == 400
+    assert "data-row-options" in client.get("/admin/catalog/tours?edit="+identifier).text
+    preview = post(client, "/admin/editor/preview/tours", form)
+    assert preview.status_code == 200 and preview.json()["quote"]["months"] == 12, preview.text
+    assert "PRIVATE" not in preview.text
+    with SessionLocal() as db:
+        assert db.get(Catalog, identifier).version == version
+    headers = portal_account()
+    params = dict(departure="D1", transport="T1", hotel="H1", months=9, travelers=2)
+    quoted = client.get(f"/api/public/tours/{identifier}/quote", params=params).json()
+    payload = dict(tour_id=identifier, departure_id="D1", transport_id="T1", hotel_option_id="H1", installment_months=9, travelers=2,
+        accepted_fingerprint=quoted["fingerprint"], submission_key=str(uuid4()))
+    assert client.post("/internal/customer/tour-requests", json=payload).status_code == 401
+    stale = {**payload, "accepted_fingerprint":"0"*64}
+    assert client.post("/internal/customer/tour-requests", headers=headers, json=stale).status_code == 409
+    created = client.post("/internal/customer/tour-requests", headers=headers, json=payload)
+    assert created.status_code == 200, created.text
+    assert client.post("/internal/customer/tour-requests", headers=headers, json=payload).json() == created.json()
+    assert client.post("/internal/customer/tour-requests", headers=headers, json={**payload, "travelers":1}).status_code == 409
+    request_id = created.json()["id"]
+    with SessionLocal.begin() as db:
+        record = db.get(TravelRequest, request_id)
+        assert record.service == "tour" and record.tour_details["total"] == quoted["total"]
+        hotel = db.get(Catalog, identifier+"-hotel")
+        hotel.title = "هتل با نام جدید"
+    assert client.post("/internal/customer/tour-requests", headers=headers, json={**payload, "submission_key":str(uuid4())}).status_code == 409
+    page = client.get("/admin/requests/"+request_id)
+    assert page.status_code == 200 and "هتل انتخابی آزمون" in page.text and "نسخه ثابت قیمت" in page.text
+    assert "PRIVATE-SUPPLIER" not in page.text
+    with SessionLocal.begin() as db:
+        record = db.get(TravelRequest, request_id)
+        customer_id = record.customer_id
+        policy = Policy(name="طرح انتخابی آزمون تور", months=9, terms="شرایط آزمون")
+        db.add(policy); db.flush(); policy_id = policy.id
+    case_form = dict(request_id=request_id, customer_id=customer_id, policy_id=policy_id, product_id=identifier,
+        title="پیشنهاد کارشناس تور", total="2000", down_payment="600", guarantee_amount="1400", fee="0",
+        first_due="2030-05-01", terms="شرایط نهایی پیشنهاد", traveler_count="1")
+    assert post(client, "/admin/cases", case_form).status_code == 400
+    converted = post(client, "/admin/cases", {**case_form, "traveler_count":"2"})
+    assert converted.status_code == 303, converted.text
+    with SessionLocal() as db:
+        case = db.get(Case, db.get(TravelRequest, request_id).case_id)
+        assert case.months == 9 and case.travel_snapshot["tour"]["hotel"]["title"] == "هتل انتخابی آزمون"
+        assert case.travel_snapshot["tour"]["total"] == quoted["total"]

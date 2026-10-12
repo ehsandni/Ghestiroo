@@ -1,0 +1,11 @@
+{% if item.tour_details %}{% set tour=item.tour_details %}
+<section class="panel"><h2>انتخاب تور · نسخه ثابت قیمت و شرایط</h2>
+<p>{{ tour.tour_title }} · {{ tour.departure.date }} تا {{ tour.departure.return_date }} · {{ tour.travelers|fa }} نفر</p>
+<p>{{ tour.transport.title }} · رفت {{ tour.transport.carrier }} {{ tour.transport.outbound_number }} {{ tour.transport.outbound_time }} · برگشت {{ tour.transport.return_carrier }} {{ tour.transport.return_number }} {{ tour.transport.return_time }}</p>
+<p>{{ tour.hotel.title }} · {{ tour.hotel.room }} · {{ tour.hotel.board }} · {{ tour.hotel.nights|fa }} شب</p>
+<p>مبنای نرخ: {{ tour.price_basis }} · اعتبار: {{ tour.valid_until }}</p>
+<p>هر نفر: هتل {{ tour.breakdown.hotel|money }} · رفت‌وبرگشت {{ tour.breakdown.transport|money }} · خدمات {{ tour.breakdown.services|money }} {{ tour.currency }}</p>
+{% if tour.scope=='international' %}<p>ویزا: {% if tour.visa.mode=='included' %}در خدمات پکیج لحاظ شده{% elif tour.visa.mode=='not_required' %}برای پیشنهاد ثبت‌شده نیاز نیست{% else %}{{ tour.breakdown.visa|money }} {{ tour.currency }}{% endif %}</p>{% endif %}
+<p>جمع {{ tour.travelers|fa }} نفر: پیش‌پرداخت {{ tour.total.down_payment|money }} + {{ tour.installment_months|fa }} قسط {{ tour.total.monthly_installment|money }} · مبلغ کل {{ tour.total.price|money }} {{ tour.currency }}</p>
+<p class="muted">این نسخه مربوط به انتخاب مشتری است؛ درخواست، رزرو قطعی یا قرارداد مالی نیست.</p>
+</section>{% endif %}
