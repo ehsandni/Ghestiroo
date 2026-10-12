@@ -20,9 +20,9 @@ export class TourSearchPage {
 
   constructor(readonly page: Page) {
     this.panel = page.getByRole("region", { name: "سفر بعدی‌ات را پیدا کن", exact: true });
-    this.destination = this.panel.getByLabel("مقصد", { exact: true });
+    this.destination = this.panel.getByRole("button", { name: /^مقصد:/ });
     this.submit = this.panel.getByRole("button", { name: "جست‌وجوی تور", exact: true });
-    this.dates = this.panel.getByText("زمان حرکت", { exact: true });
+    this.dates = this.panel.getByRole("button", { name: /^زمان حرکت:/ });
   }
 
   async flightAppearance() {
@@ -56,18 +56,17 @@ export class TourSearchPage {
     await expect.poll(() => appearance(this.destination, focusProperties)).toEqual(reference.focus);
     await expect(this.destination).toBeFocused();
     await expect(this.submit).toBeEnabled();
-    await expect(this.panel.getByLabel("تعداد مسافر", { exact: true })).toHaveCSS("height", "48px");
-    // The composed amount/currency control has a shared one-pixel border.
-    await expect(this.panel.getByLabel("سقف قسط ماهانه", { exact: true })).toHaveCSS("height", "46px");
-    await expect(this.panel.getByLabel("واحد پول بودجه و مرتب‌سازی", { exact: true })).toHaveCSS("height", "46px");
+    await expect(this.panel.getByRole("button", { name: /^تعداد مسافر:/ })).toHaveCSS("height", "48px");
+    await expect(this.panel.getByRole("button", { name: /^سقف قسط ماهانه:/ })).toHaveCSS("height", "48px");
     await expect.poll(() => this.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
 
   async expectDatePopoverContained() {
     await this.dates.click();
-    const from = this.panel.getByLabel("تاریخ حرکت از", { exact: true });
-    const until = this.panel.getByLabel("تاریخ حرکت تا", { exact: true });
+    const from = this.page.getByLabel("تاریخ حرکت از", { exact: true });
+    const until = this.page.getByLabel("تاریخ حرکت تا", { exact: true });
     await from.fill("2030-04-01");
+    await this.page.getByRole("button", { name: /^تا تاریخ/ }).click();
     await until.fill("2030-04-15");
     await expect(until).toBeVisible();
     await expect.poll(() => until.evaluate(element => {
