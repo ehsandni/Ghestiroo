@@ -126,6 +126,7 @@ for (const width of [1440, 390, 360]) {
     await detail.expectAmounts("۱۳٬۱۴۶٬۰۰۰");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect((await new AxeBuilder({ page }).include("main").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: info.outputPath(`tour-detail-${width}.png`), fullPage: true });
   });
 }
