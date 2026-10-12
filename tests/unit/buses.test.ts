@@ -83,8 +83,8 @@ describe("domestic and international bus journeys", () => {
 
   it.each([{ offers: [] }, { offers: [domestic] }])("always renders both scope choices, including when no foreign service is published (%j)", ({ offers: available }) => {
     const html = renderToStaticMarkup(createElement(BusBrowser, { catalog: { offers: available, content: [] }, initial: { scope: "international" }, today: "2026-10-10", unavailable: false }));
-    expect(html).toMatch(/aria-pressed="false"[^>]*>داخلی<\/button>/);
-    expect(html).toMatch(/aria-pressed="true"[^>]*>خارجی<\/button>/);
+    expect(html).toMatch(/aria-pressed="false"[^>]*>اتوبوس داخلی<\/button>/);
+    expect(html).toMatch(/aria-pressed="true"[^>]*>اتوبوس خارجی<\/button>/);
     expect(html).toContain("هنوز سرویس اتوبوس خارجی منتشر نشده است");
     expect(html).not.toContain('aria-label="one"');
   });
@@ -92,7 +92,7 @@ describe("domestic and international bus journeys", () => {
   it("keeps the requested scope and query in a retry after a catalog failure", () => {
     const html = renderToStaticMarkup(createElement(BusBrowser, { catalog: { offers: [], content: [] }, initial: { scope: "international", travelers: "3", destinationText: "استانبول" }, today: "2026-10-10", unavailable: true }));
     expect(html).toContain("دریافت سرویس‌ها کامل نشد");
-    expect(html).toMatch(/aria-pressed="true"[^>]*>خارجی<\/button>/);
+    expect(html).toMatch(/aria-pressed="true"[^>]*>اتوبوس خارجی<\/button>/);
     const retry = html.match(/href="(\/buses\?[^\"]+)"/);
     expect(retry).not.toBeNull();
     const query = new URL(retry![1].replaceAll("&amp;", "&"), "https://example.invalid").searchParams;

@@ -9,6 +9,8 @@ import { InstallmentPlan } from "@/components/buses/installment-plan";
 import { BusRequest } from "@/components/buses/request";
 import { compatibleReturn, returnFilters, searchError, availabilityLabels, comparisonCurrency, contentForScope, digits, filterOffers, initialFilters, installmentMonths, matchesPlace, matchesRoute, placeOptions, restoreFilters, scopeLabels, switchScope, validDate, type BusCatalog, type BusOffer, type BusScope, type Filters } from "./model";
 import s from "@/components/buses/buses.module.css";
+import flightSearch from "@/app/flights/flights.module.css";
+import search from "@/components/buses/search.module.css";
 
 export function BusBrowser({ catalog, initial, today, unavailable }: { catalog:BusCatalog; initial:Record<string,string>; today:string; unavailable:boolean }) {
   const [filters,setFilters]=useState(()=>restoreFilters(initial,catalog.offers)), [details,setDetails]=useState<BusOffer|null>(null), [selected,setSelected]=useState<BusOffer|null>(null), [error,setError]=useState("");
@@ -81,23 +83,31 @@ export function BusBrowser({ catalog, initial, today, unavailable }: { catalog:B
         </div>
       </div>
     </section>
-    <div className={s.page}>
-    <section className={s.search} aria-label="جست‌وجوی اتوبوس">
-      <div className={s.searchTop}><h2>جست‌وجوی بلیط اتوبوس</h2><div className={s.scope} role="group" aria-label="محدودهٔ سفر اتوبوس">{(Object.keys(scopeLabels) as BusScope[]).map(scope=><button key={scope} type="button" aria-pressed={filters.scope===scope} aria-controls="bus-results" onClick={()=>selectScope(scope)}>{scopeLabels[scope]}</button>)}</div></div>
+    <div className={flightSearch.container}>
+    <section className={`${flightSearch.searchPanel} ${search.panel}`} aria-label="جست‌وجوی اتوبوس">
+      <div className={flightSearch.searchTop}><h2>جست‌وجوی بلیط اتوبوس</h2><div className={flightSearch.scopeSwitch} role="group" aria-label="محدودهٔ سفر اتوبوس">{(Object.keys(scopeLabels) as BusScope[]).map(scope=><button key={scope} type="button" aria-pressed={filters.scope===scope} aria-controls="bus-results" onClick={()=>selectScope(scope)}>اتوبوس {scopeLabels[scope]}</button>)}</div></div>
       <form onSubmit={e=>{e.preventDefault();const problem=searchError(filters,today);if(problem){setError(problem);return;}setError("");results.current?.focus();}}>
-        <div className={s.tripBar}><div role="group" aria-label="نوع سفر اتوبوس" className={s.tripOptions}>{([["one-way","یک‌طرفه"],["round","رفت‌وبرگشت"]] as const).map(([trip,label])=><button type="button" key={trip} aria-pressed={filters.trip===trip} onClick={()=>commit({...filters,trip,return_date:trip==="round"?filters.return_date:"",outbound:""})}><span aria-hidden="true"/>{label}</button>)}</div><small>پیش‌پرداخت + {months.toLocaleString("fa-IR")} قسط</small></div>
-        <div className={s.searchFields} data-round={filters.trip==="round"} key={filters.scope}>
+        <div className={flightSearch.searchOptions}><div role="group" aria-label="نوع سفر اتوبوس" className={flightSearch.tripSwitch}>{([["one-way","یک‌طرفه"],["round","رفت‌وبرگشت"]] as const).map(([trip,label])=><button type="button" key={trip} aria-pressed={filters.trip===trip} onClick={()=>commit({...filters,trip,return_date:trip==="round"?filters.return_date:"",outbound:""})}>{label}</button>)}</div><span>پیش‌پرداخت + {months.toLocaleString("fa-IR")} قسط</span></div>
+        <div className={`${flightSearch.searchFields} ${search.fields}`} data-round-trip={filters.trip==="round"} key={filters.scope}>
+          <div className={`${search.field} ${search.origin}`}><span>مبدأ</span>
           <PlacePicker label="مبدأ" value={filters.origin} options={origins} onChange={value=>commit({...filters,origin:value,destination:"",destinationText:"",terminalFrom:"",terminalTo:""})}/>
-          <button type="button" className={s.swap} aria-label="جابه‌جایی مبدأ و مقصد" onClick={()=>commit({...filters,origin:filters.destination,destination:filters.origin,destinationText:"",terminalFrom:"",terminalTo:""})}>⇄</button>
+          </div>
+          <button type="button" className={flightSearch.swap} aria-label="جابه‌جایی مبدأ و مقصد" onClick={()=>commit({...filters,origin:filters.destination,destination:filters.origin,destinationText:"",terminalFrom:"",terminalTo:""})}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4"/></svg></button>
+          <div className={`${search.field} ${search.destination}`}><span>مقصد</span>
           <PlacePicker label="مقصد" value={filters.destination} options={destinations} onChange={value=>commit({...filters,destination:value,destinationText:"",terminalTo:""})}/>
+          </div>
+          <div className={`${search.field} ${search.date} ${search.departure}`}><span>تاریخ رفت</span>
           <TravelDate value={validDate(filters.date)?filters.date:""} today={today} onChange={date=>commit({...filters,date,return_date:filters.return_date && filters.return_date<date ? "" : filters.return_date})}/>
-          {filters.trip==="round" && <TravelDate label="تاریخ برگشت" value={validDate(filters.return_date)?filters.return_date:""} today={filters.date>today?filters.date:today} onChange={value=>change("return_date",value)}/>}
-          <div className={s.passengerField}><span>تعداد مسافر</span><Counter count={Number(filters.travelers)} max={20} onChange={count=>change("travelers",String(count))}/><small>حداکثر ۲۰ مسافر</small></div>
-          <button className={s.primary}>جست‌وجوی اتوبوس <span aria-hidden="true">←</span></button>
+          </div>
+          {filters.trip==="round" && <div className={`${search.field} ${search.date} ${search.returnDate}`}><span>تاریخ برگشت</span><TravelDate label="تاریخ برگشت" value={validDate(filters.return_date)?filters.return_date:""} today={filters.date>today?filters.date:today} onChange={value=>change("return_date",value)}/></div>}
+          <div className={`${flightSearch.travelerField} ${search.passengers}`} role="group" aria-label="تعداد مسافر" aria-describedby="bus-passenger-limit"><span>تعداد مسافر</span><Counter count={Number(filters.travelers)} max={20} onChange={count=>change("travelers",String(count))}/><small id="bus-passenger-limit">حداکثر ۲۰ مسافر</small></div>
+          <button className={flightSearch.primary} type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>جست‌وجوی اتوبوس</button>
         </div>
         {filters.destinationText && <p className={s.note}>مقصد جست‌وجوشده: <strong>{filters.destinationText}</strong> <button type="button" className={s.textButton} onClick={()=>change("destinationText","")}>حذف مقصد جست‌وجوشده</button></p>}
         {error && <p role="alert" className={s.error}>{error}</p>}
       </form></section>
+    </div>
+    <div className={s.page}>
     {filters.trip==="round" && <div className={s.journeyProgress}><strong>{outbound?"۲. انتخاب اتوبوس برگشت":"۱. انتخاب اتوبوس رفت"}</strong><span>رفت و برگشت در یک درخواست، با شرایط و صندلی جداگانه</span>{outbound && <><Route offer={outbound}/><button type="button" className={s.textButton} onClick={()=>commit({...filters,outbound:""})}>تغییر سرویس رفت</button></>}</div>}
     {quick.length>0 && <section className={s.quickSection}><div className={s.sectionTitle}><h2>مقصد بعدی کجاست؟</h2><span>مسیرهای {scopeLabel} منتشرشده</span></div><div className={s.quickScroll} tabIndex={0} aria-label="مقصدهای پیشنهادی؛ با لمس یا کلیدهای جهت پیمایش کنید">{quick.map(q=><button key={q.id} type="button" className={s.quickCard} onClick={()=>commit({...initialFilters({trip:filters.trip,return_date:filters.return_date,outbound:filters.outbound}),scope:filters.scope,destination:"city:"+q.id,date:filters.date,travelers:filters.travelers,months:filters.months})}>{q.image ? <Image src={`/api/catalog/media/${q.image}`} alt={q.alt} width={56} height={56}/> : <span className={s.quickIcon}><BusIcon/></span>}<span><strong>{q.title}</strong><small>{q.body || "مشاهده مسیرها"}</small></span><span aria-hidden="true">←</span></button>)}</div></section>}
     <div className={s.sectionTitle}><h2 ref={results} tabIndex={-1}>سرویس‌های اتوبوس {scopeLabel}{filters.trip==="round"?(outbound?" · برگشت":" · رفت"):""} <small role="status">{found.length.toLocaleString("fa-IR")} سرویس</small></h2><label className={s.sort}>مرتب‌سازی<select value={filters.sort} onChange={e=>change("sort",e.target.value)}><option value="departure">ساعت حرکت</option><option value="duration">مدت سفرِ معلوم</option><option disabled={!currency} value="monthly">کمترین قسط</option><option disabled={!currency} value="total">کمترین جمع کل</option></select></label></div>
