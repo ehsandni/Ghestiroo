@@ -230,3 +230,39 @@ for (const width of [1440, 360]) {
     await expect(tabs.getByRole("tab")).toHaveText(internationalServices);
   });
 }
+
+
+for (const width of [1440, 390]) {
+  test(`bus search opens place/date dialogs and keeps a direct capped passenger counter at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({width,height:900});
+    await page.goto("/buses?scope=domestic&travelers=20");
+    const search=page.getByRole("region",{name:"جست‌وجوی اتوبوس",exact:true});
+    await expect(search.getByRole("button",{name:"افزودن مسافر",exact:true})).toBeDisabled();
+    await search.getByRole("button",{name:"کم‌کردن مسافر",exact:true}).click();
+    await expect(search.getByText("۱۹ مسافر",{exact:true})).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await search.getByRole("button",{name:"رفت‌وبرگشت",exact:true}).click();
+    const origin=search.getByRole("button",{name:/^مبدأ:/});
+    await origin.click();
+    const places=page.getByRole("dialog",{name:"انتخاب مبدأ",exact:true});
+    await expect(places).toBeVisible();
+    await places.getByRole("textbox",{name:"جست‌وجوی شهر یا پایانه",exact:true}).fill("شهر آزمایشی ناموجود");
+    await expect(places.getByText("شهر یا پایانه‌ای برای این مسیر پیدا نشد.")).toBeVisible();
+    await places.press("Escape");
+    await expect(origin).toBeFocused();
+    await search.getByRole("button",{name:/^تاریخ رفت:/}).click();
+    const dates=page.getByRole("dialog",{name:"تاریخ رفت",exact:true});
+    await expect(dates).toBeVisible();
+    await dates.getByLabel("ورود مستقیم تاریخ میلادی").fill("2030-01-10");
+    await expect(dates).toHaveCount(0);
+    await search.getByRole("button",{name:/^تاریخ برگشت:/}).click();
+    const back=page.getByRole("dialog",{name:"تاریخ برگشت",exact:true});
+    await expect(back.getByLabel("ورود مستقیم تاریخ میلادی")).toHaveAttribute("min","2030-01-10");
+    await back.getByLabel("ورود مستقیم تاریخ میلادی").fill("2030-01-12");
+    await search.getByRole("button",{name:"خارجی",exact:true}).click();
+    expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({trip:"round",date:"2030-01-10",return_date:"2030-01-12",travelers:"19",scope:"international"});
+    await page.reload();
+    await expect(search.getByRole("button",{name:"رفت‌وبرگشت",exact:true})).toHaveAttribute("aria-pressed","true");
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  });
+}

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BusBrowser } from "@/app/buses/bus-browser";
-import { busSearchHref, comparisonCurrency, contentForScope, filterOffers, initialFilters, installmentMonths, quoteForMonths, money, localDay, matchesPlace, normalize, placeOptions, restoreFilters, switchScope, validDate, type BusContent, type BusOffer, type Money } from "@/app/buses/model";
+import { compatibleReturn, returnFilters, searchError, passengerCount, busSearchHref, comparisonCurrency, contentForScope, filterOffers, initialFilters, installmentMonths, quoteForMonths, money, localDay, matchesPlace, normalize, placeOptions, restoreFilters, switchScope, validDate, type BusContent, type BusOffer, type Money } from "@/app/buses/model";
 // These tests render static scope/filter markup without the app layout. Real
 // eligibility and purchase interactions are covered by the purchase browser suite.
 vi.mock("@/components/purchase-guard", () => ({
@@ -142,5 +142,34 @@ describe("domestic and international bus journeys", () => {
     const html = renderToStaticMarkup(createElement(BusBrowser, { catalog: { offers: [], content: entries }, initial: { scope: "international" }, today: "2026-10-10", unavailable: false }));
     expect(html).toContain("<h1>international-only</h1>");
     expect(html).not.toContain("domestic-only");
+  });
+});
+
+
+describe("bus round trips and direct passenger count", () => {
+  const first=service();
+  const back=service("back", {origin:first.destination,destination:first.origin,departure:"2030-01-12T08:00:00Z",departure_date:"2030-01-12"});
+  it("validates a reverse route after arrival, including same-day and foreign journeys", () => {
+    expect(compatibleReturn(first,back)).toBe(true);
+    expect(compatibleReturn(first,service("same"))).toBe(false);
+    expect(compatibleReturn(first,{...back,departure:first.arrival!})).toBe(false);
+    expect(compatibleReturn(first,{...back,scope:"international"})).toBe(false);
+    expect(compatibleReturn({...first,scope:"international"},{...back,scope:"international"})).toBe(true);
+  });
+  it("requires valid dates and keeps the selected outbound when filtering the return", () => {
+    const filters=initialFilters({trip:"round",origin:"city:tehran",destination:"city:isfahan",date:"2030-01-10",return_date:"2030-01-12",outbound:first.id,months:"9",travelers:"20"});
+    expect(searchError(filters,"2026-10-11")).toBe("");
+    expect(searchError({...filters,return_date:"2030-01-09"},"2026-10-11")).not.toBe("");
+    expect(searchError({...filters,return_date:""},"2026-10-11")).not.toBe("");
+    expect(filterOffers([first,back],returnFilters(filters,first)).map(o=>o.id)).toEqual(["back"]);
+    expect(switchScope(filters,"international")).toMatchObject({trip:"round",return_date:"2030-01-12",months:"9",travelers:"20",outbound:""});
+    expect(initialFilters({trip:"one-way",return_date:"2030-01-12",outbound:first.id})).toMatchObject({return_date:"",outbound:""});
+  });
+  it("caps all query values at twenty and exposes a direct counter without a passenger popup", () => {
+    expect(passengerCount("۲۱")).toBe(20); expect(passengerCount("0")).toBe(1); expect(passengerCount("1.5")).toBe(1);
+    const html=renderToStaticMarkup(createElement(BusBrowser,{catalog:{offers:[first,back],content:[]},initial:{trip:"round",travelers:"99"},today:"2026-10-11",unavailable:false}));
+    expect(html).toContain("۲۰ مسافر");expect(html).toContain("رفت‌وبرگشت");expect(html).toContain("تاریخ برگشت");
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*aria-label="افزودن مسافر"/);
+    expect(html).toContain('aria-haspopup="dialog"');expect(html).not.toContain("ترکیب هم‌سفرها");
   });
 });

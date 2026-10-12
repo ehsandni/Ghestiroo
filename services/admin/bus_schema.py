@@ -36,7 +36,7 @@ SCHEMA = {
         field("border_note", "توضیح تأخیر مرزی", "textarea", group="زمان سفر"),
         field("stops", "توقف‌های مسیر", "repeat", options=[("place", "محل توقف", "text"), ("note", "توضیح", "text")], help="توقف به‌تنهایی مجوز سوارشدن نیست.", group="زمان سفر"),
         field("availability", "وضعیت عرضه", "select", required=True, options=AVAILABILITY, default="on_request", group="عرضه و صندلی"),
-        field("max_passengers", "سقف مسافر هر درخواست (۱ تا ۲۰)", "number", required=True, default=6, group="عرضه و صندلی"),
+        field("max_passengers", "سقف مسافر هر درخواست (۱ تا ۲۰)", "number", required=True, default=20, group="عرضه و صندلی"),
         field("deadline", "مهلت ثبت درخواست", help="ISO همراه منطقه زمانی؛ خالی یعنی تا زمان حرکت.", group="عرضه و صندلی"),
         field("inventory", "منبع موجودی", "select", required=True, options=[("manual", "دستی؛ تخصیص با استعلام"), ("snapshot", "نقشه و موجودی تأییدشده با مهلت اعتبار")], default="manual", group="عرضه و صندلی"),
         field("inventory_source", "مرجع خصوصی موجودی", group="عرضه و صندلی"),

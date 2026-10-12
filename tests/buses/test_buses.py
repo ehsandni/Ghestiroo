@@ -95,6 +95,7 @@ def test_shared_bus_company_selection_logo_and_legacy_upload(db):
     assert db.get(Catalog, old.id).details["image"]
 
 def test_cms_render_crud_draft_publication_csrf_and_version(db):
+    assert next(f for f in SCHEMA["services"][1] if f["key"]=="max_passengers")["default"] == 20
     client=staff_client(db)
     for kind in SCHEMA:
         response=client.get("/admin/buses/"+kind)
@@ -433,3 +434,74 @@ def test_migration_has_single_head_and_upgrades_temporary_database():
     initialize();verify_schema()
     from sqlalchemy import inspect
     assert "bus_details" in {c["name"] for c in inspect(engine).get_columns("travel_requests")}
+
+
+def return_service(db, outbound_id="bus-snapshot", **changes):
+    source, _ = offer(db, outbound_id)
+    details = dict(deepcopy(source.details), origin=source.details["destination"], destination=source.details["origin"], boarding="", alighting="", departure="2030-01-15T10:00:00+03:30", arrival="2030-01-16T05:00:00+03:30", **changes)
+    item = Catalog(id="bus-return", kind="bus-services", title="سرویس برگشت آزمایشی", status="published", details=details)
+    db.add(item); db.commit()
+    return offer(db, item.id)
+
+
+@pytest.mark.parametrize("source_id", ["bus-snapshot", "bus-foreign"])
+def test_round_trip_quote_and_atomic_request_snapshot(db, source_id):
+    _, first = offer(db, source_id)
+    back_source, back = return_service(db, source_id)
+    passenger = person()
+    if first["scope"] == "international": passenger.update(document_type="passport", document_number="A1234567", expiry="2031-01-01")
+    data = dict(trip="round", service_id=first["id"], revision=first["revision"], return_service_id=back["id"], return_revision=back["revision"], months=9, passengers=[passenger], extras=[], return_extras=[])
+    client = TestClient(app)
+    response = client.post("/internal/buses/quote", json=data)
+    assert response.status_code == 200, response.text
+    priced = response.json()
+    assert priced["return_quote"]["months"] == 9
+    identifier = str(uuid4())
+    db.add(WebsiteUser(id=identifier,email="round@example.invalid",name="آزمون",phone="09120000002",password_hash="unused-test-hash")); db.commit()
+    headers = {"authorization":"Bearer "+os.environ["ADMIN_BRIDGE_SECRET"], "x-customer-id":identifier}
+    data.update(quote_token=priced["token"],submission_key=str(uuid4()),seats=["1"] if first["inventory_mode"]=="snapshot" else [],return_seats=["4"] if back["inventory_mode"]=="snapshot" else [])
+    # Changing only the return period/revision/seat must not create a partial outbound request.
+    invalid = dict(data, return_revision="old")
+    assert client.post("/internal/customer/bus-requests",json=invalid,headers=headers).status_code == 409
+    if back["inventory_mode"] == "snapshot":
+        assert client.post("/internal/customer/bus-requests",json=dict(data,return_seats=["2"]),headers=headers).status_code == 409
+    if first["scope"] == "international":
+        expired = dict(passenger, expiry="2030-01-12")
+        assert client.post("/internal/customer/bus-requests",json=dict(data,passengers=[expired]),headers=headers).status_code == 400
+    assert db.scalar(select(TravelRequest)) is None
+    response = client.post("/internal/customer/bus-requests",json=data,headers=headers)
+    assert response.status_code == 200, response.text
+    assert client.post("/internal/customer/bus-requests",json=data,headers=headers).json() == response.json()
+    item = db.get(TravelRequest,response.json()["id"])
+    snapshot = deepcopy(item.bus_details)
+    assert snapshot["trip"] == "round"
+    assert snapshot["return_leg"]["offer"]["id"] == back["id"]
+    assert snapshot["return_leg"]["quote"]["currency"] == back["currency"]
+    if back["inventory_mode"] == "snapshot": assert snapshot["return_leg"]["passengers"][0]["seat"] == "4"
+    back_source.details = dict(back_source.details,cash_price=2*back_source.details["cash_price"]); db.commit(); db.refresh(item)
+    assert item.bus_details == snapshot
+    assert client.post("/internal/buses/quote",json=data).status_code == 409
+    # Both directions are visible to staff, using their immutable snapshots.
+    staff=staff_client(db)
+    page=staff.get("/admin/requests/"+item.id)
+    assert page.status_code == 200, page.text
+    assert "سرویس برگشت آزمایشی" in str(snapshot) and "برگشت" in page.text
+
+
+def test_round_trip_rejects_wrong_route_time_missing_return_and_over_twenty(db):
+    _, first=offer(db)
+    source, back=return_service(db)
+    client=TestClient(app)
+    data=dict(trip="round",service_id=first["id"],revision=first["revision"],return_service_id=back["id"],return_revision=back["revision"],passengers=[person()],extras=[])
+    assert client.post("/internal/buses/quote",json=dict(data,return_service_id=first["id"],return_revision=first["revision"])).status_code==400
+    assert client.post("/internal/buses/quote",json=dict(data,return_service_id=None)).status_code==400
+    for trip in ["one-way", "invalid", [], True]:
+        assert client.post("/internal/buses/quote",json=dict(data,trip=trip)).status_code==400
+    source.details=dict(source.details,departure="2030-01-10T23:30:00+03:30",arrival="2030-01-11T05:00:00+03:30");db.commit()
+    _,back=offer(db,source.id)
+    assert client.post("/internal/buses/quote",json=dict(data,return_revision=back["revision"])).status_code==400
+    source,manual=offer(db,"bus-manual")
+    source.details=dict(source.details,max_passengers=20);db.commit()
+    source,manual=offer(db,"bus-manual")
+    assert quote(manual,source.details,[person()]*20,[])["travelers"]==20
+    with pytest.raises(HTTPException): quote(manual,source.details,[person()]*21,[])

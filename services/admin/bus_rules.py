@@ -109,7 +109,7 @@ def validate(kind, details, status, rows):
         if details.get(key): details[key] = instant(details[key]).isoformat()
     if details.get("arrival") and details.get("departure") and instant(details["arrival"]) <= instant(details["departure"]): fail("رسیدن باید پس از حرکت باشد؛ روز بعد و اختلاف ساعت را بررسی کنید.")
     if details.get("deadline") and details.get("departure") and instant(details["deadline"]) > instant(details["departure"]): fail("مهلت درخواست پس از حرکت نیست.")
-    for key, label, minimum, maximum, default in [("max_passengers", "سقف مسافران", 1, 20, 6), ("deposit_bps", "پیش‌پرداخت (حداقل ۳۰ درصد)", 3000, 10000, 3000), ("interest_bps", "سود ماهانه", 0, 10000, 600)]:
+    for key, label, minimum, maximum, default in [("max_passengers", "سقف مسافران", 1, 20, 20), ("deposit_bps", "پیش‌پرداخت (حداقل ۳۰ درصد)", 3000, 10000, 3000), ("interest_bps", "سود ماهانه", 0, 10000, 600)]:
         if details.get(key) is None: details[key] = default
         integer(details[key], label, minimum, maximum)
     if not published: return
@@ -212,7 +212,7 @@ def age_on(born, on):
 
 def quote(offer, source, passengers, extras, months=DEFAULT_MONTHS):
     installment_months(months)
-    if not isinstance(passengers, list) or not 1 <= len(passengers) <= offer["max_passengers"] or any(not isinstance(p, dict) for p in passengers): fail("تعداد و اطلاعات مسافران معتبر نیست.")
+    if not isinstance(passengers, list) or not 1 <= len(passengers) <= min(20, offer["max_passengers"]) or any(not isinstance(p, dict) for p in passengers): fail("تعداد و اطلاعات مسافران معتبر نیست.")
     if not isinstance(extras, list) or any(not isinstance(key, str) for key in extras) or len(set(extras)) != len(extras): fail("خدمات جانبی معتبر نیست.")
     valid_extras = {row["key"]:row for row in offer["extras"]}
     if any(key not in valid_extras for key in extras): fail("خدمت جانبی انتخاب‌شده در این سرویس ارائه نمی‌شود.")
