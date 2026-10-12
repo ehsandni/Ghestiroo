@@ -14,18 +14,20 @@ describe("published flight payment and filtering", () => {
     { months: 4, price: 11680000, down_payment: 3000000, monthly_installment: 2170000 },
     { months: 6, price: 12520002, down_payment: 3000000, monthly_installment: 1586667 },
     { months: 9, price: 13780002, down_payment: 3000000, monthly_installment: 1197778 },
+    { months: 12, price: 15039996, down_payment: 3000000, monthly_installment: 1003333 },
   ];
   const flexible = () => record({ cash_price: 10000000, installment_months: 6, down_payment: 3000000, monthly_installment: 1586667, installment_plans: plans }, { price: 12520002 });
   it("defaults to six months and selects server-approved prices before filtering and sorting", () => {
     const [flight] = map([flexible()]);
     expect(defaultFlightFilters().months).toBe(6);
     expect(parseFlightMonths("9")).toBe(9);
-    expect(parseFlightMonths("12", 4)).toBe(4);
+    expect(parseFlightMonths("12", 4)).toBe(12);
     expect(parseFlightMonths(["3"], 6)).toBe(6);
     for (const plan of plans) {
       const selected = flightWithPlan(flight, plan.months);
       expect(selected.price).toBe(selected.downPayment + plan.months * selected.monthly);
       expect(selected.monthly).toBe(plan.monthly_installment);
+      expect(selected.downPayment).toBe(3000000);
       expect(selected.currency).toBe("IRT");
     }
     expect(filterFlights([flight], { ...defaultFlightFilters(), months: 3, maxMonthly: "2000000" })).toHaveLength(0);
@@ -35,7 +37,7 @@ describe("published flight payment and filtering", () => {
   });
   it("rejects incomplete or inconsistent selectable plans instead of inventing prices", () => {
     const item = flexible();
-    for (const bad of [plans.slice(1), [...plans, plans[0]], plans.map(p => ({ ...p, price: 1 }))]) {
+    for (const bad of [plans.slice(1), [...plans, plans[0]], plans.map(p => ({ ...p, price: 1 })), plans.map(p => p.months === 12 ? { ...p, down_payment: p.down_payment + 1, price: p.price + 1 } : p)]) {
       expect(map([{ ...item, details: { ...item.details, installment_plans: bad } }])).toHaveLength(0);
     }
     expect(() => flightWithPlan(map([item])[0], 8)).toThrow("FLIGHT_PLAN_UNAVAILABLE");
