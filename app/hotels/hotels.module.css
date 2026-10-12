@@ -23,12 +23,16 @@
 .breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 24px; font-size: 12px; color: var(--hotel-muted); }
 .breadcrumb a { min-height: 36px; display: inline-flex; align-items: center; }
 .eyebrow { display: block; color: #a01947; font-size: 11px; font-weight: 650; margin-bottom: 8px; }
-.searchPanel { position: relative; margin-top: -36px; border: 1px solid #071a330e; border-radius: 20px; background: #fff; padding: 24px; box-shadow: 0 12px 36px #071a3308; }
+.searchPanel { position: relative; width: min(1120px, calc(100% - 96px)); margin: -30px auto 0; border: 1px solid #071a330d; border-radius: 20px; background: #fff; padding: 24px; box-shadow: 0 12px 36px #071a3309; }
 .searchTop, .sectionHeading, .toolbar, .detailHeader { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.searchTop h2 { font-size: 18px; margin: 0; }
+.searchTop h2 { font-size: 17px; margin: 0; }
 .scopeSwitch { display: flex; padding: 5px; background: #f3f5f7; border-radius: 12px; gap: 5px; }
-.scopeSwitch button { min-height: 44px; padding: 8px 25px; border: 0; border-radius: 9px; color: var(--hotel-muted); background: transparent; font-size: 13px; font-weight: 650; }
-.scopeSwitch button[aria-pressed="true"] { background: var(--hotel-ink); color: #fff; }
+.scopeSwitch button { min-height: 44px; padding: 8px 24px; border: 0; border-radius: 9px; color: var(--muted); background: transparent; font-size: 13px; font-weight: 650; }
+.scopeSwitch button[aria-pressed="true"] { background: var(--navy); color: #fff; box-shadow: 0 3px 10px #071a3319; }
+.searchOptions { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 20px 0 14px; }
+.searchOptions p { display: flex; align-items: center; gap: 7px; min-height: 44px; margin: 0; color: var(--muted); font-size: 12px; }
+.searchOptions svg { width: 19px; height: 19px; flex-shrink: 0; color: var(--pink); }
+.searchOptions > span { padding: 3px 10px; border-radius: 6px; color: #785e3b; background: #fbf6ee; font-size: 11px; white-space: nowrap; }
 .searchForm { margin-top: 23px; }
 .searchFields { display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr auto; align-items: start; gap: 12px; border: 0; padding: 0; margin: 0; min-width: 0; }
 .searchFields > * { min-width: 0; }
@@ -39,6 +43,20 @@
 .guestPopover { position: absolute; z-index: 5; inset-inline-end: 0; top: calc(100% + 8px); width: 258px; padding: 18px; background: #fff; box-shadow: 0 12px 40px #071a3320; border: 1px solid #e2e5e9; border-radius: 14px; }
 .guestPopover label + label { margin-top: 12px; }
 .guestPopover p { color: var(--hotel-muted); font-size: 11px; margin-bottom: 0; }
+/* Match the flight search surface without changing room-detail forms or cards. */
+.searchPanel .searchForm { margin-top: 0; }
+.searchPanel .searchFields { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
+.searchPanel .searchFields > label, .searchPanel .guestField { flex: 1 1 138px; min-width: 0; }
+.searchPanel label, .searchPanel .guestField > span { color: var(--muted); font-size: 11px; }
+.searchPanel input, .searchPanel select, .searchPanel .guestPicker summary { min-height: 48px; margin-top: 6px; padding: 10px; border: 1px solid #071a3324; border-radius: 9px; color: var(--navy); font-size: 12px; }
+.searchPanel label > small { display: inline; margin-top: 0; }
+.searchPanel .guestField > span { display: block; margin-bottom: 6px; }
+.searchPanel .guestPicker { margin-top: 0; }
+.searchPanel .guestPicker summary { margin-top: 0; }
+.searchPanel .searchFields > .primary { flex: 1 1 142px; margin-top: 25px; gap: 12px; padding: 10px 16px; border: 0; background: var(--pink); font-weight: 650; }
+.searchPanel .primary:hover { background: var(--pink-dark); }
+.searchPanel .primary svg { width: 19px; height: 19px; flex: 0 0 19px; }
+.searchPanel :is(button,a,input,select,summary):focus-visible { outline: 1px solid var(--focus-ring); outline-offset: 2px; }
 .primary, .secondary { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 10px 16px; border-radius: 10px; text-decoration: none; font-weight: 650; font-size: 12px !important; line-height: 1.7; text-align: center; }
 .primary { color: #fff; background: var(--hotel-berry); border: 1px solid var(--hotel-berry); }
 .primary:hover { background: #98103f; border-color: #98103f; }
@@ -244,10 +262,6 @@
   .hero h1 { font-size: 28px; letter-spacing: -.6px; }
   .hero p { font-size: 12px; }
   .breadcrumb { font-size: 10px; gap: 7px; padding-top: 14px; }
-  .searchPanel { padding: 19px 16px; border-radius: 16px; }
-  .searchTop { display: block; }
-  .searchTop h2 { font-size: 16px; margin-bottom: 15px; }
-  .scopeSwitch button { flex: 1; padding-inline: 12px; }
   .searchFields { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px 10px; }
   .searchFields > label:first-child { grid-column: 1 / -1; }
   .searchFields > .primary { grid-column: auto; margin-top: 27px; padding-inline: 8px; }
@@ -292,4 +306,22 @@
   .dialog { padding: 20px; }
   .dialog header h2 { font-size: 18px; }
 }
+@media (max-width: 1100px) { .searchPanel { width: calc(100% - 48px); } }
+@media (max-width: 900px) {
+  .searchPanel .searchFields > label, .searchPanel .guestField { flex-basis: 23%; }
+  .searchPanel .searchFields > .primary { flex-basis: 160px; }
+}
+@media (max-width: 560px) {
+  .searchPanel { width: calc(100% - 32px); padding: 18px 14px; border-radius: 15px; }
+  .searchTop { display: grid; gap: 13px; }
+  .searchTop h2 { font-size: 15px; }
+  .scopeSwitch button { flex: 1; padding: 7px 18px; }
+  .searchOptions { margin: 12px 0; gap: 6px; }
+  .searchOptions p { font-size: 11px; }
+  .searchOptions > span { font-size: 9px; padding-inline: 6px; }
+  .searchPanel .searchFields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 10px; }
+  .searchPanel .guestField, .searchPanel .searchFields > .primary { grid-column: 1 / -1; }
+  .searchPanel .searchFields > .primary { margin-top: 3px; }
+}
+@media (forced-colors: active) { .searchPanel :is(button,a,input,select,summary):focus-visible { outline-color: Highlight; } }
 @media (prefers-reduced-motion: no-preference) { .primary, .scopeSwitch button, .installmentOptions button { transition: background .15s ease,border-color .15s ease; } }
