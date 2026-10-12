@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { CompanyLogo } from "@/components/company-logo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
@@ -167,13 +168,13 @@ function Leg({ offer, leg, returning = false }: { offer: FlightOffer; leg: Fligh
     <div><strong dir="ltr">{leg.time || "—"}</strong><span>{returning ? offer.destination : offer.origin}</span><small dir="ltr">{returning ? offer.destinationCode : offer.originCode}</small></div>
     <div className={styles.routePath}><small>{leg.duration ? `${Math.floor(leg.duration / 60).toLocaleString("fa-IR")} ساعت${leg.duration % 60 ? ` و ${(leg.duration % 60).toLocaleString("fa-IR")} دقیقه` : ""}` : ""}</small><span aria-hidden="true"><i /><FlightIcon /><i /></span><small>{leg.stops ? `${leg.stops.toLocaleString("fa-IR")} توقف` : "مستقیم"}</small></div>
     <div><strong dir="ltr">{leg.arrival || "—"}</strong><span>{returning ? offer.origin : offer.destination}</span><small dir="ltr">{returning ? offer.originCode : offer.destinationCode}</small>{leg.arrivalDate && leg.arrivalDate !== leg.date && <small>{flightDate(leg.arrivalDate)}</small>}</div>
-  </div>{returning && <p className={styles.returnCarrier}>{leg.airline}{leg.cabin && ` · ${leg.cabin}`} · بار {leg.luggage.toLocaleString("fa-IR")} کیلوگرم</p>}</div>;
+  </div>{returning && <p className={styles.returnCarrier}><CompanyLogo src={leg.logo} name={leg.airline} fallback={<FlightIcon />} />{leg.airline}{leg.cabin && ` · ${leg.cabin}`} · بار {leg.luggage.toLocaleString("fa-IR")} کیلوگرم</p>}</div>;
 }
 
 function FlightCard({ offer, onSelect, onDetails }: { offer: FlightOffer; onSelect: () => void; onDetails: () => void }) {
   return <article className={styles.card} aria-label={`پرواز ${offer.origin} به ${offer.destination} ${offer.outbound.airline}`}>
     <div className={styles.cardMain}>
-      <div className={styles.flightInfo}><div className={styles.carrierRow}><div className={styles.carrier}>{offer.outbound.logo ? <Image src={offer.outbound.logo} alt="" width={42} height={42} unoptimized /> : <span className={styles.carrierIcon}><FlightIcon /></span>}<div><h3>{offer.outbound.airline}</h3><span>{[offer.aircraft, offer.outbound.cabin].filter(Boolean).join(" · ")}</span></div></div><span className={styles.tripBadge}>{offer.tripType === "round-trip" ? "رفت‌وبرگشت" : "یک‌طرفه"}</span></div>
+      <div className={styles.flightInfo}><div className={styles.carrierRow}><div className={styles.carrier}><CompanyLogo src={offer.outbound.logo} name={offer.outbound.airline} className={styles.carrierIcon} fallback={<FlightIcon />} /><div><h3>{offer.outbound.airline}</h3><span>{[offer.aircraft, offer.outbound.cabin].filter(Boolean).join(" · ")}</span></div></div><span className={styles.tripBadge}>{offer.tripType === "round-trip" ? "رفت‌وبرگشت" : "یک‌طرفه"}</span></div>
         <Leg offer={offer} leg={offer.outbound} />{offer.inbound && <Leg offer={offer} leg={offer.inbound} returning />}
         <div className={styles.flightFacts}><span><FlightIcon kind="bag" />{offer.outbound.luggage.toLocaleString("fa-IR")} کیلوگرم بار</span>{offer.outbound.number && <span>شماره پرواز <bdi>{offer.outbound.number}</bdi></span>}{offer.availability === "on_request" && <span>نیازمند استعلام ظرفیت</span>}</div>
       </div>

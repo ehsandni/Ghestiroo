@@ -67,7 +67,7 @@ test("admin controls the default period and previews formula prices", async ({ p
   await expect(page.getByRole("button", { name: "اقساط ۱۲ ماهه" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator('article[aria-label^="پرواز"]')).toContainText("۱٬۰۰۳٬۳۳۳ تومان");
   await page.goto(origin + "/admin/settings#flight-installments");
-  await page.locator("#flight-installments [name=\"default_months\"]").selectOption("6");
+  await flightInstallments.locator('[name="default_months"]').selectOption("6");
   await page.getByRole("button", { name: "ذخیره پیش‌فرض پرواز" }).click();
   await page.goto(origin + "/admin/catalog/tickets?edit=flight-test-shiraz");
   await expect(page.locator('[name="cash_price"]')).toHaveValue("10000000");

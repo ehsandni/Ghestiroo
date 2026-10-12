@@ -30,7 +30,7 @@ async def save_upload(db, upload, private=True, case_id=None):
                     ext,mime=formats[im.format]
                 else:
                     im.thumbnail((2400,2400))
-                    result=io.BytesIO(); im.convert("RGB").save(result,"WEBP",quality=88)
+                    result=io.BytesIO(); im.convert("RGBA" if "A" in im.getbands() or "transparency" in im.info else "RGB").save(result,"WEBP",quality=88)
                     raw=result.getvalue(); ext=".webp"; mime="image/webp"
         except Exception:
             raise HTTPException(400,"تصویر معتبر JPG، PNG یا WebP ارسال کنید؛ مدارک خصوصی می‌توانند PDF باشند.")

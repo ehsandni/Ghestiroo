@@ -14,7 +14,7 @@ from .finance import audit, fail
 from .storage import save_upload
 from .catalog_service import digits, safe_link
 from .bus_schema import SCHEMA
-from .bus_rules import records, validate, public_offer, quote, digest, age_on, group_money, instant, INSTALLMENT_MONTHS, DEFAULT_MONTHS
+from .bus_rules import records, catalog_query, validate, public_offer, quote, digest, age_on, group_money, instant, INSTALLMENT_MONTHS, DEFAULT_MONTHS
 
 
 async def payload(request):
@@ -33,7 +33,7 @@ def selected_offer(db, data, lock=False):
     if not isinstance(identifier, str) or not re.fullmatch(r"[a-zA-Z0-9-]{1,80}", identifier): fail("سرویس انتخاب‌شده معتبر نیست.")
     # Lock all dependencies in stable order for a consistent submission snapshot.
     if lock:
-        list(db.scalars(select(Catalog).where(Catalog.kind.in_(["bus-"+k for k in SCHEMA])).order_by(Catalog.id).with_for_update()))
+        list(db.scalars(catalog_query().order_by(Catalog.id).with_for_update()))
     rows = records(db)
     source = rows.get(identifier)
     offer = public_offer(source, rows) if source else None
@@ -153,7 +153,7 @@ def register_buses(app, render, redirect):
             preview = group_money(values, values["cash_price"], 1, 1)
             previews = {months:group_money(values, values["cash_price"], 1, 1, months=months) for months in INSTALLMENT_MONTHS}
         return render(request, db, "buses.html", title=SCHEMA[kind][0], active="buses", schema=SCHEMA, kind=kind, fields=SCHEMA[kind][1], values=values, item=item, preview=preview,
-                      previews=previews, default_months=DEFAULT_MONTHS, installment_months=INSTALLMENT_MONTHS, scope_filter=scope_filter, relation_labels=relation_labels, items=sorted(listed, key=lambda r:(r.sort_order, r.title)), relations={k:[r for r in rows.values() if r.kind == "bus-"+k and r.status != "archived"] for k in SCHEMA})
+                      previews=previews, default_months=DEFAULT_MONTHS, installment_months=INSTALLMENT_MONTHS, scope_filter=scope_filter, relation_labels=relation_labels, items=sorted(listed, key=lambda r:(r.sort_order, r.title)), relations={k:[r for r in rows.values() if (r.kind == "bus-"+k or (k == "companies" and r.kind == "airlines")) and r.status != "archived"] for k in SCHEMA})
 
     @app.post("/admin/buses/{kind}/save")
     async def save(request: Request, kind: str, db=Depends(session, scope="function")):

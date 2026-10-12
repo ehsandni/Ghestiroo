@@ -52,6 +52,48 @@ def staff_client(db):
     assert client.post("/admin/login",data=dict(csrf=token,username="busowner",password="Bus-test-only-password-12345")).status_code==303
     return client
 
+def test_shared_bus_company_selection_logo_and_legacy_upload(db):
+    import io
+    from PIL import Image
+    client = staff_client(db)
+    token = re.search(r'name="csrf" value="([^"]+)"', client.get("/admin").text).group(1)
+    buffer = io.BytesIO()
+    Image.new("RGBA", (80, 40), (20, 100, 200, 0)).save(buffer, "PNG")
+    shared = dict(csrf=token, title="شرکت مشترک اتوبوس", status="published", transport="bus")
+    assert client.post("/admin/catalog/airlines/save", data=shared, files={"image":("logo.png", buffer.getvalue(), "image/png")}).status_code == 303
+    company = db.scalar(select(Catalog).where(Catalog.title == shared["title"]))
+    logo = company.details["image"]
+    assert client.get("/internal/public-files/" + logo).status_code == 200
+    page = client.get("/admin/buses/services").text
+    assert f'value="{company.id}"' in page
+    source = db.get(Catalog, "bus-snapshot")
+    data = {k:json.dumps(v) if isinstance(v, list) else v for k,v in source.details.items() if v is not None}
+    data.update(csrf=token, id=source.id, version=source.version, title=source.title, status="published", company=company.id)
+    assert client.post("/admin/buses/services/save", data=data).status_code == 303
+    db.expire_all()
+    _, first = offer(db)
+    assert first["company"] == dict(id=company.id, title=shared["title"], image=logo)
+    company.title = "نام جدید شرکت اتوبوس"
+    db.commit()
+    _, updated = offer(db)
+    assert updated["company"]["title"] == company.title and updated["company"]["image"] == logo
+    assert updated["revision"] != first["revision"]
+    # Other transport types and unpublished companies cannot become public bus operators.
+    company.details = {**company.details, "transport":"flight"}
+    db.commit()
+    assert offer(db)[1] is None
+    company.details = {**company.details, "transport":"bus"}
+    company.status = "draft"
+    db.commit()
+    assert offer(db)[1] is None
+    # Existing bus-only company records also upload a logo once, without recreating services.
+    old = db.get(Catalog, "company")
+    assert old is not None
+    native = dict(csrf=token, id=old.id, version=old.version, title=old.title, status="published")
+    assert client.post("/admin/buses/companies/save", data=native, files={"image":("logo.png", buffer.getvalue(), "image/png")}).status_code == 303
+    db.expire_all()
+    assert db.get(Catalog, old.id).details["image"]
+
 def test_cms_render_crud_draft_publication_csrf_and_version(db):
     assert next(f for f in SCHEMA["services"][1] if f["key"]=="max_passengers")["default"] == 20
     client=staff_client(db)

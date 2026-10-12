@@ -125,7 +125,7 @@ def public_offer(db, row, months=None):
               for n in INSTALLMENT_MONTHS} if priced and state == "available" else {}
     output.update(id=row.id, version=row.version, title=row.title, origin=station(origin), destination=station(destination),
         vehicle=dict(id=vehicle.id, title=vehicle.title, **{k: vehicle.details.get(k) for k in ("number", "wagon", "beds", "grade", "amenities")}),
-        carrier=dict(id=carrier.id, title=carrier.title), availability=state, quota=quota, capacity=d.get("capacity") if d.get("capacity_known") else None,
+        carrier=dict(id=carrier.id, title=carrier.title, image=carrier.details.get("image", "")), availability=state, quota=quota, capacity=d.get("capacity") if d.get("capacity_known") else None,
         private_compartment=bool(d.get("private_compartment") and vehicle.details.get("wagon") == "compartment"),
         duration_minutes=int((end-start).total_seconds()/60), days=(end.date()-start.date()).days,
         policy={k: p.get(k) for k in ("infant_months", "child_months", "companion_years", "max_people", "infants_per_companion", "infant_seat", "private_infant_seat", "quota_exception_months", "source", "reviewed_on", "body", "finance_terms")} if valid else None,

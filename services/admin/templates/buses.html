@@ -1,6 +1,7 @@
 {% extends 'base.html' %}{% block content %}
 <div class="page-heading"><div><span class="eyebrow">اتوبوس · خدمات تاریخ‌دار</span><h1>{{ title }}</h1><p>داده پایه را یک بار تعریف کنید و در سرویس‌ها انتخاب کنید. ثبت درخواست به معنی صدور بلیط نیست.</p></div><a href="/buses" class="button">مشاهده صفحه اتوبوس</a></div>
 <nav class="panel form-actions" aria-label="مدیریت اتوبوس">{% for key, config in schema.items() %}<a class="button {{ 'primary' if kind==key }}" href="/admin/buses/{{ key }}" {% if kind==key %}aria-current="page"{% endif %}>{{ config[0] }}</a>{% endfor %}</nav>
+{% if kind in ['services','companies'] %}<p class="field-help"><a href="/admin/catalog/airlines">ثبت و مدیریت نام و لوگوی شرکت‌های حمل‌ونقل</a> · شرکت نوع اتوبوس را ثبت و منتشر کنید تا در سرویس‌ها قابل انتخاب باشد.</p>{% endif %}
 {% if kind in ['services', 'page-content'] %}
 <nav class="panel form-actions" aria-label="محدوده اتوبوس">{% for key,label in [('', 'همه'), ('domestic', 'داخلی'), ('international', 'خارجی')] %}<a class="button {{ 'primary' if scope_filter==key }}" href="/admin/buses/{{ kind }}{% if key %}?scope={{ key }}{% endif %}" {% if scope_filter==key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
 {% if kind=='services' %}<div class="panel scope-guide"><b>داخلی: مسیر بین شهرهای ایران · خارجی: مسیر بین دو کشور</b><p>ملیت مسافر نوع سفر را تغییر نمی‌دهد. کشور و منطقه زمانی را در شهرها، سپس پایانه‌ها را ثبت کنید. نرخ سرویس داخلی تومانی است؛ برای خارجی ارز، ساعت محلی، مدارک و شرایط عبور از مرز را مشخص کنید.</p></div>{% endif %}
