@@ -37,22 +37,17 @@
 .searchFields { display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr auto; align-items: start; gap: 12px; border: 0; padding: 0; margin: 0; min-width: 0; }
 .searchFields > * { min-width: 0; }
 .searchFields > .primary { margin-top: 27px; }
-.guestField > span { color: var(--hotel-muted); font-size: 12px; }
-.guestPicker { position: relative; margin-top: 7px; }
-.guestPicker summary { display: flex; justify-content: space-between; align-items: center; gap: 6px; min-height: 48px; border: 1px solid #d9dfe5; border-radius: 10px; padding: 10px; font-size: 12px; cursor: pointer; list-style: none; }
-.guestPopover { position: absolute; z-index: 5; inset-inline-end: 0; top: calc(100% + 8px); width: 258px; padding: 18px; background: #fff; box-shadow: 0 12px 40px #071a3320; border: 1px solid #e2e5e9; border-radius: 14px; }
-.guestPopover label + label { margin-top: 12px; }
-.guestPopover p { color: var(--hotel-muted); font-size: 11px; margin-bottom: 0; }
+.searchControl > span { display: block; color: var(--hotel-muted); font-size: 12px; }
+.searchControl .searchFieldButton { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; margin-top: 7px; padding: 10px 12px; border: 1px solid #d9dfe5; border-radius: 10px; background: #fff; color: var(--hotel-ink); text-align: start; font-size: 13px; }
+.searchFieldButton > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.searchFieldButton svg { width: 17px; height: 17px; flex: 0 0 17px; }
+.searchFieldButton[aria-expanded="true"] { outline: 1px solid var(--focus-ring); outline-offset: 2px; }
 /* Match the flight search surface without changing room-detail forms or cards. */
 .searchPanel .searchForm { margin-top: 0; }
 .searchPanel .searchFields { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
-.searchPanel .searchFields > label, .searchPanel .guestField { flex: 1 1 138px; min-width: 0; }
-.searchPanel label, .searchPanel .guestField > span { color: var(--muted); font-size: 11px; }
-.searchPanel input, .searchPanel select, .searchPanel .guestPicker summary { min-height: 48px; margin-top: 6px; padding: 10px; border: 1px solid #071a3324; border-radius: 9px; color: var(--navy); font-size: 12px; }
-.searchPanel label > small { display: inline; margin-top: 0; }
-.searchPanel .guestField > span { display: block; margin-bottom: 6px; }
-.searchPanel .guestPicker { margin-top: 0; }
-.searchPanel .guestPicker summary { margin-top: 0; }
+.searchPanel .searchControl { flex: 1 1 138px; min-width: 0; }
+.searchPanel .searchControl > span { color: var(--muted); font-size: 11px; }
+.searchPanel .searchFieldButton { min-height: 48px; margin-top: 6px; padding: 10px; border: 1px solid #071a3324; border-radius: 9px; color: var(--navy); font-size: 12px; }
 .searchPanel .searchFields > .primary { flex: 1 1 142px; margin-top: 25px; gap: 12px; padding: 10px 16px; border: 0; background: var(--pink); font-weight: 650; }
 .searchPanel .primary:hover { background: var(--pink-dark); }
 .searchPanel .primary svg { width: 19px; height: 19px; flex: 0 0 19px; }
@@ -263,10 +258,9 @@
   .hero p { font-size: 12px; }
   .breadcrumb { font-size: 10px; gap: 7px; padding-top: 14px; }
   .searchFields { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px 10px; }
-  .searchFields > label:first-child { grid-column: 1 / -1; }
+  .searchFields > .searchControl:first-child { grid-column: 1 / -1; }
   .searchFields > .primary { grid-column: auto; margin-top: 27px; padding-inline: 8px; }
   .searchForm { margin-top: 18px; }
-  .guestPopover { inset-inline-end: auto; inset-inline-start: 0; width: 260px; }
   .sectionHeading { align-items: start; gap: 10px; }
   .sectionHeading h2 { font-size: 19px; }
   .sectionHeading .textLink { font-size: 10px !important; white-space: nowrap; }
@@ -296,7 +290,7 @@
   .detailNav { gap: 24px; }
   .detailNav a { font-size: 12px; }
   .stayPanel { padding: 18px 15px; }
-  .stayPanel .searchFields > label:first-child { grid-column: auto; }
+  .stayPanel .searchFields > .searchControl:first-child { grid-column: auto; }
   .roomCard { grid-template-columns: 1fr; }
   .roomMain { padding: 20px; }
   .roomPayment { padding: 4px 20px 20px; border-inline-start: 0; border-top: 1px solid #e9eaeb; }
@@ -308,7 +302,7 @@
 }
 @media (max-width: 1100px) { .searchPanel { width: calc(100% - 48px); } }
 @media (max-width: 900px) {
-  .searchPanel .searchFields > label, .searchPanel .guestField { flex-basis: 23%; }
+  .searchPanel .searchControl { flex-basis: 23%; }
   .searchPanel .searchFields > .primary { flex-basis: 160px; }
 }
 @media (max-width: 560px) {

@@ -25,7 +25,7 @@ export class SearchBoxPage {
     const hotel = product === "hotels";
     this.panel = page.getByRole("region", { name: hotel ? "انتخاب مقصد و اقامت" : "مشاهده پروازها", exact: true });
     this.scope = this.panel.getByRole("button", { name: hotel ? "هتل داخلی" : "پرواز داخلی", exact: true });
-    this.date = this.panel.getByLabel(hotel ? "تاریخ ورود" : "تاریخ رفت", { exact: true });
+    this.date = hotel ? this.panel.getByRole("button", { name: /^تاریخ ورود:/ }) : this.panel.getByLabel("تاریخ رفت", { exact: true });
     this.submit = this.panel.getByRole("button", { name: hotel ? "جست‌وجوی اقامت" : "مشاهده پروازها", exact: true });
   }
   async open() {
@@ -55,8 +55,8 @@ export class SearchBoxPage {
   }
   async expectHotelContent() {
     await expect(this.panel.getByRole("heading", { name: "کجا اقامت کنیم؟" })).toBeVisible();
-    await expect(this.panel.getByRole("combobox", { name: "شهر، استان یا کشور" })).toBeVisible();
-    await expect(this.panel.getByLabel("تاریخ خروج", { exact: true })).toBeVisible();
+    await expect(this.panel.getByRole("button", { name: /^شهر، استان یا کشور:/ })).toBeVisible();
+    await expect(this.panel.getByRole("button", { name: /^تاریخ خروج:/ })).toBeVisible();
     await expect(this.panel).toContainText("مهمانان و اتاق‌ها");
     await expect(this.panel).not.toContainText(/پرواز|مبدأ|رفت‌وبرگشت|یک‌طرفه/);
     await this.page.getByRole("button", { name: "اقساط ۳ ماهه", exact: true }).click();

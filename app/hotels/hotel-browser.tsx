@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { useHotelFilters } from "./use-hotel-filters";
+import { HotelDestinationPicker } from "./hotel-search-controls";
 import { currencyLabels, destinationMatch, fa, filterHotels, hotelDestinations, hotelQuery, initialHotelFilters, roomPlan, startingRoom, type Hotel, type HotelCatalog, type HotelContent, type HotelFilters, type HotelSearch, type HotelStay } from "./hotel-model";
 import { CatalogError, HotelIcon, HotelImage, HotelStars, InstallmentPicker, PaymentSummary, StaySearch } from "./hotel-ui";
 import styles from "./hotels.module.css";
@@ -33,7 +34,7 @@ export function HotelBrowser({ catalog, content, initial }: { catalog: HotelCata
       <section className={styles.searchPanel} aria-label="انتخاب مقصد و اقامت">
         <div className={styles.searchTop}><h2>کجا اقامت کنیم؟</h2><div className={styles.scopeSwitch} role="group" aria-label="محدوده هتل"><button type="button" aria-pressed={filters.scope === "domestic"} onClick={() => scope("domestic")}>هتل داخلی</button><button type="button" aria-pressed={filters.scope === "international"} onClick={() => scope("international")}>هتل خارجی</button></div></div>
         <div className={styles.searchOptions}><p><HotelIcon kind="bed" />انتخاب مقصد و مدت اقامت</p><span>پیش‌پرداخت + {fa(filters.months)} قسط</span></div>
-        <StaySearch stay={catalog.stay} today={catalog.today} pending={pending} onApply={apply} destination={<label>شهر، استان یا کشور<select value={filters.destination} onChange={event => set("destination", event.target.value)}><option value="">همه مقصدها</option>{filters.destination && ![...cities, ...regions].some(item => item.value === filters.destination) && <option value={filters.destination}>{filters.destination}</option>}<optgroup label={filters.scope === "domestic" ? "استان‌ها" : "کشورها"}>{regions.map(item => <option key={item.value} value={item.value}>{item.name}</option>)}</optgroup><optgroup label="شهرها">{cities.map(item => <option key={item.value} value={item.value}>{item.name}</option>)}</optgroup></select></label>} />
+        <StaySearch stay={catalog.stay} today={catalog.today} pending={pending} onApply={apply} destination={<HotelDestinationPicker key={filters.scope} value={filters.destination} regions={regions} cities={cities} international={filters.scope === "international"} onChange={destination => set("destination", destination)} />} />
       </section>
 
     <div className={styles.container}>
