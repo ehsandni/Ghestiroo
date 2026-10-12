@@ -28,9 +28,13 @@ test("period changes update amounts and persist in detail navigation", async ({ 
   await expect(card).not.toHaveText(before);
   await expect(card).toContainText("۹۰۰٬۰۰۰ تومان");
   await card.getByRole("link", { name: "جزئیات هتل", exact: true }).click();
-  await expect(page).toHaveURL(/months=3/);
+  await expect(page).toHaveURL(url => url.pathname === "/hotels/hotel-kish" && url.searchParams.get("months") === "3");
+  await expect(page.getByRole("heading", { level: 1, name: "هتل ساحل آرام", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "اقساط ۳ ماهه", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await page.goBack(); await expect(page.getByRole("button", { name: "اقساط ۳ ماهه", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.goBack();
+  await expect(page).toHaveURL(url => url.pathname === "/hotels" && url.searchParams.get("months") === "3");
+  await expect(card).toBeVisible();
+  await expect(page.getByRole("button", { name: "اقساط ۳ ماهه", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
 test("stay search applies dates and guest capacity", async ({ page }) => {
   await page.goto("/hotels/hotel-kish");
