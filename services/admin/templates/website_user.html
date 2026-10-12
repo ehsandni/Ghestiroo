@@ -29,4 +29,14 @@
 <div class="row-actions spaced"><a class="button small" href="/admin/cases/{{ item.id }}">مشاهدهٔ پرونده، مدارک و جزئیات رزرو</a></div>
 </article>{% else %}<div class="empty compact"><p>این کاربر هنوز خرید یا پیشنهاد اقساطی متصل به حسابش ندارد.</p></div>{% endfor %}</section>
 <section class="panel"><div class="section-heading"><h2>درخواست‌های سفر و پشتیبانی</h2><span class="badge">{{ requests|length|fa }} درخواست</span></div>{% if requests %}<div class="table-wrap"><table><thead><tr><th>موضوع</th><th>خدمت</th><th>تاریخ ثبت</th><th>وضعیت</th><th>جزئیات</th></tr></thead><tbody>{% for item in requests %}<tr><td>{{ item.title }}</td><td>{{ services.get(item.service,item.service) }}</td><td><time data-datetime>{{ item.created_at.isoformat() }}{{ '+00:00' if not item.created_at.tzinfo else '' }}</time></td><td>{{ request_states.get(item.status,item.status) }}</td><td>{% if can(user,'sales') or can(user,'support') or can(user,'reports') %}<a class="button small" href="/admin/requests/{{ item.id }}">مشاهده درخواست</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty compact">درخواستی ثبت نشده است.</p>{% endif %}</section>
+<section class="panel browsing-history" id="recent-travel-views" aria-labelledby="browsing-heading">
+  <div class="section-heading"><div><h2 id="browsing-heading">آخرین بررسی‌های سفر</h2><p class="hint">۱۰ بررسی آخر این کاربر پس از ورود به حساب؛ جدیدترین مورد در بالا نمایش داده می‌شود.</p></div><span class="badge">{{ browsing_history|length|fa }} بررسی</span></div>
+  {% if browsing_history %}<ol class="browsing-list">
+    {% for visit in browsing_history %}<li data-browsing-event>
+      <div class="browsing-main"><div class="browsing-labels"><span class="badge">{{ visit.kind_label }}{% if visit.transport_label %} · {{ visit.transport_label }}{% endif %}</span>{% if visit.scope_label %}<span class="badge">{{ visit.scope_label }}</span>{% endif %}<span class="hint">{{ 'مشاهدهٔ جزئیات' if visit.item_id else 'جستجوی مسیر' }}</span></div><h3>{{ visit.title }}</h3><dl class="browsing-route"><div><dt>مبدأ</dt><dd>{{ visit.origin or ('برای هتل کاربرد ندارد' if visit.kind=='hotel' else 'مشخص نشده') }}</dd></div><div><dt>مقصد</dt><dd>{{ visit.destination or 'مشخص نشده' }}</dd></div></dl></div>
+      <div class="browsing-time">{{ date_time(visit.occurred_at) }}<small>به وقت تهران</small></div>
+    </li>{% endfor %}
+  </ol>{% else %}<p class="empty compact">هنوز بررسی سفری پس از ورود به حساب برای این کاربر ثبت نشده است.</p>{% endif %}
+  <p class="hint browsing-footnote">این بخش سابقهٔ مشاهده و جستجو است و به‌معنای خرید نیست. تازه‌سازی پشت‌سرهم همان مورد تا یک دقیقه، ردیف تکراری ایجاد نمی‌کند. اطلاعات از زمان فعال‌شدن این قابلیت ثبت می‌شود.</p>
+</section>
 {% endblock %}
