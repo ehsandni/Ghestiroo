@@ -91,7 +91,7 @@ async def save_record(db,user,kind,data,item=None):
             if key=="departures" and (any(not r.get("external_id") or not r.get("departure") for r in value) or len({r["external_id"] for r in value})!=len(value)):
                 fail("هر نوبت باید شناسه یکتا و تاریخ رفت داشته باشد.")
         elif typ=="checkbox": value=raw=="on"
-        elif typ=="number": value=integer(raw, field.get("default", 0) if kind=="tickets" and context.get("transport")=="flight" else 0)
+        elif typ=="number": value=integer(raw, field.get("default", 0) if kind=="hotels" or kind=="tickets" and context.get("transport")=="flight" else 0)
         else:
             value=str(raw).strip()
             if len(value)>30000: fail("متن بیش از اندازه طولانی است.")
@@ -112,6 +112,9 @@ async def save_record(db,user,kind,data,item=None):
     values["external_id"]=str(data.get("external_id",values.get("external_id") or "")).strip() or None
     if values["external_id"] and len(values["external_id"])>120: fail("شناسه خارجی بیش از ۱۲۰ نویسه است.")
     validate_travel_record(db,kind,details,values,item)
+    if kind == "hotels":
+        from .hotel_rules import validate_hotel
+        validate_hotel(details, values)
     from .train_rules import validate_train_record
     validate_train_record(db,kind,details,values)
     if kind == "tours":

@@ -79,8 +79,10 @@ test("calendar day/month/year views, calendar conversion, keyboard focus and pro
   await expect(page.locator('input[name="birthDate"]')).toHaveValue("1375/06/16");
   await expect(page.locator("#profile-postalCode")).toHaveValue("0123456789");
   await expect(page.getByRole("radio", { name: "زن", exact: true })).toBeChecked();
-  await page.goto("/hotels");
-  await page.getByRole("button", { name: "درخواست رزرو", exact: true }).first().click();
+  // This account-only harness has no hotel catalog; published-room guards are
+  // covered by tests/hotels and tests/purchase-guard with disposable backends.
+  await page.goto("/tours/istanbul-city-shopping");
+  await page.getByRole("button", { name: "ادامه و انتخاب تور", exact: true }).first().click();
   await expect(page.getByRole("dialog")).toContainText("آمادهٔ قدم بعدی");
 });
 

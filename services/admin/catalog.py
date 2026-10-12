@@ -212,6 +212,8 @@ CATALOG["flight-content"] = dict(title="محتوا و بخش‌های صفحه �
 
 from .train_catalog import configure as configure_trains
 configure_trains(CATALOG, f, common, media, content)
+from .hotel_catalog import configure as configure_hotels
+configure_hotels(CATALOG, f)
 
 ROLES = {"owner":"مدیر کل", "finance":"مدیر مالی", "reviewer":"کارشناس مالی", "sales":"کارشناس فروش", "operations":"عملیات سفر", "content":"مدیر محتوا", "support":"پشتیبانی", "auditor":"ناظر"}
 PERMISSIONS = {

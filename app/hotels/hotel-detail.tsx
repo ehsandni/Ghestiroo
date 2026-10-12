@@ -1,0 +1,69 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useRef, useState, useTransition } from "react";
+import { useHotelFilters } from "./use-hotel-filters";
+import { usePurchaseGuard } from "@/components/purchase-guard";
+import { fa, hotelDate, hotelQuery, roomPlan, type Hotel, type HotelCatalog, type HotelMonths, type HotelRoom, type HotelSearch, type HotelStay } from "./hotel-model";
+import { CatalogError, HotelDialog, HotelIcon, HotelImage, HotelStars, InstallmentPicker, PaymentSummary, StaySearch } from "./hotel-ui";
+import styles from "./hotels.module.css";
+
+export function HotelDetail({ hotel, catalog, initial }: { hotel?: Hotel; catalog: HotelCatalog; initial: HotelSearch }) {
+  const [filters, setFilters] = useHotelFilters(initial, catalog.stay, hotel?.scope);
+  const [selected, setSelected] = useState<HotelRoom | null>(null), [notice, setNotice] = useState("");
+  const [pending, startTransition] = useTransition();
+  const router = useRouter(), pathname = usePathname(), { run, pending: checking } = usePurchaseGuard();
+  const query = hotelQuery(filters, catalog.stay, selected?.external_id || initial.room);
+  function reserve(room: HotelRoom) {
+    if (!catalog.stay.checkin || !catalog.stay.checkout) {
+      setNotice("برای ادامه رزرو، تاریخ ورود و خروج را انتخاب کن و جست‌وجوی اقامت را بزن.");
+      document.getElementById("hotel-checkin")?.focus(); return;
+    }
+    setNotice("");
+    void run(() => setSelected(room), { returnTo: `${pathname}?${hotelQuery(filters, catalog.stay, room.external_id)}#rooms` });
+  }
+  if (!hotel) return <div className={`${styles.page} ${styles.container}`}><CatalogError message={catalog.error} retry={() => catalog.error ? router.push(pathname) : router.refresh()} /><Link className={styles.textLink} href="/hotels">بازگشت به هتل‌ها</Link></div>;
+  const gallery = [...new Set([hotel.image, ...(Array.isArray(hotel.gallery) ? hotel.gallery : [])].filter(Boolean))];
+  const amenities = hotel.amenities.split(/\r?\n/).filter(Boolean);
+  return <div className={styles.page}><div className={styles.container}>
+    <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/home">خانه</Link><span aria-hidden="true">/</span><Link href={`/hotels?${hotelQuery(filters, catalog.stay)}`}>هتل‌ها</Link><span aria-hidden="true">/</span><span><bdi>{hotel.title}</bdi></span></nav>
+    <header className={styles.detailHeader}><div><HotelStars stars={hotel.stars} /><h1><bdi>{hotel.title}</bdi></h1>{hotel.latin_title && <p dir="ltr" className={styles.latin}>{hotel.latin_title}</p>}<p className={styles.location}><HotelIcon kind="pin" />{[hotel.country, hotel.province, hotel.city, hotel.address].filter(Boolean).join("، ")}</p></div><a className={styles.primary} href="#rooms">مشاهده اتاق‌ها <HotelIcon kind="arrow" /></a></header>
+    <div className={styles.gallery} data-multiple={gallery.length > 1}>{gallery.length ? gallery.slice(0, 3).map((id, index) => <HotelImage key={id} id={id} alt={index === 0 ? hotel.alt || hotel.title : `تصویر ${fa(index + 1)} از ${hotel.title}`} />) : <HotelImage />}</div>
+    <nav className={styles.detailNav} aria-label="بخش‌های هتل"><a href="#rooms">اتاق‌ها و قیمت</a><a href="#hotel-about">دربارهٔ هتل</a><a href="#hotel-amenities">امکانات</a><a href="#hotel-rules">قوانین و شرایط</a></nav>
+    <section className={styles.stayPanel} aria-label="تاریخ و مهمانان اقامت"><div className={styles.sectionHeading}><div><span className={styles.eyebrow}>اقامت را به انتخابت نزدیک کن</span><h2>چه زمانی مهمان این هتل هستی؟</h2></div></div><StaySearch stay={catalog.stay} today={catalog.today} pending={pending} onApply={stay => startTransition(() => router.push(`${pathname}?${hotelQuery(filters, stay)}#rooms`))} /><p className={styles.muted}>با جست‌وجو، قیمت کل برای تعداد شب‌ها، اتاق‌ها و مهمانان انتخاب‌شده به‌روز می‌شود.</p>{notice && <p className={styles.error} role="alert">{notice}</p>}</section>
+    <section className={styles.resultsSection} aria-labelledby="rooms"><div className={styles.sectionHeading}><div><span className={styles.eyebrow}>اتاقی متناسب با سفر تو</span><h2 id="rooms" tabIndex={-1}>اتاق‌ها و شرایط اقامت</h2><p>{catalog.stay.checkin ? `${hotelDate(catalog.stay.checkin)} تا ${hotelDate(catalog.stay.checkout)} · ${fa(catalog.stay.nights)} شب` : "برای دیدن قیمت کل اقامت، تاریخ ورود و خروج را انتخاب کن."}</p></div><span className={styles.badge}>{fa(hotel.rooms.length)} گزینه</span></div>
+      <div className={styles.resultsLayout}><aside className={styles.sidebar}><InstallmentPicker months={filters.months} onChange={months => setFilters(current => ({ ...current, months }))} /><div className={styles.sidebarNote}><HotelIcon kind="bed" /><h3>{fa(catalog.stay.rooms)} اتاق برای {fa(catalog.stay.guests)} مهمان</h3><p>ظرفیت و خدمات هر گزینه را ببین؛ مبلغ نمایش‌داده‌شده برای کل اتاق است.</p></div></aside>
+        <div className={styles.roomList} aria-busy={pending}>{hotel.rooms.length ? hotel.rooms.map(room => <article id={`room-${room.external_id}`} className={styles.roomCard} key={room.external_id} data-selected={initial.room === room.external_id} aria-label={room.room}>
+          <div className={styles.roomMain}><span className={styles.roomIcon}><HotelIcon kind="bed" /></span><div><h3>{room.room}</h3><p className={styles.muted}>{room.board || "خدمات پذیرایی ثبت نشده"}</p><div className={styles.roomFacts}><span>تا {fa(room.occupancy)} مهمان در هر اتاق</span>{room.bed && <span>{room.bed}</span>}{room.area > 0 && <span>{fa(room.area)} متر مربع</span>}</div>{room.amenities && <p className={styles.preserve}>{room.amenities}</p>}<span className={styles.badge}>{room.availability === "sold_out" ? "ظرفیت کافی موجود نیست" : room.availability === "on_request" ? "ظرفیت با استعلام" : "قابل درخواست"}</span></div></div>
+          <div className={styles.roomPayment}><PaymentSummary plan={roomPlan(room, filters.months)} currency={room.currency} stay={catalog.stay} /><button type="button" className={styles.primary} disabled={!room.requestable || checking || pending} onClick={() => reserve(room)}>{room.requestable ? "رزرو این اتاق" : "غیرقابل درخواست"}<HotelIcon kind="arrow" /></button>{roomPlan(room, filters.months) && <small>اعتبار قیمت تا {hotelDate(room.valid_until)}</small>}</div>
+          <details className={styles.roomDetails}><summary>جزئیات اتاق و شرایط رزرو <span aria-hidden="true">⌄</span></summary><div><h4>شرایط اقامت</h4><p>{room.conditions || "شرایط تکمیلی این اتاق هنگام بررسی درخواست اعلام می‌شود."}</p><h4>لغو و استرداد</h4><p>{room.refund_rules || hotel.refund_rules || "قوانین لغو باید پیش از تأیید رزرو از کارشناس دریافت شود."}</p><p>بازهٔ اقامت: {hotelDate(room.starts)} تا {hotelDate(room.ends)}</p>{hotel.local_charges && <><h4>هزینه‌های جداگانه</h4><p>{hotel.local_charges}</p></>}</div></details>
+        </article>) : <div className={styles.empty}><HotelIcon kind="bed" /><h3>برای این انتخاب، اتاقی ثبت نشده است</h3><p>تاریخ یا تعداد مهمانان را تغییر بده یا شرایط اقامت را از کارشناس بپرس.</p><Link className={styles.primary} href="/contact?product=hotel">استعلام اقامت</Link></div>}</div>
+      </div>
+    </section>
+    <section className={styles.infoSection} id="hotel-about"><span className={styles.eyebrow}>بیشتر آشنا شو</span><h2>دربارهٔ {hotel.title}</h2><p>{hotel.body || hotel.summary || "برای اطلاعات تکمیلی این هتل با کارشناس سفر در ارتباط باش."}</p></section>
+    <section className={styles.infoSection} id="hotel-amenities"><h2>امکانات هتل</h2>{amenities.length ? <ul className={styles.amenities}>{amenities.map((item, index) => <li key={index}><span aria-hidden="true">✓</span>{item}</li>)}</ul> : <p>امکانات تکمیلی هنگام بررسی اقامت اعلام می‌شود.</p>}</section>
+    <section className={styles.infoSection} id="hotel-rules"><h2>قوانین و شرایط هتل</h2><div className={styles.times}><span>تحویل اتاق <b dir="ltr">{hotel.check_in || "نیازمند استعلام"}</b></span><span>تخلیه اتاق <b dir="ltr">{hotel.check_out || "نیازمند استعلام"}</b></span></div><p>{hotel.rules || "قوانین پذیرش پیش از تأیید رزرو بررسی می‌شوند."}</p>{hotel.refund_rules && <><h3>لغو و استرداد</h3><p>{hotel.refund_rules}</p></>}{[hotel.reception_documents, hotel.passport_notes, hotel.entry_requirements, hotel.local_charges].filter(Boolean).map((text, index) => <p key={index}>{text}</p>)}</section>
+  </div>{selected && <HotelRequest hotel={hotel} room={selected} months={filters.months} stay={catalog.stay} returnTo={`${pathname}?${query}#rooms`} onClose={() => setSelected(null)} />}</div>;
+}
+
+function HotelRequest({ hotel, room, months, stay, returnTo, onClose }: { hotel: Hotel; room: HotelRoom; months: HotelMonths; stay: HotelStay; returnTo: string; onClose: () => void }) {
+  const [sending, setSending] = useState(false), [error, setError] = useState(""), [stale, setStale] = useState(false), [result, setResult] = useState("");
+  const key = useRef<string | null>(null), inFlight = useRef(false);
+  const { run } = usePurchaseGuard(), router = useRouter();
+  const plan = roomPlan(room, months);
+  async function submit() {
+    if (inFlight.current) return;
+    inFlight.current = true; setSending(true); setError("");
+    try {
+      key.current ||= crypto.randomUUID();
+      const response = await fetch("/hotels/request", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ submission_key: key.current, hotel_id: hotel.id, version: hotel.version, room_id: room.external_id, checkin: stay.checkin, checkout: stay.checkout, rooms: stay.rooms, guests: stay.guests, months, quote: plan || null }) });
+      const body = await response.json();
+      if (!response.ok) { setStale(response.status === 409 || response.status === 410); throw new Error(typeof body.detail === "string" ? body.detail : "ثبت درخواست انجام نشد."); }
+      if (!body.ok || typeof body.id !== "string") throw new Error("تأیید ثبت دریافت نشد؛ دوباره تلاش کن.");
+      setResult(body.id);
+    } catch (error) { setError(error instanceof Error ? error.message : "ارتباط کامل نشد؛ دوباره تلاش کن."); }
+    finally { inFlight.current = false; setSending(false); }
+  }
+  return <HotelDialog title={result ? "درخواست اقامت ثبت شد" : "خلاصهٔ درخواست رزرو"} onClose={onClose}>{result ? <div className={styles.success} role="status"><span aria-hidden="true">✓</span><h3>انتخابت به کارشناس سفر رسید.</h3><p>پاسخ و ادامهٔ مراحل رزرو را در درخواست‌های حساب خودت پیگیری کن.</p><p className={styles.muted}>ثبت درخواست به معنی رزرو قطعی یا پرداخت نیست.</p><Link className={styles.primary} href="/dashboard/requests">پیگیری درخواست</Link></div> : <><h3><bdi>{hotel.title}</bdi> · {room.room}</h3><p>{hotelDate(stay.checkin)} تا {hotelDate(stay.checkout)}</p><p className={styles.muted}>{room.board}</p><PaymentSummary plan={plan} currency={room.currency} stay={stay} /><p className={styles.preserve}>{room.conditions}</p><p className={styles.preserve}>{room.refund_rules || hotel.refund_rules || "شرایط لغو باید از کارشناس تأیید شود."}</p>{hotel.local_charges && <p>{hotel.local_charges}</p>}<p className={styles.requestNote}>درخواست برای بررسی ظرفیت و هماهنگی رزرو ارسال می‌شود. تأیید نهایی پس از بررسی شرایط و طی مراحل قرارداد است.</p>{error && <p className={styles.error} role="alert">{error}</p>}{stale ? <button type="button" className={styles.primary} onClick={() => { onClose(); router.refresh(); }}>دریافت قیمت و شرایط تازه</button> : <button type="button" className={styles.primary} disabled={sending} onClick={() => void run(submit, { returnTo })}>{sending ? "در حال ثبت درخواست…" : plan ? "تأیید و ارسال درخواست رزرو" : "ارسال درخواست استعلام و رزرو"}</button>}</>}</HotelDialog>;
+}

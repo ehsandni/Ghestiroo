@@ -1,0 +1,103 @@
+import { test, expect, type Page } from "@playwright/test";
+import { createHmac } from "node:crypto";
+import AxeBuilder from "@axe-core/playwright";
+const detail = "/hotels/hotel-kish?date=2030-01-10&until=2030-01-13&rooms=2&travelers=4&months=6";
+async function account(page: Page) {
+  const payload = Buffer.from(JSON.stringify({ userId: "11111111-1111-4111-8111-111111111111", version: 0, expiresAt: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url");
+  const signature = createHmac("sha256", "hotel-test-only-session-secret-at-least-32-characters").update(payload).digest("base64url");
+  await page.context().addCookies([{ name: "ghestiroo_session", value: `${payload}.${signature}`, url: "http://127.0.0.1:3158", httpOnly: true, sameSite: "Lax" }]);
+}
+test("scope, province and country choices reflect published hotels", async ({ page }) => {
+  await page.goto("/hotels");
+  await expect(page.getByRole("article", { name: "هتل ساحل آرام", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /هرمزگان/ }).click();
+  await expect(page.getByRole("article", { name: "هتل باغ شیراز" })).toHaveCount(0);
+  await page.getByRole("button", { name: "هتل خارجی", exact: true }).click();
+  await expect(page.getByRole("article", { name: "هتل بسفر استانبول" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /ترکیه/ })).toBeVisible();
+  await expect(page.getByRole("article", { name: "هتل ساحل آرام" })).toHaveCount(0);
+  await page.getByRole("combobox", { name: "واحد قیمت", exact: true }).selectOption("USD");
+  await expect(page.getByRole("article", { name: "هتل بسفر استانبول" })).toContainText("دلار");
+  await page.reload(); await expect(page.getByRole("button", { name: "هتل خارجی", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
+test("period changes update amounts and persist in detail navigation", async ({ page }) => {
+  await page.goto("/hotels?destination=city:کیش");
+  const card = page.getByRole("article", { name: "هتل ساحل آرام", exact: true });
+  const before = await card.innerText();
+  await page.getByRole("button", { name: "اقساط ۳ ماهه", exact: true }).click();
+  await expect(card).not.toHaveText(before);
+  await expect(card).toContainText("۹۰۰٬۰۰۰ تومان");
+  await card.getByRole("link", { name: "جزئیات هتل", exact: true }).click();
+  await expect(page).toHaveURL(/months=3/);
+  await expect(page.getByRole("button", { name: "اقساط ۳ ماهه", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.goBack(); await expect(page.getByRole("button", { name: "اقساط ۳ ماهه", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
+test("stay search applies dates and guest capacity", async ({ page }) => {
+  await page.goto("/hotels/hotel-kish");
+  await page.getByLabel("تاریخ ورود", { exact: true }).fill("2030-01-10");
+  await page.getByLabel("تاریخ خروج", { exact: true }).fill("2030-01-13");
+  await page.getByText("۲ مهمان، ۱ اتاق", { exact: false }).first().click();
+  await page.getByRole("combobox", { name: "تعداد مهمان", exact: true }).selectOption("4");
+  await page.getByRole("button", { name: "جست‌وجوی اقامت", exact: true }).click();
+  await expect(page.getByRole("article", { name: "اتاق دوتخته رو به باغ", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("article", { name: "سوئیت خانوادگی", exact: true })).toContainText("۱ اتاق × ۳ شب");
+  await page.goBack();
+  await expect(page.getByLabel("تاریخ ورود", { exact: true })).toHaveValue("");
+  await expect(page.getByRole("article", { name: "اتاق دوتخته رو به باغ", exact: true })).toBeVisible();
+  await page.goForward();
+  await expect(page.getByLabel("تاریخ ورود", { exact: true })).toHaveValue("2030-01-10");
+  await expect(page.locator("summary").filter({ hasText: "۴ مهمان، ۱ اتاق" })).toBeVisible();
+});
+test("guest booking guard preserves the hotel, room, dates and period", async ({ page }) => {
+  await page.goto(detail);
+  const room = page.getByRole("article", { name: "اتاق دوتخته رو به باغ", exact: true });
+  await room.getByRole("button", { name: "رزرو این اتاق", exact: true }).click();
+  const dialog = page.getByRole("dialog"); await expect(dialog).toBeVisible();
+  const href = await dialog.getByRole("link", { name: /ورود به حساب/ }).getAttribute("href");
+  const accountUrl = new URL(new URL(href!, "http://local").searchParams.get("next")!, "http://local");
+  const returnTo = new URL(accountUrl.searchParams.get("returnTo")!, "http://local");
+  expect(returnTo.pathname).toBe("/hotels/hotel-kish"); expect(returnTo.searchParams.get("room")).toBe("double"); expect(returnTo.searchParams.get("rooms")).toBe("2");
+  await page.keyboard.press("Escape"); await expect(dialog).not.toBeVisible();
+  await expect(room.getByRole("button", { name: "رزرو این اتاق", exact: true })).toBeFocused();
+});
+test("complete account sends an authoritative hotel request and can track it", async ({ page }) => {
+  await account(page); await page.goto(detail);
+  await page.getByRole("article", { name: "اتاق دوتخته رو به باغ", exact: true }).getByRole("button", { name: "رزرو این اتاق", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "خلاصهٔ درخواست رزرو" }); await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("۵٬۴۰۰٬۰۰۰ تومان");
+  await dialog.getByRole("button", { name: "تأیید و ارسال درخواست رزرو", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "درخواست اقامت ثبت شد" })).toBeVisible();
+  await page.getByRole("link", { name: "پیگیری درخواست", exact: true }).click();
+  await expect(page).toHaveURL(/dashboard\/requests/); await expect(page.locator("summary").filter({ hasText: "رزرو هتل هتل ساحل آرام" })).toBeVisible();
+});
+test("keyboard details and accessibility", async ({ page }) => {
+  await page.goto(detail);
+  const room = page.getByRole("article", { name: "اتاق دوتخته رو به باغ", exact: true });
+  await room.locator("summary").filter({ hasText: "جزئیات اتاق" }).focus(); await page.keyboard.press("Enter");
+  await expect(room.getByText("شرایط لغو آزمایشی؛ فقط برای بررسی رابط.", { exact: true })).toBeVisible();
+  const results = await new AxeBuilder({ page }).include("#main-content").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  expect(results.violations).toEqual([]);
+});
+for (const width of [1440, 1024, 768, 390, 360]) test(`hotel listing and rooms fit ${width}px`, async ({ page }, testInfo) => {
+  await page.setViewportSize({ width, height: 1000 });
+  for (const path of ["/hotels", detail]) {
+    await page.goto(path); await page.evaluate(() => document.fonts.ready);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await expect(page.getByRole("button", { name: "اقساط ۱۲ ماهه", exact: true })).toBeVisible();
+    if (path === "/hotels") {
+      const card = page.getByRole("article", { name: "هتل ساحل آرام", exact: true });
+      expect((await card.boundingBox())!.height).toBeLessThan(640);
+      const reserve = card.getByRole("link", { name: "انتخاب اتاق و رزرو", exact: true });
+      expect((await reserve.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      if (width === 1440 || width === 390) {
+        await card.scrollIntoViewIfNeeded();
+        await expect.poll(() => card.getByRole("img").evaluate(image => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0)).toBe(true);
+        await card.screenshot({ path: testInfo.outputPath("hotel-card.png") });
+      }
+    }
+    if (width === 1440 || width === 390) {
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      await page.screenshot({ path: testInfo.outputPath(path === "/hotels" ? "hotels.png" : "rooms.png"), fullPage: true });
+    }
+  }
+});
