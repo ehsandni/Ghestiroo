@@ -5,11 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { usePurchaseGuard } from "@/components/purchase-guard";
+import { TravelViewTracker } from "@/components/travel-view-tracker";
 import { PurchaseButton } from "@/app/account/purchase-button";
-import {
-  RailDialog,
-  RailIcon,
-} from "./train-controls";
+import { RailDialog, RailIcon } from "./train-controls";
 import { TrainSearchForm } from "./train-search";
 import { PriceSummary, RouteLine, TrainDetails } from "./train-details";
 import {
@@ -72,6 +70,9 @@ export function TrainBrowser({
   const outbound = offers.find((o) => o.id === applied.outbound),
     returning = applied.trip === "round" && Boolean(outbound);
   const intro = content.find((c) => c.placement === "intro");
+  const stations = [...new Map(offers.flatMap((offer) => [offer.origin, offer.destination]).map((station) => [station.id, station])).values()];
+  const viewedOrigin = stations.find((station) => station.id === applied.origin);
+  const viewedDestination = stations.find((station) => station.id === applied.destination);
   const routes = [
     ...new Map(
       offers.map((o) => [`${o.origin.id}:${o.destination.id}`, o]),
@@ -158,6 +159,7 @@ export function TrainBrowser({
   };
   return (
     <div className={s.page}>
+      {!resultError && viewedDestination && <TravelViewTracker kind="ticket" transport="train" origin={viewedOrigin?.city || viewedOrigin?.title} destination={viewedDestination.city || viewedDestination.title} scope="domestic" />}
       <section className={s.hero}>
         <div className={s.heroImage}>
           <Image
@@ -195,14 +197,11 @@ export function TrainBrowser({
         </div>
       </section>
       <div className={s.container}>
-        <section className={s.searchPanel} aria-label="جست‌وجوی بلیط قطار">
-          <TrainSearchForm
-            catalog={catalog}
-            filters={filters}
-            onChange={change}
-            onSubmit={navigate}
-            onError={setError}
-          />
+        <section
+          className={s.searchPanel}
+          aria-label="جست‌وجوی بلیط قطار"
+        >
+          <TrainSearchForm catalog={catalog} filters={filters} onChange={change} onError={setError} onSubmit={navigate} />
         </section>
         {(error || resultError) && (
           <p role="alert" className={s.error}>

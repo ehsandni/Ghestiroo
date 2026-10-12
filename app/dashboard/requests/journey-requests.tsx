@@ -2,12 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { usePurchaseGuard } from "@/components/purchase-guard";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { checkoutPath } from "@/lib/checkout-path";
 import styles from "./requests.module.css";
 
 type Message = { id: string; author: string; author_kind: string; body: string; created_at: string };
 type TravelRequest = { id: string; title: string; kind: string; status_label: string; destination: string; travel_date: string; travelers: number; case_id: string | null; messages: Message[] };
 
-export function JourneyRequests() {
+export function JourneyRequests({ selection }: { selection?: { id: string; kind: string; title: string; service: string } }) {
+  const router = useRouter();
   const { run, show, pending: checking } = usePurchaseGuard();
   const [requests, setRequests] = useState<TravelRequest[] | null>(null);
   const [error, setError] = useState(""), [notice, setNotice] = useState(""), [busy, setBusy] = useState(false);
@@ -25,7 +29,7 @@ export function JourneyRequests() {
     event.preventDefault(); if (busy) return;
     const form = event.currentTarget, body = new FormData(form);
     const sendRequest = () => sendEligible(form, body, requestId);
-    if (!requestId && body.get("kind") !== "support") await run(sendRequest, { returnTo: "/dashboard/requests#new-request" });
+    if (!requestId && body.get("kind") !== "support") await run(sendRequest, { returnTo: `${window.location.pathname}${window.location.search}#new-request` });
     else await sendRequest();
   }
   async function sendEligible(form: HTMLFormElement, body: FormData, requestId?: string) {
@@ -37,19 +41,24 @@ export function JourneyRequests() {
       if (response.status === 401) show({ status: "unauthenticated" });
       else if (result.code === "PROFILE_REQUIRED") show({ status: "incomplete", missing: [] });
       if (!response.ok) throw new Error(result.detail || "پیام ثبت نشد.");
+      if (!requestId && body.get("kind") !== "support") {
+        router.push(checkoutPath(result.id));
+      }
       form.reset(); if (!requestId) submissionKey.current = null;
       setNotice("درخواست شما ثبت شد؛ پاسخ کارشناس را در همین بخش می‌بینید."); await reload();
     } catch (e) { setError(e instanceof Error ? e.message : "پیام ثبت نشد."); }
     finally { setBusy(false); }
   }
   return <section aria-label="درخواست سفر و گفتگو با کارشناس">
-    <details className={styles.card} id="new-request"><summary>ثبت درخواست سفر اقساطی یا پیام پشتیبانی</summary><p>مقصد و نیازت را بنویس. کارشناس شرایط را بررسی می‌کند و پیشنهاد اقساطی را به حسابت می‌فرستد.</p>
+    <details className={styles.card} id="new-request" open={selection ? true : undefined}><summary>ثبت درخواست سفر اقساطی یا پیام پشتیبانی</summary><p>مقصد و نیازت را بنویس. کارشناس شرایط را بررسی می‌کند و پیشنهاد اقساطی را به حسابت می‌فرستد.</p>
+      {selection && <p className={styles.notice}>خدمت انتخاب‌شده: {selection.title} · <Link href="/dashboard/requests#new-request">ثبت درخواست دیگری</Link></p>}
       <form className={styles.form} onSubmit={event => send(event)}>
-        <label>نوع درخواست<select name="kind"><option value="travel">درخواست سفر اقساطی</option><option value="support">پشتیبانی و پیگیری</option></select></label>
-        <label>خدمت<select name="service">{[["tour","تور"],["hotel","هتل"],["flight","هواپیما"],["train","قطار"],["bus","اتوبوس"],["visa","ویزا"],["other","سایر"]].map(([value,label]) => <option value={value} key={value}>{label}</option>)}</select></label>
-        <label>موضوع<input name="title" required maxLength={240} placeholder="مثلاً تور خانوادگی استانبول" /></label><label>مقصد<input name="destination" maxLength={160} /></label>
+        {selection && <><input type="hidden" name="catalog_id" value={selection.id} /><input type="hidden" name="catalog_kind" value={selection.kind} /><input type="hidden" name="service" value={selection.service} /></>}
+        <label>نوع درخواست<select name="kind"><option value="travel">درخواست سفر اقساطی</option>{!selection && <option value="support">پشتیبانی و پیگیری</option>}</select></label>
+        <label>خدمت<select name="service" defaultValue={selection?.service || "tour"} disabled={Boolean(selection)}>{[["tour","تور"],["hotel","هتل"],["flight","هواپیما"],["train","قطار"],["bus","اتوبوس"],["visa","ویزا"],["other","سایر"]].map(([value,label]) => <option value={value} key={value}>{label}</option>)}</select></label>
+        <label>موضوع<input name="title" required maxLength={240} defaultValue={selection?.title ? `درخواست ${selection.title}` : ""} placeholder="مثلاً تور خانوادگی استانبول" /></label><label>مقصد<input name="destination" maxLength={160} /></label>
         <label>تاریخ پیشنهادی سفر<input type="date" name="travel_date" /></label><label>تعداد مسافران<input name="travelers" type="number" min="1" max="20" defaultValue="1" required /></label>
-        <label>بودجه کل تقریبی به تومان (اختیاری)<input name="budget" type="number" min="0" /></label><label className={styles.fullWidth}>توضیحات<textarea name="body" rows={4} required maxLength={5000} placeholder="زمان سفر، مقصد، شرایط موردنظر یا شماره پرونده‌ات را بنویس." /></label>
+        <label>بودجه کل تقریبی به تومان (اختیاری)<input name="budget" type="number" min="0" /></label><label className={styles.fullWidth}>توضیحات<textarea name="body" rows={4} required maxLength={5000} defaultValue={selection?.title ? `درخواست بررسی شرایط خرید اقساطی ${selection.title}` : ""} placeholder="زمان سفر، مقصد، شرایط موردنظر یا شماره پرونده‌ات را بنویس." /></label>
         <button disabled={busy || checking}>ثبت درخواست در پنل</button>
       </form>
     </details>
@@ -57,7 +66,8 @@ export function JourneyRequests() {
     {requests && requests.length > 0 && <div className={styles.heading}><h2>درخواست‌ها و گفت‌وگوهای من</h2><button onClick={reload} disabled={busy}>دریافت پاسخ‌های جدید</button></div>}
     {requests?.map(item => <details className={styles.card} key={item.id} id={`request-${item.id}`}><summary>{item.title} · {item.status_label}</summary>
       <p>{item.destination}{item.travel_date && ` · ${new Date(item.travel_date).toLocaleDateString("fa-IR")}`} · {item.travelers.toLocaleString("fa-IR")} مسافر</p>
-      {item.case_id && <p><a href={`#case-${item.case_id}`}>مشاهده پیشنهاد و پرونده اقساطی</a></p>}
+      {item.kind === "travel" && <p><Link href={checkoutPath(item.id)}>بررسی پیشنهاد و ادامهٔ خرید</Link></p>}
+      {item.case_id && <p><Link href={`/dashboard/requests#case-${item.case_id}`}>مشاهده پرونده اقساطی</Link></p>}
       <div className={styles.conversation} aria-label={`گفت‌وگوی ${item.title}`}>{item.messages.map(message => <article className={message.author_kind === "customer" ? styles.customerMessage : styles.staffMessage} key={message.id}><strong>{message.author_kind === "customer" ? "شما" : message.author}</strong><p className={styles.terms}>{message.body}</p><time>{new Date(message.created_at).toLocaleString("fa-IR")}</time></article>)}</div>
       <form className={styles.form} onSubmit={event => send(event, item.id)}><label className={styles.fullWidth}>پاسخ شما<textarea name="body" rows={3} required maxLength={5000} /></label><button disabled={busy}>ارسال پاسخ به کارشناس</button></form>
     </details>)}

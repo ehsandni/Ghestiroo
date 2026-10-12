@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { installmentMonths, matchesPlace, placeOptions, searchError, validDate, type BusCatalog, type Filters } from "@/app/buses/model";
-import { Counter, PlacePicker, TravelDate } from "./controls";
+import { BusPassengerPicker, PlacePicker, TravelDate } from "./controls";
 import s from "./buses.module.css";
 import flightSearch from "@/app/flights/flights.module.css";
 import search from "./search.module.css";
@@ -52,8 +52,8 @@ export function BusSearchForm({ catalog, filters, today, error, onChange, onErro
       {filters.trip === "round" && <div className={`${search.field} ${search.date} ${search.returnDate}`}>
         <TravelDate label="تاریخ برگشت" value={validDate(filters.return_date) ? filters.return_date : ""} today={filters.date > today ? filters.date : today} onChange={return_date => change({ ...filters, return_date })}/>
       </div>}
-      <div className={`${flightSearch.travelerField} ${search.passengers}`} role="group" aria-label="تعداد مسافر" aria-describedby={passengerLimitId}>
-        <span>تعداد مسافر</span><Counter count={Number(filters.travelers)} max={20} onChange={count => change({ ...filters, travelers: String(count) })}/><small id={passengerLimitId}>حداکثر ۲۰ مسافر</small>
+      <div className={`${flightSearch.travelerField} ${search.passengers}`}>
+        <span>تعداد مسافر</span><BusPassengerPicker count={Number(filters.travelers)} onChange={count => change({ ...filters, travelers: String(count) })}/>
       </div>
       <button className={`${flightSearch.primary} ${search.submit}`} type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>جست‌وجوی اتوبوس</button>
     </div>

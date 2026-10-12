@@ -1,12 +1,54 @@
 import calendar
-from datetime import date
+from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo
 from fastapi import HTTPException
 from sqlalchemy import select, func
-from .models import Case, Payment, Guarantee, Installment, Allocation, Activity, Notification, Refund, now
+from .models import Case, Payment, GatewayAttempt, Guarantee, Installment, Allocation, Activity, Notification, Refund, now
 
 def fail(message): raise HTTPException(400, message)
 
 INSTALLMENT_MONTHS = (3, 4, 6, 9, 12)
+
+def is_checkout_case(case):
+    return isinstance(case.checkout_snapshot, dict) and case.checkout_snapshot.get("version") == 1
+
+def month_after(day, offset=1):
+    month = day.month - 1 + offset
+    year, month = day.year + month // 12, month % 12 + 1
+    return date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
+
+def create_installments(db, case):
+    """Called only inside the locked activation transaction, once per case."""
+    if db.scalar(select(Installment.id).where(Installment.case_id == case.id).limit(1)):
+        fail("برنامه اقساط این پرونده قبلاً فعال شده است.")
+    amount = case.total - case.down_payment + case.fee
+    if amount < case.months or case.months <= 0: fail("برنامه اقساط معتبر نیست.")
+    regular, extra = divmod(amount, case.months)
+    for n in range(case.months):
+        db.add(Installment(case_id=case.id, number=n+1, due=month_after(case.first_due, n),
+                           amount=regular+(extra if n == case.months-1 else 0)))
+
+def activate_checkout(db, user, case):
+    from .catalog import PERMISSIONS
+    if "approve" not in PERMISSIONS.get(user.role, set()):
+        raise HTTPException(403, "تأیید نهایی خرید به دسترسی تأیید مالی نیاز دارد.")
+    snapshot = case.checkout_snapshot
+    if snapshot.get("first_due_rule") != "one_calendar_month_after_guarantee_approval":
+        fail("قاعده سررسید این خرید ثبت نشده است.")
+    try:
+        accepted = datetime.fromisoformat(snapshot["accepted_at"])
+        if accepted.tzinfo is None: accepted = accepted.replace(tzinfo=timezone.utc)
+    except (ValueError, KeyError, TypeError): fail("پذیرش شرایط خرید ثبت نشده است.")
+    activation = now()
+    if accepted > activation: fail("زمان پذیرش شرایط خرید معتبر نیست.")
+    case.first_due = month_after(activation.astimezone(ZoneInfo("Asia/Tehran")).date())
+    create_installments(db, case)
+    case.financial_approved_by = user.id
+    case.contract_accepted_at = accepted
+    case.activated_at = activation
+    case.state = "contracted"
+    audit(db, user.username, "checkout.activated", case.id, "تأیید ضمانت و فعال‌سازی اقساط؛ اولین سررسید یک ماه پس از تأیید.")
+    notify(db, case, "چک ضمانت تأیید و خرید به اقساط من منتقل شد. برنامه سررسیدها در حساب شما قابل مشاهده است؛ صدور سند سفر جداگانه پیگیری می‌شود.")
 
 def installment_quote(cash, deposit_bps=3000, interest_bps=600, upfront_extra=0, final_down=None, final_monthly=None, *, months=12, use_rounded_balance=False):
     """Integer money, round-half-up, simple interest on the ORIGINAL balance.
@@ -56,20 +98,25 @@ def notify(db, case, text):
     db.add(Notification(customer_id=case.customer_id, case_id=case.id, text=text))
 
 def deposited(db, case):
-    return db.scalar(select(func.coalesce(func.sum(Payment.amount),0)).where(Payment.case_id == case.id,Payment.kind == "deposit",Payment.status == "approved"))
+    query = select(func.coalesce(func.sum(Payment.amount),0)).where(Payment.case_id == case.id,Payment.kind == "deposit",Payment.status == "approved")
+    if is_checkout_case(case):
+        query = query.join(GatewayAttempt, GatewayAttempt.payment_id == Payment.id).where(GatewayAttempt.status == "verified", GatewayAttempt.case_id == case.id)
+    return db.scalar(query)
 
 def latest_guarantee(db, case):
     return db.scalar(select(Guarantee).where(Guarantee.case_id == case.id).order_by(Guarantee.revision.desc()))
 
 def deposit_gate(db, case):
     if case.state == "cancelled" or deposited(db,case) < case.down_payment:
-        fail("ابتدا وصول کامل پیش‌پرداخت باید توسط واحد مالی تأیید شود.")
+        fail("ابتدا پرداخت کامل پیش‌پرداخت باید از درگاه تأیید شود." if is_checkout_case(case) else "ابتدا وصول کامل پیش‌پرداخت باید توسط واحد مالی تأیید شود.")
 
 def review_payment(db, user, payment_id, decision, note):
     payment = db.get(Payment, payment_id)
     if not payment: raise HTTPException(404)
     case = lock_case(db, payment.case_id)
     db.refresh(payment)
+    if is_checkout_case(case) and payment.kind == "deposit":
+        fail("پیش‌پرداخت این خرید فقط با استعلام معتبر درگاه تأیید می‌شود؛ بررسی دستی مجاز نیست.")
     if payment.status != "pending": fail("این پرداخت قبلاً تعیین تکلیف شده است.")
     if decision not in {"approved","rejected"}: fail("تصمیم نامعتبر است.")
     if not note.strip(): fail("شرح تطبیق بانکی یا علت رد را وارد کنید.")
@@ -88,6 +135,7 @@ def review_payment(db, user, payment_id, decision, note):
                 db.add(Allocation(payment_id=payment.id,installment_id=item.id,amount=applied))
         if all(i.paid == i.amount for i in installments): case.state = "settled"
     payment.status = decision; payment.note = note.strip(); payment.reviewed_by = user.id
+    if decision == "approved": payment.approved_at = now()
     db.flush()
     if payment.kind == "deposit" and case.state in {"awaiting_deposit","deposit_review"}:
         pending=db.scalar(select(func.count()).select_from(Payment).where(Payment.case_id==case.id,Payment.kind=="deposit",Payment.status=="pending"))
@@ -106,6 +154,10 @@ def review_guarantee(db,user,guarantee_id,decision,note,original,registry):
     if decision not in {"approved","correction","rejected"}: fail("تصمیم نامعتبر است.")
     if not note.strip(): fail("نتیجه بررسی و علت تصمیم را بنویسید.")
     if decision == "approved":
+        if is_checkout_case(case):
+            from .catalog import PERMISSIONS
+            if "approve" not in PERMISSIONS.get(user.role, set()):
+                raise HTTPException(403, "تأیید نهایی ضمانت این خرید به دسترسی تأیید مالی نیاز دارد.")
         if item.amount != case.guarantee_amount: fail("مبلغ چک با مبلغ ضمانت پرونده مطابقت ندارد.")
         if not registry: fail("تطبیق ثبت صیادی و مشخصات چک را انجام دهید.")
         if case.original_required and not original: fail("دریافت اصل چک برای این پرونده الزامی است.")
@@ -113,10 +165,14 @@ def review_guarantee(db,user,guarantee_id,decision,note,original,registry):
     if decision == "rejected": item.active_sayad=None
     case.state={"approved":"ready","correction":"correction","rejected":"guarantee_rejected"}[decision]
     audit(db,user.username,"guarantee."+decision,case.id,f"revision={item.revision}; {note}")
-    notify(db,case,"چک ضمانت تأیید شد؛ پرونده منتظر تأیید نهایی مالی است." if decision == "approved" else "نتیجه بررسی ضمانت: "+note)
+    if decision == "approved" and is_checkout_case(case):
+        activate_checkout(db, user, case)
+    else:
+        notify(db,case,"چک ضمانت تأیید شد؛ پرونده منتظر تأیید نهایی مالی است." if decision == "approved" else "نتیجه بررسی ضمانت: "+note)
 
 def approve_case(db,user,case_id):
     case=lock_case(db,case_id); deposit_gate(db,case)
+    if is_checkout_case(case): fail("تأیید نهایی این خرید هم‌زمان با تأیید چک ضمانت انجام می‌شود.")
     if case.state != "ready": fail("پرونده هنوز آماده تأیید نهایی مالی نیست.")
     guarantee=latest_guarantee(db,case)
     if not guarantee or guarantee.status != "approved" or guarantee.amount != case.guarantee_amount or not guarantee.registry_checked or (case.original_required and not guarantee.original_received):
@@ -126,16 +182,12 @@ def approve_case(db,user,case_id):
     notify(db,case,"تأیید نهایی مالی انجام شد. برای پذیرش قرارداد و ادامه رزرو به پرونده مراجعه کنید.")
 
 def accept_contract(db,case,actor):
+    if is_checkout_case(case): fail("شرایط این خرید هنگام تأیید سفارش پذیرفته شده؛ فعال‌سازی پس از تأیید چک انجام می‌شود.")
     if case.state != "approved" or not case.financial_approved_by: fail("پذیرش قرارداد فقط پس از تأیید نهایی مالی امکان‌پذیر است.")
     deposit_gate(db,case)
     guarantee=latest_guarantee(db,case)
     if not guarantee or guarantee.status != "approved": fail("ضمانت تأیید نشده است.")
-    case.contract_accepted_at=now(); case.state="contracted"
-    amount=case.total-case.down_payment+case.fee
-    regular,extra=divmod(amount,case.months)
-    for n in range(case.months):
-        month=case.first_due.month-1+n; year=case.first_due.year+month//12; month=month%12+1
-        due=date(year,month,min(case.first_due.day,calendar.monthrange(year,month)[1]))
-        db.add(Installment(case_id=case.id,number=n+1,due=due,amount=regular+(extra if n==case.months-1 else 0)))
+    case.contract_accepted_at=now(); case.activated_at=now(); case.state="contracted"
+    create_installments(db, case)
     audit(db,actor,"contract.accepted",case.id,"شرایط ثابت پرونده پذیرفته شد و برنامه اقساط فعال شد.")
     notify(db,case,"قرارداد پذیرفته شد؛ پرونده برای رزرو در کارتابل عملیات قرار گرفت.")

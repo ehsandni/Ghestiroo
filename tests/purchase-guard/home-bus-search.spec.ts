@@ -11,7 +11,10 @@ for (const trip of ["one-way", "round"] as const) {
       await form.getByRole("button", { name: new RegExp(`^${label}:`) }).click();
       await page.getByRole("dialog").getByRole("button", { name: new RegExp(`^${city} همه پایانه‌های معتبر شهر`) }).click();
     }
-    await form.getByRole("button", { name: "افزودن مسافر", exact: true }).click();
+    await form.getByRole("button", { name: /^تعداد مسافران:/ }).click();
+    const passengerDialog = page.getByRole("dialog", { name: "تعداد مسافران" });
+    await passengerDialog.getByRole("button", { name: "افزودن مسافر", exact: true }).click();
+    await passengerDialog.getByRole("button", { name: "تأیید مسافران", exact: true }).click();
     if (trip === "round") await form.getByRole("button", { name: "رفت‌وبرگشت", exact: true }).click();
     for (const [label, date] of [["تاریخ رفت", "2030-01-10"], ...(trip === "round" ? [["تاریخ برگشت", "2030-01-12"]] : [])]) {
       await form.getByRole("button", { name: new RegExp(`^${label}:`) }).click();

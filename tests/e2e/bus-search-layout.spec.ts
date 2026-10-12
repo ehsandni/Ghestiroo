@@ -38,7 +38,7 @@ for (const path of ["/buses", "/home"]) {
         form.getByRole("button", { name: /^مقصد:/ }),
         departure,
         ...(roundTrip ? [form.getByRole("button", { name: /^تاریخ برگشت:/ })] : []),
-        form.getByRole("group", { name: "تعداد مسافر", exact: true }).locator(":scope > div"),
+        form.getByRole("button", { name: /^تعداد مسافران:/ }),
         form.getByRole("button", { name: "جست‌وجوی اتوبوس", exact: true }),
       ];
       const bounds = await Promise.all(controls.map(control => control.boundingBox()));

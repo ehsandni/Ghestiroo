@@ -32,8 +32,8 @@ for (const width of [1440, 390]) test(`customer finance stages wait for financia
     financeCase.state_label = "در انتظار بررسی مالی";
     await route.fulfill({ json: { ok: true } });
   });
-  await dashboard.openInstallments();
-  await expect(page.getByRole("heading", { name: "هنوز پرونده‌ای به حساب تو متصل نشده" })).toBeVisible();
+  await page.goto("/dashboard?section=unpaid");
+  await expect(page.getByRole("heading", { name: "خریدی در انتظار تکمیل ندارید" })).toBeVisible();
   hasCase = true;
   await page.reload();
   await expect(page.getByRole("heading", { name: financeCase.title })).toBeVisible();
@@ -94,8 +94,9 @@ test("customer submits a travel inquiry and revises passenger documents", async 
   await page.getByLabel("تعداد مسافران", { exact: true }).fill("2");
   await page.getByLabel("توضیحات", { exact: true }).fill("شرایط سه قسط را می‌خواهم");
   await page.getByRole("button", { name: "ثبت درخواست در پنل", exact: true }).click();
-  await expect(page.getByText("درخواست شما ثبت شد؛ پاسخ کارشناس را در همین بخش می‌بینید.")).toBeVisible();
+  await expect(page).toHaveURL(`/checkout/${requestId}`);
   expect(requestBody).toContain("submission_key"); expect(requestBody).toContain("سفر خانوادگی آزمون");
+  await page.goto("/dashboard/requests");
   await page.getByText("سفر خانوادگی آزمون · جدید", { exact: true }).click();
   await expect(page.getByLabel("گفت‌وگوی سفر خانوادگی آزمون")).toContainText("شرایط سه قسط را می‌خواهم");
   await expect(page.getByRole("button", { name: "ارسال اطلاعات مسافران برای بررسی" })).toHaveCount(0);

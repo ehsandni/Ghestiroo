@@ -1,4 +1,5 @@
 "use client";
+import { checkoutPath } from "@/lib/checkout-path";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -61,7 +62,9 @@ function HotelRequest({ hotel, room, months, stay, returnTo, onClose }: { hotel:
       const body = await response.json();
       if (!response.ok) { setStale(response.status === 409 || response.status === 410); throw new Error(typeof body.detail === "string" ? body.detail : "ثبت درخواست انجام نشد."); }
       if (!body.ok || typeof body.id !== "string") throw new Error("تأیید ثبت دریافت نشد؛ دوباره تلاش کن.");
+      const next = checkoutPath(body.id);
       setResult(body.id);
+      router.push(next);
     } catch (error) { setError(error instanceof Error ? error.message : "ارتباط کامل نشد؛ دوباره تلاش کن."); }
     finally { inFlight.current = false; setSending(false); }
   }

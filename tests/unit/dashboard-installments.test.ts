@@ -46,6 +46,16 @@ describe("dashboard installment countdown and selection", () => {
     for (const count of [0, -1, NaN, Infinity, 1.5]) expect(selectInstallments(plan, count).selected).toHaveLength(0);
   });
 
+  it.each([at(20), at(25), "invalid"])("does not let a late or invalid prior payment hide an overdue installment (%s)", paidAt => {
+    const plan: InstallmentPlan = { title: "Late payment", startedAt: at(1), installments: [
+      { id: "prior", sequence: 1, dueAt: at(10), amountToman: 1000, paidAt, settled: true },
+      { id: "overdue", sequence: 2, dueAt: at(20), amountToman: 1000, paidAt: null },
+    ] };
+    const current = remainingInstallments(plan)[0];
+    expect(current.periodStartsAt).toBe(at(10));
+    expect(installmentProgress(current.periodStartsAt, current.dueAt, Date.parse(at(26)))).toMatchObject({ state: "overdue", percent: 0, days: 6 });
+  });
+
   it("rejects unknown, negative, fractional and unsafe amounts", () => {
     const item = { id: "a", sequence: 1, dueAt: at(20), paidAt: null };
     for (const amountToman of [null, -1, 0, NaN, Infinity, 2.5, Number.MAX_SAFE_INTEGER + 1]) expect(installmentTotal([{ ...item, amountToman }])).toBeNull();
