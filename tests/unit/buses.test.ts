@@ -146,7 +146,7 @@ describe("domestic and international bus journeys", () => {
 });
 
 
-describe("bus round trips and direct passenger count", () => {
+describe("bus round trips and passenger selection", () => {
   const first=service();
   const back=service("back", {origin:first.destination,destination:first.origin,departure:"2030-01-12T08:00:00Z",departure_date:"2030-01-12"});
   it("validates a reverse route after arrival, including same-day and foreign journeys", () => {
@@ -165,11 +165,12 @@ describe("bus round trips and direct passenger count", () => {
     expect(switchScope(filters,"international")).toMatchObject({trip:"round",return_date:"2030-01-12",months:"9",travelers:"20",outbound:""});
     expect(initialFilters({trip:"one-way",return_date:"2030-01-12",outbound:first.id})).toMatchObject({return_date:"",outbound:""});
   });
-  it("caps all query values at twenty and exposes a direct counter without a passenger popup", () => {
+  it("caps all query values at twenty and exposes popup triggers without age categories", () => {
     expect(passengerCount("۲۱")).toBe(20); expect(passengerCount("0")).toBe(1); expect(passengerCount("1.5")).toBe(1);
     const html=renderToStaticMarkup(createElement(BusBrowser,{catalog:{offers:[first,back],content:[]},initial:{trip:"round",travelers:"99"},today:"2026-10-11",unavailable:false}));
     expect(html).toContain("۲۰ مسافر");expect(html).toContain("رفت‌وبرگشت");expect(html).toContain("تاریخ برگشت");
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*aria-label="افزودن مسافر"/);
+    expect(html).toContain('aria-label="تعداد مسافران: ۲۰ نفر"');
+    expect(html.match(/aria-haspopup="dialog"/g)).toHaveLength(5);
     expect(html).toContain('aria-haspopup="dialog"');expect(html).not.toContain("ترکیب هم‌سفرها");
   });
 });
