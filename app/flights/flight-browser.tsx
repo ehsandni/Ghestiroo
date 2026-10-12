@@ -96,7 +96,7 @@ export function FlightBrowser({ offers, content, unavailable, initial, today, de
     </section>
 
     <div className={styles.container}>
-      <section className={styles.searchPanel} aria-labelledby="flight-search-title">
+      <section className={styles.searchPanel} role="region" aria-labelledby="flight-search-title">
         <div className={styles.searchTop}><h2 id="flight-search-title">مشاهده پروازها</h2><div className={styles.scopeSwitch} role="group" aria-label="محدوده پرواز">
           <button type="button" aria-pressed={filters.scope === "domestic"} onClick={() => changeScope("domestic")}>پرواز داخلی</button>
           <button type="button" aria-pressed={filters.scope === "international"} onClick={() => changeScope("international")}>پرواز خارجی</button>

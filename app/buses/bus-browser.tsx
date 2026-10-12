@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePurchaseGuard } from "@/components/purchase-guard";
-import { BusIcon, Counter, PlacePicker, TravelDate } from "@/components/buses/controls";
+import { BusIcon, BusPassengerPicker, PlacePicker, TravelDate } from "@/components/buses/controls";
 import { ServiceCard, ServiceDetails, Route } from "@/components/buses/service";
 import { InstallmentPlan } from "@/components/buses/installment-plan";
 import { BusRequest } from "@/components/buses/request";
@@ -100,7 +100,7 @@ export function BusBrowser({ catalog, initial, today, unavailable }: { catalog:B
           <TravelDate value={validDate(filters.date)?filters.date:""} today={today} onChange={date=>commit({...filters,date,return_date:filters.return_date && filters.return_date<date ? "" : filters.return_date})}/>
           </div>
           {filters.trip==="round" && <div className={`${search.field} ${search.date} ${search.returnDate}`}><span>تاریخ برگشت</span><TravelDate label="تاریخ برگشت" value={validDate(filters.return_date)?filters.return_date:""} today={filters.date>today?filters.date:today} onChange={value=>change("return_date",value)}/></div>}
-          <div className={`${flightSearch.travelerField} ${search.passengers}`} role="group" aria-label="تعداد مسافر" aria-describedby="bus-passenger-limit"><span>تعداد مسافر</span><Counter count={Number(filters.travelers)} max={20} onChange={count=>change("travelers",String(count))}/><small id="bus-passenger-limit">حداکثر ۲۰ مسافر</small></div>
+          <div className={`${flightSearch.travelerField} ${search.field} ${search.passengers}`}><span>تعداد مسافر</span><BusPassengerPicker count={Number(filters.travelers)} onChange={count=>change("travelers",String(count))}/></div>
           <button className={flightSearch.primary} type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>جست‌وجوی اتوبوس</button>
         </div>
         {filters.destinationText && <p className={s.note}>مقصد جست‌وجوشده: <strong>{filters.destinationText}</strong> <button type="button" className={s.textButton} onClick={()=>change("destinationText","")}>حذف مقصد جست‌وجوشده</button></p>}

@@ -25,7 +25,7 @@ export class SearchBoxPage {
     const hotel = product === "hotels";
     this.panel = page.getByRole("region", { name: hotel ? "انتخاب مقصد و اقامت" : "مشاهده پروازها", exact: true });
     this.scope = this.panel.getByRole("button", { name: hotel ? "هتل داخلی" : "پرواز داخلی", exact: true });
-    this.date = hotel ? this.panel.getByRole("button", { name: /^تاریخ ورود:/ }) : this.panel.getByLabel("تاریخ رفت", { exact: true });
+    this.date = this.panel.getByRole("button", { name: hotel ? /^تاریخ ورود:/ : /^تاریخ رفت:/ });
     this.submit = this.panel.getByRole("button", { name: hotel ? "جست‌وجوی اقامت" : "مشاهده پروازها", exact: true });
   }
   async open() {

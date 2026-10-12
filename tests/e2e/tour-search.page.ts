@@ -28,7 +28,7 @@ export class TourSearchPage {
   async flightAppearance() {
     await this.page.goto("/flights");
     const panel = this.page.getByRole("region", { name: "مشاهده پروازها", exact: true });
-    const destination = panel.getByLabel("مقصد", { exact: true });
+    const destination = panel.getByRole("button", { name: /^مقصد:/ });
     await expect(destination).toBeVisible();
     await destination.focus();
     return {
