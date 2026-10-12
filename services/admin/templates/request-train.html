@@ -6,6 +6,6 @@
 <p>{{ leg.offer.departure }} {{ leg.offer.time }} تا {{ leg.offer.arrival_date }} {{ leg.offer.arrival }}</p>
 <p>{{ leg.seats|fa }} جایگاه مسافر · {{ leg.compartments|fa }} کوپه دربست · {{ leg.empty_places|fa }} جای خالی</p>
 <p>نسخه برنامه {{ leg.offer.version|fa }} · نسخه قواعد {{ leg.policy_version|fa }}</p></div>{% endfor %}
-{% if train.quote %}<p>جمع کل: {{ train.quote.total|fa }} تومان · پیش‌پرداخت: {{ train.quote.down_payment|fa }} · ۱۲ قسط {{ train.quote.monthly_installment|fa }} تومانی</p><p>هنگام ایجاد پرونده همین مبالغ، دوره ۱۲ماهه و کارمزد صفر انتخاب شوند؛ سود قبلاً در جمع کل محاسبه شده است.</p>{% else %}<p>نیازمند استعلام؛ پیشنهاد مالی قطعی ثبت نشده است.</p>{% endif %}
+{% if train.quote %}<p>جمع کل: {{ train.quote.total|fa }} تومان · پیش‌پرداخت: {{ train.quote.down_payment|fa }} · {{ train.quote.months|fa }} قسط {{ train.quote.monthly_installment|fa }} تومانی</p><p>هنگام ایجاد پرونده همین مبالغ، دوره {{ train.quote.months|fa }}ماهه و کارمزد صفر انتخاب شوند؛ سود قبلاً در جمع کل محاسبه شده است.</p>{% else %}<p>نیازمند استعلام؛ دوره انتخابی {{ train.get('months',12)|fa }} ماه است و پیشنهاد مالی قطعی ثبت نشده است.</p>{% endif %}
 {% for p in train.passengers %}<details class="inset"><summary>{{ p.first_name }} {{ p.last_name }}</summary><p>تولد: {{ p.birth_date }} · ملیت: {{ p.nationality }} · مدرک: {{ p.document_number }}</p>{% if p.expiry %}<p>{{ p.latin_first_name }} {{ p.latin_last_name }} · اعتبار گذرنامه {{ p.expiry }}</p>{% endif %}</details>{% endfor %}
 </section>{% endif %}

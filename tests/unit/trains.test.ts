@@ -5,6 +5,8 @@ import {
   filtersFrom,
   normalize,
   parseCounts,
+  parseMonths,
+  offerForMonths,
   queryFor,
   searchError,
   type Offer,
@@ -43,11 +45,12 @@ const offer = (patch: Partial<Offer> = {}): Offer => ({
     upfront_extras: 0,
     down_payment: 300000,
     monthly_installment: 100333,
-    months: 12,
+    months: 6,
     total: 1503996,
     currency: "IRT",
   },
   extras: [],
+  fare_available: { adults: true, children: true, infants: true, infant_seats: true },
   stops: [],
   catering: "",
   luggage: "",
@@ -62,6 +65,26 @@ const offer = (patch: Partial<Offer> = {}): Offer => ({
   ...patch,
 });
 describe("rail search", () => {
+  it("defaults to six months and preserves the selected period in navigation", () => {
+    expect(filtersFrom({}).months).toBe(6);
+    expect(filtersFrom({}, 9).months).toBe(9);
+    for (const months of [3,4,6,9,12]) {
+      const f = filtersFrom({months: String(months)});
+      expect(filtersFrom(Object.fromEntries(queryFor(f))).months).toBe(months);
+      expect(safeTrainReturn(`/trains/passengers?legs=out&months=${months}`)).toContain(`months=${months}`);
+    }
+    expect(parseMonths("5")).toBe(6);
+  });
+  it("uses server period quotes for prices, budgets and sorting", () => {
+    const base = offer().adult_quote!;
+    const a = offer({adult_quotes: {"3": {...base, months:3, monthly_installment:300000}, "6": base}});
+    const b = offer({id:"two", adult_quotes: {"3": {...base, months:3, monthly_installment:200000}, "6": {...base, monthly_installment:150000}}});
+    expect(offerForMonths(a,3).adult_quote?.months).toBe(3);
+    expect(filterOffers([a,b],filtersFrom({months:"3",sort:"monthly"})).map(o=>o.id)).toEqual(["two","out"]);
+    expect(filterOffers([a,b],filtersFrom({months:"6",sort:"monthly"})).map(o=>o.id)).toEqual(["out","two"]);
+    expect(filterOffers([a,b],filtersFrom({months:"3",budget:"250000"})).map(o=>o.id)).toEqual(["two"]);
+    expect(offerForMonths(a,9).adult_quote).toBeNull();
+  });
   it("normalizes Persian/Arabic letters and spacing", () =>
     expect(normalize("ايستگاه شيراز كاشان")).toBe(
       normalize("ایستگاه‌ شیراز کاشان"),
@@ -170,5 +193,31 @@ describe("rail search", () => {
     expect(
       filterOffers(items, filtersFrom({ budget: "110000" })).map((o) => o.id),
     ).toEqual(["out"]);
+  });
+  it("shows adult-only offers as available and requires only selected fares", () => {
+    const o = offer({ fare_available: { adults: true, children: false, infants: false, infant_seats: false } });
+    expect(filterOffers([o], filtersFrom({}))[0].availability).toBe("available");
+    for (const group of ["children", "infants", "infant_seats"]) {
+      const selected = filterOffers([o], filtersFrom({ [group]: "1" }))[0];
+      expect(selected.availability).toBe("on_request");
+      expect(selected.adult_quote).toBeNull();
+    }
+    expect(filterOffers([o], filtersFrom({ children: "1", budget: "110000" }))).toEqual([]);
+    expect(o.availability).toBe("available");
+  });
+  it("checks the mandatory infant seat fare for private compartments", () => {
+    const o = offer({
+      policy: { private_infant_seat: true } as NonNullable<Offer["policy"]>,
+      fare_available: { adults: true, children: false, infants: false, infant_seats: true },
+    });
+    expect(filterOffers([o], filtersFrom({ infants: "1" }))[0].availability).toBe("on_request");
+    expect(filterOffers([o], filtersFrom({ infants: "1", private: "1" }))[0].availability).toBe("available");
+    const noSeat = { ...o, fare_available: { ...o.fare_available, infants: true, infant_seats: false } };
+    expect(filterOffers([noSeat], filtersFrom({ infants: "1", private: "1" }))[0].availability).toBe("on_request");
+  });
+  it("preserves explicit inquiry, sold out and closed states", () => {
+    for (const availability of ["on_request", "sold_out", "closed"] as const) {
+      expect(filterOffers([offer({ availability })], filtersFrom({}))[0].availability).toBe(availability);
+    }
   });
 });

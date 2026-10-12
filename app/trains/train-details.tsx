@@ -26,7 +26,7 @@ export function PriceSummary({
           پیش‌پرداخت <b>{money(quote.down_payment)}</b>
         </span>
         <span>
-          هر یک از ۱۲ قسط <b>{money(quote.monthly_installment)}</b>
+          هر یک از {fa(quote.months)} قسط <b>{money(quote.monthly_installment)}</b>
         </span>
       </div>
       {quote.upfront_extras > 0 && (

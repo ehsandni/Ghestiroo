@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from services.admin.app import app
 from services.admin.db import SessionLocal,engine
-from services.admin.models import Catalog,TravelRequest,WebsiteUser
+from services.admin.models import Catalog,TravelRequest,WebsiteUser,Setting
 from services.admin.train_rules import quote_journey,validate_train_record,public_offer
 from services.admin.finance import simple_installment_quote
 from fixtures import seed
@@ -53,8 +53,62 @@ def intake(client,r,people=None,**kw):
 
 @pytest.mark.parametrize("principal,down,monthly,total",[(1000000,300000,100333,1503996),(2000000,600000,200667,3008004),(15,5,2,29)])
 def test_exact_simple_interest_round_half_up(principal,down,monthly,total):
-    q=simple_installment_quote(principal)
+    q=simple_installment_quote(principal,months=12)
     assert (q["down_payment"],q["monthly_installment"],q["total"])==(down,monthly,total)
+
+
+@pytest.mark.parametrize("months,monthly,total",[(3,275333,1125999),(4,217000,1168000),(6,158667,1252002),(9,119778,1378002),(12,100333,1503996)])
+def test_installment_period_prices_and_rounding(months,monthly,total):
+    q=simple_installment_quote(1000000,months=months)
+    assert (q["months"],q["down_payment"],q["monthly_installment"],q["total"])==(months,300000,monthly,total)
+    assert q["total"]==q["down_payment"]+months*q["monthly_installment"]
+
+
+@pytest.mark.parametrize("months",[0,1,5,18,True,"6",6.0,None])
+def test_invalid_installment_period_is_rejected(records,months):
+    with pytest.raises(HTTPException): quote(records,months=months)
+
+
+def test_catalog_quotes_match_selected_journey_period(client,records):
+    offer=next(o for o in client.get("/internal/trains").json()["offers"] if o["id"]==records["out"].id)
+    assert offer["adult_quote"]["months"]==6
+    for months in [3,4,6,9,12]:
+        result=quote(records,months=months)
+        assert result["months"]==months
+        assert result["quote"]==offer["adult_quotes"][str(months)]
+        assert result["legs"][0]["offer"]["adult_quote"]==result["quote"]
+    assert quote(records,legs=[records["inquiry"].id],months=9)["months"]==9
+
+
+def test_admin_default_period_flows_to_catalog_and_quote(client,records):
+    page=client.get("/admin/settings")
+    assert 'name="default_months"' in page.text
+    token=re.search(r'name="csrf" value="([^"]+)"',page.text).group(1)
+    assert client.get("/internal/trains").json()["default_months"]==6
+    try:
+        response=client.post("/admin/settings",data=dict(csrf=token,section="train_finance",default_months="9"),follow_redirects=False)
+        assert response.status_code==303,response.text
+        data=client.get("/internal/trains").json()
+        assert data["default_months"]==9
+        assert next(o for o in data["offers"] if o["id"]==records["out"].id)["adult_quote"]["months"]==9
+        assert quote(records)["quote"]["months"]==9
+        assert quote(records,months=4)["quote"]["months"]==4
+        assert client.post("/admin/settings",data=dict(csrf=token,section="train_finance",default_months="5"),follow_redirects=False).status_code==400
+    finally:
+        with SessionLocal.begin() as db:
+            item=db.get(Setting,"train_finance")
+            if item: db.delete(item)
+
+
+def test_period_tampering_requires_reconfirmation(client,records):
+    payload=intake(client,records,months=6)
+    headers=account()
+    assert client.post("/internal/customer/train-requests",headers=headers,json={**payload,"months":12}).status_code==409
+    response=client.post("/internal/customer/train-requests",headers=headers,json=payload)
+    assert response.status_code==200,response.text
+    with SessionLocal() as db:
+        saved=db.get(TravelRequest,response.json()["id"]).train_details
+        assert saved["months"]==6 and saved["quote"]["months"]==6
 
 def test_combo_capacity_and_private_infant(records):
     counts=dict(adults=1,children=1,infants=1,infant_seats=0)
@@ -96,6 +150,74 @@ def test_missing_tariff_inquiry_and_soldout(records):
     with pytest.raises(HTTPException):quote(records,legs=[records["sold"].id])
     change(records["out"],price_valid_until="2020-01-01")
     assert quote(records)["inquiry"]
+
+
+def test_adult_only_can_publish_quote_and_submit_without_other_fares(client,records):
+    change(records["out"],child_fare=0,infant_fare=0,infant_seat_fare=0)
+    with SessionLocal() as db:
+        row=db.get(Catalog,records["out"].id)
+        values=dict(status="published")
+        validate_train_record(db,"trains",row.details,values)
+        offer=public_offer(db,row)
+        assert offer["availability"]=="available"
+        assert offer["adult_quote"]["principal"]==2000000
+        assert offer["fare_available"]==dict(adults=True,children=False,infants=False,infant_seats=False)
+    result=quote(records)
+    assert not result["inquiry"] and result["quote"]["principal"]==2000000
+    response=client.post("/internal/customer/train-requests",headers=account(),json=intake(client,records))
+    assert response.status_code==200,response.text
+    with SessionLocal() as db:
+        saved=db.get(TravelRequest,response.json()["id"]).train_details
+        assert not saved["inquiry"] and saved["quote"]["principal"]==2000000
+
+
+@pytest.mark.parametrize("group,fare",[("children","child_fare"),("infants","infant_fare"),("infant_seats","infant_seat_fare")])
+@pytest.mark.parametrize("missing",[0,None])
+def test_only_selected_missing_fare_requires_inquiry(records,group,fare,missing):
+    change(records["out"],**{fare:missing})
+    assert not quote(records)["inquiry"]
+    counts=dict(adults=1,children=0,infants=0,infant_seats=0)
+    counts[group]=1
+    result=quote(records,counts=counts)
+    assert result["inquiry"] and result["quote"] is None
+    change(records["out"],**{fare:100000})
+    result=quote(records,counts=counts)
+    assert not result["inquiry"] and result["quote"]["principal"]==2100000
+
+
+def test_free_lap_infant_requires_explicit_confirmation(records):
+    counts=dict(adults=1,children=0,infants=1,infant_seats=0)
+    change(records["out"],infant_fare=0)
+    assert quote(records,counts=counts)["inquiry"]
+    change(records["out"],infant_free_confirmed=True)
+    result=quote(records,counts=counts)
+    assert not result["inquiry"] and result["quote"]["principal"]==2000000
+
+
+def test_private_infant_checks_seat_fare_instead_of_unused_lap_fare(records):
+    counts=dict(adults=1,children=0,infants=1,infant_seats=0)
+    change(records["out"],infant_fare=0)
+    assert not quote(records,counts=counts,private=True)["inquiry"]
+    change(records["out"],infant_fare=200000,infant_seat_fare=0)
+    assert not quote(records,counts=counts)["inquiry"]
+    assert quote(records,counts=counts,private=True)["inquiry"]
+
+
+def test_return_fares_follow_actual_age_on_each_leg(records,monkeypatch):
+    monkeypatch.setattr("services.admin.train_rules.today",lambda:"2030-01-01")
+    change(records["back"],child_fare=0)
+    result=quote(records,legs=[records["out"].id,records["back"].id],counts=dict(adults=1,children=1,infants=0,infant_seats=0),birth_dates=["1990-01-01","2018-01-12"])
+    assert not result["inquiry"] and result["quote"]["principal"]==7000000
+    result=quote(records,legs=[records["out"].id,records["back"].id],counts=dict(adults=1,children=0,infants=1,infant_seats=0),birth_dates=["1990-01-01","2028-01-12"])
+    assert result["legs"][1]["counts"]["children"]==1
+    assert result["inquiry"] and result["quote"] is None
+
+
+@pytest.mark.parametrize("patch",[{"adult_fare":0},{"tariff_confirmed":False},{"capacity_known":False},{"policy":""},{"availability":"on_request"}])
+def test_adult_only_still_requires_complete_base_information(records,patch):
+    change(records["out"],**patch)
+    result=quote(records)
+    assert result["inquiry"] and result["quote"] is None
 
 def test_published_dependencies_and_drafts_hidden(client,records):
     data=client.get("/internal/trains").json()
@@ -201,17 +323,18 @@ def test_dependency_revision_requires_reconfirmation(client,records):
     assert client.post("/internal/customer/train-requests",headers=account(),json=payload).status_code==409
 
 
-def test_rail_request_converts_to_existing_case_without_double_interest(client,records):
+@pytest.mark.parametrize("months",[3,4,6,9,12])
+def test_rail_request_converts_to_existing_case_without_double_interest(client,records,months):
     from services.admin.models import Case, Policy
     from services.admin.journey import passenger_payload
-    response=client.post("/internal/customer/train-requests",headers=account(),json=intake(client,records))
+    response=client.post("/internal/customer/train-requests",headers=account(),json=intake(client,records,months=months))
     assert response.status_code==200,response.text
     rid=response.json()["id"]
     with SessionLocal() as db:
         lead=db.get(TravelRequest,rid)
         customer_id=lead.customer_id
         q=lead.train_details["quote"]
-        policy=db.scalar(select(Policy).where(Policy.months==12)).id
+        policy=db.scalar(select(Policy).where(Policy.months==q["months"])).id
     assert client.get("/admin/requests/"+rid).status_code==200
     page=client.get("/admin/cases?request="+rid)
     assert page.status_code==200,page.text
@@ -219,10 +342,12 @@ def test_rail_request_converts_to_existing_case_without_double_interest(client,r
     token=re.search(r'name="csrf" value="([^"]+)"',page.text).group(1)
     data=dict(csrf=token,request_id=rid,customer_id=customer_id,policy_id=policy,title="قطار آزمون",traveler_count=1,total=q["total"],down_payment=q["down_payment"],guarantee_amount=q["total"],fee=0,first_due="2030-02-01",terms="شرایط قطعی آزمون")
     assert client.post("/admin/cases",data={**data,"fee":1000},follow_redirects=False).status_code==400
+    with SessionLocal() as db: wrong_policy=db.scalar(select(Policy).where(Policy.months==(12 if months!=12 else 6))).id
+    assert client.post("/admin/cases",data={**data,"policy_id":wrong_policy},follow_redirects=False).status_code==400
     saved=client.post("/admin/cases",data=data,follow_redirects=False)
     assert saved.status_code==303,saved.text
     with SessionLocal() as db:
         case=db.get(Case,db.get(TravelRequest,rid).case_id)
-        assert case.months==12 and (case.total-case.down_payment)//12==q["monthly_installment"]
+        assert case.months==months and (case.total-case.down_payment)//months==q["monthly_installment"]
         assert case.travel_snapshot["train"]["quote"]==q
         assert passenger_payload(db,case)["passengers"][0]["document_number"]=="0123456789"

@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { readTrains } from "./train-data";
 import { TrainBrowser } from "./train-browser";
 export const metadata: Metadata = {
-  title: "بلیط قطار با اقساط ۱۲ماهه",
+  title: "بلیط قطار با اقساط ۳ تا ۱۲ماهه",
   description:
-    "مقایسه مسیرهای ریلی، انتخاب مسافران و بررسی پیش‌پرداخت و ۱۲ قسط ماهانه.",
+    "مقایسه مسیرهای ریلی و انتخاب اقساط ۳، ۴، ۶، ۹ یا ۱۲ماهه با پیش‌فرض ۶ ماه.",
 };
 export const dynamic = "force-dynamic";
 export default async function TrainsPage({
@@ -29,8 +29,8 @@ export default async function TrainsPage({
   }).format(new Date());
   return (
     <TrainBrowser
-      catalog={data ?? { offers: [], content: [], today, car_transport: false }}
-      initial={initial}
+      catalog={data ?? { offers: [], content: [], today, car_transport: false, default_months: 6 }}
+      initial={{ months: String(data?.default_months ?? 6), ...initial }}
       unavailable={!data}
     />
   );

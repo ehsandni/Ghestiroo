@@ -4,6 +4,10 @@ export type Counts = {
   infants: number;
   infant_seats: number;
 };
+export const installmentMonths = [3, 4, 6, 9, 12] as const;
+export function parseMonths(value: string | undefined, fallback = 6): number {
+  return installmentMonths.some((n) => String(n) === value) ? Number(value) : fallback;
+}
 export type Money = {
   principal: number;
   upfront_extras: number;
@@ -67,6 +71,8 @@ export type Offer = {
   private_compartment: boolean;
   policy: RailPolicy | null;
   adult_quote: Money | null;
+  adult_quotes?: Record<string, Money>;
+  fare_available: Record<keyof Counts, boolean>;
   extras: Extra[];
   stops: { station: string; time: string; description: string }[];
   catering: string;
@@ -90,12 +96,14 @@ export type Content = {
   alt: string;
 };
 export type Catalog = {
+  default_months: number;
   offers: Offer[];
   content: Content[];
   today: string;
   car_transport: boolean;
 };
 export type Journey = {
+  months: number;
   legs: {
     offer: Offer;
     counts: Counts;
@@ -117,6 +125,7 @@ export type Journey = {
   fingerprint: string;
 };
 export type Filters = {
+  months: number;
   origin: string;
   destination: string;
   date: string;
@@ -205,8 +214,9 @@ export function parseCounts(q: Record<string, string>): Counts | null {
     ? values
     : null;
 }
-export function filtersFrom(q: Record<string, string>): Filters {
+export function filtersFrom(q: Record<string, string>, defaultMonths = 6): Filters {
   return {
+    months: parseMonths(q.months, defaultMonths),
     origin: q.origin || "",
     destination: q.destination || "",
     date: q.date || "",
@@ -253,10 +263,20 @@ export function searchError(f: Filters, today: string) {
     return "تاریخ برگشت معتبر و پس از تاریخ رفت باشد.";
   return "";
 }
+export function offerForPassengers(o: Offer, counts: Counts, privateCompartment: boolean): Offer {
+  if (o.availability !== "available") return o;
+  const actual = { ...counts };
+  if (privateCompartment && o.policy?.private_infant_seat) {
+    actual.infant_seats += actual.infants;
+    actual.infants = 0;
+  }
+  const missingFare = countKeys.some((key) => actual[key] > 0 && !o.fare_available?.[key]);
+  return missingFare ? { ...o, availability: "on_request", adult_quote: null } : o;
+}
 export function filterOffers(offers: Offer[], f: Filters) {
   const outbound = offers.find((o) => o.id === f.outbound);
   const returning = f.trip === "round" && Boolean(outbound);
-  const items = offers.filter(
+  const items = offers.map((o) => offerForPassengers(offerForMonths(o, f.months), f.counts, f.private)).filter(
     (o) =>
       (!f.origin || o.origin.id === (returning ? f.destination : f.origin)) &&
       (!f.destination ||
@@ -293,4 +313,9 @@ export function filterOffers(offers: Offer[], f: Filters) {
               `${b.departure}T${b.time}`,
             ),
   );
+}
+
+export function offerForMonths(o: Offer, months: number): Offer {
+  const quote = o.adult_quotes?.[String(months)] ?? (o.adult_quote?.months === months ? o.adult_quote : null);
+  return { ...o, adult_quote: quote, availability: o.availability === "available" && !quote ? "on_request" : o.availability };
 }
