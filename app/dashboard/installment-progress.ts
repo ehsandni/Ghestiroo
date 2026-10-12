@@ -4,6 +4,7 @@ export type Installment = {
   dueAt: string;
   amountToman: number | null;
   paidAt: string | null;
+  settled?: boolean;
 };
 
 export type InstallmentPlan = {
@@ -29,11 +30,14 @@ export function installmentProgress(startAt: string, dueAt: string, now: number)
 
 export function remainingInstallments(plan: InstallmentPlan) {
   const ordered = [...plan.installments].sort((a, b) => a.sequence - b.sequence);
-  return ordered.flatMap((installment, index) => installment.paidAt ? [] : [{
-    ...installment,
-    // Actual preceding payment takes priority; future periods use the agreed schedule.
-    periodStartsAt: index === 0 ? plan.startedAt : ordered[index - 1].paidAt ?? ordered[index - 1].dueAt
-  }]).sort((a, b) => {
+  return ordered.flatMap((installment, index) => {
+    if (installment.settled ?? Boolean(installment.paidAt)) return [];
+    const previous = ordered[index - 1];
+    // A late previous payment cannot move an already-overdue deadline forward
+    // or create an inverted countdown interval. Fall back to the agreed period.
+    const validPaymentAnchor = previous?.paidAt && Date.parse(previous.paidAt) < Date.parse(installment.dueAt);
+    return [{ ...installment, periodStartsAt: index === 0 ? plan.startedAt : validPaymentAnchor ? previous.paidAt! : previous.dueAt }];
+  }).sort((a, b) => {
     const first = Date.parse(a.dueAt);
     const second = Date.parse(b.dueAt);
     if (!Number.isFinite(first)) return Number.isFinite(second) ? 1 : a.sequence - b.sequence;

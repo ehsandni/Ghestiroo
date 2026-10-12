@@ -218,7 +218,7 @@ def test_legacy_closed_and_expired_flights_are_not_public(client):
     identifiers = []
     with SessionLocal.begin() as db:
         for update in ({'monthly_installment': 0}, {'availability': 'closed'}, {'availability': 'sold_out'}, {'departure': '2020-01-01'}, {'price_valid_until': '2020-01-01'}, {'booking_deadline': '2020-01-01'}):
-            identifier = str(uuid4()); identifiers.append(identifier)
+            identifier = uuid4().hex; identifiers.append(identifier)
             db.add(Catalog(id=identifier, kind='tickets', status='published', title='غیرقابل عرضه', price=120, currency='IRT', details={'scope': 'domestic', 'transport': 'flight', 'departure': '2030-01-01', 'down_payment': 12, 'monthly_installment': 9, 'installment_months': 12, **update}))
     public = client.get('/internal/catalog/tickets?transport=flight').json()['items']
     assert not set(identifiers) & {row['id'] for row in public}
@@ -610,7 +610,7 @@ def test_international_flight_intake_normalizes_documents(client):
         person=db.get(TravelRequest,response.json()["id"]).flight_details["passengers"][0]
         assert person["document_number"]=="A12345678" and person["nationality"]=="IR"
 
-def test_flight_intake_prefills_case_but_keeps_finance_and_document_gates(client):
+def test_flight_intake_prefills_case_but_keeps_finance_and_document_gates(client, monkeypatch):
     from .models import TravelRequest, PassengerSubmission
     headers=portal_account(); data=flight_intake_payload()
     response=client.post('/internal/customer/flight-requests',headers=headers,json=data)
@@ -626,7 +626,14 @@ def test_flight_intake_prefills_case_but_keeps_finance_and_document_gates(client
     assert initial['status']=='missing' and initial['revision']==0
     assert initial['passengers']==[{**data['passengers'][0], 'passenger_type':'adult'}]
     assert customer_post(client,case['id'],headers,'passengers',{'revision':'0','passengers':json.dumps(initial['passengers'])}).status_code==400
-    approve_finance(client,case['id'],headers)
+    assert case['requires_confirmation'] is True
+    checkout = client.get(f'/internal/customer/requests/{rid}/checkout', headers=headers).json()
+    assert checkout['status'] == 'ready'
+    assert client.post(f'/internal/customer/requests/{rid}/confirm', headers=headers,
+                       data={'months':12, 'fingerprint':checkout['fingerprint'], 'accepted':'yes'}).status_code == 200
+    verify_test_gateway(client, case['id'], headers, monkeypatch)
+    assert customer_post(client,case['id'],headers,'guarantee',cheque(),image()).status_code==200
+    assert post(client,f'/admin/guarantees/{ids(case["id"],Guarantee)[0]}/review',{'decision':'approved','note':'تطبیق اصل','registry':'on','original':'on'}).status_code==303
     # Preliminary identity data does not replace the later document upload.
     assert customer_post(client,case['id'],headers,'passengers',{'revision':'0','passengers':json.dumps(initial['passengers'])}).status_code==400
     with SessionLocal() as db:
@@ -1470,3 +1477,295 @@ def test_configurable_tour_admin_roundtrip_validation_and_snapshot(client):
         case = db.get(Case, db.get(TravelRequest, request_id).case_id)
         assert case.months == 9 and case.travel_snapshot["tour"]["hotel"]["title"] == "هتل انتخابی آزمون"
         assert case.travel_snapshot["tour"]["total"] == quoted["total"]
+
+
+class TestPaymentProvider:
+    """Only a dependency-injected test double; never imported by application code."""
+    __test__ = False
+    name = "test-provider"
+    available = True
+
+    def __init__(self):
+        self.orders = {}
+        self.amount_delta = 0
+        self.currency = "IRT"
+        self.is_paid = True
+
+    async def create(self, *, merchant_order_id, amount, currency):
+        from .gateway import PaymentSession
+        self.orders[merchant_order_id] = amount
+        return PaymentSession("authority-"+merchant_order_id, "https://payments.example.test/pay/"+merchant_order_id)
+
+    def allows_redirect(self, url):
+        return url.startswith("https://payments.example.test/pay/")
+
+    async def verify(self, *, merchant_order_id, authority):
+        from .gateway import Verification
+        return Verification(self.is_paid, merchant_order_id, authority,
+                            self.orders[merchant_order_id]+self.amount_delta, self.currency, "ref-"+merchant_order_id)
+
+
+def checkout_case_fixture(client, months=3):
+    from datetime import timedelta
+    from .models import now
+    case_id, headers = new_case(client)
+    with SessionLocal.begin() as db:
+        case = db.get(Case, case_id)
+        case.months = months
+        case.checkout_snapshot = {"version":1, "source_request_id":"fixture-request", "accepted_at":(now()-timedelta(days=50)).isoformat(),
+            "first_due_rule":"one_calendar_month_after_guarantee_approval", "terms":case.terms, "quote":{"total":case.total+case.fee,"months":months}}
+    return case_id, headers
+
+
+def verify_test_gateway(client, case_id, headers, monkeypatch, provider=None):
+    import asyncio
+    from . import gateway
+    from .models import GatewayAttempt
+    provider = provider or TestPaymentProvider()
+    monkeypatch.setattr(gateway, "get_provider", lambda:provider)
+    started = customer_post(client,case_id,headers,"gateway",{"submission_key":uuid4().hex})
+    assert started.status_code == 200, started.text
+    attempt_id = started.json()["attempt_id"]
+    with SessionLocal.begin() as db:
+        authority = db.get(GatewayAttempt, attempt_id).authority
+        result = asyncio.run(gateway.verify_attempt(db, attempt_id, authority))
+    return provider, attempt_id, result
+
+
+def test_checkout_gateway_disabled_and_manual_bypass_denied(client):
+    from .models import GatewayAttempt
+    case_id, headers = checkout_case_fixture(client)
+    overview = client.get("/internal/customer/cases", headers=headers).json()["cases"][0]
+    assert overview["workflow"] == "checkout_v1" and overview["is_unpaid"] is True
+    assert overview["gateway"]["available"] is False and overview["stage"] == "deposit"
+    assert customer_post(client,case_id,headers,"gateway",{"submission_key":uuid4().hex}).status_code == 503
+    assert customer_post(client,case_id,{**headers,"x-customer-id":"other"},"gateway",{"submission_key":uuid4().hex}).status_code == 404
+    assert customer_post(client,case_id,headers,"payment",{"amount":"300000","reference":uuid4().hex,"terms_accepted":"yes"},image()).status_code == 400
+    assert post(client,f"/admin/cases/{case_id}/payment",{"amount":"300000","reference":uuid4().hex},image()).status_code == 400
+    assert customer_post(client,case_id,headers,"guarantee",cheque(),image()).status_code == 400
+    with SessionLocal.begin() as db:
+        p = Payment(case_id=case_id,kind="deposit",amount=300000,reference=uuid4().hex)
+        db.add(p); db.flush(); payment_id=p.id
+    assert post(client,f"/admin/payments/{payment_id}/review",{"decision":"approved","note":"تلاش دورزدن"}).status_code == 400
+    assert not ids(case_id, GatewayAttempt)
+    assert not ids(case_id, Installment)
+
+
+@pytest.mark.parametrize("months", [3,4,6,9,12])
+def test_checkout_verified_deposit_cheque_approval_activates_once(client, monkeypatch, months):
+    import asyncio
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from fastapi import HTTPException
+    from . import gateway
+    from .finance import month_after, review_guarantee
+    from .models import GatewayAttempt, now
+    case_id, headers = checkout_case_fixture(client, months)
+    _, attempt_id, result = verify_test_gateway(client, case_id, headers, monkeypatch)
+    assert result["status"] == "verified"
+    with SessionLocal.begin() as db:
+        attempt = db.get(GatewayAttempt, attempt_id)
+        assert asyncio.run(gateway.verify_attempt(db,attempt.id,attempt.authority))["status"] == "verified"
+    assert len(ids(case_id,Payment)) == 1
+    assert customer_post(client,case_id,headers,"guarantee",{**cheque(),"amount":"1"},image()).status_code == 400
+    check = cheque()
+    assert customer_post(client,case_id,headers,"guarantee",check,image()).status_code == 200
+    guarantee_id = ids(case_id,Guarantee)[-1]
+    assert post(client,f"/admin/guarantees/{guarantee_id}/review",{"decision":"correction","note":"تصویر خوانا نیست"}).status_code == 303
+    assert customer_post(client,case_id,headers,"guarantee",check,image()).status_code == 200
+    latest = ids(case_id,Guarantee)[-1]
+    with pytest.raises(HTTPException) as forbidden:
+        with SessionLocal.begin() as db:
+            reviewer = Staff(id=uuid4().hex,username="review",name="review",role="reviewer",password_hash="unused")
+            review_guarantee(db,reviewer,latest,"approved","تطبیق",True,True)
+    assert forbidden.value.status_code == 403
+    waiting = client.get("/internal/customer/cases",headers=headers).json()["cases"][0]
+    assert waiting["stage"] == "review" and waiting["is_unpaid"] and not waiting["installments"]
+    decision = {"decision":"approved","note":"تطبیق اصل و صیاد","registry":"on","original":"on"}
+    assert post(client,f"/admin/guarantees/{latest}/review",decision).status_code == 303
+    assert post(client,f"/admin/guarantees/{latest}/review",decision).status_code == 400
+    assert client.get(f"/admin/cases/{case_id}").status_code == 200
+    result = client.get("/internal/customer/cases",headers=headers).json()
+    case = result["cases"][0]
+    assert case["state"] == "contracted" and case["stage"] == "installments" and not case["is_unpaid"]
+    assert case["booking_state"] == "pending" and result["summary"]["purchases"] == 1
+    assert len(case["installments"]) == months and sum(i["amount"] for i in case["installments"]) == 701001
+    assert case["first_due"] == month_after(now().astimezone(ZoneInfo("Asia/Tehran")).date()).isoformat()
+    assert datetime.fromisoformat(case["contract_accepted_at"]) < datetime.fromisoformat(case["activated_at"])
+    assert customer_post(client,case_id,headers,"accept",{"accepted":"yes"}).status_code == 400
+
+
+@pytest.mark.parametrize("change", ["amount", "currency", "cancelled", "authority"])
+def test_checkout_gateway_verifies_authoritative_amount_currency_and_state(client, monkeypatch, change):
+    import asyncio
+    from fastapi import HTTPException
+    from . import gateway
+    from .models import GatewayAttempt
+    case_id, headers = checkout_case_fixture(client)
+    provider = TestPaymentProvider()
+    monkeypatch.setattr(gateway,"get_provider",lambda:provider)
+    key = uuid4().hex
+    first = customer_post(client,case_id,headers,"gateway",{"submission_key":key}).json()
+    assert customer_post(client,case_id,headers,"gateway",{"submission_key":key}).json() == first
+    assert customer_post(client,case_id,headers,"gateway",{"submission_key":uuid4().hex}).json() == first
+    assert len(ids(case_id,GatewayAttempt)) == 1
+    if change == "amount": provider.amount_delta = 1
+    if change == "currency": provider.currency = "USD"
+    if change == "cancelled":
+        with SessionLocal.begin() as db: db.get(Case,case_id).state="cancelled"
+    with SessionLocal.begin() as db:
+        attempt = db.get(GatewayAttempt,first["attempt_id"])
+        if change == "authority":
+            with pytest.raises(HTTPException): asyncio.run(gateway.verify_attempt(db,attempt.id,"forged-authority"))
+        else:
+            assert asyncio.run(gateway.verify_attempt(db,attempt.id,attempt.authority))["status"] == "review"
+    assert not ids(case_id,Payment) and not ids(case_id,Installment)
+    if change != "authority":
+        assert "نیازمند تطبیق مالی" in client.get(f"/admin/cases/{case_id}").text
+
+
+def test_checkout_guarantee_settings_are_validated_and_saved(client):
+    from .models import Setting
+    for invalid in (9999, 50001, "abc", "10000.1"):
+        assert post(client,"/admin/settings",{"section":"purchase_checkout","guarantee_bps":invalid}).status_code == 400
+    assert post(client,"/admin/settings",{"section":"purchase_checkout","guarantee_bps":12500}).status_code == 303
+    with SessionLocal() as db:
+        assert db.get(Setting,"purchase_checkout").value["guarantee_bps"] == 12500
+    assert client.get("/admin/settings").status_code == 200
+    assert post(client,"/admin/settings",{"section":"purchase_checkout","guarantee_bps":10000}).status_code == 303
+
+
+def test_generic_request_preserves_selected_catalog_identity(client):
+    from .models import Activity, TravelRequest
+    identifier = uuid4().hex
+    with SessionLocal.begin() as db:
+        db.add(Catalog(id=identifier,kind="visas",title="ویزای آزمون خرید",status="published",currency="IRT",details={}))
+    headers = portal_account()
+    form = {"submission_key":uuid4().hex,"title":"درخواست ویزا","body":"بررسی شرایط ویزا","service":"visa","travelers":"1","catalog_id":identifier,"catalog_kind":"visas"}
+    good = client.post("/internal/customer/requests",headers=headers,data=form)
+    assert good.status_code == 200, good.text
+    with SessionLocal() as db:
+        lead = db.get(TravelRequest,good.json()["id"])
+        event = db.scalar(select(Activity).where(Activity.target==lead.id,Activity.action=="catalog.requested"))
+        assert json.loads(event.detail)["product_id"] == identifier
+        assert lead.service == "visa"
+    wrong = {**form,"submission_key":uuid4().hex,"service":"hotel"}
+    assert client.post("/internal/customer/requests",headers=headers,data=wrong).status_code == 400
+    with SessionLocal.begin() as db: db.get(Catalog,identifier).status="draft"
+    assert client.post("/internal/customer/requests",headers=headers,data={**form,"submission_key":uuid4().hex}).status_code == 410
+
+
+def test_purchase_migration_preserves_legacy_contracts_and_receipts(client, tmp_path, monkeypatch):
+    import importlib
+    from sqlalchemy import create_engine, MetaData, Table, text
+    from alembic import command
+    from .initialize import migration_config
+    from .models import now
+    case_id, _ = new_case(client)
+    with SessionLocal() as db:
+        case = db.get(Case,case_id)
+        customer = db.get(Customer,case.customer_id)
+    isolated = create_engine("sqlite:///"+str(tmp_path/"purchase-migration.db"))
+    database = importlib.import_module("services.admin.db")
+    try:
+        with monkeypatch.context() as patch:
+            patch.setattr(database,"engine",isolated)
+            command.upgrade(migration_config(),"20261012_tour_intake")
+            metadata = MetaData()
+            customers = Table("finance_customers",metadata,autoload_with=isolated)
+            cases = Table("installment_cases",metadata,autoload_with=isolated)
+            payments = Table("finance_payments",metadata,autoload_with=isolated)
+            with isolated.begin() as connection:
+                connection.execute(customers.insert().values(**{c.name:getattr(customer,c.name) for c in customers.columns}))
+                connection.execute(cases.insert().values(**{c.name:getattr(case,c.name) for c in cases.columns}))
+                connection.execute(payments.insert().values(id=uuid4().hex,created_at=now(),case_id=case_id,kind="deposit",amount=300000,reference="old-bank-reference",status="approved",note="old receipt"))
+            command.upgrade(migration_config(),"head")
+            command.upgrade(migration_config(),"head")
+            with isolated.connect() as connection:
+                row = connection.execute(text("SELECT * FROM installment_cases WHERE id=:id"),{"id":case_id}).mappings().one()
+                assert row["total"] == case.total and row["terms"] == case.terms and row["state"] == case.state
+                assert row["checkout_snapshot"] is None and row["activated_at"] is None
+                receipt = connection.execute(text("SELECT * FROM finance_payments WHERE case_id=:id"),{"id":case_id}).mappings().one()
+                assert receipt["reference"] == "old-bank-reference" and receipt["status"] == "approved"
+                assert receipt["approved_at"] is None
+                assert connection.scalar(text("SELECT COUNT(*) FROM gateway_attempts")) == 0
+    finally:
+        isolated.dispose()
+
+
+def test_checkout_admin_contract_labels_and_readable_service_snapshot(client):
+    from .case_presentation import finance_facts, service_details
+    case_id, headers = checkout_case_fixture(client)
+    services = {
+        "flight": {"title":"پرواز محفوظ", "origin":"تهران", "destination_text":"کیش", "departure":"2030-01-10", "time":"08:00", "flight_number":"TEST123", "internal_secret":"never-show"},
+        "train": {"legs":[{"offer":{"title":"قطار محفوظ", "origin":{"city":"تهران","title":"ایستگاه تهران"}, "destination":{"city":"مشهد"}},"seats":2}]},
+        "bus": {"offer":{"title":"اتوبوس محفوظ","origin":{"city":"تهران"},"destination":{"city":"یزد"}},"passengers":[{"seat":"12","document_number":"private-identity"}]},
+        "tour": {"departure":{"date":"2030-02-01","return_date":"2030-02-05"},"transport":{"title":"حمل‌ونقل تور"},"hotel":{"title":"هتل تور محفوظ","room":"دوتخته"}},
+        "hotel": {"title":"هتل محفوظ", "room":{"room":"اتاق ویژه","board":"صبحانه"},"stay":{"checkin":"2030-02-01","checkout":"2030-02-03","rooms":1,"nights":2,"guests":2}}}
+    with SessionLocal.begin() as db:
+        case = db.get(Case,case_id)
+        case.checkout_snapshot = {**case.checkout_snapshot,"quote":{**case.checkout_snapshot["quote"],"cash":800000},"service":services}
+        facts = finance_facts(case)
+        assert facts == [("قیمت نقدی خدمت",800000),("تفاوت قیمت نقدی و اقساطی",201001),("مبلغ نهایی خرید",1001001)]
+        details = json.dumps(service_details(case),ensure_ascii=False)
+        assert "TEST123" in details and "اتاق ویژه" in details and "12" in details
+        assert "never-show" not in details and "private-identity" not in details
+    admin = client.get(f"/admin/cases/{case_id}")
+    printed = client.get(f"/admin/contract/{case_id}")
+    assert admin.status_code == printed.status_code == 200
+    for response in (admin, printed):
+        assert "قیمت نقدی خدمت" in response.text and "تفاوت قیمت نقدی و اقساطی" in response.text
+        assert "هتل تور محفوظ" in response.text and "اتاق ویژه" in response.text and "TEST123" in response.text
+        assert "never-show" not in response.text and "private-identity" not in response.text
+    assert "مشتری شرایط این خرید را پذیرفته است" in printed.text
+    assert client.get("/internal/customer/cases",headers=headers).json()["cases"][0]["service_details"]
+
+
+@pytest.mark.skipif(engine.dialect.name != "postgresql", reason="Exercises real PostgreSQL row locks with concurrent transactions")
+def test_checkout_postgres_concurrent_callbacks_and_approval_are_exactly_once(client, monkeypatch):
+    import asyncio
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from fastapi import HTTPException
+    from . import gateway
+    from .finance import review_guarantee
+    from .models import GatewayAttempt
+    case_id, headers = checkout_case_fixture(client, 6)
+    provider = TestPaymentProvider()
+    monkeypatch.setattr(gateway, "get_provider", lambda:provider)
+    response = customer_post(client,case_id,headers,"gateway",{"submission_key":uuid4().hex})
+    assert response.status_code == 200, response.text
+    attempt_id = response.json()["attempt_id"]
+    with SessionLocal() as db: authority = db.get(GatewayAttempt,attempt_id).authority
+    callbacks = Barrier(2)
+
+    def callback():
+        callbacks.wait(timeout=10)
+        with SessionLocal.begin() as db:
+            return asyncio.run(gateway.verify_attempt(db,attempt_id,authority))["status"]
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(callback) for _ in range(2)]
+        assert [future.result(timeout=20) for future in futures] == ["verified", "verified"]
+    assert len(ids(case_id,Payment)) == 1
+    assert customer_post(client,case_id,headers,"guarantee",cheque(),image()).status_code == 200
+    guarantee_id = ids(case_id,Guarantee)[-1]
+    approvals = Barrier(2)
+
+    def approval():
+        approvals.wait(timeout=10)
+        try:
+            with SessionLocal.begin() as db:
+                user = db.scalar(select(Staff).where(Staff.username == "testowner"))
+                review_guarantee(db,user,guarantee_id,"approved","تطبیق همزمان",True,True)
+            return 200
+        except HTTPException as error:
+            return error.status_code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(approval) for _ in range(2)]
+        assert sorted(future.result(timeout=20) for future in futures) == [200, 400]
+    with SessionLocal() as db:
+        installments = list(db.scalars(select(Installment).where(Installment.case_id == case_id)))
+        assert len(installments) == 6 and sum(i.amount for i in installments) == 701001
+        assert db.get(Case,case_id).state == "contracted"

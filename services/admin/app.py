@@ -23,8 +23,9 @@ from .catalog_service import save_record, integer, digits, safe_link
 from .security import require, current_staff, form_data, authenticate, passwords, hash_token, COOKIE, bridge_customer
 from .storage import save_upload, UPLOADS
 from .spreadsheets import read_sheets
-from .finance import audit, fail, lock_case, deposited, latest_guarantee, deposit_gate, review_payment, review_guarantee, approve_case, accept_contract, notify
+from .finance import audit, fail, lock_case, deposited, latest_guarantee, deposit_gate, review_payment, review_guarantee, approve_case, accept_contract, notify, is_checkout_case
 from .customer_overview import customer_overview
+from .case_presentation import finance_facts, service_details
 from .website_users import register_website_users
 from .journey import register_journey, latest_passengers, passenger_payload, submit_passengers, travel_selection, PASSENGER_STATES
 from .pricing import change_prices, PRICE_FIELDS
@@ -35,6 +36,8 @@ HERE=Path(__file__).parent
 templates=Jinja2Templates(directory=HERE/"templates")
 templates.env.globals.update(CATALOG=CATALOG,ROLES=ROLES,STATES=STATES,PASSENGER_STATES=PASSENGER_STATES,can=lambda user,p: user and p in PERMISSIONS.get(user.role,set()))
 templates.env.globals.update(SCOPES=SCOPES,TRANSPORTS=TRANSPORTS,field_active=field_active,field_required=field_required,scope_label=scope_label)
+templates.env.globals["is_checkout_case"] = is_checkout_case
+templates.env.globals.update(finance_facts=finance_facts, service_details=service_details)
 templates.env.globals["asset_versions"]={name:hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12] for name in ["admin.js","admin.css","catalog-editor.js","catalog-editor.css"]}
 templates.env.filters["money"]=lambda n: f"{int(n or 0):,}".translate(str.maketrans("0123456789,","۰۱۲۳۴۵۶۷۸۹٬"))
 templates.env.filters["fa"]=lambda n: str(n).translate(str.maketrans("0123456789","۰۱۲۳۴۵۶۷۸۹"))
@@ -289,6 +292,7 @@ async def create_case(request:Request,db=Depends(session,scope="function")):
     item=Case(code="QR-"+now().strftime("%y%m%d")+"-"+secrets.token_hex(3).upper(),customer_id=customer.id,product_id=product_id,title=title[:240],total=total,down_payment=down,fee=fee,months=policy.months,guarantee_amount=guarantee,original_required=policy.original_required,first_due=first_due,terms=terms,travel_date=travel_date,traveler_count=traveler_count,passport_required=passport_required,travel_snapshot=snapshot)
     db.add(item); db.flush(); audit(db,user.username,"case.created",item.id,item.code)
     if lead:
+        item.checkout_snapshot = {"version": 1, "source_request_id": lead.id, "awaiting_consent": True}
         lead.case_id=item.id; lead.status="quoted"; lead.updated_at=now()
         db.add(RequestMessage(request_id=lead.id,author_kind="staff",author_name=user.name,body="پیشنهاد اقساطی با شماره "+item.code+" آماده شد؛ شرایط را در پرونده بررسی کنید."))
         audit(db,user.username,"request.converted",lead.id,item.code)
@@ -299,10 +303,12 @@ async def create_case(request:Request,db=Depends(session,scope="function")):
 def case_detail(request:Request,case_id:str,db=Depends(session,scope="function")):
     cases_access(request,db); item=db.get(Case,case_id)
     if not item: raise HTTPException(404)
-    return render(request,db,"case.html",title=item.code,active="cases",case=item,customer=db.get(Customer,item.customer_id),passenger_submission=latest_passengers(db,item),payments=list(db.scalars(select(Payment).where(Payment.case_id==case_id).order_by(Payment.created_at.desc()))),guarantees=list(db.scalars(select(Guarantee).where(Guarantee.case_id==case_id).order_by(Guarantee.revision.desc()))),installments=list(db.scalars(select(Installment).where(Installment.case_id==case_id).order_by(Installment.number))),events=list(db.scalars(select(Activity).where(Activity.target==case_id).order_by(Activity.created_at.desc()).limit(60))),notes=list(db.scalars(select(Note).where(Note.case_id==case_id).order_by(Note.created_at.desc()))),received=deposited(db,item),refunds=list(db.scalars(select(Refund).where(Refund.case_id==case_id))))
+    return render(request,db,"case.html",title=item.code,active="cases",case=item,customer=db.get(Customer,item.customer_id),passenger_submission=latest_passengers(db,item),payments=list(db.scalars(select(Payment).where(Payment.case_id==case_id).order_by(Payment.created_at.desc()))),guarantees=list(db.scalars(select(Guarantee).where(Guarantee.case_id==case_id).order_by(Guarantee.revision.desc()))),installments=list(db.scalars(select(Installment).where(Installment.case_id==case_id).order_by(Installment.number))),events=list(db.scalars(select(Activity).where(Activity.target==case_id).order_by(Activity.created_at.desc()).limit(60))),notes=list(db.scalars(select(Note).where(Note.case_id==case_id).order_by(Note.created_at.desc()))),received=deposited(db,item),refunds=list(db.scalars(select(Refund).where(Refund.case_id==case_id))),gateway_attempts=list(db.scalars(select(GatewayAttempt).where(GatewayAttempt.case_id==case_id).order_by(GatewayAttempt.created_at.desc()))))
 
 async def submit_payment(db,case,data,actor):
     kind=str(data.get("kind","deposit")); amount=integer(data.get("amount")); reference=str(data.get("reference","")).strip()
+    if kind == "deposit" and is_checkout_case(case):
+        fail("پیش‌پرداخت این خرید فقط از درگاه و پس از تأیید مستقیم بانک پذیرفته می‌شود؛ رسید دستی جایگزین آن نیست.")
     if case.state=="cancelled" or kind not in {"deposit","installment"} or not amount or len(reference)<4 or len(reference)>160: fail("نوع، مبلغ و شماره پیگیری معتبر لازم است.")
     if kind=="deposit" and case.state not in {"awaiting_deposit","deposit_review"}: fail("مرحله پیش‌پرداخت این پرونده بسته است.")
     if kind=="installment" and not case.contract_accepted_at: fail("قرارداد و برنامه اقساط هنوز فعال نشده‌اند.")
@@ -330,6 +336,7 @@ async def submit_guarantee(db,case,data,actor):
     sayad=digits(data.get("sayad","")); national_id=digits(data.get("national_id","")); amount=integer(data.get("amount"))
     required={key:str(data.get(key,"")).strip() for key in ["holder","bank","due","beneficiary"]}
     if any(not v for v in required.values()) or not sayad.isdigit() or len(sayad)!=16 or not national_id.isdigit() or len(national_id)!=10 or not amount: fail("مشخصات کامل چک، کد ملی ۱۰ رقمی و شناسه صیادی ۱۶ رقمی لازم است.")
+    if is_checkout_case(case) and amount != case.guarantee_amount: fail("مبلغ چک باید با مبلغ ضمانت خرید برابر باشد.")
     try: date.fromisoformat(required["due"])
     except ValueError: fail("تاریخ سررسید چک معتبر نیست.")
     if len(required["holder"])>160 or len(required["bank"])>100 or len(required["beneficiary"])>160: fail("مشخصات چک بیش از حد طولانی است.")
@@ -554,12 +561,19 @@ def settings(request:Request,db=Depends(session,scope="function")):
     require(request,db,"settings")
     from .flight_pricing import default_flight_months
     from .train_rules import default_installment_months
-    return render(request,db,"settings.html",title="شرایط اقساط و تنظیمات",active="settings",policies=list(db.scalars(select(Policy).order_by(Policy.months))),bank=db.get(Setting,"bank"),flight_default_months=default_flight_months(db),train_default_months=default_installment_months(db))
+    checkout_setting=db.get(Setting,"purchase_checkout")
+    return render(request,db,"settings.html",title="شرایط اقساط و تنظیمات",active="settings",policies=list(db.scalars(select(Policy).order_by(Policy.months))),bank=db.get(Setting,"bank"),flight_default_months=default_flight_months(db),train_default_months=default_installment_months(db),checkout_guarantee_bps=checkout_setting.value.get("guarantee_bps",10000) if checkout_setting else 10000)
 
 @app.post("/admin/settings")
 async def settings_save(request:Request,db=Depends(session,scope="function")):
     user,data=await form_data(request,db,"settings")
-    if data.get("section")=="train_finance":
+    if data.get("section")=="purchase_checkout":
+        bps=integer(data.get("guarantee_bps"))
+        if not 10000<=bps<=50000: fail("ضریب ضمانت باید از ۱۰۰۰۰ تا ۵۰۰۰۰ واحد پایه باشد (۱۰۰ تا ۵۰۰ درصد مانده تعهد).")
+        item=db.get(Setting,"purchase_checkout")
+        if item: item.value={**item.value,"guarantee_bps":bps}
+        else: db.add(Setting(key="purchase_checkout",value={"guarantee_bps":bps}))
+    elif data.get("section")=="train_finance":
         months=integer(data.get("default_months"))
         if months not in {3,4,6,9,12}: fail("دوره انتخابی معتبر نیست.")
         item=db.get(Setting,"train_finance")
@@ -790,7 +804,10 @@ def my_cases(request:Request,db=Depends(session,scope="function")):
 async def customer_action(request:Request,case_id:str,action:str,db=Depends(session,scope="function")):
     identifier,case=customer_case(request,db,case_id); data=await request.form(max_files=20,max_fields=300,max_part_size=10*1024*1024)
     actor="customer:"+identifier
-    if action=="payment":
+    if action=="gateway":
+        from .gateway import start_payment
+        return await start_payment(db, case, data.get("submission_key"), actor)
+    elif action=="payment":
         if data.get("terms_accepted")!="yes": fail("پذیرش شرایط پرونده پیش از پرداخت لازم است.")
         await submit_payment(db,case,data,actor)
     elif action=="guarantee": await submit_guarantee(db,case,data,actor)
@@ -874,3 +891,5 @@ from .hotel_routes import register_hotels
 register_hotels(app)
 from .catalog_editor import register_editor
 register_editor(app)
+from .checkout import register_checkout_routes
+register_checkout_routes(app)

@@ -153,6 +153,8 @@ class Case(Record, Base):
     traveler_count: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     passport_required: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     travel_snapshot: Mapped[dict] = mapped_column(JSON, default=dict, server_default="{}")
+    checkout_snapshot: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    activated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
     __mapper_args__ = {"version_id_col": version}
 
@@ -167,6 +169,27 @@ class Payment(Record, Base):
     file_id: Mapped[str | None] = mapped_column(ForeignKey("managed_files.id"), nullable=True)
     reviewed_by: Mapped[str | None] = mapped_column(ForeignKey("admin_staff.id"), nullable=True)
     note: Mapped[str] = mapped_column(Text, default="")
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+class GatewayAttempt(Record, Base):
+    """Server-owned payment intent; a browser return never proves payment."""
+    __tablename__ = "gateway_attempts"
+    __table_args__ = (UniqueConstraint("case_id", "submission_key"),
+                     UniqueConstraint("provider", "authority"),
+                     UniqueConstraint("provider", "reference"), CheckConstraint("amount > 0"))
+    case_id: Mapped[str] = mapped_column(ForeignKey("installment_cases.id"), index=True)
+    submission_key: Mapped[str] = mapped_column(String(64))
+    provider: Mapped[str] = mapped_column(String(40))
+    amount: Mapped[int] = mapped_column(BigInteger)
+    currency: Mapped[str] = mapped_column(String(10), default="IRT")
+    status: Mapped[str] = mapped_column(String(30), default="created")
+    authority: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    reference: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    redirect_url: Mapped[str] = mapped_column(Text, default="")
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    payment_id: Mapped[str | None] = mapped_column(ForeignKey("finance_payments.id"), nullable=True, unique=True)
+    failure_reason: Mapped[str] = mapped_column(Text, default="")
 
 class Guarantee(Record, Base):
     __tablename__ = "cheque_guarantees"
