@@ -866,6 +866,9 @@ register_tours(app)
 
 register_website_users(app, render)
 
+from .browsing_history import register_browsing_history
+register_browsing_history(app)
+
 from .train_routes import register_trains
 register_trains(app)
 from .buses import register_buses

@@ -2,6 +2,7 @@
 
 import { flightDate, flightMoney, type FlightLeg, type FlightOffer } from "@/lib/flights";
 import { FlightDialog } from "./flight-dialog";
+import { TravelViewTracker } from "@/components/travel-view-tracker";
 import styles from "./flights.module.css";
 
 function LegDetails({ offer, leg, returning = false }: { offer: FlightOffer; leg: FlightLeg; returning?: boolean }) {
@@ -18,6 +19,7 @@ function LegDetails({ offer, leg, returning = false }: { offer: FlightOffer; leg
 
 export function FlightDetails({ offer, onClose, onSelect }: { offer: FlightOffer; onClose: () => void; onSelect?: () => void }) {
   return <FlightDialog wide title={`${offer.origin} به ${offer.destination}`} eyebrow="جزئیات پرواز" onClose={onClose}>
+    <TravelViewTracker kind="ticket" itemId={offer.id} transport="flight" />
     <p className={styles.muted}>{offer.title} · {offer.tripType === "round-trip" ? "رفت‌وبرگشت" : "یک‌طرفه"}</p>
     <div className={styles.detailsLayout}><div><LegDetails offer={offer} leg={offer.outbound} />{offer.inbound && <LegDetails offer={offer} leg={offer.inbound} returning />}
       <p className={styles.muted}>ساعت‌ها به وقت محلی هر فرودگاه است.</p>
