@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { passengerSeats, passengerSummary, passengerTotal, validPassengers, type FlightPassengers } from "@/lib/flight-passengers";
+import { FlightSearchDialog } from "./flight-search-controls";
 import styles from "./passenger-picker.module.css";
 
 const groups = [
@@ -27,32 +28,14 @@ export function FlightPassengerCounters({ value, onChange, maxSeats = 9 }: { val
 }
 
 export function FlightPassengerPicker({ value, onChange }: { value: FlightPassengers; onChange: (value: FlightPassengers) => void }) {
-  const id = useId(), titleId = useId();
-  const trigger = useRef<HTMLButtonElement>(null), panel = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false), [draft, setDraft] = useState(value);
-  useEffect(() => {
-    if (!open) return;
-    const position = () => {
-      const button = trigger.current, popup = panel.current;
-      if (!button || !popup) return;
-      const bounds = button.getBoundingClientRect(), width = popup.offsetWidth, height = popup.offsetHeight;
-      popup.style.left = `${Math.max(12, Math.min(bounds.right - width, window.innerWidth - width - 12))}px`;
-      popup.style.top = `${Math.max(12, Math.min(bounds.bottom + 8, window.innerHeight - height - 12))}px`;
-    };
-    position();
-    panel.current?.querySelector<HTMLHeadingElement>("h3")?.focus({ preventScroll: true });
-    window.addEventListener("resize", position); window.addEventListener("scroll", position, true);
-    return () => { window.removeEventListener("resize", position); window.removeEventListener("scroll", position, true); };
-  }, [open]);
-  function close() { panel.current?.hidePopover(); trigger.current?.focus({ preventScroll: true }); }
   return <>
-    <button ref={trigger} type="button" className={styles.trigger} popoverTarget={id} aria-haspopup="dialog" aria-expanded={open} aria-label={`تعداد مسافران: ${passengerSummary(value)}`} onClick={() => { if (!open) setDraft(value); }}>
+    <button type="button" className={styles.trigger} aria-haspopup="dialog" aria-expanded={open} aria-label={`تعداد مسافران: ${passengerSummary(value)}`} onClick={() => { setDraft(value); setOpen(true); }}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3" /><path d="M3 21v-4a6 6 0 0 1 12 0v4M16 4a3 3 0 0 1 0 6M18 13a5 5 0 0 1 3 5v3" /></svg><span>{passengerTotal(value).toLocaleString("fa-IR")} مسافر</span><span aria-hidden="true">⌄</span>
     </button>
-    <div ref={panel} id={id} popover="auto" role="dialog" aria-labelledby={titleId} className={styles.popover} onToggle={event => setOpen(event.newState === "open")}>
-      <header><h3 id={titleId} tabIndex={-1}>هم‌سفرهای شما</h3><button type="button" aria-label="بستن انتخاب مسافران" onClick={close}>×</button></header>
+    {open && <FlightSearchDialog title="هم‌سفرهای شما" closeLabel="بستن انتخاب مسافران" onClose={() => setOpen(false)}>
       <FlightPassengerCounters value={draft} onChange={setDraft} />
-      <button type="button" className={styles.confirm} onClick={() => { onChange(draft); close(); }}>تأیید مسافران</button>
-    </div>
+      <button type="button" className={styles.confirm} onClick={() => { onChange(draft); setOpen(false); }}>تأیید مسافران</button>
+    </FlightSearchDialog>}
   </>;
 }

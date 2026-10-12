@@ -2,10 +2,6 @@
 .trigger > svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; flex-shrink: 0; }
 .trigger > span:last-child { margin-inline-start: auto; }
 .trigger[aria-expanded="true"] { border-color: #bb8da0; background: #fffbfc; }
-.popover { position: fixed; inset: auto; margin: 0; width: min(340px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 18px; border: 1px solid #e9dce2; border-radius: 18px; color: var(--navy); background: #fff; box-shadow: 0 16px 48px #071a3324; }
-.popover header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
-.popover h3 { margin: 0; font-size: 14px; }
-.popover header button { width: 36px; height: 36px; border: 0; border-radius: 50%; background: #f6f3f5; color: var(--navy); font-size: 22px; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-block: 12px; }
 .row + .row { border-top: 1px solid #071a330a; }
 .row strong { display: block; font-size: 13px; }
@@ -22,4 +18,4 @@
 .summary span { color: var(--muted); font-size: 11px; }
 .confirm { width: 100%; min-height: 44px; border: 0; border-radius: 10px; color: #fff; background: var(--pink); font-size: 12px; font-weight: 650; }
 .confirm:hover { background: var(--pink-dark); }
-@media (max-width: 380px) { .popover { padding: 14px; }.row { gap: 6px; }.stepper { gap: 2px; } }
+@media (max-width: 380px) { .row { gap: 6px; }.stepper { gap: 2px; } }
