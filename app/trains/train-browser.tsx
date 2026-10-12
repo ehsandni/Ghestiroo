@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { usePurchaseGuard } from "@/components/purchase-guard";
+import { TravelViewTracker } from "@/components/travel-view-tracker";
 import { PurchaseButton } from "@/app/account/purchase-button";
 import {
   PassengerPicker,
@@ -86,6 +87,8 @@ export function TrainBrowser({
       offers.some((o) => o.origin.id === station.id) ||
       station.id === filters.origin,
   );
+  const viewedOrigin = stations.find(station => station.id === applied.origin);
+  const viewedDestination = stations.find(station => station.id === applied.destination);
   const destinations = stations.filter(
     (station) =>
       !filters.origin ||
@@ -199,6 +202,7 @@ export function TrainBrowser({
   };
   return (
     <div className={s.page}>
+      {!resultError && viewedDestination && <TravelViewTracker kind="ticket" transport="train" origin={viewedOrigin?.city || viewedOrigin?.title} destination={viewedDestination.city || viewedDestination.title} scope="domestic" />}
       <section className={s.hero}>
         <div className={s.heroImage}>
           <Image

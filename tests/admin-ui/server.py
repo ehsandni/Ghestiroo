@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory(prefix="ghestiroo-admin-ui-") as directory:
                       ADMIN_ALLOWED_ORIGINS="http://127.0.0.1:3141")
     from services.admin.initialize import initialize
     from services.admin.db import SessionLocal, engine
-    from services.admin.models import WebsiteUser, WebsiteLoginEvent
+    from services.admin.models import WebsiteUser, WebsiteLoginEvent, WebsiteBrowsingEvent
     initialize()
     at = datetime.now(timezone.utc)
     with SessionLocal.begin() as db:
@@ -27,6 +27,22 @@ with tempfile.TemporaryDirectory(prefix="ghestiroo-admin-ui-") as directory:
             db.flush()
             if index == 0:
                 db.add_all([WebsiteLoginEvent(user_id=identifier,occurred_at=at), WebsiteLoginEvent(user_id=identifier,occurred_at=at-timedelta(minutes=1))])
+                # Include two older rows to catch a missing latest-ten limit, and
+                # different services to exercise the actual administrator view.
+                services = [("tour", "", "تور پاریس", "تهران", "پاریس"),
+                            ("hotel", "", "هتل شیراز", "", "شیراز"),
+                            ("ticket", "flight", "پرواز استانبول", "تهران", "استانبول"),
+                            ("ticket", "train", "قطار مشهد", "تهران", "مشهد"),
+                            ("ticket", "bus", "اتوبوس اصفهان", "شیراز", "اصفهان")]
+                for visit in range(12):
+                    kind, transport, title, origin, destination = services[visit % len(services)]
+                    db.add(WebsiteBrowsingEvent(user_id=identifier, occurred_at=at-timedelta(minutes=visit),
+                              kind=kind, transport=transport, title=f"{title} — بررسی {visit:02}",
+                              item_id=f"{visit+1:032x}", scope="international" if visit % 5 in {0, 2} else "domestic",
+                              origin=origin, destination=destination, target_key=f"{visit:064x}"))
+            elif index == 1:
+                db.add(WebsiteBrowsingEvent(user_id=identifier, occurred_at=at, kind="tour",
+                          title="PRIVATE-OTHER-ACCOUNT-VISIT", origin="تبریز", destination="یزد", target_key="f"*64))
     import uvicorn
     try:
         uvicorn.run("services.admin.app:app",host="127.0.0.1",port=3141,log_level="warning")

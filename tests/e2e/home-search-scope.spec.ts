@@ -233,13 +233,22 @@ for (const width of [1440, 360]) {
 
 
 for (const width of [1440, 390]) {
-  test(`bus search opens place/date dialogs and keeps a direct capped passenger counter at ${width}px`, async ({ page }) => {
+  test(`bus search opens matching place/date/passenger dialogs at ${width}px`, async ({ page }) => {
     await page.setViewportSize({width,height:900});
     await page.goto("/buses?scope=domestic&travelers=20");
     const search=page.getByRole("region",{name:"جست‌وجوی اتوبوس",exact:true});
-    await expect(search.getByRole("button",{name:"افزودن مسافر",exact:true})).toBeDisabled();
-    await search.getByRole("button",{name:"کم‌کردن مسافر",exact:true}).click();
-    await expect(search.getByText("۱۹ مسافر",{exact:true})).toBeVisible();
+    const passengerTrigger=search.getByRole("button",{name:/^تعداد مسافران:/});
+    await passengerTrigger.click();
+    const passengers=page.getByRole("dialog",{name:"تعداد مسافران",exact:true});
+    await expect(passengers.getByRole("button",{name:"افزودن مسافر",exact:true})).toBeDisabled();
+    await passengers.getByRole("button",{name:"کم‌کردن مسافر",exact:true}).click();
+    await passengers.press("Escape");
+    await expect(passengerTrigger).toBeFocused();
+    await expect(passengerTrigger).toHaveText(/۲۰ مسافر/);
+    await passengerTrigger.click();
+    await passengers.getByRole("button",{name:"کم‌کردن مسافر",exact:true}).click();
+    await passengers.getByRole("button",{name:"تأیید مسافران",exact:true}).click();
+    await expect(passengerTrigger).toHaveText(/۱۹ مسافر/);
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await search.getByRole("button",{name:"رفت‌وبرگشت",exact:true}).click();
     const origin=search.getByRole("button",{name:/^مبدأ:/});
@@ -250,6 +259,9 @@ for (const width of [1440, 390]) {
     await expect(places.getByText("شهر یا پایانه‌ای برای این مسیر پیدا نشد.")).toBeVisible();
     await places.press("Escape");
     await expect(origin).toBeFocused();
+    await search.getByRole("button",{name:/^مقصد:/}).click();
+    await expect(page.getByRole("dialog",{name:"انتخاب مقصد",exact:true})).toBeVisible();
+    await page.getByRole("button",{name:"بستن پنجره",exact:true}).click();
     await search.getByRole("button",{name:/^تاریخ رفت:/}).click();
     const dates=page.getByRole("dialog",{name:"تاریخ رفت",exact:true});
     await expect(dates).toBeVisible();

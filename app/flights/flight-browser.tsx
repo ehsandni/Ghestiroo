@@ -12,6 +12,7 @@ import { FlightCityPicker, FlightDatePicker } from "./flight-search-controls";
 import { FlightDetails } from "./flight-details";
 import { FlightRequest } from "./flight-request";
 import { usePurchaseGuard } from "@/components/purchase-guard";
+import { recordTravelView, TravelViewTracker } from "@/components/travel-view-tracker";
 import styles from "./flights.module.css";
 
 export function FlightIcon({ kind = "plane" }: { kind?: "plane" | "search" | "swap" | "filter" | "arrow" | "bag" }) {
@@ -78,6 +79,7 @@ export function FlightBrowser({ offers, content, unavailable, initial, today, de
   function changeScope(scope: FlightScope) { setFilters(current => ({ ...defaultFlightFilters(scope), passengers: current.passengers, months: current.months })); }
   function viewResults(event?: FormEvent) {
     event?.preventDefault();
+    if (filters.destination) void recordTravelView({ kind: "ticket", transport: "flight", origin: filters.origin, destination: filters.destination, scope: filters.scope });
     resultsRef.current?.focus({ preventScroll: true });
     resultsRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
   }
@@ -85,6 +87,7 @@ export function FlightBrowser({ offers, content, unavailable, initial, today, de
   function resetExtra() { setFilters(current => ({ ...current, airline: "", cabin: "", direct: false, luggage: 0, period: "", maxMonthly: "", sort: "recommended" })); }
 
   return <div className={styles.page}>
+    {initial.destination && <TravelViewTracker kind="ticket" transport="flight" origin={initial.origin} destination={initial.destination} scope={initial.scope === "international" ? "international" : "domestic"} />}
     <section className={styles.hero}>
       <div className={styles.heroVisual}><FlightHeroImage key={intro?.image || "default"} src={intro?.image} alt={intro?.alt} /></div>
       <div className={styles.container}>
@@ -96,7 +99,7 @@ export function FlightBrowser({ offers, content, unavailable, initial, today, de
     </section>
 
     <div className={styles.container}>
-      <section className={styles.searchPanel} aria-labelledby="flight-search-title">
+      <section className={styles.searchPanel} role="region" aria-labelledby="flight-search-title">
         <div className={styles.searchTop}><h2 id="flight-search-title">مشاهده پروازها</h2><div className={styles.scopeSwitch} role="group" aria-label="محدوده پرواز">
           <button type="button" aria-pressed={filters.scope === "domestic"} onClick={() => changeScope("domestic")}>پرواز داخلی</button>
           <button type="button" aria-pressed={filters.scope === "international"} onClick={() => changeScope("international")}>پرواز خارجی</button>
@@ -116,7 +119,7 @@ export function FlightBrowser({ offers, content, unavailable, initial, today, de
       </section>
 
       {quickDestinations.length > 0 && <section className={styles.destinations} aria-labelledby="flight-destinations-title"><div className={styles.sectionHeading}><div><span className={styles.eyebrow}>یک انتخاب نزدیک‌تر به سفر</span><h2 id="flight-destinations-title">{destinationsCopy?.title || "به کجا پرواز کنیم؟"}</h2>{destinationsCopy?.summary && <p>{destinationsCopy.summary}</p>}</div><button className={styles.textButton} onClick={() => changeScope(filters.scope)}>همه مسیرها <FlightIcon kind="arrow" /></button></div>
-        <div className={styles.destinationList} role="region" aria-label="مسیرهای پیشنهادی؛ پیمایش افقی" tabIndex={0}>{quickDestinations.map(({ city, offers: cityOffers }) => <button key={city} className={styles.destination} aria-pressed={filters.destination === city} onClick={() => { setFilters(current => ({ ...defaultFlightFilters(current.scope), passengers: current.passengers, months: current.months, destination: city, tripType: cityOffers.some(offer => offer.tripType === "one-way") ? "one-way" : "round-trip" })); }}>
+        <div className={styles.destinationList} role="region" aria-label="مسیرهای پیشنهادی؛ پیمایش افقی" tabIndex={0}>{quickDestinations.map(({ city, offers: cityOffers }) => <button key={city} className={styles.destination} aria-pressed={filters.destination === city} onClick={() => { setFilters(current => ({ ...defaultFlightFilters(current.scope), passengers: current.passengers, months: current.months, destination: city, tripType: cityOffers.some(offer => offer.tripType === "one-way") ? "one-way" : "round-trip" })); void recordTravelView({ kind: "ticket", transport: "flight", destination: city, scope: filters.scope }); }}>
           {cityOffers.some(offer => offer.image) ? <Image src={cityOffers.find(offer => offer.image)!.image} alt="" width={64} height={64} unoptimized /> : <span className={styles.cityIcon}><FlightIcon /></span>}<span><strong>{city}</strong><small>{cityOffers.length.toLocaleString("fa-IR")} پرواز</small></span><span className={styles.cityArrow} aria-hidden="true">↗</span>
         </button>)}</div>{destinationsCopy?.body && <p className={styles.muted}>{destinationsCopy.body}</p>}
       </section>}

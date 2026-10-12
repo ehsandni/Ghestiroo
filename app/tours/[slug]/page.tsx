@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { TravelViewTracker } from "@/components/travel-view-tracker";
 import { loadTours } from "../tour-data";
 import { loadTourConfiguration } from "../tour-configuration-data";
 import { TourPhoto } from "../tour-interactions";
@@ -21,6 +22,7 @@ export default async function TourDetailsPage({ params, searchParams }: {
     notFound();
   }
   return <div className={styles.page}>
+    {!catalog.preview && !tour.sample && <TravelViewTracker kind="tour" itemId={tour.id} />}
     <div className={styles.container}>
       <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/tours">تورهای داخلی و خارجی</Link><span aria-hidden="true">/</span><span>{tour.title}</span></nav>
       <header className={styles.hero}>

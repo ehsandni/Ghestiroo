@@ -29,6 +29,177 @@ from .models import Customer, Case, Policy, Payment, Guarantee, Installment, All
 from .security import passwords
 from .catalog import CATALOG
 
+
+def browsing_account():
+    from .models import WebsiteUser
+    identifier = str(uuid4())
+    with SessionLocal.begin() as db:
+        db.add(WebsiteUser(id=identifier, name="کاربر بررسی سفر", email=identifier+"@test.example", password_hash="private-unused-hash", session_version=2))
+    return identifier, {"Authorization": "Bearer "+os.environ["ADMIN_BRIDGE_SECRET"],
+                        "x-customer-id": identifier, "x-customer-session-version": "2"}
+
+
+def browsing_rows(identifier):
+    from .models import WebsiteBrowsingEvent
+    with SessionLocal() as db:
+        return list(db.scalars(select(WebsiteBrowsingEvent).where(WebsiteBrowsingEvent.user_id == identifier)
+                               .order_by(WebsiteBrowsingEvent.occurred_at.desc(), WebsiteBrowsingEvent.id.desc())))
+
+
+@pytest.fixture
+def browsing_data_cleanup(client):
+    """Remove the intentionally minimal catalogue fixtures before export/import tests."""
+    from sqlalchemy import delete
+    from .models import LoginSession, WebsiteUser
+    tracked = (Catalog, WebsiteUser, Staff)
+    with SessionLocal() as db:
+        existing = {model: set(db.scalars(select(model.id))) for model in tracked}
+    try:
+        yield
+    finally:
+        with SessionLocal.begin() as db:
+            for model in tracked:
+                created = set(db.scalars(select(model.id))) - existing[model]
+                if not created:
+                    continue
+                if model is Staff:
+                    db.execute(delete(LoginSession).where(LoginSession.staff_id.in_(created)))
+                db.execute(delete(model).where(model.id.in_(created)))
+
+
+def test_browsing_auth_identity_and_payload_boundaries(client, browsing_data_cleanup):
+    from .models import WebsiteUser
+    endpoint = "/internal/customer/browsing-history"
+    identifier, headers = browsing_account()
+    data = dict(kind="ticket", transport="flight", origin="تهران", destination="استانبول")
+    assert client.post(endpoint, json=data).status_code == 401
+    for changed in ({"Authorization": "Bearer wrong"}, {"x-customer-id": "invalid"},
+                    {"x-customer-id": str(uuid4())}, {"x-customer-session-version": ""},
+                    {"x-customer-session-version": "1"}, {"x-customer-session-version": "-1"}):
+        assert client.post(endpoint, headers={**headers, **changed}, json=data).status_code == 401
+    for changed in ({"destination": ""}, {"destination": "x"*161}, {"kind": "hotel"},
+                    {"transport": "boat"}, {"user_id": str(uuid4())}, {"title": "spoof"},
+                    {"occurred_at": "2030-01-01"}, {"itemId": "x"*33}):
+        assert client.post(endpoint, headers=headers, json={**data, **changed}).status_code == 422
+    with SessionLocal() as db:
+        before = db.scalar(select(func.count()).select_from(Customer))
+        assert db.get(WebsiteUser, identifier).last_login_at is None
+    assert client.post(endpoint, headers=headers, json=data).status_code == 204
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count()).select_from(Customer)) == before
+        # Page views never replace last successful login or create a finance customer.
+        assert db.get(WebsiteUser, identifier).last_login_at is None
+    assert len(browsing_rows(identifier)) == 1
+
+
+def test_browsing_published_snapshots_are_authoritative(client, browsing_data_cleanup):
+    endpoint = "/internal/customer/browsing-history"
+    identifier, headers = browsing_account()
+    prefix = uuid4().hex[:20]
+    with SessionLocal.begin() as db:
+        db.add_all([
+            Catalog(id=prefix+"country", kind="countries", title="ترکیه", status="published", details={}),
+            Catalog(id=prefix+"city", kind="destinations", title="استانبول", status="published", details={"airport": "IST"}),
+            Catalog(id=prefix+"tour", kind="tours", title="تور استانبول", status="published", details={"scope": "international", "origin": "تهران", "destination": prefix+"city"}),
+            Catalog(id=prefix+"hotel", kind="hotels", title="هتل آزمون", status="published", details={"scope": "international", "destination": prefix+"city"}),
+            Catalog(id=prefix+"ticket", kind="tickets", title="پرواز آزمون", status="published", details={"scope": "domestic", "transport": "flight", "origin": "تهران", "destination_text": "شیراز"}),
+            Catalog(id=prefix+"draft", kind="hotels", title="هتل محرمانه", status="draft", details={}),
+        ])
+    for kind, suffix, transport, origin, destination in [("tour", "tour", "", "تهران", "استانبول"),
+                                                       ("hotel", "hotel", "", "", "استانبول"),
+                                                       ("ticket", "ticket", "flight", "تهران", "شیراز")]:
+        response = client.post(endpoint, headers=headers, json=dict(kind=kind, itemId=prefix+suffix, transport="bus", origin="جعلی", destination="جعلی", scope="international"))
+        assert response.status_code == 204, response.text
+        row = browsing_rows(identifier)[0]
+        assert (row.transport, row.origin, row.destination) == (transport, origin, destination)
+    for kind, item in [("hotel", prefix+"draft"), ("tour", prefix+"hotel"), ("tour", uuid4().hex)]:
+        assert client.post(endpoint, headers=headers, json=dict(kind=kind, itemId=item)).status_code == 404
+    assert len(browsing_rows(identifier)) == 3
+    assert client.post(endpoint, headers=headers, json=dict(kind="ticket", transport="flight", destination="IST")).status_code == 204
+    assert browsing_rows(identifier)[0].destination == "استانبول"
+    # Public details can later change without rewriting what this user viewed.
+    with SessionLocal.begin() as db:
+        db.get(Catalog, prefix+"tour").title = "عنوان تغییرکرده"
+        db.get(Catalog, prefix+"tour").status = "archived"
+    assert next(row for row in browsing_rows(identifier) if row.kind == "tour").title == "تور استانبول"
+
+
+def test_browsing_dedicated_rail_and_bus_routes(client, browsing_data_cleanup):
+    identifier, headers = browsing_account()
+    prefix = uuid4().hex[:20]
+    with SessionLocal.begin() as db:
+        db.add_all([
+            Catalog(id=prefix+"ts1", kind="train-stations", title="راه‌آهن تهران", status="published", details={"city": "تهران"}),
+            Catalog(id=prefix+"ts2", kind="train-stations", title="راه‌آهن مشهد", status="published", details={"city": "مشهد"}),
+            Catalog(id=prefix+"train", kind="trains", title="قطار آزمون", status="published", details={"origin_station": prefix+"ts1", "destination_station": prefix+"ts2"}),
+            Catalog(id=prefix+"bc1", kind="bus-cities", title="تهران", status="published", details={"country": "IR"}),
+            Catalog(id=prefix+"bc2", kind="bus-cities", title="تبریز", status="published", details={"country": "IR"}),
+            Catalog(id=prefix+"bt1", kind="bus-terminals", title="بیهقی", status="published", details={"city": prefix+"bc1"}),
+            Catalog(id=prefix+"bt2", kind="bus-terminals", title="مرکزی", status="published", details={"city": prefix+"bc2"}),
+            Catalog(id=prefix+"bus", kind="bus-services", title="اتوبوس آزمون", status="published", details={"scope": "domestic", "origin": prefix+"bt1", "destination": prefix+"bt2"}),
+        ])
+    for suffix, expected in [("train", ("train", "تهران", "مشهد")), ("bus", ("bus", "تهران", "تبریز"))]:
+        assert client.post("/internal/customer/browsing-history", headers=headers, json=dict(kind="ticket", itemId=prefix+suffix)).status_code == 204
+        row = browsing_rows(identifier)[0]
+        assert (row.transport, row.origin, row.destination) == expected
+        assert row.scope == "domestic"
+
+
+def test_browsing_retains_ten_and_dedupes_only_consecutive_refreshes(client, monkeypatch, browsing_data_cleanup):
+    from datetime import datetime, timedelta, timezone
+    from . import browsing_history
+    from .models import WebsiteBrowsingEvent, WebsiteUser
+    identifier, headers = browsing_account()
+    other, other_headers = browsing_account()
+    endpoint = "/internal/customer/browsing-history"
+    at = datetime(2030, 1, 1, tzinfo=timezone.utc)
+    monkeypatch.setattr(browsing_history, "now", lambda: at)
+    data = dict(kind="ticket", transport="flight", origin="تهران", destination="الف")
+    assert client.post(endpoint, headers=other_headers, json=data).status_code == 204
+    for step in range(13):
+        at += timedelta(seconds=1)
+        assert client.post(endpoint, headers=headers, json={**data, "destination": str(step)}).status_code == 204
+    assert [row.destination for row in browsing_rows(identifier)] == [str(i) for i in range(12, 2, -1)]
+    before_id = browsing_rows(identifier)[0].id
+    at += timedelta(seconds=30)
+    assert client.post(endpoint, headers=headers, json={**data, "destination": "12"}).status_code == 204
+    assert browsing_rows(identifier)[0].id == before_id
+    at += timedelta(seconds=61)
+    assert client.post(endpoint, headers=headers, json={**data, "destination": "12"}).status_code == 204
+    assert browsing_rows(identifier)[0].id != before_id
+    at += timedelta(seconds=1)
+    assert client.post(endpoint, headers=headers, json={**data, "destination": "different"}).status_code == 204
+    at += timedelta(seconds=1)
+    assert client.post(endpoint, headers=headers, json={**data, "destination": "12"}).status_code == 204
+    assert len(browsing_rows(identifier)) == 10
+    assert len(browsing_rows(other)) == 1
+    with SessionLocal.begin() as db:
+        db.delete(db.get(WebsiteUser, identifier))
+    assert not browsing_rows(identifier)  # Account deletion cascades to browsing snapshots.
+
+
+def test_browsing_admin_detail_escapes_and_isolates_history(client, browsing_data_cleanup):
+    identifier, headers = browsing_account()
+    other, other_headers = browsing_account()
+    endpoint = "/internal/customer/browsing-history"
+    malicious = '<img src=x onerror="alert(1)">'
+    assert client.post(endpoint, headers=headers, json=dict(kind="ticket", transport="bus", destination=malicious, origin="تهران")).status_code == 204
+    assert client.post(endpoint, headers=other_headers, json=dict(kind="ticket", transport="train", destination="other-account-secret")).status_code == 204
+    page = client.get("/admin/users/"+identifier)
+    assert page.status_code == 200
+    assert 'id="recent-travel-views"' in page.text and "آخرین بررسی‌های سفر" in page.text
+    assert "جستجوی مسیر" in page.text and "بلیط · اتوبوس" in page.text
+    assert malicious not in page.text and "&lt;img" in page.text
+    assert "other-account-secret" not in page.text and "private-unused-hash" not in page.text
+    with TestClient(app, follow_redirects=False) as other_client:
+        assert other_client.get("/admin/users/"+identifier).status_code == 303
+        username = "browsing-content-"+uuid4().hex[:8]
+        with SessionLocal.begin() as db:
+            db.add(Staff(username=username, name="نویسنده", role="content", password_hash=passwords.hash("test-content-password")))
+        token = csrf(other_client.get("/admin/login"))
+        assert other_client.post("/admin/login", data=dict(csrf=token, username=username, password="test-content-password")).status_code == 303
+        assert other_client.get("/admin/users/"+identifier).status_code == 403
+
 def csrf(response):
     return re.search(r'name="csrf" value="([^"]+)"',response.text).group(1)
 

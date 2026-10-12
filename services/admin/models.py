@@ -46,6 +46,29 @@ class WebsiteLoginEvent(Base):
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class WebsiteBrowsingEvent(Base):
+    """Bounded snapshots of authenticated travel detail views and route searches."""
+    __tablename__ = "website_browsing_events"
+    __table_args__ = (
+        Index("website_browsing_events_user_time", "user_id", "occurred_at", "id"),
+        CheckConstraint("kind IN ('tour', 'hotel', 'ticket')", name="website_browsing_kind"),
+        CheckConstraint("transport IN ('', 'flight', 'train', 'bus')", name="website_browsing_transport"),
+        CheckConstraint("scope IN ('', 'domestic', 'international')", name="website_browsing_scope"),
+    )
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=lambda: str(uuid4()))
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    kind: Mapped[str] = mapped_column(String(10))
+    # No catalogue FK: an archived/deleted product must not rewrite the viewed snapshot.
+    item_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    transport: Mapped[str] = mapped_column(String(20), default="")
+    scope: Mapped[str] = mapped_column(String(20), default="")
+    title: Mapped[str] = mapped_column(String(240))
+    origin: Mapped[str] = mapped_column(String(160), default="")
+    destination: Mapped[str] = mapped_column(String(160), default="")
+    target_key: Mapped[str] = mapped_column(String(64))
+
+
 class LoginSession(Record, Base):
     __tablename__ = "admin_sessions"
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)

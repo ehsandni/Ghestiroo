@@ -13,6 +13,7 @@ from .security import require
 from .catalog_service import digits
 from .customer_overview import customer_overview, timestamp
 from .journey import REQUEST_STATES, SERVICES
+from .browsing_history import recent_views
 
 PUBLIC_COLUMNS = (WebsiteUser.id, WebsiteUser.name, WebsiteUser.first_name, WebsiteUser.last_name,
                   WebsiteUser.email, WebsiteUser.phone, WebsiteUser.created_at, WebsiteUser.last_login_at)
@@ -114,4 +115,5 @@ def register_website_users(app, render):
         requests = list(db.scalars(select(TravelRequest).where(TravelRequest.customer_id == customer.id).order_by(TravelRequest.created_at.desc()))) if customer else []
         return render(request, db, "website_user.html", title="حساب «" + account.name + "»", active="users",
                       account=account_payload(account), profile=account.profile_data or {}, customer=customer,
-                      overview=overview, requests=requests, request_states=REQUEST_STATES, services=SERVICES)
+                      overview=overview, requests=requests, request_states=REQUEST_STATES, services=SERVICES,
+                      browsing_history=recent_views(db, identifier))
