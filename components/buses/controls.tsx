@@ -31,7 +31,9 @@ export function TravelDate({ label = "تاریخ رفت", value, today, onChange
 export function Dialog({ title, onClose, children, compact = false }: { compact?: boolean; title: string; onClose: () => void; children: ReactNode }) {
   const dialog=useRef<HTMLDialogElement>(null), heading=useRef<HTMLHeadingElement>(null), id=useId();
   useEffect(() => { const el=dialog.current, trigger=document.activeElement instanceof HTMLElement ? document.activeElement : null, overflow=document.body.style.overflow; el?.showModal(); document.body.style.overflow="hidden"; if(compact)el?.querySelector<HTMLInputElement>("input")?.focus();else heading.current?.focus(); return () => { el?.close(); document.body.style.overflow=overflow; trigger?.focus(); }; }, [compact]);
-  return <dialog ref={dialog} className={`${s.dialog} ${compact ? s.compactDialog : ""}`} aria-labelledby={id} onCancel={e => { e.preventDefault(); onClose(); }} onClick={e => { if (e.target === e.currentTarget) { const box=e.currentTarget.getBoundingClientRect(); if(e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom) onClose(); } }}>
+  return <dialog ref={dialog} className={`${s.dialog} ${compact ? s.compactDialog : ""}`} aria-labelledby={id} onKeyDown={event => {
+    if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
+  }} onCancel={e => { e.preventDefault(); onClose(); }} onClick={e => { if (e.target === e.currentTarget) { const box=e.currentTarget.getBoundingClientRect(); if(e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom) onClose(); } }}>
     <header className={s.dialogHeader}><div><span className={s.eyebrow}>سفر با اتوبوس</span><h2 ref={heading} tabIndex={-1} id={id}>{title}</h2></div><button type="button" className={s.iconButton} aria-label="بستن پنجره" onClick={onClose}>×</button></header>{children}
   </dialog>;
 }

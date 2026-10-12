@@ -1,0 +1,33 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { hotelQuery, initialHotelFilters, type HotelScope, type HotelStay } from "@/app/hotels/hotel-model";
+import { HotelSearchForm } from "@/app/hotels/hotel-search-form";
+import type { HomeHotelSearchData } from "@/lib/home-stay-search";
+
+function ScopedHotelSearch({ scope, data, onStart, onSearch }: {
+  scope: HotelScope; data: HomeHotelSearchData; onStart?: () => void; onSearch?: (href: string) => void;
+}) {
+  const router = useRouter();
+  const [filters, setFilters] = useState(() => initialHotelFilters({ scope }));
+  const [pending, startTransition] = useTransition();
+  function search(stay: HotelStay) {
+    const href = `/hotels?${hotelQuery(filters, stay)}#hotel-results`;
+    onSearch?.(href);
+    startTransition(() => router.push(href));
+  }
+  return <div onFocus={onStart}>
+    <HotelSearchForm embedded filters={filters} options={data.optionsByScope[scope]} stay={data.stay} today={data.today}
+      onDestinationChange={destination => setFilters(current => ({ ...current, destination }))} onApply={search} pending={pending} idPrefix={`home-hotel-${scope}`} />
+    {data.unavailable && <p role="status">فهرست مقصدهای هتل فعلاً در دسترس نیست؛ می‌توانی با تاریخ و تعداد مهمانان ادامه بدهی.</p>}
+  </div>;
+}
+
+export function HomeHotelSearch({ scope, data, onStart, onSearch }: {
+  scope: HotelScope; data: HomeHotelSearchData; onStart?: () => void; onSearch?: (href: string) => void;
+}) {
+  return <>{(["domestic", "international"] as const).map(value => <div key={value} hidden={scope !== value}>
+    <ScopedHotelSearch scope={value} data={data} onStart={onStart} onSearch={onSearch} />
+  </div>)}</>;
+}

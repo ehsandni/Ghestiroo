@@ -294,8 +294,11 @@ test("round-trip, empty states and mobile accessibility", async ({ page }) => {
   const search = page.getByRole("region", { name: "جست‌وجوی سفر", exact: true });
   await search.getByRole("button", { name: "داخلی", exact: true }).click();
   await search.getByRole("tab", { name: "پرواز", exact: true }).click();
-  await search.getByRole("button", { name: "افزایش تعداد مسافر" }).click();
-  await search.getByRole("button", { name: /جست‌وجوی سفر/ }).click();
+  await search.getByRole("button", { name: /^تعداد مسافران:/ }).click();
+  await page.getByRole("dialog", { name: "هم‌سفرهای شما" }).getByRole("button", { name: "افزایش تعداد بزرگسال" }).click();
+  await page.getByRole("dialog", { name: "هم‌سفرهای شما" }).getByRole("button", { name: "افزایش تعداد کودک" }).click();
+  await page.getByRole("button", { name: "تأیید مسافران" }).click();
+  await search.getByRole("button", { name: "مشاهده پروازها", exact: true }).click();
   await expect(page).toHaveURL(/travelers=3/);
   await expect(page.getByRole("button", { name: /^تعداد مسافران:/ })).toContainText("۳ مسافر");
 });
