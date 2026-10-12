@@ -144,22 +144,24 @@ export function StationPicker({
     );
   return (
     <>
-      <button
-        type="button"
-        className={s.fieldButton}
-        aria-label={`${label}: ${selected ? selected.city + "، " + selected.title : "انتخاب ایستگاه"}`}
-        onClick={() => {
-          setTerm("");
-          setOpen(true);
-        }}
-      >
-        <span>
-          <RailIcon kind="pin" />
-          {label}
-        </span>
-        <strong>{selected?.city || "انتخاب شهر"}</strong>
-        <small>{selected?.title || "شهر و ایستگاه"}</small>
-      </button>
+      <div className={s.searchField}>
+        <span className={s.fieldLabel}>{label}</span>
+        <button
+          type="button"
+          className={s.fieldButton}
+          aria-label={`${label}: ${selected ? selected.city + "، " + selected.title : "انتخاب ایستگاه"}`}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          title={selected?.title}
+          onClick={() => {
+            setTerm("");
+            setOpen(true);
+          }}
+        >
+          <strong>{selected?.city || "انتخاب شهر"}</strong>
+          <span className={s.fieldChevron} aria-hidden="true">⌄</span>
+        </button>
+      </div>
       {open && (
         <RailDialog title={`انتخاب ${label}`} onClose={() => setOpen(false)}>
           <label className={s.inputLabel}>
@@ -249,24 +251,25 @@ export function TravelDatePicker({
   }
   return (
     <>
-      <button
-        type="button"
-        className={s.fieldButton}
-        aria-label={`${label}: ${displayDate(value)}`}
-        onClick={() => {
-          setCursor(
-            calendarDate(new Date(`${value || min}T12:00:00Z`), "persian"),
-          );
-          setOpen(true);
-        }}
-      >
-        <span>
+      <div className={s.searchField}>
+        <span className={s.fieldLabel}>{label}</span>
+        <button
+          type="button"
+          className={s.fieldButton}
+          aria-label={`${label}: ${displayDate(value)}`}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => {
+            setCursor(
+              calendarDate(new Date(`${value || min}T12:00:00Z`), "persian"),
+            );
+            setOpen(true);
+          }}
+        >
+          <strong>{value ? displayDate(value) : "انتخاب تاریخ"}</strong>
           <RailIcon kind="calendar" />
-          {label}
-        </span>
-        <strong>{value ? displayDate(value) : "انتخاب تاریخ"}</strong>
-        <small>تقویم شمسی</small>
-      </button>
+        </button>
+      </div>
       {open && (
         <RailDialog title={label} onClose={() => setOpen(false)}>
           <div className={s.calendarHead}>
@@ -380,22 +383,24 @@ export function PassengerPicker({
   }
   return (
     <>
-      <button
-        type="button"
-        className={s.fieldButton}
-        aria-label={`تعداد مسافران: ${fa(countTotal(value))} نفر`}
-        onClick={() => {
-          setDraft(value);
-          setOpen(true);
-        }}
-      >
-        <span>
+      <div className={`${s.searchField} ${s.passengerField}`}>
+        <span className={s.fieldLabel}>تعداد مسافر</span>
+        <button
+          type="button"
+          className={s.fieldButton}
+          aria-label={`تعداد مسافران: ${fa(countTotal(value))} نفر`}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => {
+            setDraft(value);
+            setOpen(true);
+          }}
+        >
           <RailIcon kind="people" />
-          مسافران
-        </span>
-        <strong>{fa(countTotal(value))} مسافر</strong>
-        <small>ترکیب هم‌سفرها</small>
-      </button>
+          <strong>{fa(countTotal(value))} مسافر</strong>
+          <span className={s.fieldChevron} aria-hidden="true">⌄</span>
+        </button>
+      </div>
       {open && (
         <RailDialog title="هم‌سفرهای شما" onClose={() => setOpen(false)}>
           {countKeys

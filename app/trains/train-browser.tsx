@@ -239,9 +239,24 @@ export function TrainBrowser({
           className={s.searchPanel}
           aria-labelledby="rail-search-heading"
         >
-          <h2 id="rail-search-heading" className={s.srOnly}>
-            جست‌وجوی بلیط قطار
-          </h2>
+          <div className={s.searchTop}>
+            <h2 id="rail-search-heading">جست‌وجوی بلیط قطار</h2>
+            <div className={s.quotaSwitch} role="group" aria-label="سهمیه مسافران">
+              {[
+                "general",
+                ...new Set(offers.map((o) => o.quota).filter((q) => q !== "general")),
+              ].map((q) => (
+                <button
+                  type="button"
+                  key={q}
+                  aria-pressed={filters.quota === q}
+                  onClick={() => change({ quota: q })}
+                >
+                  {quotaLabels[q]}
+                </button>
+              ))}
+            </div>
+          </div>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -254,7 +269,7 @@ export function TrainBrowser({
             }}
           >
             <div className={s.settings}>
-              <div className={s.segments} aria-label="نوع سفر">
+              <div className={s.segments} role="group" aria-label="نوع سفر">
                 {[
                   ["one", "یک‌طرفه"],
                   ["round", "رفت‌وبرگشت"],
@@ -269,24 +284,6 @@ export function TrainBrowser({
                   </button>
                 ))}
               </div>
-              <label>
-                سهمیه مسافران
-                <select
-                  value={filters.quota}
-                  onChange={(e) => change({ quota: e.target.value })}
-                >
-                  {[
-                    "general",
-                    ...new Set(
-                      offers.map((o) => o.quota).filter((q) => q !== "general"),
-                    ),
-                  ].map((q) => (
-                    <option key={q} value={q}>
-                      {quotaLabels[q]}
-                    </option>
-                  ))}
-                </select>
-              </label>
               {offers.some((o) => o.private_compartment) && (
                 <label className={s.checkbox}>
                   <input
@@ -298,7 +295,7 @@ export function TrainBrowser({
                 </label>
               )}
               <span className={s.settingsNote}>
-                سفر داخلی · قیمت‌ها به تومان
+                پیش‌پرداخت + {fa(filters.months)} قسط
               </span>
             </div>
             <div
