@@ -118,7 +118,10 @@ for (const targetScope of ["domestic", "international"] as const) {
     const form = search.getByRole("form", { name: `جست‌وجوی اتوبوس ${targetScope === "domestic" ? "داخلی" : "خارجی"}`, exact: true });
     await expect(search.getByRole("combobox", { name: "تاریخ سفر", exact: true })).toHaveCount(0);
     await expect(search.getByRole("combobox", { name: "بودجه یا نوع درخواست", exact: true })).toHaveCount(0);
-    await form.getByRole("button", { name: "افزودن مسافر", exact: true }).click();
+    await form.getByRole("button", { name: /^تعداد مسافران:/ }).click();
+    const passengers = page.getByRole("dialog", { name: "تعداد مسافران", exact: true });
+    await passengers.getByRole("button", { name: "افزودن مسافر", exact: true }).click();
+    await passengers.getByRole("button", { name: "تأیید مسافران", exact: true }).click();
     await form.getByRole("button", { name: "رفت‌وبرگشت", exact: true }).click();
     await form.getByRole("button", { name: /^تاریخ رفت:/ }).click();
     await page.getByRole("dialog", { name: "تاریخ رفت", exact: true }).getByLabel("ورود مستقیم تاریخ میلادی").fill("2030-01-10");
