@@ -1,4 +1,4 @@
-const travelPaths = /^\/(?:home|contact|hotels(?:\/[a-zA-Z0-9-]{1,80})?|tours(?:\/[a-zA-Z0-9-]{1,100})?|flights(?:\/[a-zA-Z0-9-]{1,80}\/passengers)?|trains(?:\/passengers)?|buses|visas|services|destinations|installments|dashboard\/requests)$/;
+const travelPaths = /^\/(?:home|contact|hotels(?:\/[a-zA-Z0-9-]{1,80})?|tours(?:\/[a-zA-Z0-9_-]{1,100})?|flights(?:\/[a-zA-Z0-9-]{1,80}\/passengers)?|trains(?:\/passengers)?|buses|visas|services|destinations|installments|dashboard\/requests)$/;
 const searchKeys = new Set([
   "scope", "query", "origin", "destination", "date", "departure", "return_date", "trip", "trip_type",
   "travelers", "adults", "children", "infants", "infant_seats", "quota", "private", "carrier", "airline",

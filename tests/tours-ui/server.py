@@ -11,6 +11,52 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 def image_id(name): return sha256(name.encode()).hexdigest()[:32]
 
+
+def selectable_package(scope, nights):
+    """Known integer prices, scoped relations and two genuinely different departures."""
+    domestic = scope == "domestic"
+    departure = date.today() + timedelta(days=45)
+    later = departure + timedelta(days=14)
+    hotel_prefix = "hotel-kish-" if domestic else "hotel-antalya-"
+    transports = [
+        dict(external_id="T1", departure_id="D1", transport="flight", title="پرواز رفت‌وبرگشت صبح",
+             carrier_id="airline-test", outbound_number="TEST-101", outbound_time="08:00", outbound_arrival_time="10:00",
+             return_number="TEST-102", return_time="18:00", return_arrival_time="20:00", amount=4_000_000 if domestic else 200,
+             availability="available", capacity=9),
+        dict(external_id="T4", departure_id="D2", transport="flight", title="پرواز ویژه نوبت دوم",
+             carrier_id="airline-test", outbound_number="TEST-201", outbound_time="09:00", outbound_arrival_time="11:00",
+             return_number="TEST-202", return_time="19:00", return_arrival_time="21:00", amount=5_000_000 if domestic else 250,
+             availability="available", capacity=9),
+    ]
+    if domestic:
+        transports[1:1] = [
+            dict(external_id="T2", departure_id="D1", transport="train", title="قطار رفت‌وبرگشت چهار تخته",
+                 carrier_id="rail-test", outbound_number="RAIL-101", outbound_time="20:00", outbound_arrival_time="08:00",
+                 return_number="RAIL-102", return_time="20:30", return_arrival_time="08:30", amount=2_000_000,
+                 availability="available", capacity=9),
+            dict(external_id="T3", departure_id="D1", transport="bus", title="اتوبوس رفت‌وبرگشت VIP",
+                 carrier_id="bus-test", outbound_number="BUS-101", outbound_time="21:00", outbound_arrival_time="09:00",
+                 return_number="BUS-102", return_time="21:30", return_arrival_time="09:30", amount=1_000_000,
+                 availability="available", capacity=9),
+        ]
+    hotels = [
+        dict(external_id="H1", departure_id="D1", transport_id="", hotel_id=hotel_prefix+"standard", room="اتاق دوتخته استاندارد",
+             board="BB", nights=nights, amount=6_000_000 if domestic else 600, availability="available", capacity=9),
+        dict(external_id="H2", departure_id="D1", transport_id="", hotel_id=hotel_prefix+"premium", room="اتاق دوتخته رو به دریا",
+             board="HB", nights=nights, amount=10_000_000 if domestic else 800, availability="available", capacity=9),
+        dict(external_id="H4", departure_id="D2", transport_id="T4", hotel_id=hotel_prefix+"premium", room="اتاق دوتخته نوبت دوم",
+             board="HB", nights=nights, amount=12_000_000 if domestic else 900, availability="available", capacity=9),
+    ]
+    if domestic:
+        hotels.insert(2, dict(external_id="H3", departure_id="D1", transport_id="T3", hotel_id=hotel_prefix+"standard",
+                             room="اتاق اقتصادی ویژه اتوبوس", board="BB", nights=nights, amount=5_000_000,
+                             availability="available", capacity=9))
+    return dict(price_mode="configurable", transport="mixed" if domestic else "flight", deposit_percent=30, monthly_interest_percent=6, default_months=12,
+                service_amount=500_000 if domestic else 50, visa_mode="not_required" if domestic else "separate", visa_amount=0 if domestic else 100,
+                hotels=[hotel_prefix+"standard", hotel_prefix+"premium"], transport_options=transports, hotel_options=hotels,
+                departures=[dict(external_id=identifier, departure=day.isoformat(), return_date=(day+timedelta(days=nights)).isoformat(),
+                                 availability="available", capacity=9) for identifier, day in [("D1", departure), ("D2", later)]])
+
 with tempfile.TemporaryDirectory(prefix="ghestiroo-tours-ui-", ignore_cleanup_errors=True) as directory:
     os.environ.update(ADMIN_DATABASE_URL="sqlite:///" + str(Path(directory) / "test.db"), ADMIN_DATA_DIR=directory,
                       WEBSITE_PROFILE_DIR=str(Path(directory) / "profiles"), ADMIN_AUTO_MIGRATE="true", ADMIN_REQUIRE_POSTGRES="false",
@@ -28,12 +74,20 @@ with tempfile.TemporaryDirectory(prefix="ghestiroo-tours-ui-", ignore_cleanup_er
             Catalog(id="country-tr", kind="countries", title="ترکیه", status="published", details={"flag": "TR"}),
             Catalog(id="country-th", kind="countries", title="تایلند", status="published", details={"flag": "TH"}),
             Catalog(id="airline-test", kind="airlines", title="شرکت هواپیمایی نمونه", status="published", details={"transport": "flight"}),
+            Catalog(id="rail-test", kind="airlines", title="شرکت قطار نمونه", status="published", details={"transport": "train"}),
+            Catalog(id="bus-test", kind="airlines", title="شرکت اتوبوس نمونه", status="published", details={"transport": "bus"}),
         ])
         for slug, title, country in [("kish", "کیش", "ir"), ("istanbul", "استانبول", "tr"), ("antalya", "آنتالیا", "tr"), ("phuket", "پوکت", "th")]:
             db.add(Catalog(id="city-"+slug, kind="destinations", title=title, status="published", details={"country": "country-"+country}))
         for name, source in [("antalya", "home-tours/hotel-antalya.webp"), ("istanbul", "home-tours/hotel-istanbul.webp"), ("kish", "home-tours/hotel-kish.webp"), ("phuket", "concepts/destination-phuket.webp")]:
             shutil.copyfile(ROOT / "public" / source, UPLOADS / (name+".webp"))
             db.add(ManagedFile(id=image_id(name), name=name+".webp", path=name+".webp", mime="image/webp", size=(UPLOADS/(name+".webp")).stat().st_size, private=False))
+        for city, scope, country in [("kish", "domestic", "ir"), ("antalya", "international", "tr")]:
+            for kind, title, stars in [("standard", "هتل آرامش", 4), ("premium", "هتل چشم‌انداز", 5)]:
+                db.add(Catalog(id=f"hotel-{city}-{kind}", kind="hotels", title=title, status="published", currency="IRT" if scope == "domestic" else "EUR",
+                               details=dict(scope=scope, country="country-"+country, destination="city-"+city,
+                                            city="کیش" if scope == "domestic" else "آنتالیا", address="نشانی آزمایشی هتل",
+                                            stars=stars, image=image_id(city), alt=title, amenities="صبحانه\nاینترنت", body="هتل نمونه برای آزمون انتخاب تور")))
         destinations = [("antalya", "آنتالیا؛ آرامش کنار مدیترانه", "tr", "EUR", 400, 80, 8, 7, "5", "UALL"),
                         ("istanbul", "استانبول؛ شهر و طعم زندگی", "tr", "USD", 300, 50, 6, 5, "4", "BB"),
                         ("kish", "کیش؛ چند روز به رنگ دریا", "ir", "IRT", 12000000, 1500000, 5, 4, "5", "BB"),
@@ -52,6 +106,7 @@ with tempfile.TemporaryDirectory(prefix="ghestiroo-tours-ui-", ignore_cleanup_er
                     "price_basis": "هر نفر در اتاق دوتخته", "price_valid_until": (date.today()+timedelta(days=90)).isoformat(), "price_source": "TEST-ONLY-PRIVATE",
                     "departures": [{"external_id": "D1", "departure": (date.today()+timedelta(days=30+index)).isoformat(), "return_date": (date.today()+timedelta(days=30+index+days)).isoformat(), "availability": "available" if index == 0 else "on_request", "capacity": 2 if index == 0 else 0}],
                     "documents": "مدارک شناسایی معتبر", "installment_terms": "یک پیش‌پرداخت و ۱۲ قسط مساوی؛ شرایط نهایی پس از بررسی درخواست.",
+                    **(selectable_package("domestic" if country == "ir" else "international", nights) if index in (10, 12) else {}),
                 }))
         sections = [
             ("hero-all", "hero", "all", "تورهای داخلی و خارجی", {"eyebrow": "سفرهای دنیا، قسطی مال شما", "summary": "از چند روز آرامش در ایران تا کشف گوشه‌ای تازه از دنیا؛ سفر را انتخاب کن و هزینه‌اش را در ۱۲ ماه بپرداز."}),

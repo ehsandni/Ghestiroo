@@ -17,6 +17,8 @@
 .sort select { width: 100%; min-width: 0; min-height: 48px; padding: 10px; border: 1px solid #dce0e5; border-radius: 10px; color: var(--navy); }
 .primary { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 18px; padding: 10px 20px; border: 1px solid var(--pink); border-radius: 10px; background: var(--pink); color: #fff; font-size: 13px; font-weight: 650; text-align: center; transition: background .15s; }
 .primary:hover { background: var(--pink-dark); }.primary:disabled { opacity: .7; cursor: wait; }
+.quickView { min-height: 44px; margin-top: 4px; border: 0; background: none; color: var(--muted); font-size: 12px; }
+.quickView:hover { color: var(--pink); }
 .faq summary::-webkit-details-marker { display: none; }
 .quickFilters { display: flex; justify-content: space-between; gap: 15px; margin: 26px 0 36px; align-items: center; }
 .quickFilters nav { display: flex; flex-wrap: wrap; gap: 8px; }

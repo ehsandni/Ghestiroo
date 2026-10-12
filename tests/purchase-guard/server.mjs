@@ -38,12 +38,45 @@ const rail = { id: "rail-one", version: 1, title: "قطار آزمایشی", ori
 const place = (id, city) => ({ id, title: city, city_id: id, city, address: "آزمایشی", timezone: "Asia/Tehran", country: "IR" });
 const bus = { id: "bus-one", revision: "v1", title: "اتوبوس آزمایشی", scope: "domestic", company: { id: "company", title: "شرکت آزمایشی" }, vehicle: null, origin: place("tehran", "تهران"), destination: place("isfahan", "اصفهان"), boarding: null, alighting: null, departure: "2030-01-10T20:00:00Z", departure_date: "2030-01-10", arrival: "2030-01-11T02:00:00Z", arrival_approximate: true, duration_minutes: 360, availability: "available", capacity: 6, inventory_mode: "manual", inventory_updated: null, inventory_until: null, layout: null, seat_states: [], max_passengers: 6, policy: null, currency: "IRT", unit_quote: null, extras: [], amenities: [], terms: {}, stops: [] };
 const flight = { id: "flight-one", version: 1, title: "پرواز آزمایشی", price: 12000000, currency: "IRT", details: { scope: "domestic", transport: "flight", origin: "تهران", destination_text: "کیش", origin_airport: "THR", destination_airport: "KIH", departure: "2030-01-10", time: "08:00", arrival: "10:00", down_payment: 3000000, monthly_installment: 750000, installment_months: 12, availability: "available", luggage: 25 } };
+// One complete, selectable tour for exercising the actual guarded request button.
+// Pricing/persistence correctness belongs to the real admin-backed tour suite.
+const tour = { id: "tour-one", version: 1, title: "تور داخلی آزمایشی", price: 15039996, currency: "IRT", details: {
+  scope: "domestic", transport: "flight", origin: "تهران", summary: "تور نمونه برای آزمون دسترسی به ثبت درخواست", duration: 3, nights: 2,
+  price_mode: "configurable", price_basis: "هر نفر در اتاق دوتخته", price_valid_until: "2030-01-10",
+  departures: [{ external_id: "D1", departure: "2030-01-10", return_date: "2030-01-12", availability: "available", capacity: 9 }],
+} };
+const tourConfiguration = { id: tour.id, title: tour.title, version: 1, mode: "configurable", scope: "domestic", currency: "IRT",
+  default_months: 12, months: [3, 4, 6, 9, 12], price_basis: tour.details.price_basis, valid_until: "2030-01-10", visa: { mode: "not_required", amount: 0 },
+  departures: [{ id: "D1", date: "2030-01-10", return_date: "2030-01-12", availability: "available", capacity: 9 }],
+  transports: [{ id: "T1", departure_id: "D1", transport: "flight", title: "پرواز رفت‌وبرگشت آزمایشی", carrier: "شرکت آزمایشی", return_carrier: "شرکت آزمایشی",
+    outbound_number: "101", outbound_time: "08:00", outbound_arrival_time: "10:00", return_number: "102", return_time: "18:00", return_arrival_time: "20:00", amount: 4_000_000, availability: "available", capacity: 9 }],
+  hotels: [{ id: "H1", departure_id: "D1", transport_id: "T1", hotel_id: "hotel-one", title: "هتل آزمایشی", image: "", stars: 4,
+    room: "اتاق دوتخته", board: "BB", nights: 2, amount: 6_000_000, availability: "available", capacity: 9 }],
+};
+function tourQuote(search) {
+  const months = Number(search.get("months")), travelers = Number(search.get("travelers"));
+  if (search.get("departure") !== "D1" || search.get("transport") !== "T1" || search.get("hotel") !== "H1"
+    || !tourConfiguration.months.includes(months) || !Number.isInteger(travelers) || travelers < 1 || travelers > 9) return null;
+  const monthly = Math.round(10_000_000 * 70 * (100 + 6 * months) / (10_000 * months));
+  const perPerson = { cash_price: 10_000_000, down_payment: 3_000_000, monthly_installment: monthly, price: 3_000_000 + months * monthly };
+  const quote = { tour_id: tour.id, version: 1, currency: "IRT", departure: tourConfiguration.departures[0], transport: tourConfiguration.transports[0], hotel: tourConfiguration.hotels[0],
+    travelers, installment_months: months, price_basis: tourConfiguration.price_basis, valid_until: tourConfiguration.valid_until, availability: "available",
+    breakdown: { hotel: 6_000_000, transport: 4_000_000, services: 0, visa: 0, cash_price: 10_000_000 },
+    per_person: perPerson, total: Object.fromEntries(Object.entries(perPerson).map(([key, value]) => [key, value * travelers])) };
+  return { ...quote, fingerprint: createHash("sha256").update(JSON.stringify(quote)).digest("hex") };
+}
 const backend = createServer((request, response) => {
-  const path = new URL(request.url, "http://127.0.0.1").pathname;
+  const url = new URL(request.url, "http://127.0.0.1"), path = url.pathname;
   let data = { items: [], fields: [] };
   if (path === "/internal/trains") data = { offers: [rail], content: [], today: new Date().toISOString().slice(0, 10), car_transport: false };
   if (path === "/internal/buses/catalog") data = { offers: [bus], content: [] };
   if (path === "/internal/catalog/tickets") data = { items: [flight], fields: [] };
+  if (path === "/internal/catalog/tours") data = { items: [tour], fields: [] };
+  if (path === "/api/public/tours/tour-one/configuration") data = tourConfiguration;
+  if (path === "/api/public/tours/tour-one/quote") {
+    data = tourQuote(url.searchParams);
+    if (!data) { response.writeHead(422, { "Content-Type": "application/json" }); response.end(JSON.stringify({ detail: "انتخاب تور آزمایشی معتبر نیست." })); return; }
+  }
   if (path === "/internal/hotels") data = { today: "2026-10-12", stay: { checkin: "2030-01-10", checkout: "2030-01-12", rooms: 1, guests: 2, nights: 2 }, items: [{ id: "hotel-one", version: 1, title: "هتل آزمایشی", scope: "domestic", city: "کیش", province: "هرمزگان", country: "", address: "آزمایشی", stars: 4, amenities: "", gallery: [], rooms: [{ external_id: "double", room: "اتاق دوتخته", occupancy: 2, availability: "on_request", requestable: true, plans: [], currency: "IRT", starts: "2030-01-01", ends: "2030-12-31", board: "صبحانه" }] }] };
   if (path === "/internal/catalog/hotels" || path === "/internal/catalog/visas") data = { items: [{ id: "service-one", title: "خدمت آزمایشی", price: 1000000, currency: "IRT", details: { scope: "domestic" } }], fields: [{ key: "title", label: "عنوان", type: "text", options: [], custom: false }] };
   if (path === "/internal/customer/requests") data = { requests: [] };

@@ -212,6 +212,8 @@ CATALOG["flight-content"] = dict(title="محتوا و بخش‌های صفحه �
 
 from .train_catalog import configure as configure_trains
 configure_trains(CATALOG, f, common, media, content)
+from .tour_catalog import configure as configure_tours
+configure_tours(CATALOG, f)
 from .hotel_catalog import configure as configure_hotels
 configure_hotels(CATALOG, f)
 

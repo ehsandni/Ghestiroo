@@ -32,7 +32,7 @@ export function TourPreview({ title, id, children }: { title: string; id: string
   }, [open]);
   function close() { dialog.current?.close(); setOpen(false); trigger.current?.focus(); }
   return <>
-    <button ref={trigger} type="button" className={styles.primary} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={`مشاهده تور ${title}`}>مشاهده تور <span aria-hidden="true">←</span></button>
+    <button ref={trigger} type="button" className={styles.quickView} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={`مشاهده تور ${title}`}>نگاه سریع به تور</button>
     <dialog ref={dialog} className={styles.dialog} aria-labelledby={`tour-title-${id}`} onCancel={close} onClose={() => setOpen(false)} onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
       {open && <div className={styles.dialogContent}>
         <header className={styles.dialogHeader}><div><span className={styles.eyebrow}>جزئیات سفر</span><h2 id={`tour-title-${id}`}>{title}</h2></div><button type="button" onClick={close} className={styles.close} aria-label="بستن جزئیات تور" autoFocus>×</button></header>

@@ -41,6 +41,15 @@ export function money(value: number, currency: Currency) { return `${value.toLoc
 export function paymentFor(record: PublishedRecord, today: string): Payment | null {
   const d = record.details;
   const allowed = d.scope === "domestic" ? ["IRT"] : ["USD", "EUR"];
+  if (d.price_mode === "configurable") {
+    const plan = d.starting_plan;
+    if (!plan || typeof plan !== "object" || Array.isArray(plan) || !allowed.includes(record.currency)) return null;
+    const p = plan as Record<string, unknown>;
+    const down = amount(p.down_payment), monthly = amount(p.monthly_installment), total = amount(p.price);
+    const validUntil = dateValue(d.price_valid_until);
+    if (!down || !monthly || !total || total !== down + 12 * monthly || !validUntil || validUntil < today || !text(d.price_basis)) return null;
+    return { down, monthly, total, currency: record.currency as Currency, basis: text(d.price_basis), validUntil };
+  }
   if (d.price_mode !== "installments" || d.installment_months !== 12 || !allowed.includes(record.currency)) return null;
   const down = amount(d.down_payment), monthly = amount(d.monthly_payment), total = amount(record.price);
   const validUntil = dateValue(d.price_valid_until);

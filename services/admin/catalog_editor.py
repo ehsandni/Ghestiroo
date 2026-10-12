@@ -21,8 +21,9 @@ SECTIONS = {
     "tours": [IDENTITY,
         section("location", "مسیر و حمل‌ونقل", "مبدأ و مقصد تور، شرکت اصلی و خدمات حمل‌ونقل پکیج را مشخص کنید.", "country province origin destination origin_airport airline direct_flight flight_included transfer flight_price"),
         section("schedule", "نوبت‌ها و برنامه سفر", "برای هر تاریخ یک نوبت جدا ثبت کنید. ظرفیت و مهلت درخواست متعلق به همان نوبت است؛ مراحل سفر به ترتیب ردیف‌ها هستند.", "duration nights departures itinerary"),
-        section("rooms", "هتل و اقامت پکیج", "هتل را از فهرست مشترک انتخاب کنید؛ مشخصات پیشنهاد پایه با هتل‌های قابل انتخاب هماهنگ باشد.", "hotel_stars board hotels packages"),
-        section("pricing", "قیمت پیشنهاد تور", "مبالغ برای هر نفر و مطابق طرح فعلی تور هستند؛ ارز و اعتبار پیشنهاد را با دقت تعیین کنید.", "price_mode currency down_payment monthly_payment price price_basis price_source price_valid_until"), RULES, MEDIA, PUBLISH],
+        section("pricing", "قیمت و طرح پرداخت تور", "در حالت انتخابی، قیمت از جمع کامل هتل، رفت‌وبرگشت، خدمات و ویزا به دست می‌آید. همه مبالغ در یک ارز و برای هر نفر هستند.", "price_mode currency deposit_percent monthly_interest_percent default_months service_amount visa_mode visa_amount down_payment monthly_payment price price_basis price_source price_valid_until"),
+        section("transport-options", "گزینه‌های رفت‌وبرگشت", "برای هر نوبت یک یا چند رفت‌وبرگشت ثبت کنید؛ شناسه‌ها را پس از انتشار ثابت نگه دارید.", "transport_options"),
+        section("rooms", "هتل و اقامت پکیج", "هتل را از فهرست مشترک انتخاب کنید؛ نرخ کامل اقامت هر نفر را برای هر نوبت مشخص کنید.", "hotel_stars board hotels hotel_options packages"), RULES, MEDIA, PUBLISH],
     "tickets": [IDENTITY,
         section("route", "مسیر و زمان رفت", "ساعت‌ها محلی هستند؛ اگر رسیدن روز بعد است، تاریخ رسیدن را جدا وارد کنید. برای خارجی، منطقه زمانی مبدأ و مقصد اهمیت دارد.", "origin origin_country origin_airport origin_station origin_terminal destination_text destination_country destination_airport destination_station destination_terminal departure time arrival_date arrival origin_timezone destination_timezone duration_minutes stops stop_description border_crossing"),
         section("carrier", "شرکت و مشخصات بلیط", "شرکت را از فهرست انتخاب کنید تا نام و لوگوی ثبت‌شده‌اش روی بلیط نمایش داده شود.", "airline flight_number vehicle class luggage cabin_baggage train_number train_type compartment private_compartment bus_type bus_seats service_number"),
@@ -78,7 +79,7 @@ def register_editor(app):
     from .db import session
     from .models import Catalog
     from .security import form_data
-    from .catalog import CATALOG
+    from .catalog import CATALOG, defaults, field_active
     from .catalog_service import digits
     from . import train_rules, bus_rules
     from .bus_schema import SCHEMA
@@ -86,28 +87,36 @@ def register_editor(app):
     @app.post("/admin/editor/preview/{kind}")
     async def preview(request: Request, kind: str, db=Depends(session, scope="function")):
         _, data = await form_data(request, db, "catalog")
-        if kind not in {"trains", "buses"}: raise HTTPException(404)
-        fields = CATALOG["trains"]["fields"] if kind == "trains" else SCHEMA["services"][1]
+        if kind not in {"trains", "buses", "tours"}: raise HTTPException(404)
+        fields = CATALOG[kind]["fields"] if kind in {"trains", "tours"} else SCHEMA["services"][1]
         try:
             details = {}
+            context = defaults(kind, dict(data)) if kind == "tours" else {}
             for field in fields:
                 key, typ = field["key"], field["type"]
+                if kind == "tours" and not field_active(field, context): continue
                 raw = str(data.get(key, "")).strip()
                 if len(raw) > 64000: raise ValueError()
                 if typ in {"file", "files"}: continue
-                if typ == "number": value = int(digits(raw)) if raw else (0 if kind == "trains" else None)
+                if typ == "number": value = int(digits(raw)) if raw else (field.get("default", 0) if kind == "tours" else 0 if kind == "trains" else None)
                 elif typ == "checkbox": value = raw == "on"
+                elif typ == "multirelation": value = data.getlist(key)
                 elif typ == "repeat":
                     value = json.loads(raw or "[]")
                     if not isinstance(value, list) or len(value) > 100 or any(not isinstance(r, dict) for r in value): raise ValueError()
                     for row in value:
                         for col, _, coltype in field["options"]:
                             entry = str(row.get(col, "")).strip()
-                            row[col] = int(digits(entry)) if coltype == "number" and entry else entry
+                            row[col] = int(digits(entry)) if coltype == "number" and entry else 0 if coltype == "number" and kind == "tours" else entry
                 else: value = raw
                 details[key] = value
-            row = Catalog(id="editor-preview", kind="trains" if kind == "trains" else "bus-services", status="published", title=str(data.get("title", "")), details=details, version=1)
-            if kind == "trains":
+            row = Catalog(id="editor-preview", kind=kind if kind in {"trains", "tours"} else "bus-services", status="published", title=str(data.get("title", "")), currency=str(data.get("currency", "IRT")), details=details, version=1)
+            if kind == "tours":
+                from .tour_rules import starting_plan
+                plan = starting_plan(db, row)
+                offer = dict(availability="on_request") if plan else None
+                quote = dict(total=plan["price"], down_payment=plan["down_payment"], monthly_installment=plan["monthly_installment"], months=12) if plan else None
+            elif kind == "trains":
                 train_rules.validate_train_record(db, "trains", details, {"status":"published"})
                 offer = train_rules.public_offer(db, row)
                 quote = offer.get("adult_quote") if offer else None

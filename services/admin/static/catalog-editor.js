@@ -130,7 +130,9 @@ document.querySelectorAll('[data-travel-editor]').forEach(form => {
       quote = {total:value('price'), down_payment:value('down_payment'), monthly_installment:value('monthly_payment'), months:12};
     } else if (kind === 'tickets' && transport === 'flight' && !expired && Number(value('price')) > 0 && Number(value('down_payment')) > 0 && Number(value('monthly_installment')) > 0 && !field('currency')?.validationMessage) {
       quote = {total:value('price'), down_payment:value('down_payment'), monthly_installment:value('monthly_installment'), months:Number(value('cash_price')) > 0 ? 6 : 12};
-    } else if (['trains','buses'].includes(kind)) quote = quoteState?.quote || null;
+    } else if (['trains','buses'].includes(kind) || kind === 'tours' && value('price_mode') === 'configurable') quote = quoteState?.quote || null;
+    if (kind === 'tours' && field('price')) field('price').readOnly = ['installments','configurable'].includes(value('price_mode'));
+    if (kind === 'tours' && value('price_mode') === 'configurable') field('price').value = quote?.total ?? '';
     const state = quoteState?.availability || value('availability');
     for (const preview of previews) {
       details(preview);
@@ -170,7 +172,7 @@ document.querySelectorAll('[data-travel-editor]').forEach(form => {
       }
       chips.filter(Boolean).forEach(chip => { const span = document.createElement('span'); span.textContent = chip; facts.append(span); });
       show(preview, 'payment', kind !== 'destinations');
-      text(preview, 'price-label', kind === 'buses' ? 'جمع اقساط نرخ کامل یک صندلی' : kind === 'trains' ? 'جمع اقساط یک بزرگسال' : 'مبلغ کل برای هر نفر');
+      text(preview, 'price-label', kind === 'tours' && value('price_mode') === 'configurable' ? 'پیشنهاد پایه ۱۲ماهه از (هر نفر)' : kind === 'buses' ? 'جمع اقساط نرخ کامل یک صندلی' : kind === 'trains' ? 'جمع اقساط یک بزرگسال' : 'مبلغ کل برای هر نفر');
       text(preview, 'total', quotePending ? 'در حال بررسی…' : quote ? money(quote.total) : 'استعلام قیمت و اقساط');
       show(preview, 'down-row', !!quote); show(preview, 'monthly-row', !!quote);
       text(preview, 'down', quote ? money(quote.down_payment) : '—'); text(preview, 'monthly', quote ? money(quote.monthly_installment) : '—');
@@ -194,7 +196,8 @@ document.querySelectorAll('[data-travel-editor]').forEach(form => {
     }
   }
   async function refreshQuote() {
-    if (!['trains','buses'].includes(kind)) return;
+    if (!['trains','buses','tours'].includes(kind)) return;
+    if (kind === 'tours' && value('price_mode') !== 'configurable') { ++revision; request?.abort(); quoteState = null; quotePending = false; render(); return; }
     const current = ++revision;
     request?.abort(); request = new AbortController();
     quotePending = true; quoteState = null; render();
@@ -223,7 +226,7 @@ document.querySelectorAll('[data-travel-editor]').forEach(form => {
     }
     const preview = event.target.closest('[data-editor-section]')?.querySelector('[data-editor-preview]');
     if (preview && !preview.dataset.started) { preview.open = true; preview.dataset.started = 'true'; }
-    if (['trains','buses'].includes(kind)) {
+    if (['trains','buses','tours'].includes(kind)) {
       clearTimeout(timer); ++revision; request?.abort(); quoteState = null; quotePending = true;
       timer = setTimeout(refreshQuote, 400);
     }
