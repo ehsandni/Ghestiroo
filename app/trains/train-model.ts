@@ -49,7 +49,7 @@ export type Offer = {
   title: string;
   origin: Station;
   destination: Station;
-  carrier: { id: string; title: string };
+  carrier: { id: string; title: string; image?: string };
   vehicle: {
     id: string;
     title: string;

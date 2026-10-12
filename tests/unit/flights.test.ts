@@ -8,24 +8,42 @@ const record = (details: Record<string, unknown> = {}, overrides: Partial<Publis
 });
 const map = (items: PublishedRecord[]) => mapFlightOffers({ items, fields: [] }, [], "2026-10-10");
 
+it("reuses current company names and logos for outbound and return flights", () => {
+  const carrier = (id: string, title: string, image: string): PublishedRecord => ({ id, title, price: 0, currency: "IRT", details: { transport: "flight", image } });
+  const ticket = record({ airline: "out-carrier", return_airline: "back-carrier", trip_type: "round-trip", return_date: "2030-01-15", return_time: "12:00" });
+  const carriers = [carrier("out-carrier", "شرکت رفت", "a".repeat(32)), carrier("back-carrier", "شرکت برگشت", "b".repeat(32))];
+  const [offer] = mapFlightOffers({ items: [ticket], fields: [] }, carriers, "2026-10-10");
+  expect(offer.outbound.airline).toBe("شرکت رفت");
+  expect(offer.outbound.logo).toBe(`/api/catalog/media/${"a".repeat(32)}`);
+  expect(offer.inbound?.logo).toBe(`/api/catalog/media/${"b".repeat(32)}`);
+  carriers[0].title = "نام جدید";
+  carriers[0].details.image = "c".repeat(32);
+  const [updated] = mapFlightOffers({ items: [ticket], fields: [] }, carriers, "2026-10-10");
+  expect(updated.outbound.airline).toBe("نام جدید");
+  expect(updated.outbound.logo).toContain("c".repeat(32));
+  expect(ticket.details.image).toBeUndefined();
+});
+
 describe("published flight payment and filtering", () => {
   const plans = [
     { months: 3, price: 11259999, down_payment: 3000000, monthly_installment: 2753333 },
     { months: 4, price: 11680000, down_payment: 3000000, monthly_installment: 2170000 },
     { months: 6, price: 12520002, down_payment: 3000000, monthly_installment: 1586667 },
     { months: 9, price: 13780002, down_payment: 3000000, monthly_installment: 1197778 },
+    { months: 12, price: 15039996, down_payment: 3000000, monthly_installment: 1003333 },
   ];
   const flexible = () => record({ cash_price: 10000000, installment_months: 6, down_payment: 3000000, monthly_installment: 1586667, installment_plans: plans }, { price: 12520002 });
   it("defaults to six months and selects server-approved prices before filtering and sorting", () => {
     const [flight] = map([flexible()]);
     expect(defaultFlightFilters().months).toBe(6);
     expect(parseFlightMonths("9")).toBe(9);
-    expect(parseFlightMonths("12", 4)).toBe(4);
+    expect(parseFlightMonths("12", 4)).toBe(12);
     expect(parseFlightMonths(["3"], 6)).toBe(6);
     for (const plan of plans) {
       const selected = flightWithPlan(flight, plan.months);
       expect(selected.price).toBe(selected.downPayment + plan.months * selected.monthly);
       expect(selected.monthly).toBe(plan.monthly_installment);
+      expect(selected.downPayment).toBe(3000000);
       expect(selected.currency).toBe("IRT");
     }
     expect(filterFlights([flight], { ...defaultFlightFilters(), months: 3, maxMonthly: "2000000" })).toHaveLength(0);
@@ -35,7 +53,7 @@ describe("published flight payment and filtering", () => {
   });
   it("rejects incomplete or inconsistent selectable plans instead of inventing prices", () => {
     const item = flexible();
-    for (const bad of [plans.slice(1), [...plans, plans[0]], plans.map(p => ({ ...p, price: 1 }))]) {
+    for (const bad of [plans.slice(1), [...plans, plans[0]], plans.map(p => ({ ...p, price: 1 })), plans.map(p => p.months === 12 ? { ...p, down_payment: p.down_payment + 1, price: p.price + 1 } : p)]) {
       expect(map([{ ...item, details: { ...item.details, installment_plans: bad } }])).toHaveLength(0);
     }
     expect(() => flightWithPlan(map([item])[0], 8)).toThrow("FLIGHT_PLAN_UNAVAILABLE");

@@ -1,12 +1,13 @@
-const travelPaths = /^\/(?:home|contact|hotels|tours(?:\/[a-zA-Z0-9-]{1,100})?|flights(?:\/[a-zA-Z0-9-]{1,80}\/passengers)?|trains(?:\/passengers)?|buses|visas|services|destinations|installments|dashboard\/requests)$/;
+const travelPaths = /^\/(?:home|contact|hotels(?:\/[a-zA-Z0-9-]{1,80})?|tours(?:\/[a-zA-Z0-9_-]{1,100})?|flights(?:\/[a-zA-Z0-9-]{1,80}\/passengers)?|trains(?:\/passengers)?|buses|visas|services|destinations|installments|dashboard\/requests)$/;
 const searchKeys = new Set([
   "scope", "query", "origin", "destination", "date", "departure", "return_date", "trip", "trip_type",
   "travelers", "adults", "children", "infants", "infant_seats", "quota", "private", "carrier", "airline",
   "wagon", "beds", "grade", "amenity", "departure_after", "arrival_before", "max_duration", "budget",
   "sort", "outbound", "legs", "featured", "hotel", "transport", "services", "max_monthly", "max_down_payment",
-  "company", "terminalFrom", "terminalTo", "vehicle", "time", "availability", "service", "months",
+  "company", "terminalFrom", "terminalTo", "vehicle", "time", "availability", "service", "months", "return_service",
   "type", "currency", "page", "date_until", "nights", "stars", "board", "down_budget",
   "until", "downBudget", "available", "priced", "duration", "direct",
+  "rooms", "room",
 ]);
 
 /** Retain travel choices, never credentials, personal fields or an external destination. */

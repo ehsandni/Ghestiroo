@@ -1,13 +1,14 @@
 {% extends 'base.html' %}
 {% block content %}
 <section class="panel">
-  {% if kind.startswith('train') %}<div class="scope-guide"><b>مدیریت سفر داخلی با قطار</b><p>ابتدا شرکت از نوع قطار، ایستگاه‌ها، قطار و نسخه قواعد تأییدشده را ثبت کنید؛ سپس برای هر مسیر و تاریخ، برنامه مستقل بسازید. برگشت هم یک برنامه جداست.</p><p>پیش‌نویس می‌تواند ناقص باشد. انتشار با عرضه فرق دارد: اگر قواعد، تعرفه یا ظرفیت کامل نیست «نیازمند استعلام» انتخاب کنید. هر عدد مالی به تومان است؛ طرح، پیش‌پرداخت و ۱۲ قسط با سود ساده دارد.</p><p><a href="/admin/catalog/airlines">شرکت‌ها</a> · <a href="/admin/catalog/train-stations">ایستگاه‌ها</a> · <a href="/admin/catalog/train-vehicles">قطار و واگن</a> · <a href="/admin/catalog/train-policies">قواعد و اقساط</a> · <a href="/admin/catalog/trains">برنامه حرکت</a> · <a href="/admin/catalog/train-content">محتوای صفحه</a></p></div>{% endif %}
-  {% if kind=='tickets' %}<div class="scope-guide"><b>مشاهده و مدیریت پروازها</b><p><a class="button small" href="/admin/catalog/tickets?transport=flight&scope=domestic">پرواز داخلی</a> <a class="button small" href="/admin/catalog/tickets?transport=flight&scope=international">پرواز خارجی</a> <a class="button small" href="/admin/catalog/flight-content">متن و بخش‌های صفحه پرواز</a> <a class="button small" href="/flights">مشاهده صفحه پرواز</a></p></div>{% endif %}
+  {% if kind.startswith('train') %}<div class="scope-guide"><b>مدیریت سفر داخلی با قطار</b><p>ابتدا شرکت از نوع قطار، ایستگاه‌ها، قطار و نسخه قواعد تأییدشده را ثبت کنید؛ سپس برای هر مسیر و تاریخ، برنامه مستقل بسازید. برگشت هم یک برنامه جداست.</p><p>پیش‌نویس می‌تواند ناقص باشد. انتشار با عرضه فرق دارد: اگر قواعد، تعرفه یا ظرفیت کامل نیست «نیازمند استعلام» انتخاب کنید. هر عدد مالی به تومان است؛ دوره پیش‌فرض سایت و پارامترهای نسخه قواعد، پیش‌پرداخت و اقساط را تعیین می‌کنند.</p><p><a href="/admin/catalog/airlines">شرکت‌ها</a> · <a href="/admin/catalog/train-stations">ایستگاه‌ها</a> · <a href="/admin/catalog/train-vehicles">قطار و واگن</a> · <a href="/admin/catalog/train-policies">قواعد و اقساط</a> · <a href="/admin/catalog/trains">برنامه حرکت</a> · <a href="/admin/catalog/train-content">محتوای صفحه</a></p></div>{% endif %}
+  {% if kind=='tickets' %}<div class="scope-guide"><b>فرم‌های تخصصی بلیط</b><p>برای پرواز از همین فرم استفاده کنید. قطار داخلی و اتوبوس داخلی/خارجی فرم مستقل با قواعد ظرفیت و مسافر دارند؛ رکورد قدیمی قطار یا اتوبوس در این فرم به فهرست تخصصی آن‌ها اضافه نمی‌شود.</p><p><a class="button small" href="/admin/catalog/trains">برنامه قطار داخلی</a> <a class="button small" href="/admin/buses/services">سرویس اتوبوس داخلی و خارجی</a> <a class="button small" href="/admin/catalog/airlines">شرکت‌ها و لوگوها</a></p><p><a class="button small" href="/admin/catalog/tickets?transport=flight&scope=domestic">پرواز داخلی</a> <a class="button small" href="/admin/catalog/tickets?transport=flight&scope=international">پرواز خارجی</a> <a class="button small" href="/admin/catalog/flight-content">متن و بخش‌های صفحه پرواز</a> <a class="button small" href="/flights">مشاهده صفحه پرواز</a></p></div>{% endif %}
   <div class="section-heading"><div><span class="eyebrow">{{ 'ویرایش محتوا' if item else 'محتوای جدید' }}</span><h1>{{ 'ویرایش' if item else 'افزودن' }} {{ config.singular }}</h1></div>{% if item %}<a class="button" href="/admin/catalog/{{ kind }}">انصراف از ویرایش</a>{% endif %}</div>
+  {% if kind=='hotels' %}<div class="scope-guide"><b>مقصد، هتل و اتاق‌های قابل رزرو</b><p>داخلی یا خارجی، کشور / استان و شهر را مشخص کنید؛ مقصدها در سایت از همین هتل‌های منتشرشده ساخته می‌شوند. هر نوع اتاق و شرایط آن را در «اتاق‌های قابل رزرو در صفحه هتل» ثبت کنید. مبلغ هر ردیف برای کل اتاق در هر شب است؛ شامل همه مهمانان تا ظرفیت اتاق. نرخ‌های قدیمی تور مستقل‌اند.</p><p>اقساط ۳، ۴، ۶، ۹ و ۱۲ماهه با پیش‌فرض ۶ ماه؛ پیش‌پرداخت و سود ساده ماهانه از درصدهای همین هتل محاسبه می‌شوند. قیمت بدون مرجع یا منقضی، استعلامی است. هیچ رزروی با ثبت درخواست قطعی نمی‌شود.</p><p><a href="/admin/catalog/countries">کشورها</a> · <a href="/admin/catalog/destinations">مقصدها</a> · <a href="/admin/catalog/hotel-content">محتوای صفحه هتل</a> · <a href="/hotels">مشاهده هتل‌ها</a></p></div>{% endif %}
   {% if can(user,'settings') %}<p><a class="button small" href="/admin/catalog-fields/{{ kind }}">مدیریت فیلدها و ساختار این بخش</a></p>{% endif %}
   {% if kind=='tours' %}<p class="scope-guide">پیشنهاد تور برای هر نفر: یک پیش‌پرداخت + ۱۲ قسط مساوی. مشخصات کارت، تصویر، زمان حرکت، خدمات هتل و شرایط را از همین فرم مدیریت کنید. <a href="/admin/catalog/tour-content">مدیریت بخش‌ها و متن صفحه تورها</a></p>{% endif %}
   {% if kind=='tour-content' %}<p class="scope-guide">برای هر بخش، نوع نمایش و محدوده داخلی، خارجی یا هر دو را انتخاب کنید. عدد ترتیب کوچک‌تر زودتر نمایش داده می‌شود؛ بایگانی، بخش را از سایت پنهان می‌کند. عنوان آغازین اختصاصی هر محدوده بر عنوان مشترک اولویت دارد.</p>{% endif %}
-  <form action="/admin/catalog/{{ kind }}/save" method="post" enctype="multipart/form-data" class="form-grid" data-catalog-form data-catalog-kind="{{ kind }}" {% if kind=='tours' %}data-tour-pricing{% endif %}>
+  <form action="/admin/catalog/{{ kind }}/save" method="post" enctype="multipart/form-data" class="form-grid" data-catalog-form data-catalog-kind="{{ kind }}" {% if editor %}data-travel-editor="{{ kind }}"{% endif %} {% if kind=='tours' %}data-tour-pricing{% endif %}>
     {{ token() }}
     {% if item %}<input type="hidden" name="id" value="{{ item.id }}"><input type="hidden" name="version" value="{{ item.version }}">{% endif %}
     {% if scoped %}
@@ -19,37 +20,24 @@
         <small>با تغییر محدوده یا نوع سفر، اطلاعات نامرتبط هنگام ذخیره حذف می‌شوند. مبلغ و واحد پول خودکار تبدیل نمی‌شوند.</small>
       </div>
     {% endif %}
-    {% for field in config.fields %}
-      {% if field.get('section') %}<h2 class="wide">{{ field.section }}</h2>{% endif %}
-      {% set value=values.get(field.key,'') %}
-      {% set required=field_required(field,values) %}
-      <div class="catalog-field {{ 'wide' if field.type in ['textarea','repeat','multirelation'] else '' }}" data-field="{{ field.key }}" data-when='{{ field.get("when",{})|tojson }}' data-always-required="{{ 'true' if field.required else 'false' }}" data-publish-required="{{ 'true' if field.get('publish_required') else 'false' }}" {% if not field_active(field,values) %}hidden{% endif %}>
-        {% if field.type=='repeat' %}
-          <fieldset class="repeat" data-repeat data-fields='{{ field.options|tojson }}' data-column-rules='{{ field.get("column_rules",{})|tojson }}'><legend>{{ field.label }}</legend><input type="hidden" name="{{ field.key }}" value='{{ (value or [])|tojson }}'><div class="repeat-rows"></div><button type="button" class="button small" data-add-row>+ افزودن ردیف جدید</button></fieldset>
-        {% elif field.type=='checkbox' %}
-          <label class="checkbox"><input type="checkbox" name="{{ field.key }}" {% if value %}checked{% endif %}>{{ field.label }}</label>
-        {% elif field.type=='multirelation' %}
-          <fieldset><legend>{{ field.label }}</legend><div class="choice-grid">{% for target in relations[field.target] %}<label class="checkbox"><input type="checkbox" name="{{ field.key }}" value="{{ target.id }}" {% if target.id in (value or []) %}checked{% endif %}>{{ target.title }} · {{ scope_label(target.details.get('scope')) }}</label>{% else %}<p class="muted">ابتدا {{ CATALOG[field.target].title }} را ثبت کنید.</p>{% endfor %}</div></fieldset>
-        {% else %}
-          <label>{{ field.label }}<span class="required" data-required-mark {% if not required %}hidden{% endif %}>*</span>
-            {% if field.type=='textarea' %}
-              <textarea name="{{ field.key }}" rows="4" {% if required %}required{% endif %}>{{ value }}</textarea>
-            {% elif field.type in ['select','relation'] %}
-              <select name="{{ field.key }}" {% if required %}required{% endif %}>
-                {% if field.type=='relation' %}<option value="">انتخاب کنید…</option>{% for target in relations[field.target] %}<option value="{{ target.id }}" {% if field.target=='airlines' %}data-carrier-transport="{{ target.details.get('transport','flight') }}"{% endif %} {% if value==target.id %}selected{% endif %}>{{ target.title }}</option>{% endfor %}
-                {% else %}{% for key,label in field.options %}<option value="{{ key }}" {% if value==key %}selected{% endif %}>{{ label }}</option>{% endfor %}{% endif %}
-              </select>
-            {% elif field.type in ['file','files'] %}
-              <span class="file-field"><input type="file" name="{{ field.key }}" accept="image/png,image/jpeg,image/webp" {% if field.type=='files' %}multiple{% endif %}><small>هر تصویر حداکثر ۸ مگابایت · تبدیل به WebP</small></span>{% if value and field.type=='file' %}<a href="/admin/files/{{ value }}" target="_blank" rel="noopener" class="text-link">مشاهده تصویر فعلی</a>{% endif %}
-            {% else %}
-              <input name="{{ field.key }}" type="{{ field.type }}" value="{{ value }}" {% if required %}required{% endif %} {% if field.type=='number' %}min="{{ 1 if required else 0 }}" step="1"{% endif %}>
-            {% endif %}
-          </label>
-        {% endif %}
-        {% if field.get('help') %}<small class="field-help">{{ field.help }}</small>{% endif %}
-      </div>
-    {% endfor %}
-    {% if kind=='tickets' %}<div class="scope-guide wide" data-flight-payment-note hidden><b>اقساط انتخابی پرواز · مبنای ۶ماهه</b><p>قیمت نقدی و درصدها را وارد کنید تا مبلغ دوره‌های ۳، ۴، ۶ و ۹ماهه محاسبه شود. پیش‌پرداخت = قیمت نقدی × درصد پیش‌پرداخت؛ هر قسط = مانده اولیه × (۱ + سود ماهانه × تعداد ماه) ÷ تعداد ماه. مبلغ‌ها به نزدیک‌ترین واحد پول گرد می‌شوند. بدون قیمت نقدی، طرح دستی قدیمی ۱۲ماهه حفظ می‌شود.</p><p><a href="/admin/settings#flight-installments">تنظیم دوره پیش‌فرض سایت</a> · برای داخلی تومان؛ برای خارجی تومان، دلار یا یورو.</p><output data-flight-total aria-live="polite"></output><p data-flight-currency-error hidden>واحد پول فعلی برای این پرواز مجاز نیست؛ مبلغ و ارز را با هم اصلاح کنید.</p></div>{% endif %}
+    {% if editor %}
+      <nav class="editor-nav wide" aria-label="بخش‌های فرم">{% for part in editor %}<a href="#editor-{{ part.key }}">{{ loop.index|fa }}. {{ part.title }}</a>{% endfor %}</nav>
+      <p class="editor-notice wide">فیلدهای ستاره‌دار برای ذخیره یا انتشار لازم‌اند. پیش‌نمایش زنده ذخیره نمی‌شود؛ برای ثبت تغییرات، «ذخیره محتوا» را بزنید.</p>
+      {% for part in editor %}
+      <section class="editor-section wide" id="editor-{{ part.key }}" data-editor-section="{{ part.key }}">
+        <header><span class="editor-step">{{ loop.index|fa }}</span><div><h2>{{ part.title }}</h2><p>{{ part.hint }}</p></div></header>
+        <div class="form-grid">{% for field in part.fields %}{% include 'catalog-field.html' %}{% endfor %}</div>
+        {% if part.key=='pricing' %}    {% if kind=='tickets' %}<div class="scope-guide wide" data-flight-payment-note hidden><b>اقساط انتخابی پرواز · مبنای ۶ماهه</b><p>قیمت نقدی و درصدها را وارد کنید تا مبلغ دوره‌های ۳، ۴، ۶ و ۹ماهه محاسبه شود. پیش‌پرداخت = قیمت نقدی × درصد پیش‌پرداخت؛ هر قسط = مانده اولیه × (۱ + سود ماهانه × تعداد ماه) ÷ تعداد ماه. مبلغ‌ها به نزدیک‌ترین واحد پول گرد می‌شوند. بدون قیمت نقدی، طرح دستی قدیمی ۱۲ماهه حفظ می‌شود.</p><p><a href="/admin/settings#flight-installments">تنظیم دوره پیش‌فرض سایت</a> · برای داخلی تومان؛ برای خارجی تومان، دلار یا یورو.</p><output data-flight-total aria-live="polite"></output><p data-flight-currency-error hidden>واحد پول فعلی برای این پرواز مجاز نیست؛ مبلغ و ارز را با هم اصلاح کنید.</p></div>{% endif %}{% endif %}
+        {% include 'catalog-preview.html' %}
+      </section>
+      {% endfor %}
+    {% else %}
+      {% for field in config.fields %}
+        {% if field.get('section') %}<h2 class="wide">{{ field.section }}</h2>{% endif %}
+        {% include 'catalog-field.html' %}
+      {% endfor %}
+    {% endif %}
+
     <div class="form-actions wide"><button class="button primary">{{ icon('check') }} ذخیره محتوا</button><span class="muted">{{ 'فروش این خدمات فقط به‌صورت اقساطی انجام می‌شود.' if kind in ['tours','hotels','tickets','visas'] else 'تغییرات با نام کاربری شما ثبت می‌شوند.' }}</span></div>
   </form>
 </section>
@@ -68,4 +56,6 @@
   <div class="pagination">{% if page>1 %}<a class="button small" href="?page={{ page-1 }}&q={{ q|urlencode }}&scope={{ scope_filter }}&transport={{ transport_filter }}">صفحه قبل</a>{% endif %}{% if page*30<total %}<a class="button small" href="?page={{ page+1 }}&q={{ q|urlencode }}&scope={{ scope_filter }}&transport={{ transport_filter }}">صفحه بعد</a>{% endif %}</div>
 </section>
 {% if kind=='tickets' %}<script src="/admin/static/flights.js?v=2" defer></script>{% endif %}
+{% if editor %}<script type="application/json" data-editor-relations>{{ preview_relations|tojson }}</script><link rel="stylesheet" href="/admin/static/catalog-editor.css?v={{ asset_versions['catalog-editor.css'] }}"><script src="/admin/static/catalog-editor.js?v={{ asset_versions['catalog-editor.js'] }}" defer></script>{% endif %}
+
 {% endblock %}

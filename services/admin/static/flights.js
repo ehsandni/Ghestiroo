@@ -28,7 +28,7 @@ document.querySelectorAll('[data-catalog-kind="tickets"]').forEach(form => {
         return;
       }
       const round = (n, d) => Number((2n * n + d) / (2n * d));
-      const plans = flexible ? [3, 4, 6, 9].map(months => {
+      const plans = flexible ? [3, 4, 6, 9, 12].map(months => {
         const down = round(BigInt(cash) * BigInt(deposit), 100n);
         const monthly = round(BigInt(cash) * BigInt(100 - deposit) * BigInt(100 + interest * months), BigInt(10000 * months));
         return { months, down, monthly, total: down + months * monthly };

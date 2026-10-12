@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import { CompanyLogo, companyLogoUrl } from "@/components/company-logo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -643,9 +644,7 @@ export function TrainBrowser({
                 >
                   <div className={s.cardHeader}>
                     <div className={s.carrier}>
-                      <span className={s.carrierIcon}>
-                        <RailIcon />
-                      </span>
+                      <CompanyLogo src={companyLogoUrl(o.carrier.image)} name={o.carrier.title} className={s.carrierIcon} fallback={<RailIcon />} />
                       <div>
                         <h3>{o.vehicle.title}</h3>
                         <span>

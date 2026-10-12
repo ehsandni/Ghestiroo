@@ -14,7 +14,8 @@ from .finance import audit, fail
 from .storage import save_upload
 from .catalog_service import digits, safe_link
 from .bus_schema import SCHEMA
-from .bus_rules import records, validate, public_offer, quote, digest, age_on, group_money, instant, INSTALLMENT_MONTHS, DEFAULT_MONTHS
+from .catalog_editor import bus_sections, editor_relations
+from .bus_rules import records, catalog_query, validate, public_offer, quote, digest, age_on, group_money, instant, INSTALLMENT_MONTHS, DEFAULT_MONTHS
 
 
 async def payload(request):
@@ -33,7 +34,7 @@ def selected_offer(db, data, lock=False):
     if not isinstance(identifier, str) or not re.fullmatch(r"[a-zA-Z0-9-]{1,80}", identifier): fail("سرویس انتخاب‌شده معتبر نیست.")
     # Lock all dependencies in stable order for a consistent submission snapshot.
     if lock:
-        list(db.scalars(select(Catalog).where(Catalog.kind.in_(["bus-"+k for k in SCHEMA])).order_by(Catalog.id).with_for_update()))
+        list(db.scalars(catalog_query().order_by(Catalog.id).with_for_update()))
     rows = records(db)
     source = rows.get(identifier)
     offer = public_offer(source, rows) if source else None
@@ -83,6 +84,38 @@ def passenger_intake(offer, rows, priced):
     return clean
 
 
+def journey_quote(db, data, lock=False):
+    source, offer = selected_offer(db, data, lock=lock)
+    trip = data.get("trip", "round" if data.get("return_service_id") else "one-way")
+    if not isinstance(trip, str) or trip not in {"one-way", "round"}: fail("نوع سفر معتبر نیست.")
+    priced = quote(offer, source.details, data.get("passengers"), data.get("extras", []), data.get("months", DEFAULT_MONTHS))
+    back = None
+    if trip == "round":
+        back_source, back = selected_offer(db, dict(service_id=data.get("return_service_id"), revision=data.get("return_revision")))
+        if (offer["id"] == back["id"] or offer["scope"] != back["scope"] or
+            offer["origin"]["city_id"] != back["destination"]["city_id"] or
+            offer["destination"]["city_id"] != back["origin"]["city_id"]): fail("مسیر برگشت باید معکوس شهرهای مسیر رفت و در همان محدوده باشد.")
+        if instant(back["departure"]) <= instant(offer["arrival"] or offer["departure"]): fail("زمان حرکت برگشت باید پس از پایان مسیر رفت باشد.")
+        priced["return_quote"] = quote(back, back_source.details, data.get("passengers"), data.get("return_extras", []), data.get("months", DEFAULT_MONTHS))
+        priced["token"] = digest({k:v for k,v in priced.items() if k != "token"})
+    elif any(data.get(k) for k in ["return_service_id", "return_revision", "return_extras", "return_seats", "return_preference"]):
+        fail("سفر یک‌طرفه نمی‌تواند سرویس برگشت داشته باشد.")
+    return source, offer, back, priced
+
+
+def request_leg(offer, priced, passengers, choices, preference):
+    people = passenger_intake(offer, passengers, priced)
+    if not isinstance(choices, list) or any(not isinstance(s, str) for s in choices) or len(set(choices)) != len(choices): fail("انتخاب صندلی معتبر نیست.")
+    if offer["inventory_mode"] == "snapshot":
+        free = {s["number"] for s in offer["seat_states"] if s["status"] == "free"}
+        if len(choices) != priced["seats"] or not set(choices) <= free: raise HTTPException(409, "صندلی انتخاب‌شده دیگر قابل درخواست نیست یا تعداد صندلی‌ها با مسافران تطبیق ندارد.")
+    elif choices: fail("این سرویس نقشه معتبر ندارد؛ ترجیح صندلی را ثبت کنید.")
+    if not isinstance(preference, str) or len(preference) > 500: fail("ترجیح صندلی حداکثر ۵۰۰ حرف است.")
+    cursor = iter(choices)
+    for person in people: person["seat"] = next(cursor, None) if person["needs_seat"] else None
+    return dict(offer=deepcopy(offer), quote=priced, passengers=people, preference=preference.strip())
+
+
 def register_buses(app, render, redirect):
     @app.get("/admin/buses")
     def start(request: Request, db=Depends(session, scope="function")):
@@ -120,8 +153,8 @@ def register_buses(app, render, redirect):
         if kind == "services" and values.get("cash_price"):
             preview = group_money(values, values["cash_price"], 1, 1)
             previews = {months:group_money(values, values["cash_price"], 1, 1, months=months) for months in INSTALLMENT_MONTHS}
-        return render(request, db, "buses.html", title=SCHEMA[kind][0], active="buses", schema=SCHEMA, kind=kind, fields=SCHEMA[kind][1], values=values, item=item, preview=preview,
-                      previews=previews, default_months=DEFAULT_MONTHS, installment_months=INSTALLMENT_MONTHS, scope_filter=scope_filter, relation_labels=relation_labels, items=sorted(listed, key=lambda r:(r.sort_order, r.title)), relations={k:[r for r in rows.values() if r.kind == "bus-"+k and r.status != "archived"] for k in SCHEMA})
+        return render(request, db, "buses.html", title=SCHEMA[kind][0], active="buses", schema=SCHEMA, kind=kind, fields=SCHEMA[kind][1], values=values, item=item, preview=preview, editor_groups=bus_sections(SCHEMA[kind][1]), preview_relations=editor_relations(rows.values()) if kind=='services' else {},
+                      previews=previews, default_months=DEFAULT_MONTHS, installment_months=INSTALLMENT_MONTHS, scope_filter=scope_filter, relation_labels=relation_labels, items=sorted(listed, key=lambda r:(r.sort_order, r.title)), relations={k:[r for r in rows.values() if (r.kind == "bus-"+k or (k == "companies" and r.kind == "airlines")) and r.status != "archived"] for k in SCHEMA})
 
     @app.post("/admin/buses/{kind}/save")
     async def save(request: Request, kind: str, db=Depends(session, scope="function")):
@@ -188,8 +221,8 @@ def register_buses(app, render, redirect):
     @app.post("/internal/buses/quote")
     async def pricing(request: Request, db=Depends(session, scope="function")):
         data = await payload(request)
-        source, offer = selected_offer(db, data)
-        return quote(offer, source.details, data.get("passengers"), data.get("extras", []), data.get("months", DEFAULT_MONTHS))
+        _, _, _, priced = journey_quote(db, data)
+        return priced
 
     @app.post("/internal/customer/bus-requests")
     async def submit(request: Request, db=Depends(session, scope="function")):
@@ -203,22 +236,14 @@ def register_buses(app, render, redirect):
             if not existing.bus_details or existing.bus_details.get("submission_hash") != fingerprint: raise HTTPException(409, "شناسه ارسال قبلاً برای اطلاعات دیگری استفاده شده است.")
             return dict(ok=True, id=existing.id)
         if db.scalar(select(func.count()).select_from(TravelRequest).where(TravelRequest.customer_id == customer.id, TravelRequest.created_at > now()-timedelta(hours=1))) >= 10: raise HTTPException(429, "درخواست‌های شما ثبت شده‌اند؛ در کارتابل همان درخواست پیگیری کنید.")
-        source, offer = selected_offer(db, data, lock=True)
-        priced = quote(offer, source.details, data.get("passengers"), data.get("extras", []), data.get("months", DEFAULT_MONTHS))
+        source, offer, back, priced = journey_quote(db, data, lock=True)
         if data.get("quote_token") != priced["token"]: raise HTTPException(409, "قیمت یا ترکیب مسافران تغییر کرده است؛ خلاصه را دوباره بررسی کنید.")
-        people = passenger_intake(offer, data["passengers"], priced)
-        choices = data.get("seats", [])
-        if not isinstance(choices, list) or any(not isinstance(s, str) for s in choices) or len(set(choices)) != len(choices): fail("انتخاب صندلی معتبر نیست.")
-        if offer["inventory_mode"] == "snapshot":
-            free = {s["number"] for s in offer["seat_states"] if s["status"] == "free"}
-            if len(choices) != priced["seats"] or not set(choices) <= free: raise HTTPException(409, "صندلی انتخاب‌شده دیگر قابل درخواست نیست یا تعداد صندلی‌ها با مسافران تطبیق ندارد.")
-        elif choices: fail("این سرویس نقشه معتبر ندارد؛ ترجیح صندلی را ثبت کنید.")
-        preference = data.get("preference", "")
-        if not isinstance(preference, str) or len(preference) > 500: fail("ترجیح صندلی حداکثر ۵۰۰ حرف است.")
-        cursor = iter(choices)
-        for person in people: person["seat"] = next(cursor, None) if person["needs_seat"] else None
-        snapshot = dict(offer=deepcopy(offer), quote=priced, passengers=people, preference=preference.strip(), submission_hash=fingerprint)
-        item = TravelRequest(customer_id=customer.id, submission_key=key, kind="travel", service="bus", title=("اتوبوس "+offer["origin"]["city"]+" به "+offer["destination"]["city"])[:240], destination=offer["destination"]["city"][:160], travel_date=offer["departure_date"], travelers=len(people), bus_details=snapshot)
+        snapshot = request_leg(offer, priced, data["passengers"], data.get("seats", []), data.get("preference", ""))
+        snapshot.update(submission_hash=fingerprint, trip="round" if back else "one-way")
+        if back:
+            snapshot["return_leg"] = request_leg(back, priced["return_quote"], data["passengers"], data.get("return_seats", []), data.get("return_preference", ""))
+        people = snapshot["passengers"]
+        item = TravelRequest(customer_id=customer.id, submission_key=key, kind="travel", service="bus", title=("اتوبوس "+("رفت‌وبرگشت " if back else "")+offer["origin"]["city"]+" به "+offer["destination"]["city"])[:240], destination=offer["destination"]["city"][:160], travel_date=offer["departure_date"], travelers=len(people), bus_details=snapshot)
         db.add(item); db.flush()
         db.add(RequestMessage(request_id=item.id, author_kind="customer", author_name=customer.name, body=f"درخواست اتوبوس {offer['title']} برای {len(people)} مسافر و {priced['seats']} صندلی ثبت شد. انتخاب صندلی و قیمت برای بررسی ارسال شده است؛ صدور یا رزرو قطعی انجام نشده است."))
         audit(db, "customer:"+customer.external_user_id, "bus_request.created", item.id, "service="+source.id)

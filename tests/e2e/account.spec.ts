@@ -79,9 +79,13 @@ test("calendar day/month/year views, calendar conversion, keyboard focus and pro
   await expect(page.locator('input[name="birthDate"]')).toHaveValue("1375/06/16");
   await expect(page.locator("#profile-postalCode")).toHaveValue("0123456789");
   await expect(page.getByRole("radio", { name: "زن", exact: true })).toBeChecked();
-  await page.goto("/hotels");
-  await page.getByRole("button", { name: "درخواست رزرو", exact: true }).first().click();
-  await expect(page.getByRole("dialog")).toContainText("آمادهٔ قدم بعدی");
+  // This account-only harness has no live catalog. Check the shared guard on
+  // sample-tour consultation; configurable booking guards use disposable backends.
+  await page.goto("/tours");
+  await page.getByRole("button", { name: /^مشاهده تور / }).first().click();
+  await page.getByRole("button", { name: "درخواست سفر و مشاوره", exact: true }).click();
+  await expect(page).toHaveURL(/\/contact$/);
+  await expect(page.getByRole("dialog", { name: "اطلاعات حساب را تکمیل کنید" })).toHaveCount(0);
 });
 
 test("calendar disallows future birthdays and keyboard navigation is bounded by today", async ({ page }) => {

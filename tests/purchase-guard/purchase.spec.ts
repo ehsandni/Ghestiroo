@@ -1,30 +1,53 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { purchaseAccount as account } from "./account";
 import { completePurchaseProfile } from "../e2e/helpers/profile";
 
 const cases = [
-  ["تور", "/tours/istanbul-city-shopping", "ادامه و انتخاب تور"],
-  ["هتل", "/hotels?query=", "درخواست رزرو"],
+  ["تور", "/tours/tour-one", "ثبت درخواست این تور"],
+  ["هتل", "/hotels/hotel-one?date=2030-01-10&until=2030-01-12", "رزرو این اتاق"],
   ["ویزا", "/visas", "درخواست خرید اقساطی"],
   ["پرواز", "/flights", "انتخاب پرواز"],
   ["قطار", "/trains?origin=a&destination=b&date=2030-01-10", "انتخاب قطار"],
   ["اتوبوس", "/buses?travelers=2", "انتخاب سرویس"],
 ];
+async function openPurchase(page: Page, path: string, button: string) {
+  await page.goto(path);
+  if (path === "/tours/tour-one") {
+    await expect(page.getByRole("heading", { name: "تور داخلی آزمایشی", exact: true })).toBeVisible();
+    await expect(page.getByTestId("tour-quote")).toContainText("۱۵٬۰۳۹٬۹۹۶ تومان");
+    await page.getByRole("checkbox", { name: "انتخاب‌ها و برنامه پرداخت نمایش‌داده‌شده را بررسی کردم.", exact: true }).check();
+  }
+  return page.getByRole("button", { name: button, exact: true }).first();
+}
+async function expectBlockedTourRequest(page: Page, status: 401 | 403) {
+  const response = await page.request.get("/api/tours/tour-one/quote?departure=D1&transport=T1&hotel=H1&months=12&travelers=1");
+  expect(response.ok()).toBe(true);
+  const quote = await response.json();
+  const rejected = await page.request.post("/api/tours/requests", {
+    headers: { Origin: new URL(page.url()).origin },
+    data: { tour_id: "tour-one", departure_id: "D1", transport_id: "T1", hotel_option_id: "H1", installment_months: 12,
+      travelers: 1, accepted_fingerprint: quote.fingerprint, submission_key: "purchase-guard-denied-request" },
+  });
+  expect(rejected.status()).toBe(status);
+  if (status === 403) expect(await rejected.json()).toMatchObject({ code: "PROFILE_REQUIRED" });
+}
 for (const [name, path, button] of cases) {
   test(`guest cannot select ${name} and gets a login popup`, async ({ page }) => {
-    await page.goto(path); const trigger = page.getByRole("button", { name: button, exact: true }).first(); await trigger.click();
+    const trigger = await openPurchase(page, path, button); await trigger.click();
     const dialog = page.getByRole("dialog", { name: "برای ادامه وارد حساب شوید" });
     await expect(dialog).toBeVisible(); await expect(dialog).toContainText("اطلاعات حساب خود را تکمیل کنید");
     const href = await dialog.getByRole("link", { name: "ورود به حساب" }).getAttribute("href");
     expect(new URL(href!, "http://local").searchParams.get("next")).toMatch(/^\/account\?returnTo=/);
     await page.keyboard.press("Escape"); await expect(dialog).not.toBeVisible(); await expect(trigger).toBeFocused();
+    if (name === "تور") await expectBlockedTourRequest(page, 401);
   });
   test(`incomplete account cannot select ${name} and sees required fields`, async ({ page }) => {
-    await account(page, "incomplete"); await page.goto(path); await page.getByRole("button", { name: button, exact: true }).first().click();
+    await account(page, "incomplete"); const trigger = await openPurchase(page, path, button); await trigger.click();
     const dialog = page.getByRole("dialog", { name: "اطلاعات حساب را تکمیل کنید" });
     await expect(dialog).toBeVisible(); for (const field of ["کد ملی", "تاریخ تولد", "جنسیت", "آدرس", "کد پستی"]) await expect(dialog.getByRole("listitem").filter({ hasText: field })).toBeVisible();
     await expect(dialog.getByRole("link", { name: "تکمیل پروفایل" })).toHaveAttribute("href", /\/account\?returnTo=/);
+    if (name === "تور") await expectBlockedTourRequest(page, 403);
   });
 }
 test("complete account selects a flight and opens passenger forms without another profile popup", async ({ page }) => {

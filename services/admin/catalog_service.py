@@ -91,7 +91,7 @@ async def save_record(db,user,kind,data,item=None):
             if key=="departures" and (any(not r.get("external_id") or not r.get("departure") for r in value) or len({r["external_id"] for r in value})!=len(value)):
                 fail("هر نوبت باید شناسه یکتا و تاریخ رفت داشته باشد.")
         elif typ=="checkbox": value=raw=="on"
-        elif typ=="number": value=integer(raw, field.get("default", 0) if kind=="tickets" and context.get("transport")=="flight" else 0)
+        elif typ=="number": value=integer(raw, field.get("default", 0) if kind in {"hotels", "tours"} or kind=="tickets" and context.get("transport")=="flight" else 0)
         else:
             value=str(raw).strip()
             if len(value)>30000: fail("متن بیش از اندازه طولانی است.")
@@ -112,10 +112,20 @@ async def save_record(db,user,kind,data,item=None):
     values["external_id"]=str(data.get("external_id",values.get("external_id") or "")).strip() or None
     if values["external_id"] and len(values["external_id"])>120: fail("شناسه خارجی بیش از ۱۲۰ نویسه است.")
     validate_travel_record(db,kind,details,values,item)
+    if kind == "hotels":
+        from .hotel_rules import validate_hotel
+        validate_hotel(details, values)
     from .train_rules import validate_train_record
     validate_train_record(db,kind,details,values)
     if kind == "tours":
         validate_tour_price(details, values)
+        from .tour_rules import validate_configuration
+        validate_configuration(db, details, values.get("currency"), values.get("status") == "published")
+        if details.get("price_mode") == "configurable":
+            if values.get("status") == "published" and details.get("price_valid_until", "") < datetime.now(ZoneInfo("Asia/Tehran")).date().isoformat():
+                fail("تاریخ اعتبار قیمت تور انتخابی نگذشته باشد.")
+            details["installment_months"] = 12
+            values["price"] = 0
     if kind == "tour-content":
         if details.get("section") == "hero" and values.get("status") == "published":
             duplicate = db.scalar(select(Catalog).where(Catalog.kind == kind, Catalog.status == "published",
@@ -131,6 +141,10 @@ async def save_record(db,user,kind,data,item=None):
             if values.get("status") == "published" and bool(link) != bool(details.get("link_label")):
                 fail("لینک دکمه و متن آن را با هم وارد کنید.")
     if kind == "tickets":
+        if "title_mode" in data:
+            if data.get("title_mode") not in {"auto", "manual"}:
+                fail("حالت عنوان معتبر نیست.")
+            details["title_mode"] = data.get("title_mode")
         if item and item.details.get("cash_price") and details.get("transport") == "flight" and not details.get("cash_price"):
             fail("برای حفظ شرایط اقساط، قیمت نقدی این پرواز را حذف نکنید؛ مبلغ معتبر جدید وارد کنید.")
         validate_flight(details, values)
@@ -140,6 +154,8 @@ async def save_record(db,user,kind,data,item=None):
     if kind=="tours":
         package_hotels={identifier.strip() for package in details.get("packages",[]) for identifier in package.get("hotels","").split(",") if identifier.strip()}
         links.extend(("packages",identifier) for identifier in package_hotels)
+        option_carriers = {row.get(key) for row in details.get("transport_options", []) for key in ("carrier_id", "return_carrier_id") if row.get(key)}
+        links.extend(("transport_options", identifier) for identifier in option_carriers)
     if item is None:
         item=Catalog(kind=kind); db.add(item)
     for key,value in values.items(): setattr(item,key,value)

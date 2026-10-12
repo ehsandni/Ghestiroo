@@ -1,0 +1,39 @@
+import "server-only";
+import { isTourIdentifier, parseTourConfiguration, parseTourQuote, type TourConfiguration } from "@/lib/tour-configuration";
+
+const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
+export const tourReply = (detail: string, status: number, code?: string) => Response.json({ detail, ...(code ? { code } : {}) }, { status, headers });
+
+/** Public proxy never forwards session headers, credentials or unrecognized query parameters. */
+export async function readTourPublicResponse(id: string, kind: "configuration" | "quote", search = new URLSearchParams()) {
+  if (!isTourIdentifier(id)) return tourReply("تور موردنظر پیدا نشد.", 404);
+  const origin = process.env.ADMIN_API_ORIGIN;
+  if (!origin) return tourReply("تنظیمات و قیمت این تور هنوز منتشر نشده است.", 503);
+  try {
+    const url = new URL(`/api/public/tours/${encodeURIComponent(id)}/${kind}`, origin);
+    if (kind === "quote") {
+      for (const key of ["departure", "transport", "hotel", "months", "travelers"]) {
+        const values = search.getAll(key);
+        if (values.length !== 1 || values[0].length > 100) return tourReply("انتخاب‌های سفر کامل یا معتبر نیست.", 400);
+        url.searchParams.set(key, values[0]);
+      }
+    }
+    const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(8000), redirect: "error" });
+    const payload: unknown = await response.json();
+    if (!response.ok) {
+      if (![400, 404, 409, 410, 422, 429].includes(response.status)) return tourReply("دریافت اطلاعات تور موقتاً انجام نشد. دوباره تلاش کنید.", 503);
+      const detail = payload && typeof payload === "object" && "detail" in payload && typeof payload.detail === "string"
+        ? payload.detail.slice(0, 1000) : "اطلاعات سفر تغییر کرده است؛ انتخاب‌ها را دوباره بررسی کنید.";
+      return tourReply(detail, response.status);
+    }
+    const parsed = kind === "configuration" ? parseTourConfiguration(payload) : parseTourQuote(payload);
+    if (!parsed || ("id" in parsed ? parsed.id : parsed.tour_id) !== id) return tourReply("دریافت اطلاعات معتبر تور انجام نشد. دوباره تلاش کنید.", 503);
+    return Response.json(parsed, { headers });
+  } catch { return tourReply("ارتباط با اطلاعات تور برقرار نشد. دوباره تلاش کنید.", 503); }
+}
+
+export async function loadTourConfiguration(id: string): Promise<{ configuration: TourConfiguration | null; unavailable: boolean }> {
+  const response = await readTourPublicResponse(id, "configuration");
+  return response.ok ? { configuration: await response.json() as TourConfiguration, unavailable: false }
+    : { configuration: null, unavailable: response.status !== 404 && response.status !== 410 };
+}

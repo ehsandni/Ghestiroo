@@ -16,7 +16,8 @@ test("published catalog renders real filters, scope, dates, 12 payments and pagi
   await expect(cards).toHaveCount(3);
   await expect(cards.first()).toContainText("۱٬۵۰۰٬۰۰۰ تومان");
   await page.goto("/tours?type=international&currency=EUR&budget=80");
-  await expect(cards).toHaveCount(4);
+  // The selectable EUR package has no fixed payment before a hotel/transport is chosen.
+  await expect(cards).toHaveCount(3);
   await expect(cards.first()).toContainText("۱٬۳۶۰ یورو");
   await cards.first().getByRole("button", { name: /^مشاهده تور/ }).click();
   await expect(page.getByRole("dialog")).toContainText("نوبت‌های سفر");
@@ -47,7 +48,7 @@ test("saving tour payment and page content in admin updates the public page", as
   await page.goto("http://127.0.0.1:3151/admin/catalog/tours?edit=tour-0");
   await page.getByLabel("پیش‌پرداخت هر نفر").fill("500");
   await page.getByLabel("مبلغ هر یک از ۱۲ قسط").fill("90");
-  await expect(page.getByLabel("جمع کل پیشنهاد ۱۲ماهه")).toHaveValue("1580");
+  await expect(page.getByRole("spinbutton", { name: "جمع کل پیشنهاد پایه", exact: true })).toHaveValue("1580");
   await page.getByRole("button", { name: "ذخیره محتوا", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/catalog\/tours\?/);
   await page.goto("http://127.0.0.1:3151/admin/catalog/tour-content?edit=content-hero-domestic");

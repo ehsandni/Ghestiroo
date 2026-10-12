@@ -70,7 +70,9 @@ assert item["details"]["custom_" + key] == "باغ"
 image_path="/api/catalog/media/"+item["details"]["image"]
 with browser.open(base+image_path) as response: saved_image=response.read()
 assert saved_image
-assert title in get("/hotels") and "نمای اتاق تست" in get("/hotels")
+assert title in get("/hotels")
+hotel_detail = get("/hotels/" + item["id"])
+assert title in hotel_detail and "نمای اتاق تست" in hotel_detail and "باغ" in hotel_detail
 for service in ("db", "admin-api"):
     identifier = subprocess.check_output(compose + ["ps", "-q", service], text=True).strip()
     ports = json.loads(subprocess.check_output(["docker", "inspect", identifier, "--format", "{{json .HostConfig.PortBindings}}"], text=True))

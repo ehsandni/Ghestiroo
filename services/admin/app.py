@@ -29,12 +29,13 @@ from .website_users import register_website_users
 from .journey import register_journey, latest_passengers, passenger_payload, submit_passengers, travel_selection, PASSENGER_STATES
 from .pricing import change_prices, PRICE_FIELDS
 from .catalog_fields import catalog_config, definitions, public_details, save_field, toggle_builtin, protected, FIELD_TYPES
+from .catalog_editor import editor_sections, editor_relations
 
 HERE=Path(__file__).parent
 templates=Jinja2Templates(directory=HERE/"templates")
 templates.env.globals.update(CATALOG=CATALOG,ROLES=ROLES,STATES=STATES,PASSENGER_STATES=PASSENGER_STATES,can=lambda user,p: user and p in PERMISSIONS.get(user.role,set()))
 templates.env.globals.update(SCOPES=SCOPES,TRANSPORTS=TRANSPORTS,field_active=field_active,field_required=field_required,scope_label=scope_label)
-templates.env.globals["asset_versions"]={name:hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12] for name in ["admin.js","admin.css"]}
+templates.env.globals["asset_versions"]={name:hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12] for name in ["admin.js","admin.css","catalog-editor.js","catalog-editor.css"]}
 templates.env.filters["money"]=lambda n: f"{int(n or 0):,}".translate(str.maketrans("0123456789,","۰۱۲۳۴۵۶۷۸۹٬"))
 templates.env.filters["fa"]=lambda n: str(n).translate(str.maketrans("0123456789","۰۱۲۳۴۵۶۷۸۹"))
 
@@ -165,13 +166,20 @@ def catalog_page(request:Request,kind:str,db=Depends(session,scope="function")):
     items=list(db.scalars(query.order_by(Catalog.sort_order,Catalog.created_at.desc()).offset((page-1)*30).limit(30)))
     config=catalog_config(db,kind)
     relations={field["target"]:list(db.scalars(select(Catalog).where(Catalog.kind==field["target"],Catalog.status!="archived").order_by(Catalog.title))) for field in config["fields"] if field.get("target")}
+    for field in config["fields"]:
+        if field.get("row_relations"):
+            field["row_options"] = {key: [["", "انتخاب کنید…"], *[[row.id, row.title] for row in db.scalars(select(Catalog).where(Catalog.kind == target, Catalog.status != "archived").order_by(Catalog.title))]] for key, target in field["row_relations"].items()}
     values={**item.details,"title":item.title,"external_id":item.external_id or "","price":item.price,"currency":item.currency,"status":item.status,"sort_order":item.sort_order} if item else {"status":"draft","currency":"IRT"}
     if kind == "tickets" and not item:
         if scope_filter in SCOPES: values["scope"] = scope_filter
         if transport_filter: values["transport"] = transport_filter
     if kind == "flight-content" and item and not values.get("placement"):
         values["placement"] = "guide"
-    return render(request,db,"catalog.html",title=config["title"],active=kind,kind=kind,config=config,items=items,item=item,values=defaults(kind,values),relations=relations,q=q,page=page,total=total,scoped=kind in SCOPED_KINDS,scope_filter=scope_filter,transport_filter=transport_filter)
+    editor = editor_sections(kind, config["fields"])
+    preview_rows = [row for rows in relations.values() for row in rows] if editor else []
+    if kind == "trains":
+        preview_rows += list(db.scalars(select(Catalog).where(Catalog.kind == "airlines", Catalog.status != "archived")))
+    return render(request,db,"catalog.html",title=config["title"],active=kind,kind=kind,config=config,items=items,item=item,values=defaults(kind,values),relations=relations,q=q,page=page,total=total,scoped=kind in SCOPED_KINDS,scope_filter=scope_filter,transport_filter=transport_filter,editor=editor,preview_relations=editor_relations(preview_rows))
 
 @app.get("/admin/catalog-fields/{kind}",response_class=HTMLResponse)
 def catalog_fields_page(request:Request,kind:str,db=Depends(session,scope="function")):
@@ -267,6 +275,17 @@ async def create_case(request:Request,db=Depends(session,scope="function")):
         snapshot={**snapshot,"scope":flight["scope"],"transport":"flight","flight":flight}
         travel_date=lead.travel_date
         passport_required=passport_required or flight["scope"]=="international"
+    if lead and lead.tour_details:
+        selected_tour = lead.tour_details
+        if policy.months != selected_tour["installment_months"]:
+            fail("دوره طرح پرونده باید با دوره اقساط انتخاب‌شده در درخواست تور برابر باشد.")
+        if traveler_count != lead.travelers:
+            fail("تعداد مسافران باید با درخواست تور برابر باشد.")
+        if product_id and product_id != selected_tour["tour_id"]:
+            fail("خدمت پرونده باید همان تور درخواست‌شده باشد.")
+        snapshot = {**snapshot, "scope": selected_tour["scope"], "transport": selected_tour["transport"]["transport"], "tour": selected_tour}
+        travel_date = lead.travel_date
+        passport_required = passport_required or selected_tour["scope"] == "international"
     item=Case(code="QR-"+now().strftime("%y%m%d")+"-"+secrets.token_hex(3).upper(),customer_id=customer.id,product_id=product_id,title=title[:240],total=total,down_payment=down,fee=fee,months=policy.months,guarantee_amount=guarantee,original_required=policy.original_required,first_due=first_due,terms=terms,travel_date=travel_date,traveler_count=traveler_count,passport_required=passport_required,travel_snapshot=snapshot)
     db.add(item); db.flush(); audit(db,user.username,"case.created",item.id,item.code)
     if lead:
@@ -549,7 +568,7 @@ async def settings_save(request:Request,db=Depends(session,scope="function")):
     elif data.get("section")=="flight_installments":
         from .flight_pricing import FLIGHT_PERIODS
         months=integer(data.get("default_months"))
-        if months not in FLIGHT_PERIODS: fail("دوره پیش‌فرض پرواز باید ۳، ۴، ۶ یا ۹ ماه باشد.")
+        if months not in FLIGHT_PERIODS: fail("دوره پیش‌فرض پرواز باید ۳، ۴، ۶، ۹ یا ۱۲ ماه باشد.")
         item=db.get(Setting,"flight_installments")
         value={"default_months":months}
         if item: item.value=value
@@ -810,7 +829,14 @@ def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="f
         if kind=="tickets" and i.details.get("transport")=="flight":
             from .flight_pricing import flight_plans
             details["installment_plans"]=flight_plans(i.details)
-        result.append({"id":i.id,"version":i.version,"title":i.title,"price":i.price,"currency":i.currency,"details":details})
+        display_price = i.price
+        if kind == "tours" and i.details.get("price_mode") == "configurable":
+            from .tour_rules import starting_plan
+            try: plan = starting_plan(db, i)
+            except HTTPException: plan = None
+            details["starting_plan"] = plan
+            display_price = plan["price"] if plan else 0
+        result.append({"id":i.id,"version":i.version,"title":i.title,"price":display_price,"currency":i.currency,"details":details})
     return result
 
 @app.get("/internal/catalog/{kind}")
@@ -835,6 +861,8 @@ def public_file(file_id:str,db=Depends(session,scope="function")):
     return FileResponse(UPLOADS/item.path,media_type=item.mime,content_disposition_type="inline")
 
 register_journey(app,render,redirect)
+from .tour_routes import register_tours
+register_tours(app)
 
 register_website_users(app, render)
 
@@ -842,3 +870,7 @@ from .train_routes import register_trains
 register_trains(app)
 from .buses import register_buses
 register_buses(app, render, redirect)
+from .hotel_routes import register_hotels
+register_hotels(app)
+from .catalog_editor import register_editor
+register_editor(app)

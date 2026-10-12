@@ -12,7 +12,36 @@ document.querySelectorAll('[data-repeat]').forEach(fieldset=>{
  const fields=JSON.parse(fieldset.dataset.fields), hidden=fieldset.querySelector('input[type=hidden]'), container=fieldset.querySelector('.repeat-rows');
  let values=[];try{values=JSON.parse(hidden.value)}catch{}
  function sync(){hidden.value=JSON.stringify([...container.children].map(row=>Object.fromEntries(fields.map(([key])=>[key,row.querySelector(`[data-key="${key}"]`).value]))))}
- function add(value={}){const row=document.createElement('div');row.className='repeat-row';for(const[key,title,type]of fields){const label=document.createElement('label');label.textContent=title;const rules=JSON.parse(fieldset.dataset.columnRules||'{}');label.dataset.columnWhen=JSON.stringify(rules[key]||{});const choices=type==='availability'?[['available','قابل درخواست'],['on_request','نیازمند استعلام'],['sold_out','تکمیل ظرفیت'],['closed','بسته']]:type==='currency'?[['IRT','تومان'],['USD','دلار'],['EUR','یورو'],['TRY','لیر']]:null;const input=document.createElement(choices?'select':'input');if(choices){for(const[id,title]of choices){const option=document.createElement('option');option.value=id;option.textContent=title;input.append(option)}}else input.type=type;input.dataset.key=key;input.value=value[key]??choices?.[0][0]??'';if(type==='number')input.min='0';input.addEventListener('input',sync);label.append(input);row.append(label)}const remove=document.createElement('button');remove.type='button';remove.className='button small danger';remove.textContent='حذف ردیف';remove.addEventListener('click',()=>{row.remove();sync()});row.append(remove);container.append(row);sync();fieldset.closest('form')?.dispatchEvent(new Event('catalog:rows'))}
+ function choicesFor(key,type){
+  if(type==='availability')return [['available','قابل درخواست'],['on_request','نیازمند استعلام'],['sold_out','تکمیل ظرفیت'],['closed','بسته']];
+  if(type==='currency')return [['IRT','تومان'],['USD','دلار'],['EUR','یورو'],['TRY','لیر']];
+  if(type==='transport')return [['flight','هواپیما'],['train','قطار'],['bus','اتوبوس']];
+  if(type==='tour-departure'||type==='tour-transport'){
+   const source=fieldset.closest('form')?.elements.namedItem(type==='tour-departure'?'departures':'transport_options');
+   let rows=[];try{rows=JSON.parse(source?.value||'[]')}catch{}
+   return [['',type==='tour-transport'?'همه گزینه‌های همین نوبت':'انتخاب نوبت…'],...rows.filter(r=>r.external_id).map(r=>[r.external_id,`${r.external_id} · ${r.title||r.departure||''}`])];
+  }
+  return JSON.parse(fieldset.dataset.rowOptions||'{}')[key]||null;
+ }
+ function fillChoices(input,choices,value){
+  input.replaceChildren();
+  const entries=value&&!choices.some(([id])=>id===value)?[...choices,[value,`${value} · بررسی ارتباط لازم است`]]:choices;
+  for(const[id,title]of entries){const option=document.createElement('option');option.value=id;option.textContent=title;input.append(option)}
+  input.value=value;
+ }
+ function add(value={}){
+  const row=document.createElement('div');row.className='repeat-row';
+  for(const[key,title,type]of fields){
+   const label=document.createElement('label');label.textContent=title;
+   const rules=JSON.parse(fieldset.dataset.columnRules||'{}');label.dataset.columnWhen=JSON.stringify(rules[key]||{});
+   const choices=choicesFor(key,type),input=document.createElement(choices?'select':'input');
+   if(choices){fillChoices(input,choices,value[key]??choices[0]?.[0]??'');if(type==='tour-departure'||type==='tour-transport')input.addEventListener('focus',()=>fillChoices(input,choicesFor(key,type),input.value))}
+   else{input.type=type;input.value=value[key]??''}
+   input.dataset.key=key;if(type==='number'){input.min='0';input.step='1'}
+   input.addEventListener('input',sync);label.append(input);row.append(label);
+  }
+  const remove=document.createElement('button');remove.type='button';remove.className='button small danger';remove.textContent='حذف ردیف';remove.addEventListener('click',()=>{row.remove();sync()});row.append(remove);container.append(row);sync();fieldset.closest('form')?.dispatchEvent(new Event('catalog:rows'));
+ }
  values.forEach(add);fieldset.querySelector('[data-add-row]').addEventListener('click',()=>add());
 });
 
@@ -51,9 +80,9 @@ document.querySelectorAll('[data-catalog-form]').forEach(form=>{
 document.querySelectorAll('[data-tour-pricing]').forEach(form=>{
  const price=form.elements.price, currency=form.elements.currency;
  function update(){
-  const priced=form.elements.price_mode.value==='installments';
+  const manual=form.elements.price_mode.value==='installments', priced=manual||form.elements.price_mode.value==='configurable';
   price.readOnly=priced;
-  if(priced){
+  if(manual){
    const down=Number(form.elements.down_payment.value), monthly=Number(form.elements.monthly_payment.value);
    price.value=Number.isSafeInteger(down)&&Number.isSafeInteger(monthly)?String(down+12*monthly):'';
   }

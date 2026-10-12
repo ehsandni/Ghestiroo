@@ -6,7 +6,7 @@ from copy import deepcopy
 from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, or_
 from .models import Catalog
 from .finance import fail, installment_quote
 from .bus_schema import SCHEMA
@@ -46,13 +46,19 @@ def group_money(source, cash, travelers, seats, upfront=0, months=DEFAULT_MONTHS
     return installment_quote(cash, source["deposit_bps"], source["interest_bps"], upfront, final["down"] if final else None, final["monthly"] if final else None, months=months, use_rounded_balance=True)
 
 
+def catalog_query():
+    return select(Catalog).where(or_(Catalog.kind.in_(["bus-" + k for k in SCHEMA]),
+                                    (Catalog.kind == "airlines") & (Catalog.details["transport"].as_string() == "bus")))
+
+
 def records(db):
-    return {item.id: item for item in db.scalars(select(Catalog).where(Catalog.kind.in_(["bus-" + k for k in SCHEMA])))}
+    return {item.id: item for item in db.scalars(catalog_query())}
 
 
 def related(rows, identifier, kind, published=True):
     item = rows.get(identifier)
-    if not item or item.kind != "bus-" + kind or (published and item.status != "published"):
+    compatible = item and (item.kind == "bus-" + kind or (kind == "companies" and item.kind == "airlines" and item.details.get("transport") == "bus"))
+    if not compatible or (published and item.status != "published"):
         fail("رکورد مرتبط «" + SCHEMA[kind][0] + "» منتشرشده و معتبر نیست.")
     return item
 
@@ -103,7 +109,7 @@ def validate(kind, details, status, rows):
         if details.get(key): details[key] = instant(details[key]).isoformat()
     if details.get("arrival") and details.get("departure") and instant(details["arrival"]) <= instant(details["departure"]): fail("رسیدن باید پس از حرکت باشد؛ روز بعد و اختلاف ساعت را بررسی کنید.")
     if details.get("deadline") and details.get("departure") and instant(details["deadline"]) > instant(details["departure"]): fail("مهلت درخواست پس از حرکت نیست.")
-    for key, label, minimum, maximum, default in [("max_passengers", "سقف مسافران", 1, 20, 6), ("deposit_bps", "پیش‌پرداخت (حداقل ۳۰ درصد)", 3000, 10000, 3000), ("interest_bps", "سود ماهانه", 0, 10000, 600)]:
+    for key, label, minimum, maximum, default in [("max_passengers", "سقف مسافران", 1, 20, 20), ("deposit_bps", "پیش‌پرداخت (حداقل ۳۰ درصد)", 3000, 10000, 3000), ("interest_bps", "سود ماهانه", 0, 10000, 600)]:
         if details.get(key) is None: details[key] = default
         integer(details[key], label, minimum, maximum)
     if not published: return
@@ -175,7 +181,7 @@ def public_offer(item, rows, clock=None):
         def point(key):
             p = ref(key, "points") if d.get(key) else None
             return dict(id=p.id, title=p.title, address=p.details["address"]) if p else None
-        result = dict(id=item.id, title=item.title, scope=d["scope"], company=dict(id=company.id, title=company.title), vehicle=dict(id=vehicle.id, title=vehicle.title, **vehicle.details) if vehicle else None,
+        result = dict(id=item.id, title=item.title, scope=d["scope"], company=dict(id=company.id, title=company.title, image=company.details.get("image", "")), vehicle=dict(id=vehicle.id, title=vehicle.title, **vehicle.details) if vehicle else None,
                       origin=place(origin, oc), destination=place(destination, dc), boarding=point("boarding"), alighting=point("alighting"), departure=d["departure"], departure_date=depart_date,
                       arrival=d.get("arrival"), arrival_approximate=d.get("arrival_approximate") == "yes", duration_minutes=d.get("duration_minutes"), availability=availability, capacity=capacity,
                       inventory_mode="snapshot" if seat_mode else "manual", inventory_updated=d.get("inventory_updated") if inventory_valid else None, inventory_until=d.get("inventory_until") if inventory_valid else None,
@@ -206,7 +212,7 @@ def age_on(born, on):
 
 def quote(offer, source, passengers, extras, months=DEFAULT_MONTHS):
     installment_months(months)
-    if not isinstance(passengers, list) or not 1 <= len(passengers) <= offer["max_passengers"] or any(not isinstance(p, dict) for p in passengers): fail("تعداد و اطلاعات مسافران معتبر نیست.")
+    if not isinstance(passengers, list) or not 1 <= len(passengers) <= min(20, offer["max_passengers"]) or any(not isinstance(p, dict) for p in passengers): fail("تعداد و اطلاعات مسافران معتبر نیست.")
     if not isinstance(extras, list) or any(not isinstance(key, str) for key in extras) or len(set(extras)) != len(extras): fail("خدمات جانبی معتبر نیست.")
     valid_extras = {row["key"]:row for row in offer["extras"]}
     if any(key not in valid_extras for key in extras): fail("خدمت جانبی انتخاب‌شده در این سرویس ارائه نمی‌شود.")

@@ -1,15 +1,17 @@
 {% extends 'base.html' %}{% block content %}
 <div class="page-heading"><div><span class="eyebrow">اتوبوس · خدمات تاریخ‌دار</span><h1>{{ title }}</h1><p>داده پایه را یک بار تعریف کنید و در سرویس‌ها انتخاب کنید. ثبت درخواست به معنی صدور بلیط نیست.</p></div><a href="/buses" class="button">مشاهده صفحه اتوبوس</a></div>
 <nav class="panel form-actions" aria-label="مدیریت اتوبوس">{% for key, config in schema.items() %}<a class="button {{ 'primary' if kind==key }}" href="/admin/buses/{{ key }}" {% if kind==key %}aria-current="page"{% endif %}>{{ config[0] }}</a>{% endfor %}</nav>
+{% if kind in ['services','companies'] %}<p class="field-help"><a href="/admin/catalog/airlines">ثبت و مدیریت نام و لوگوی شرکت‌های حمل‌ونقل</a> · شرکت نوع اتوبوس را ثبت و منتشر کنید تا در سرویس‌ها قابل انتخاب باشد.</p>{% endif %}
 {% if kind in ['services', 'page-content'] %}
 <nav class="panel form-actions" aria-label="محدوده اتوبوس">{% for key,label in [('', 'همه'), ('domestic', 'داخلی'), ('international', 'خارجی')] %}<a class="button {{ 'primary' if scope_filter==key }}" href="/admin/buses/{{ kind }}{% if key %}?scope={{ key }}{% endif %}" {% if scope_filter==key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
 {% if kind=='services' %}<div class="panel scope-guide"><b>داخلی: مسیر بین شهرهای ایران · خارجی: مسیر بین دو کشور</b><p>ملیت مسافر نوع سفر را تغییر نمی‌دهد. کشور و منطقه زمانی را در شهرها، سپس پایانه‌ها را ثبت کنید. نرخ سرویس داخلی تومانی است؛ برای خارجی ارز، ساعت محلی، مدارک و شرایط عبور از مرز را مشخص کنید.</p></div>{% endif %}
 {% endif %}
 <section class="panel"><h2>{{ 'ویرایش '+item.title if item else 'ثبت مورد جدید' }}</h2>
-<form method="post" action="/admin/buses/{{ kind }}/save" enctype="multipart/form-data" class="form-grid" data-bus-form>
+<form method="post" action="/admin/buses/{{ kind }}/save" enctype="multipart/form-data" class="form-grid" data-bus-form {% if kind=='services' %}data-travel-editor="buses"{% endif %}>
 {{ token() }}<input type="hidden" name="id" value="{{ item.id if item else '' }}"><input type="hidden" name="version" value="{{ item.version if item else '' }}">
 <label>عنوان<input name="title" value="{{ item.title if item else '' }}" maxlength="240" required></label><label>وضعیت انتشار<select name="status">{% for key,label in [('draft','پیش‌نویس'),('published','منتشرشده'),('archived','بایگانی')] %}<option value="{{ key }}" {{ 'selected' if item and item.status==key }}>{{ label }}</option>{% endfor %}</select></label><label>ترتیب نمایش<input name="sort_order" type="number" value="{{ item.sort_order if item else 0 }}"></label>
-{% for group, grouped in fields|groupby('group') %}<fieldset class="wide form-grid"><legend>{{ group }}</legend>{% for f in grouped %}{% set value=values.get(f.key) %}
+{% if kind=='services' %}<nav class="editor-nav wide" aria-label="بخش‌های فرم">{% for group, grouped in editor_groups %}<a href="#editor-bus-{{ loop.index }}">{{ loop.index|fa }}. {{ group }}</a>{% endfor %}</nav>{% endif %}
+{% for group, grouped in (editor_groups if kind=='services' else fields|groupby('group')) %}{% if kind=='services' %}<section class="wide editor-section" id="editor-bus-{{ loop.index }}" data-editor-section="bus-{{ loop.index }}"><header><span class="editor-step">{{ loop.index|fa }}</span><div><h2>{{ group }}</h2></div></header><div class="form-grid">{% else %}<fieldset class="wide form-grid"><legend>{{ group }}</legend>{% endif %}{% for f in grouped %}{% set value=values.get(f.key) %}
 <div class="{{ 'wide' if f.type in ['textarea','repeat'] else '' }}" data-bus-field="{{ f.key }}">
 {% if f.type=='repeat' %}<fieldset class="repeat" data-repeat data-fields='{{ f.options|tojson }}'><legend>{{ f.label }}</legend><input type="hidden" name="{{ f.key }}" value='{{ (value or [])|tojson }}'><div class="repeat-rows"></div><button type="button" class="button small" data-add-row>+ افزودن ردیف جدید</button></fieldset>
 {% else %}<label>{{ f.label }}{% if f.required %}<small>ضروری برای انتشار</small>{% endif %}
@@ -18,7 +20,7 @@
 {% elif f.type=='textarea' %}<textarea name="{{ f.key }}" rows="3" maxlength="8000">{{ value or '' }}</textarea>
 {% elif f.type=='file' %}<input type="file" name="{{ f.key }}" accept="image/png,image/jpeg,image/webp">{% if value %}<a href="/admin/files/{{ value }}">تصویر فعلی</a>{% endif %}
 {% else %}<input name="{{ f.key }}" type="{{ f.type }}" value="{{ value if value is not none else '' }}" {% if f.type=='number' %}min="{{ 3000 if f.key=='deposit_bps' else 0 }}" {% if f.key in ['deposit_bps','interest_bps'] %}max="10000"{% endif %} step="1"{% endif %} {% if f.type=='text' %}maxlength="8000"{% endif %}>{% endif %}</label>{% endif %}
-{% if f.help %}<p class="field-help">{{ f.help }}</p>{% endif %}</div>{% endfor %}</fieldset>{% endfor %}
+{% if f.help %}<p class="field-help">{{ f.help }}</p>{% endif %}</div>{% endfor %}{% if kind=='services' %}</div>{% include 'catalog-preview.html' %}</section>{% else %}</fieldset>{% endif %}{% endfor %}
 {% if kind=='services' %}
 <fieldset class="wide bus-plan"><legend>طرح اقساط اتوبوس · پیش‌فرض ۶ ماه</legend>
   <p>نرخ پیش‌پرداخت و سود ماهانه را در «قیمت و اقساط» تنظیم کنید؛ پیش‌پرداخت کمتر از ۳۰٪ پذیرفته نمی‌شود.</p>
@@ -32,4 +34,5 @@
 <section class="panel"><h2>موارد ثبت‌شده{% if scope_filter %} · {{ 'خارجی' if scope_filter=='international' else 'داخلی' }}{% endif %}</h2>{% for row in items %}<div class="list-row"><div><b>{{ row.title }}</b><small>{% if kind in ['services', 'page-content'] %} · {{ {'domestic':'داخلی','international':'خارجی'}.get(row.details.get('scope'), 'مشترک' if kind=='page-content' else 'تعیین نشده') }}{% endif %} · {{ {'draft':'پیش‌نویس','published':'منتشرشده','archived':'بایگانی'}[row.status] }}</small></div><a class="button small" href="?edit={{ row.id }}{% if scope_filter %}&amp;scope={{ scope_filter }}{% endif %}">ویرایش</a></div>{% else %}<p class="empty">هنوز موردی در این محدوده ثبت نشده است.</p>{% endfor %}</section>
 <link rel="stylesheet" href="/admin/static/buses.css?v=1">
 <script src="/admin/static/buses.js?v=3" defer></script>
+{% if kind=='services' %}<script type="application/json" data-editor-relations>{{ preview_relations|tojson }}</script><link rel="stylesheet" href="/admin/static/catalog-editor.css?v={{ asset_versions['catalog-editor.css'] }}"><script src="/admin/static/catalog-editor.js?v={{ asset_versions['catalog-editor.js'] }}" defer></script>{% endif %}
 {% endblock %}

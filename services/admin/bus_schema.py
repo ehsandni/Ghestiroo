@@ -9,7 +9,7 @@ SCHEMA = {
     "cities": ("شهرها", [field("country", "کد دوحرفی کشور", required=True, help="مانند IR؛ نام شهر را در عنوان وارد کنید."), field("timezone", "منطقه زمانی", required=True, help="مانند Asia/Tehran یا Europe/Istanbul")]),
     "terminals": ("پایانه‌ها", [field("city", "شهر", "cities", required=True), field("address", "نشانی پایانه", "textarea", required=True)]),
     "points": ("محل سوارشدن و پیاده‌شدن", [field("terminal", "پایانه مرتبط", "terminals", required=True), field("address", "نشانی دقیق", "textarea", required=True)]),
-    "companies": ("شرکت‌ها و تعاونی‌ها", [field("description", "توضیحات", "textarea")]),
+    "companies": ("شرکت‌ها و تعاونی‌ها", [field("description", "توضیحات", "textarea"), field("image", "لوگوی شرکت", "file", help="یک بار آپلود کنید؛ در تمام سرویس‌های این شرکت نمایش داده می‌شود.")]),
     "types": ("نوع اتوبوس", [field("model", "مدل وسیله"), field("grade", "رده خدمات", help="مانند VIP؛ امکانات هر سرویس جداگانه ثبت می‌شود.")]),
     "layouts": ("الگوهای صندلی", [
         field("columns", "تعداد ستون با احتساب راهرو", "number", required=True, default=5),
@@ -26,7 +26,7 @@ SCHEMA = {
     ]),
     "services": ("سرویس‌های تاریخ‌دار", [
         field("scope", "محدوده", "select", required=True, options=[("domestic", "داخلی"), ("international", "خارجی")], default="domestic"),
-        field("company", "شرکت یا تعاونی", "companies", required=True), field("vehicle", "نوع اتوبوس", "types"),
+        field("company", "شرکت یا تعاونی", "companies", required=True, help="شرکت‌های نوع اتوبوس در «ایرلاین‌ها و شرکت‌ها» نیز قابل انتخاب‌اند؛ نام و لوگو از همان رکورد خوانده می‌شود."), field("vehicle", "نوع اتوبوس", "types"),
         field("origin", "پایانه مبدأ", "terminals", required=True), field("destination", "پایانه مقصد", "terminals", required=True),
         field("boarding", "محل سوارشدن متفاوت", "points", help="فقط محل تعریف‌شده متعلق به پایانه مبدأ."), field("alighting", "محل پیاده‌شدن متفاوت", "points"),
         field("departure", "زمان حرکت از محل سوارشدن", required=True, help="ISO با اختلاف ساعت: 2030-01-10T23:00:00+03:30", group="زمان سفر"),
@@ -36,7 +36,7 @@ SCHEMA = {
         field("border_note", "توضیح تأخیر مرزی", "textarea", group="زمان سفر"),
         field("stops", "توقف‌های مسیر", "repeat", options=[("place", "محل توقف", "text"), ("note", "توضیح", "text")], help="توقف به‌تنهایی مجوز سوارشدن نیست.", group="زمان سفر"),
         field("availability", "وضعیت عرضه", "select", required=True, options=AVAILABILITY, default="on_request", group="عرضه و صندلی"),
-        field("max_passengers", "سقف مسافر هر درخواست (۱ تا ۲۰)", "number", required=True, default=6, group="عرضه و صندلی"),
+        field("max_passengers", "سقف مسافر هر درخواست (۱ تا ۲۰)", "number", required=True, default=20, group="عرضه و صندلی"),
         field("deadline", "مهلت ثبت درخواست", help="ISO همراه منطقه زمانی؛ خالی یعنی تا زمان حرکت.", group="عرضه و صندلی"),
         field("inventory", "منبع موجودی", "select", required=True, options=[("manual", "دستی؛ تخصیص با استعلام"), ("snapshot", "نقشه و موجودی تأییدشده با مهلت اعتبار")], default="manual", group="عرضه و صندلی"),
         field("inventory_source", "مرجع خصوصی موجودی", group="عرضه و صندلی"),
