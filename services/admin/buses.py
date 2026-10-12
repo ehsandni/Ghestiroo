@@ -14,6 +14,7 @@ from .finance import audit, fail
 from .storage import save_upload
 from .catalog_service import digits, safe_link
 from .bus_schema import SCHEMA
+from .catalog_editor import bus_sections, editor_relations
 from .bus_rules import records, catalog_query, validate, public_offer, quote, digest, age_on, group_money, instant, INSTALLMENT_MONTHS, DEFAULT_MONTHS
 
 
@@ -152,7 +153,7 @@ def register_buses(app, render, redirect):
         if kind == "services" and values.get("cash_price"):
             preview = group_money(values, values["cash_price"], 1, 1)
             previews = {months:group_money(values, values["cash_price"], 1, 1, months=months) for months in INSTALLMENT_MONTHS}
-        return render(request, db, "buses.html", title=SCHEMA[kind][0], active="buses", schema=SCHEMA, kind=kind, fields=SCHEMA[kind][1], values=values, item=item, preview=preview,
+        return render(request, db, "buses.html", title=SCHEMA[kind][0], active="buses", schema=SCHEMA, kind=kind, fields=SCHEMA[kind][1], values=values, item=item, preview=preview, editor_groups=bus_sections(SCHEMA[kind][1]), preview_relations=editor_relations(rows.values()) if kind=='services' else {},
                       previews=previews, default_months=DEFAULT_MONTHS, installment_months=INSTALLMENT_MONTHS, scope_filter=scope_filter, relation_labels=relation_labels, items=sorted(listed, key=lambda r:(r.sort_order, r.title)), relations={k:[r for r in rows.values() if (r.kind == "bus-"+k or (k == "companies" and r.kind == "airlines")) and r.status != "archived"] for k in SCHEMA})
 
     @app.post("/admin/buses/{kind}/save")

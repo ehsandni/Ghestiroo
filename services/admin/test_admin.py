@@ -1256,3 +1256,73 @@ def test_login_history_cleanup_keeps_account_and_exact_seven_day_boundary(client
         assert account.last_login_at.replace(tzinfo=timezone.utc) == boundary-timedelta(seconds=1)
         assert account.password_hash == 'preserved'
         assert prune_login_events(db,at) == 0
+
+
+# Travel-editor previews use disposable fixtures and must never write a catalog row.
+def test_editor_sections_preserve_fields_and_metadata_privacy(client):
+    from .catalog_editor import EDITOR_KINDS, editor_sections, editor_relations
+    for kind in EDITOR_KINDS:
+        fields = CATALOG[kind]["fields"] + [dict(key="custom_new", label="افزوده", type="text")]
+        parts = editor_sections(kind, fields)
+        keys = [f["key"] for part in parts for f in part["fields"]]
+        assert len(keys) == len(set(keys)) == len(fields)
+        assert set(keys) == {f["key"] for f in fields}
+        assert next(p for p in parts if p["key"] == "extra")["fields"][-1]["key"] == "custom_new"
+        assert client.get("/admin/catalog/"+kind).status_code == 200
+    assert editor_sections("visas", CATALOG["visas"]["fields"]) == []
+    flight_page = client.get("/admin/catalog/tickets").text
+    assert "تومان؛ تور داخلی" not in flight_page and "جمع کل پیشنهاد ۱۲ماهه" not in flight_page
+    assert "جمع کل پیشنهاد" in flight_page
+    row = Catalog(id="metadata-only",kind="airlines",title="شرکت",status="published",
+                  details={"image":"logo-id","transport":"flight","internal_note":"PRIVATE","price_source":"PRIVATE"})
+    assert editor_relations([row])[row.id] == dict(title="شرکت",status="published",kind="airlines",image="logo-id",transport="flight")
+    for path in ["/admin/users", "/admin/installments", "/admin/catalog/visas"]:
+        assert "catalog-editor.js" not in client.get(path).text
+
+
+def test_editor_preview_is_authorized_and_read_only(client):
+    import runpy
+    from copy import deepcopy
+    from .models import Activity
+    from . import train_rules, bus_rules
+    root = Path(__file__).resolve().parents[2]
+    with SessionLocal.begin() as db:
+        rail = runpy.run_path(str(root/"tests/trains/fixtures.py"))["seed"](db, prefix="editor-rail-")
+        bus = runpy.run_path(str(root/"tests/buses/fixtures.py"))["seed"](db)
+        original_rail = deepcopy(rail["out"].details)
+        original_bus = deepcopy(bus["bus-foreign"].details)
+        expected_rail = train_rules.public_offer(db, rail["out"])["adult_quote"]
+        expected_bus = bus_rules.public_offer(bus["bus-foreign"], bus)["installment_quotes"]["6"]
+    def snapshot():
+        with SessionLocal() as db:
+            return (db.scalar(select(func.count()).select_from(Catalog)), db.scalar(select(func.count()).select_from(Activity)),
+                    db.get(Catalog,"editor-rail-out").version, deepcopy(db.get(Catalog,"editor-rail-out").details),
+                    db.get(Catalog,"bus-foreign").version, deepcopy(db.get(Catalog,"bus-foreign").details))
+    def form(details):
+        return {k:json.dumps(v) if isinstance(v,list) else "on" if v is True else "" if v is False or v is None else str(v) for k,v in details.items()}
+    before = snapshot()
+    for kind, values, expected in [("trains",form(original_rail),expected_rail),("buses",form(original_bus),expected_bus)]:
+        response = post(client, "/admin/editor/preview/"+kind, values)
+        assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
+        assert response.json()["quote"] == expected
+        assert "PRIVATE" not in response.text and "fixture only" not in response.text
+    changed = post(client, "/admin/editor/preview/trains", {**form(original_rail),"adult_fare":"3000000"}).json()
+    assert changed["quote"]["total"] == 3756000
+    for kind, values in [("trains",{"extras":"{bad-json"}),("trains",{"adult_fare":"NaN"}),
+                         ("trains",{"extras":'[1]'}),("buses",{**form(original_bus),"preview_months":"120"}),
+                         ("buses",{**form(original_bus),"scope":"domestic"})]:
+        result = post(client, "/admin/editor/preview/"+kind, values).json()
+        assert result["ready"] is False and result["quote"] is None
+    assert snapshot() == before
+    assert client.post("/admin/editor/preview/trains",data=form(original_rail)).status_code == 403
+    assert post(client,"/admin/editor/preview/unknown").status_code == 404
+    with TestClient(app,follow_redirects=False) as anonymous:
+        assert anonymous.post("/admin/editor/preview/trains").headers["location"] == "/admin/login"
+    token = csrf(client.get("/admin"))
+    with SessionLocal.begin() as db:
+        owner = db.scalar(select(Staff).where(Staff.username=="testowner")); owner.role = "finance"
+    try:
+        assert client.post("/admin/editor/preview/trains",data={"csrf":token}).status_code == 403
+    finally:
+        with SessionLocal.begin() as db:
+            db.scalar(select(Staff).where(Staff.username=="testowner")).role = "owner"
