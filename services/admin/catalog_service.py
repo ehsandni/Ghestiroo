@@ -134,6 +134,10 @@ async def save_record(db,user,kind,data,item=None):
             if values.get("status") == "published" and bool(link) != bool(details.get("link_label")):
                 fail("لینک دکمه و متن آن را با هم وارد کنید.")
     if kind == "tickets":
+        if "title_mode" in data:
+            if data.get("title_mode") not in {"auto", "manual"}:
+                fail("حالت عنوان معتبر نیست.")
+            details["title_mode"] = data.get("title_mode")
         if item and item.details.get("cash_price") and details.get("transport") == "flight" and not details.get("cash_price"):
             fail("برای حفظ شرایط اقساط، قیمت نقدی این پرواز را حذف نکنید؛ مبلغ معتبر جدید وارد کنید.")
         validate_flight(details, values)

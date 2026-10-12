@@ -107,6 +107,7 @@ jobs:
       - run: pnpm exec playwright test --config playwright.flights.config.ts --output test-results/flights
       - run: pnpm exec playwright test --config playwright.company-logos.config.ts --output test-results/company-logos
       - run: pnpm exec playwright test --config playwright.hotels.config.ts --output test-results/hotels
+      - run: pnpm exec playwright test --config playwright.catalog-editor.config.ts --output test-results/catalog-editor
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

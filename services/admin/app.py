@@ -29,12 +29,13 @@ from .website_users import register_website_users
 from .journey import register_journey, latest_passengers, passenger_payload, submit_passengers, travel_selection, PASSENGER_STATES
 from .pricing import change_prices, PRICE_FIELDS
 from .catalog_fields import catalog_config, definitions, public_details, save_field, toggle_builtin, protected, FIELD_TYPES
+from .catalog_editor import editor_sections, editor_relations
 
 HERE=Path(__file__).parent
 templates=Jinja2Templates(directory=HERE/"templates")
 templates.env.globals.update(CATALOG=CATALOG,ROLES=ROLES,STATES=STATES,PASSENGER_STATES=PASSENGER_STATES,can=lambda user,p: user and p in PERMISSIONS.get(user.role,set()))
 templates.env.globals.update(SCOPES=SCOPES,TRANSPORTS=TRANSPORTS,field_active=field_active,field_required=field_required,scope_label=scope_label)
-templates.env.globals["asset_versions"]={name:hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12] for name in ["admin.js","admin.css"]}
+templates.env.globals["asset_versions"]={name:hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12] for name in ["admin.js","admin.css","catalog-editor.js","catalog-editor.css"]}
 templates.env.filters["money"]=lambda n: f"{int(n or 0):,}".translate(str.maketrans("0123456789,","۰۱۲۳۴۵۶۷۸۹٬"))
 templates.env.filters["fa"]=lambda n: str(n).translate(str.maketrans("0123456789","۰۱۲۳۴۵۶۷۸۹"))
 
@@ -171,7 +172,11 @@ def catalog_page(request:Request,kind:str,db=Depends(session,scope="function")):
         if transport_filter: values["transport"] = transport_filter
     if kind == "flight-content" and item and not values.get("placement"):
         values["placement"] = "guide"
-    return render(request,db,"catalog.html",title=config["title"],active=kind,kind=kind,config=config,items=items,item=item,values=defaults(kind,values),relations=relations,q=q,page=page,total=total,scoped=kind in SCOPED_KINDS,scope_filter=scope_filter,transport_filter=transport_filter)
+    editor = editor_sections(kind, config["fields"])
+    preview_rows = [row for rows in relations.values() for row in rows] if editor else []
+    if kind == "trains":
+        preview_rows += list(db.scalars(select(Catalog).where(Catalog.kind == "airlines", Catalog.status != "archived")))
+    return render(request,db,"catalog.html",title=config["title"],active=kind,kind=kind,config=config,items=items,item=item,values=defaults(kind,values),relations=relations,q=q,page=page,total=total,scoped=kind in SCOPED_KINDS,scope_filter=scope_filter,transport_filter=transport_filter,editor=editor,preview_relations=editor_relations(preview_rows))
 
 @app.get("/admin/catalog-fields/{kind}",response_class=HTMLResponse)
 def catalog_fields_page(request:Request,kind:str,db=Depends(session,scope="function")):
@@ -844,3 +849,5 @@ from .buses import register_buses
 register_buses(app, render, redirect)
 from .hotel_routes import register_hotels
 register_hotels(app)
+from .catalog_editor import register_editor
+register_editor(app)
