@@ -1,56 +1,133 @@
 "use client";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { PassengerDetails, type PassengerSubmission } from "./passenger-details";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { PassengerDetails } from "./passenger-details";
 import { usePurchaseGuard } from "@/components/purchase-guard";
+import { MonthlyInstallments } from "../monthly-installments";
+import { PurchaseDetails } from "@/components/purchase-details";
+import { activeInstallments, caseInstallmentPlan, matchesFinanceView, type FinanceCase, type FinanceView } from "./finance-model";
 import styles from "./requests.module.css";
 
-type Case = { travel_date?: string; travel_snapshot?: {scope?: "domestic" | "international"; room?: string; board?: string; hotel?: {title: string}; departure?: {departure: string; return_date: string; external_id: string}}; passenger_submission?: PassengerSubmission; id: string; code: string; title: string; state: string; state_label: string; total: number; down_payment: number; fee: number; months: number; guarantee_amount: number; original_required: boolean; terms: string; received: number; first_due: string; contract_accepted: boolean; booking_state: string; guarantee_note: string; payments: { id: string; kind: string; amount: number; status: string; note: string }[]; installments: { number: number; due: string; amount: number; paid: number }[]; files: { id: string; name: string }[] };
-type Data = { cases: Case[]; notifications: string[]; bank: Record<string, string>; summary?: { purchases: number; outstanding: number; overdue: number; paid: number; pending_payments: number; refunded: number; pending_refunds: number } };
+type Data = { cases: FinanceCase[]; notifications: string[]; bank: Record<string, string>; gateway?: { available: boolean; reason: string }; summary?: { purchases: number; outstanding: number; overdue: number; paid: number; pending_payments: number; refunded: number; pending_refunds: number } };
 const money = (value: number) => value.toLocaleString("fa-IR") + " تومان";
-const dates = (value: string) => new Date(value).toLocaleDateString("fa-IR");
+const dates = (value: string) => Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleDateString("fa-IR", { timeZone: "Asia/Tehran" }) : "هنوز تعیین نشده";
+const messages: Record<FinanceView, { title: string; description: string }> = {
+  all: { title: "هنوز پرونده‌ای به حساب تو متصل نشده", description: "پس از انتخاب سفر و تأیید برنامهٔ پرداخت، پروندهٔ خریدت اینجا قرار می‌گیرد." },
+  unpaid: { title: "خریدی در انتظار تکمیل ندارید", description: "خریدهای تأییدشده تا تکمیل پیش‌پرداخت و تأیید چک در این بخش باقی می‌مانند. خریدهای فعال را در «اقساط من» ببینید." },
+  installments: { title: "هنوز برنامهٔ اقساط فعالی ندارید", description: "پس از تأیید پیش‌پرداخت و تأیید نهایی چک توسط کارشناس، برنامهٔ دقیق ماه‌ها و سررسیدها در این بخش فعال می‌شود." },
+  orders: { title: "خرید قبلی برای نمایش ندارید", description: "سوابق خریدهای صادرشده، تسویه‌شده و لغوشده در این بخش نگهداری می‌شود." },
+};
 
-export function FinanceRequests() {
+export function FinanceRequests({ view = "all" }: { view?: FinanceView }) {
   const { run, show, pending: checking } = usePurchaseGuard();
   const [data, setData] = useState<Data | null>(null), [error, setError] = useState(""), [message, setMessage] = useState(""), [busy, setBusy] = useState(false);
-  const reload = useCallback(async () => {
-    try { const response = await fetch("/api/finance/cases", { cache: "no-store" }); const result = await response.json(); if (!response.ok) throw new Error(result.detail); setData(result); setError(""); }
-    catch (e) { setError(e instanceof Error ? e.message : "دریافت اطلاعات انجام نشد."); }
+  const [sessionRequired, setSessionRequired] = useState(false);
+  const inFlight = useRef(false), privateSessionLost = useRef(false), refreshController = useRef<AbortController | null>(null), attempts = useRef<Record<string, string>>({});
+  const clearPrivateView = useCallback(() => {
+    privateSessionLost.current = true;
+    setData(null); setMessage(""); setSessionRequired(true); attempts.current = {};
+    setError("نشست شما پایان یافته است؛ برای مشاهدهٔ اطلاعات مالی دوباره وارد حساب شوید.");
   }, []);
-  useEffect(() => { void reload(); }, [reload]);
+  const reload = useCallback(async (quiet = false) => {
+    if (quiet && refreshController.current) return;
+    refreshController.current?.abort();
+    const controller = new AbortController(); refreshController.current = controller;
+    try {
+      const response = await fetch("/api/finance/cases", { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30_000)]) });
+      const result = await response.json();
+      if (response.status === 401) { if (!controller.signal.aborted) clearPrivateView(); return; }
+      if (!response.ok) throw new Error(typeof result.detail === "string" ? result.detail : "دریافت اطلاعات انجام نشد.");
+      if (!controller.signal.aborted) { setData(result); setSessionRequired(false); if (!quiet || privateSessionLost.current) setError(""); privateSessionLost.current = false; }
+    } catch (reason) { if (!quiet && !controller.signal.aborted) setError(reason instanceof Error ? reason.message : "دریافت اطلاعات انجام نشد."); }
+    finally { if (refreshController.current === controller) refreshController.current = null; }
+  }, [clearPrivateView]);
+  useEffect(() => {
+    void reload();
+    const refresh = () => { if (document.visibilityState === "visible" && !inFlight.current) void reload(true); };
+    const timer = window.setInterval(refresh, 20_000);
+    window.addEventListener("focus", refresh); document.addEventListener("visibilitychange", refresh);
+    return () => { refreshController.current?.abort(); refreshController.current = null; window.clearInterval(timer); window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", refresh); };
+  }, [reload]);
+
   async function submit(event: FormEvent<HTMLFormElement>, id: string, action: string) {
-    event.preventDefault(); if (busy || checking) return;
-    const form = event.currentTarget; const body = new FormData(form);
+    event.preventDefault(); if (inFlight.current || checking) return;
+    const form = event.currentTarget, body = new FormData(form);
     const save = () => submitEligible(form, body, id, action);
-    if (["accept", "passengers"].includes(action)) await run(save, { returnTo: `/dashboard/requests#case-${id}` });
+    if (["accept", "passengers"].includes(action)) { if (!await run(save, { returnTo: `/dashboard/requests#case-${id}` })) await reload(true); }
     else await save();
   }
   async function submitEligible(form: HTMLFormElement, body: FormData, id: string, action: string) {
-    setBusy(true); setError(""); setMessage("");
+    if (inFlight.current) return;
+    inFlight.current = true; setBusy(true); setError(""); setMessage("");
     try {
-      const response = await fetch(`/api/finance/cases/${id}/${action}`, { method: "POST", body });
+      if (action === "gateway") { attempts.current[id] ||= crypto.randomUUID(); body.set("submission_key", attempts.current[id]); }
+      const response = await fetch(`/api/finance/cases/${id}/${action}`, { method: "POST", body, signal: AbortSignal.timeout(30_000) });
       const result = await response.json();
-      if (response.status === 401) show({ status: "unauthenticated" });
+      if (response.status === 401) { refreshController.current?.abort(); clearPrivateView(); show({ status: "unauthenticated" }); }
       else if (result.code === "PROFILE_REQUIRED") show({ status: "incomplete", missing: [] });
-      if (!response.ok) throw new Error(result.detail || "ثبت درخواست انجام نشد.");
-      form.reset(); setMessage(action === "accept" ? "قرارداد پذیرفته شد؛ پرونده برای رزرو ارسال شد." : action === "passengers" ? "اطلاعات مسافران ثبت شد و منتظر بررسی عملیات است." : "مدارک ثبت شد و منتظر بررسی واحد مالی است."); await reload();
-    } catch (e) { setError(e instanceof Error ? e.message : "ثبت درخواست انجام نشد."); } finally { setBusy(false); }
+      if (!response.ok) {
+        if (action === "gateway" && response.status === 409) { delete attempts.current[id]; await reload(true); }
+        throw new Error(typeof result.detail === "string" ? result.detail : "ثبت درخواست انجام نشد.");
+      }
+      if (action === "gateway") {
+        // Only the authenticated server supplies the destination; URL parameters never confirm payment.
+        const destination = new URL(result.redirect_url);
+        if (destination.protocol !== "https:" || destination.username || destination.password) throw new Error("نشانی امن درگاه دریافت نشد؛ با پشتیبانی تماس بگیرید.");
+        window.location.assign(destination.href); return;
+      }
+      form.reset();
+      setMessage(action === "accept" ? "قرارداد پذیرفته شد؛ پرونده برای رزرو ارسال شد." : action === "passengers" ? "اطلاعات مسافران ثبت شد و منتظر بررسی عملیات است." : "مدارک ثبت شد و منتظر بررسی واحد مالی است.");
+      await reload();
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "ثبت درخواست انجام نشد."); }
+    finally { inFlight.current = false; setBusy(false); }
   }
-  return <><div aria-live="polite">{error && <p className={styles.error} role="alert">{error} <button onClick={reload}>تلاش دوباره</button></p>}{message && <p className={styles.success}>{message}</p>}</div>{!data && !error && <p>در حال دریافت پرونده‌ها…</p>}{data?.cases.length === 0 && <section className={styles.card}><h2>هنوز پرونده‌ای به حساب تو متصل نشده</h2><p>کارشناس فروش پس از انتخاب سفر و تعیین شرایط، پرونده را به حسابت متصل می‌کند.</p><a href="/contact">تماس با کارشناس سفر ←</a></section>}
-    {data?.summary && <section className={styles.card} aria-label="خلاصه وضعیت مالی"><h2>خلاصه وضعیت مالی</h2><div className={styles.facts}><p>خرید با قرارداد پذیرفته‌شده<strong>{data.summary.purchases.toLocaleString("fa-IR")}</strong></p><p>ماندهٔ اقساط<strong>{money(data.summary.outstanding)}</strong></p><p>اقساط سررسیدگذشته<strong>{money(data.summary.overdue)}</strong></p><p>کل پرداخت تأییدشده<strong>{money(data.summary.paid)}</strong></p><p>رسید در انتظار بررسی<strong>{money(data.summary.pending_payments)}</strong></p><p>استرداد انجام‌شده<strong>{money(data.summary.refunded)}</strong></p><p>استرداد در انتظار تکمیل<strong>{money(data.summary.pending_refunds)}</strong></p></div><p className={styles.notice}>ماندهٔ اقساط فقط شامل اقساط ثبت‌شدهٔ پرونده‌های لغونشده است؛ رسید تأییدنشده آن را کاهش نمی‌دهد. مبلغ سررسیدگذشته بخشی از همین مانده است.</p></section>}
-    {data?.cases.map(item => <article className={styles.card} key={item.id} id={`case-${item.id}`}><div className={styles.heading}><div><small>{item.code}</small><h2>{item.title}</h2></div><span>{item.state_label}</span></div><div className={styles.facts}><p>قیمت خدمت<strong>{money(item.total)}</strong></p><p>پیش‌پرداخت<strong>{money(item.down_payment)}</strong></p><p>تعداد اقساط<strong>{item.months.toLocaleString("fa-IR")} ماه</strong></p><p>کل مبلغ پرداختی<strong>{money(item.total + item.fee)}</strong></p></div><details><summary>شرایط پیشنهاد و قرارداد</summary><p className={styles.terms}>{item.terms}</p><p>مبلغ چک ضمانت: {money(item.guarantee_amount)} · {item.original_required ? "دریافت اصل چک الزامی است." : "دریافت اصل چک الزامی نیست."}</p><p>اولین سررسید: {dates(item.first_due)}</p></details>
-    {item.travel_snapshot && <p className={styles.notice}>جزئیات توافق سفر: {item.travel_snapshot.scope && `${item.travel_snapshot.scope === "domestic" ? "داخلی" : "خارجی"} · `}{item.travel_snapshot.departure ? `رفت ${dates(item.travel_snapshot.departure.departure)}` : item.travel_date ? dates(item.travel_date) : "تاریخ در شرایط پرونده"}{item.travel_snapshot.hotel && ` · هتل ${item.travel_snapshot.hotel.title}`}{item.travel_snapshot.room && ` · اتاق ${item.travel_snapshot.room}`}{item.travel_snapshot.board && ` · خدمات ${item.travel_snapshot.board}`}</p>}
-    {item.guarantee_note && <p className={styles.notice}>نتیجه بررسی ضمانت: {item.guarantee_note}</p>}
-    {["awaiting_deposit", "deposit_review"].includes(item.state) && <section className={styles.step}><h3>۱. ثبت رسید پیش‌پرداخت</h3>{data.bank.bank ? <p>بانک {data.bank.bank} · به نام {data.bank.holder}<br />شبا: <bdi>{data.bank.iban}</bdi><br />شماره حساب: <bdi>{data.bank.account}</bdi></p> : <p>برای دریافت اطلاعات حساب مقصد با کارشناس تماس بگیر؛ اطلاعات بانکی هنوز ثبت نشده است.</p>}<p>وصول تأییدشده: {money(item.received)}. ثبت تصویر رسید به معنی تأیید وصول نیست.</p><PaymentForm id={item.id} kind="deposit" submit={submit} busy={busy} amount={Math.max(0, item.down_payment - item.received)} /></section>}
-    {["awaiting_guarantee", "correction", "guarantee_rejected"].includes(item.state) && <section className={styles.step}><h3>۲. بارگذاری چک ضمانت</h3><p>مبلغ لازم: {money(item.guarantee_amount)}</p><form className={styles.form} onSubmit={event => submit(event, item.id, "guarantee")}>
-    {[["holder", "نام صاحب چک"], ["national_id", "کد ملی صاحب چک"], ["bank", "نام بانک"], ["sayad", "شناسه صیادی ۱۶ رقمی"], ["amount", "مبلغ چک به تومان"], ["due", "تاریخ چک"], ["beneficiary", "نام ذی‌نفع"]].map(([key, label]) => <label key={key}>{label}<input name={key} type={key === "amount" ? "number" : key === "due" ? "date" : "text"} defaultValue={key === "amount" ? item.guarantee_amount : ""} required /></label>)}<label>تصویر چک یا PDF<input type="file" name="file" required accept="image/png,image/jpeg,image/webp,application/pdf" /></label><button disabled={busy}>ارسال برای بررسی مالی</button></form></section>}
-    {item.state === "approved" && <section className={styles.step}><h3>۳. پذیرش قرارداد و ادامه رزرو</h3><p>پیش‌پرداخت و ضمانت توسط مالی تأیید شده است. شرایط بالا را مرور کن.</p><form onSubmit={event => submit(event, item.id, "accept")}><label className={styles.checkbox}><input type="checkbox" name="accepted" value="yes" required /> شرایط همین پرونده، مبلغ تعهد و برنامه اقساط را خواندم و می‌پذیرم.</label><button disabled={busy}>پذیرش قرارداد و درخواست رزرو</button></form></section>}
-    {item.installments.length > 0 && <section className={styles.step}><h3>برنامه اقساط</h3><div className={styles.table}><table><thead><tr><th>قسط</th><th>سررسید</th><th>مبلغ</th><th>مانده</th></tr></thead><tbody>{item.installments.map(i => <tr key={i.number}><td>{i.number.toLocaleString("fa-IR")}</td><td>{dates(i.due)}</td><td>{money(i.amount)}</td><td>{money(i.amount - i.paid)}</td></tr>)}</tbody></table></div>{item.installments.some(i => i.paid < i.amount) && <><p>پرداخت به ترتیب از قدیمی‌ترین سررسید تخصیص داده می‌شود.</p><PaymentForm id={item.id} kind="installment" submit={submit} busy={busy} amount={item.installments.find(i => i.paid < i.amount)!.amount - item.installments.find(i => i.paid < i.amount)!.paid} /></>}</section>}
-    {item.passenger_submission && <PassengerDetails id={item.id} state={item.state} bookingState={item.booking_state} data={item.passenger_submission} submit={submit} busy={busy} />}
-    {item.payments.length > 0 && <details><summary>سوابق پرداخت و بررسی رسیدها</summary>{item.payments.map(p => <p key={p.id}>{money(p.amount)} · {({ pending: "در انتظار بررسی", approved: "وصول تأییدشده", rejected: "ردشده" })[p.status] || p.status}{p.note && ` — ${p.note}`}</p>)}</details>}
-    {item.files.length > 0 && <details><summary>مدارک پرونده</summary>{item.files.map(f => <p key={f.id}><a href={`/api/finance/files/${f.id}`}>{f.name}</a></p>)}</details>}</article>)}
-    {data && data.notifications.length > 0 && <section className={styles.card}><h2>پیام‌های پرونده</h2>{data.notifications.map((text, i) => <p className={styles.notice} key={i}>{text}</p>)}</section>}
-  </>;
+  const cases = data?.cases.filter(item => matchesFinanceView(item, view));
+  return <div className={styles.finance}>
+    <div className={styles.toolbar}><p>{view === "unpaid" ? "از پیش‌پرداخت تا تأیید چک؛ ادامهٔ خریدهای شما" : view === "installments" ? "برنامهٔ واقعی اقساط و وضعیت پرداخت‌های تأییدشده" : "جزئیات مالی و مراحل پرونده‌های شما"}</p><button type="button" onClick={() => void reload()} disabled={busy}>به‌روزرسانی وضعیت</button></div>
+    <div aria-live="polite">{error && <p className={styles.error} role="alert">{error} <button type="button" onClick={() => void reload()}>تلاش دوباره</button></p>}{message && <p className={styles.success}>{message}</p>}</div>
+    {sessionRequired && <p><Link href={`/login?next=${encodeURIComponent(view === "all" ? "/dashboard/requests" : `/dashboard?section=${view}`)}`}>ورود دوباره برای مشاهدهٔ پرونده‌ها</Link></p>}
+    {!data && !error && <p role="status">در حال دریافت پرونده‌ها…</p>}
+    {cases?.length === 0 && <section className={styles.card}><h2>{messages[view].title}</h2><p>{messages[view].description}</p><div className={styles.links}><Link href="/tours">انتخاب سفر تازه ←</Link><Link href={view === "unpaid" ? "/dashboard?section=installments" : "/dashboard?section=unpaid"}>{view === "unpaid" ? "مشاهدهٔ اقساط من" : "مشاهدهٔ پرداخت‌نشده‌ها"}</Link></div></section>}
+    {data?.summary && view !== "unpaid" && <section className={styles.card} aria-label="خلاصه وضعیت مالی"><h2>خلاصه وضعیت مالی حساب</h2><div className={styles.facts}><p>خرید با قرارداد پذیرفته‌شده<strong>{data.summary.purchases.toLocaleString("fa-IR")}</strong></p><p>ماندهٔ اقساط<strong>{money(data.summary.outstanding)}</strong></p><p>اقساط سررسیدگذشته<strong>{money(data.summary.overdue)}</strong></p><p>کل پرداخت تأییدشده<strong>{money(data.summary.paid)}</strong></p><p>رسید در انتظار بررسی<strong>{money(data.summary.pending_payments)}</strong></p><p>استرداد انجام‌شده<strong>{money(data.summary.refunded)}</strong></p><p>استرداد در انتظار تکمیل<strong>{money(data.summary.pending_refunds)}</strong></p></div><p className={styles.notice}>این خلاصه مربوط به کل حساب است. مانده فقط از پرداخت‌های تأییدشده محاسبه می‌شود؛ مبلغ سررسیدگذشته بخشی از همان مانده است.</p></section>}
+    {cases?.map(item => {
+      const modern = item.workflow === "checkout_v1";
+      const active = activeInstallments(item);
+      const gateway = item.gateway || data?.gateway;
+      const uploadAllowed = modern ? item.can_upload_guarantee === true : ["awaiting_guarantee", "correction", "guarantee_rejected"].includes(item.state);
+      return <article className={styles.card} key={item.id} id={`case-${item.id}`}>
+        <div className={styles.heading}><div><small>{item.code}</small><h2>{item.title}</h2></div><span>{item.state_label}</span></div>
+        {modern && <PurchaseStages item={item} />}
+        <div className={styles.facts}><p>{typeof item.checkout_snapshot?.quote?.cash === "number" ? "قیمت نقدی خدمت" : "مبلغ مبنای قرارداد"}<strong>{money(typeof item.checkout_snapshot?.quote?.cash === "number" ? item.checkout_snapshot.quote.cash : item.total)}</strong></p><p>پیش‌پرداخت<strong>{money(item.down_payment)}</strong></p><p>تعداد اقساط<strong>{item.months.toLocaleString("fa-IR")} ماه</strong></p><p>کل مبلغ پرداختی<strong>{money(item.total + item.fee)}</strong></p></div>
+        <details><summary>شرایط پیشنهاد و قرارداد</summary><p className={styles.terms}>{item.terms}</p><p>مبلغ چک ضمانت: {money(item.guarantee_amount)} · {item.original_required ? "دریافت اصل چک الزامی است." : "دریافت اصل چک الزامی نیست."}</p><p>{modern && !active ? "برآورد اولین سررسید" : "اولین سررسید"}: {dates(item.first_due)}</p>{modern && !active && <p>تاریخ قطعی قسط اول، یک ماه تقویمی پس از تأیید نهایی چک تعیین می‌شود.</p>}</details>
+        {item.travel_snapshot && <p className={styles.notice}>جزئیات توافق سفر: {item.travel_snapshot.scope && `${item.travel_snapshot.scope === "domestic" ? "داخلی" : "خارجی"} · `}{item.travel_snapshot.departure ? `رفت ${dates(item.travel_snapshot.departure.departure)}` : item.travel_date ? dates(item.travel_date) : "تاریخ در شرایط پرونده"}{item.travel_snapshot.hotel && ` · هتل ${item.travel_snapshot.hotel.title}`}{item.travel_snapshot.room && ` · اتاق ${item.travel_snapshot.room}`}{item.travel_snapshot.board && ` · خدمات ${item.travel_snapshot.board}`}</p>}
+        <PurchaseDetails snapshot={item.checkout_snapshot?.service || item.travel_snapshot} request={item.checkout_snapshot?.request} />
+        {item.guarantee_note && <p className={styles.notice}>نتیجه بررسی ضمانت: {item.guarantee_note}</p>}
+        {modern && item.requires_confirmation && item.request_id && <section className={styles.waiting}><h3>پیشنهاد خرید آمادهٔ تأیید شماست</h3><p>ابتدا مبلغ پیش‌پرداخت، مدت اقساط و شرایط پیشنهادی کارشناس را مرور و تأیید کنید.</p><Link href={`/checkout/${item.request_id}`}>مرور شرایط و تأیید خرید ←</Link></section>}
+        {modern && item.gateway?.status === "review" && <p className={styles.notice} role="status">نتیجهٔ تراکنش شما به بررسی مالی نیاز دارد. فعلاً پرداخت مجدد انجام ندهید و برای تعیین تکلیف با پشتیبانی در ارتباط باشید.</p>}
+        {modern && item.gateway?.status === "pending" && item.stage === "deposit" && <p className={styles.notice} role="status">یک تلاش پرداخت در انتظار نتیجه است؛ هنوز مبلغی تأیید نشده. وضعیت را به‌روز کنید؛ ادامهٔ پرداخت از همین پرونده، تلاش معتبر قبلی را بازیابی می‌کند.</p>}
+        {modern && item.gateway?.status === "failed" && item.stage === "deposit" && <p className={styles.notice}>پرداخت قبلی تأیید نشد و بدهی تغییر نکرده است. پس از بررسی نتیجه می‌توانید دوباره تلاش کنید.</p>}
+        {modern && item.stage === "deposit" && <section className={styles.depositBox} aria-labelledby={`deposit-${item.id}`}><div><span className={styles.stepBadge}>۱</span><h3 id={`deposit-${item.id}`}>واریز پیش‌پرداخت</h3><p>ابتدا پیش‌پرداخت را تکمیل کنید. مرحلهٔ چک فقط پس از تأیید تراکنش توسط سرور باز می‌شود.</p></div><strong>{money(Math.max(0, item.down_payment - item.received))}</strong><p>وصول تأییدشده: {money(item.received)}</p><form onSubmit={event => submit(event, item.id, "gateway")}><button disabled={busy || !gateway?.available || !item.can_pay_deposit}>ورود به درگاه و پرداخت پیش‌پرداخت</button></form><p className={styles.notice}>{gateway?.available ? "بازگشت از درگاه یا نمایش رسید به‌تنهایی تأیید پرداخت نیست؛ نتیجهٔ بررسی سرور در همین بخش به‌روز می‌شود." : gateway?.reason || "درگاه پرداخت هنوز متصل نشده است. سفارش شما محفوظ است؛ امکان پرداخت و مرحلهٔ بارگذاری چک پس از اتصال درگاه فعال می‌شود."}</p></section>}
+        {!modern && ["awaiting_deposit", "deposit_review"].includes(item.state) && <section className={styles.step}><h3>۱. ثبت رسید پیش‌پرداخت</h3>{data?.bank.bank ? <p>بانک {data.bank.bank} · به نام {data.bank.holder}<br />شبا: <bdi>{data.bank.iban}</bdi><br />شماره حساب: <bdi>{data.bank.account}</bdi></p> : <p>برای دریافت اطلاعات حساب مقصد با کارشناس تماس بگیر؛ اطلاعات بانکی هنوز ثبت نشده است.</p>}<p>وصول تأییدشده: {money(item.received)}. ثبت تصویر رسید به معنی تأیید وصول نیست.</p><PaymentForm id={item.id} kind="deposit" submit={submit} busy={busy} amount={Math.max(0, item.down_payment - item.received)} /></section>}
+        {uploadAllowed && <section className={styles.step}><h3>۲. بارگذاری چک ضمانت</h3><p>پیش‌پرداخت تأیید شده است. تصویر خوانا و اطلاعات چک را ارسال کنید؛ بارگذاری به معنی تأیید چک نیست.</p><p>مبلغ لازم: {money(item.guarantee_amount)}</p><form className={styles.form} onSubmit={event => submit(event, item.id, "guarantee")}>
+          {[["holder", "نام صاحب چک"], ["national_id", "کد ملی صاحب چک"], ["bank", "نام بانک"], ["sayad", "شناسه صیادی ۱۶ رقمی"], ["amount", "مبلغ چک به تومان"], ["due", "تاریخ چک"], ["beneficiary", "نام ذی‌نفع"]].map(([key, label]) => <label key={key}>{label}<input name={key} type={key === "amount" ? "number" : key === "due" ? "date" : "text"} defaultValue={key === "amount" ? item.guarantee_amount : ""} min={key === "amount" ? item.guarantee_amount : undefined} maxLength={key === "sayad" ? 16 : key === "national_id" ? 10 : 200} inputMode={["national_id", "sayad", "amount"].includes(key) ? "numeric" : undefined} required disabled={busy} /></label>)}<label>تصویر چک یا PDF<input type="file" name="file" required accept="image/png,image/jpeg,image/webp,application/pdf" disabled={busy} /><small>حداکثر ۸ مگابایت؛ JPG، PNG، WebP یا PDF.</small></label><button disabled={busy}>{busy ? "در حال ارسال…" : "ارسال برای بررسی مالی"}</button></form></section>}
+        {(modern && item.stage === "review" || !modern && item.state === "guarantee_review") && <section className={styles.waiting} role="status"><span className={styles.stepBadge}>۳</span><h3>چک شما در انتظار بررسی کارشناس است</h3><p>پیش‌پرداخت ثبت شده و مدارک به واحد مالی رسیده است. تا تأیید مسئول مجاز، خرید در «پرداخت‌نشده‌ها» باقی می‌ماند. در صورت نیاز به اصلاح، دلیل آن همین‌جا نمایش داده می‌شود.</p>{item.original_required && <p>طبق شرایط پرونده، دریافت اصل چک نیز باید توسط کارشناس تأیید شود.</p>}<Link href="/contact">ارتباط با پشتیبانی</Link></section>}
+        {!modern && item.state === "approved" && <section className={styles.step}><h3>۳. پذیرش قرارداد و ادامه رزرو</h3><p>پیش‌پرداخت و ضمانت توسط مالی تأیید شده است. شرایط بالا را مرور کن.</p><form onSubmit={event => submit(event, item.id, "accept")}><label className={styles.checkbox}><input type="checkbox" name="accepted" value="yes" required /> شرایط همین پرونده، مبلغ تعهد و برنامه اقساط را خواندم و می‌پذیرم.</label><button disabled={busy}>پذیرش قرارداد و درخواست رزرو</button></form></section>}
+        {active && <section className={styles.step}><h3>برنامه اقساط</h3><p className={styles.success}>مراحل مالی خرید تکمیل و برنامهٔ اقساط فعال شده است. وضعیت صدور یا رزرو خدمت مستقل از وضعیت مالی پرونده است.</p>{item.installments.length > 0 && <><MonthlyInstallments plan={caseInstallmentPlan(item)} /><details><summary>جدول کامل اقساط و مبالغ پرداخت‌شده</summary><div className={styles.table}><table><thead><tr><th>قسط</th><th>سررسید</th><th>مبلغ</th><th>پرداخت‌شده</th><th>مانده</th></tr></thead><tbody>{item.installments.map(row => <tr key={row.number}><td>{row.number.toLocaleString("fa-IR")}</td><td>{dates(row.due)}</td><td>{money(row.amount)}</td><td>{money(row.paid)}</td><td>{money(Math.max(0, row.amount - row.paid))}</td></tr>)}</tbody></table></div></details>{item.installments.some(row => row.paid < row.amount) && <details><summary>ثبت رسید واریز قسط برای بررسی مالی</summary><p>پرداخت تأییدشده به ترتیب از قدیمی‌ترین سررسید تخصیص داده می‌شود.</p><PaymentForm id={item.id} kind="installment" submit={submit} busy={busy} amount={item.installments.find(row => row.paid < row.amount)!.amount - item.installments.find(row => row.paid < row.amount)!.paid} /></details>}</>}</section>}
+        {item.state === "cancelled" && <p className={styles.notice}>این پرونده لغو شده است. وضعیت استرداد وجوه و سوابق پرداخت را از پشتیبانی و پیام‌های پرونده پیگیری کنید.</p>}
+        {item.passenger_submission && <PassengerDetails id={item.id} state={item.state} bookingState={item.booking_state} data={item.passenger_submission} submit={submit} busy={busy} />}
+        {item.payments.length > 0 && <details><summary>سوابق پرداخت و بررسی رسیدها</summary>{item.payments.map(payment => <p key={payment.id}>{money(payment.amount)} · {({ pending: "در انتظار بررسی", approved: "وصول تأییدشده", rejected: "ردشده" } as Record<string, string>)[payment.status] || payment.status}{payment.note && ` — ${payment.note}`}</p>)}</details>}
+        {item.files.length > 0 && <details><summary>مدارک پرونده</summary>{item.files.map(file => <p key={file.id}><a href={`/api/finance/files/${file.id}`}>{file.name}</a></p>)}</details>}
+      </article>;
+    })}
+    {data && data.notifications.length > 0 && <section className={styles.card}><h2>پیام‌های پرونده</h2>{data.notifications.map((text, index) => <p className={styles.notice} key={index}>{text}</p>)}</section>}
+  </div>;
 }
-function PaymentForm({ id, kind, submit, busy, amount }: { id: string; kind: string; submit: (e: FormEvent<HTMLFormElement>, id: string, action: string) => Promise<void>; busy: boolean; amount: number }) {
-  return <form className={styles.form} onSubmit={event => submit(event, id, "payment")}><input type="hidden" name="kind" value={kind} /><label>مبلغ واریزشده به تومان<input name="amount" type="number" min="1" defaultValue={amount} required /></label><label>شماره پیگیری بانکی<input name="reference" required minLength={4} /></label><label>رسید واریز<input type="file" name="file" required accept="image/png,image/jpeg,image/webp,application/pdf" /></label><label className={styles.checkbox}><input name="terms_accepted" type="checkbox" value="yes" required /> شرایط پرونده و استرداد وجه را خواندم و می‌پذیرم.</label><button disabled={busy}>{busy ? "در حال ثبت…" : "ثبت رسید برای بررسی مالی"}</button></form>;
+
+function PurchaseStages({ item }: { item: FinanceCase }) {
+  const current = ({ confirmation: -1, deposit: 0, guarantee: 1, review: 2, installments: 3, cancelled: -1, legacy: -1 })[item.stage || "legacy"];
+  return <ol className={styles.purchaseStages} aria-label="مراحل مالی خرید">{["پیش‌پرداخت", "بارگذاری چک", "تأیید کارشناس", "اقساط فعال"].map((label, index) => <li key={label} aria-current={index === current ? "step" : undefined} data-complete={index < current}><span>{index < current ? "✓" : (index + 1).toLocaleString("fa-IR")}</span>{label}</li>)}</ol>;
+}
+function PaymentForm({ id, kind, submit, busy, amount }: { id: string; kind: string; submit: (event: FormEvent<HTMLFormElement>, id: string, action: string) => Promise<void>; busy: boolean; amount: number }) {
+  return <form className={styles.form} onSubmit={event => submit(event, id, "payment")}><input type="hidden" name="kind" value={kind} /><label>مبلغ واریزشده به تومان<input name="amount" type="number" min="1" defaultValue={amount} required disabled={busy} /></label><label>شماره پیگیری بانکی<input name="reference" required minLength={4} disabled={busy} /></label><label>رسید واریز<input type="file" name="file" required accept="image/png,image/jpeg,image/webp,application/pdf" disabled={busy} /></label><label className={styles.checkbox}><input name="terms_accepted" type="checkbox" value="yes" required disabled={busy} /> شرایط پرونده و استرداد وجه را خواندم و می‌پذیرم.</label><button disabled={busy}>{busy ? "در حال ثبت…" : "ثبت رسید برای بررسی مالی"}</button></form>;
 }

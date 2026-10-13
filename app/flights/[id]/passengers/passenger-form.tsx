@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { usePurchaseGuard } from "@/components/purchase-guard";
+import { checkoutPath } from "@/lib/checkout-path";
 import { flightDate, flightMoney, type FlightOffer } from "@/lib/flights";
 import { passengerLabels, passengerQuery, passengerSummary, passengerTotal, passengerTypeAt, passengerTypes, type FlightPassengers } from "@/lib/flight-passengers";
 import { FlightDetails } from "../../flight-details";
@@ -56,7 +57,9 @@ export function PassengerForm({ offer, group, today }: { offer: FlightOffer; gro
         throw new Error(typeof result.detail === "string" ? result.detail : "ثبت اطلاعات انجام نشد. دوباره تلاش کن.");
       }
       if (!result.ok || typeof result.id !== "string") throw new Error("تأیید ثبت دریافت نشد. دوباره تلاش کن.");
+      const next = checkoutPath(result.id);
       setRequestId(result.id); form.reset(); setSent(true);
+      router.push(next);
     } catch (cause) {
       setError(cause instanceof Error && cause.name !== "TimeoutError" ? cause.message : "ارتباط کامل نشد. اطلاعات فرم حفظ شده؛ دوباره تلاش کن.");
       requestAnimationFrame(() => errorRef.current?.focus());

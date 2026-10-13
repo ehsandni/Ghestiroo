@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { useHotelFilters } from "./use-hotel-filters";
-import { HotelDestinationPicker } from "./hotel-search-controls";
+import { HotelSearchForm } from "./hotel-search-form";
 import { currencyLabels, destinationMatch, fa, filterHotels, hotelDestinations, hotelQuery, initialHotelFilters, roomPlan, startingRoom, type Hotel, type HotelCatalog, type HotelContent, type HotelFilters, type HotelSearch, type HotelStay } from "./hotel-model";
-import { CatalogError, HotelIcon, HotelImage, HotelStars, InstallmentPicker, PaymentSummary, StaySearch } from "./hotel-ui";
+import { CatalogError, HotelIcon, HotelImage, HotelStars, InstallmentPicker, PaymentSummary } from "./hotel-ui";
 import styles from "./hotels.module.css";
 
 export function HotelBrowser({ catalog, content, initial }: { catalog: HotelCatalog; content: HotelContent[]; initial: HotelSearch }) {
@@ -31,11 +31,8 @@ export function HotelBrowser({ catalog, content, initial }: { catalog: HotelCata
       <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/home">خانه</Link><span aria-hidden="true">/</span><span>هتل‌ها</span></nav>
       <div className={styles.heroCopy}><span className={styles.eyebrow}>اقامت با قسطی‌رو</span><h1>{intro?.title || "جایی برای آرام گرفتن؛\nبا پرداختی به انتخاب تو."}</h1><p>{intro?.summary || "از یک شهر آشنا تا مقصدی تازه؛ هتل و اتاقت را انتخاب کن، پرداخت را با برنامهٔ خودت پیش ببر."}</p>{intro?.body && <p>{intro.body}</p>}<div className={styles.heroPayment}><b>{fa(filters.months)}</b>یک پیش‌پرداخت + {fa(filters.months)} قسط ماهانه</div></div>
     </div></section>
-      <section className={styles.searchPanel} aria-label="انتخاب مقصد و اقامت">
-        <div className={styles.searchTop}><h2>کجا اقامت کنیم؟</h2><div className={styles.scopeSwitch} role="group" aria-label="محدوده هتل"><button type="button" aria-pressed={filters.scope === "domestic"} onClick={() => scope("domestic")}>هتل داخلی</button><button type="button" aria-pressed={filters.scope === "international"} onClick={() => scope("international")}>هتل خارجی</button></div></div>
-        <div className={styles.searchOptions}><p><HotelIcon kind="bed" />انتخاب مقصد و مدت اقامت</p><span>پیش‌پرداخت + {fa(filters.months)} قسط</span></div>
-        <StaySearch stay={catalog.stay} today={catalog.today} pending={pending} onApply={apply} destination={<HotelDestinationPicker key={filters.scope} value={filters.destination} regions={regions} cities={cities} international={filters.scope === "international"} onChange={destination => set("destination", destination)} />} />
-      </section>
+      <HotelSearchForm filters={filters} options={{ regions, cities }} stay={catalog.stay} today={catalog.today} pending={pending}
+        onDestinationChange={destination => set("destination", destination)} onApply={apply} onScopeChange={scope} />
 
     <div className={styles.container}>
       {scoped.length > 0 && <section className={styles.destinations} aria-labelledby="hotel-destinations-title"><div className={styles.sectionHeading}><div><span className={styles.eyebrow}>از مقصد شروع کن</span><h2 id="hotel-destinations-title">{filters.scope === "domestic" ? "اقامت در شهرهای ایران" : "مقصد بعدی تو کجاست؟"}</h2></div><button className={styles.textLink} onClick={() => set("destination", "")}>همه مقصدها <HotelIcon kind="arrow" /></button></div>

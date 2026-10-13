@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePurchaseGuard } from "@/components/purchase-guard";
 import { recordTravelView, TravelViewTracker } from "@/components/travel-view-tracker";
-import { BusIcon, BusPassengerPicker, PlacePicker, TravelDate } from "@/components/buses/controls";
+import { BusIcon } from "@/components/buses/controls";
+import { BusSearchForm } from "@/components/buses/search-form";
 import { ServiceCard, ServiceDetails, Route } from "@/components/buses/service";
 import { InstallmentPlan } from "@/components/buses/installment-plan";
 import { BusRequest } from "@/components/buses/request";
-import { compatibleReturn, returnFilters, searchError, availabilityLabels, comparisonCurrency, contentForScope, digits, filterOffers, initialFilters, installmentMonths, matchesPlace, matchesRoute, placeOptions, restoreFilters, scopeLabels, switchScope, validDate, type BusCatalog, type BusOffer, type BusScope, type Filters } from "./model";
+import { compatibleReturn, returnFilters, searchError, availabilityLabels, comparisonCurrency, contentForScope, digits, filterOffers, initialFilters, installmentMonths, matchesRoute, placeOptions, restoreFilters, scopeLabels, switchScope, type BusCatalog, type BusOffer, type BusScope, type Filters } from "./model";
 import s from "@/components/buses/buses.module.css";
 import flightSearch from "@/app/flights/flights.module.css";
 import search from "@/components/buses/search.module.css";
@@ -67,7 +68,6 @@ export function BusBrowser({ catalog, initial, today, unavailable }: { catalog:B
   const effectiveFilters=outbound ? returnFilters(filters,outbound) : filters;
   const routeScoped=scoped.filter(o=>matchesRoute(o,effectiveFilters) && (!outbound || compatibleReturn(outbound,o)));
   const currency=comparisonCurrency(routeScoped), found=filterOffers(outbound ? scoped.filter(o=>compatibleReturn(outbound,o)) : catalog.offers,effectiveFilters);
-  const origins=placeOptions(scoped,"origin"), destinations=placeOptions(scoped.filter(o=>matchesPlace(o.origin,filters.origin)),"destination");
   const destinationsContent=content.filter(c=>c.section === "destination" && scoped.some(o=>o.destination.city_id===c.city));
   const quick=destinationsContent.length ? destinationsContent.map(c=>({id:c.city,title:c.title,body:c.body,image:c.image,alt:c.alt})) : [...new Map(scoped.map(o=>[o.destination.city_id,{id:o.destination.city_id,title:o.destination.city,body:o.destination.title,image:"",alt:""}])).values()];
   function commit(next:Filters) { if (["origin","destination","date","return_date","trip","travelers","scope"].some(key=>next[key as keyof Filters] !== filters[key as keyof Filters])) next={...next,outbound:""}; setFilters(next); setError(""); const query=new URLSearchParams(Object.entries(next).filter(([,v])=>!!v)); window.history.pushState(null,"",`/buses?${query}`); }
@@ -107,26 +107,8 @@ export function BusBrowser({ catalog, initial, today, unavailable }: { catalog:B
     <div className={flightSearch.container}>
     <section className={`${flightSearch.searchPanel} ${search.panel}`} aria-label="جست‌وجوی اتوبوس">
       <div className={flightSearch.searchTop}><h2>جست‌وجوی بلیط اتوبوس</h2><div className={flightSearch.scopeSwitch} role="group" aria-label="محدودهٔ سفر اتوبوس">{(Object.keys(scopeLabels) as BusScope[]).map(scope=><button key={scope} type="button" aria-pressed={filters.scope===scope} aria-controls="bus-results" onClick={()=>selectScope(scope)}>اتوبوس {scopeLabels[scope]}</button>)}</div></div>
-      <form onSubmit={e=>{e.preventDefault();const problem=searchError(filters,today);if(problem){setError(problem);return;}setError("");recordRoute(filters);results.current?.focus();}}>
-        <div className={flightSearch.searchOptions}><div role="group" aria-label="نوع سفر اتوبوس" className={flightSearch.tripSwitch}>{([["one-way","یک‌طرفه"],["round","رفت‌وبرگشت"]] as const).map(([trip,label])=><button type="button" key={trip} aria-pressed={filters.trip===trip} onClick={()=>commit({...filters,trip,return_date:trip==="round"?filters.return_date:"",outbound:""})}>{label}</button>)}</div><span>پیش‌پرداخت + {months.toLocaleString("fa-IR")} قسط</span></div>
-        <div className={`${flightSearch.searchFields} ${search.fields}`} data-round-trip={filters.trip==="round"} key={filters.scope}>
-          <div className={`${search.field} ${search.origin}`}><span>مبدأ</span>
-          <PlacePicker label="مبدأ" value={filters.origin} options={origins} onChange={value=>commit({...filters,origin:value,destination:"",destinationText:"",terminalFrom:"",terminalTo:""})}/>
-          </div>
-          <button type="button" className={flightSearch.swap} aria-label="جابه‌جایی مبدأ و مقصد" onClick={()=>commit({...filters,origin:filters.destination,destination:filters.origin,destinationText:"",terminalFrom:"",terminalTo:""})}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4"/></svg></button>
-          <div className={`${search.field} ${search.destination}`}><span>مقصد</span>
-          <PlacePicker label="مقصد" value={filters.destination} options={destinations} onChange={value=>commit({...filters,destination:value,destinationText:"",terminalTo:""})}/>
-          </div>
-          <div className={`${search.field} ${search.date} ${search.departure}`}><span>تاریخ رفت</span>
-          <TravelDate value={validDate(filters.date)?filters.date:""} today={today} onChange={date=>commit({...filters,date,return_date:filters.return_date && filters.return_date<date ? "" : filters.return_date})}/>
-          </div>
-          {filters.trip==="round" && <div className={`${search.field} ${search.date} ${search.returnDate}`}><span>تاریخ برگشت</span><TravelDate label="تاریخ برگشت" value={validDate(filters.return_date)?filters.return_date:""} today={filters.date>today?filters.date:today} onChange={value=>change("return_date",value)}/></div>}
-          <div className={`${flightSearch.travelerField} ${search.field} ${search.passengers}`}><span>تعداد مسافر</span><BusPassengerPicker count={Number(filters.travelers)} onChange={count=>change("travelers",String(count))}/></div>
-          <button className={flightSearch.primary} type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>جست‌وجوی اتوبوس</button>
-        </div>
-        {filters.destinationText && <p className={s.note}>مقصد جست‌وجوشده: <strong>{filters.destinationText}</strong> <button type="button" className={s.textButton} onClick={()=>change("destinationText","")}>حذف مقصد جست‌وجوشده</button></p>}
-        {error && <p role="alert" className={s.error}>{error}</p>}
-      </form></section>
+<BusSearchForm catalog={catalog} filters={filters} today={today} error={error} onChange={commit} onError={setError} onSubmit={() => { recordRoute(filters); results.current?.focus(); }} />
+    </section>
     </div>
     <div className={s.page}>
     {filters.trip==="round" && <div className={s.journeyProgress}><strong>{outbound?"۲. انتخاب اتوبوس برگشت":"۱. انتخاب اتوبوس رفت"}</strong><span>رفت و برگشت در یک درخواست، با شرایط و صندلی جداگانه</span>{outbound && <><Route offer={outbound}/><button type="button" className={s.textButton} onClick={()=>commit({...filters,outbound:""})}>تغییر سرویس رفت</button></>}</div>}

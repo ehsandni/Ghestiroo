@@ -73,9 +73,8 @@ test("complete account sends an authoritative hotel request and can track it", a
   const dialog = page.getByRole("dialog", { name: "خلاصهٔ درخواست رزرو" }); await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("۵٬۴۰۰٬۰۰۰ تومان");
   await dialog.getByRole("button", { name: "تأیید و ارسال درخواست رزرو", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "درخواست اقامت ثبت شد" })).toBeVisible();
-  await page.getByRole("link", { name: "پیگیری درخواست", exact: true }).click();
-  await expect(page).toHaveURL(/dashboard\/requests/); await expect(page.locator("summary").filter({ hasText: "رزرو هتل هتل ساحل آرام" })).toBeVisible();
+  await expect(page).toHaveURL(/\/checkout\/[a-f0-9]{32}$/);
+  await expect(page.getByRole("region", { name: "خلاصهٔ انتخاب سفر" })).toContainText("رزرو هتل هتل ساحل آرام");
 });
 test("keyboard details and accessibility", async ({ page }) => {
   await page.goto(detail);

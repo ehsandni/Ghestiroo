@@ -87,12 +87,12 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("قسطی روو؛ انتخاب سفر و پرداخت اقساطی");
     const search = page.getByRole("region", { name: "جست‌وجوی سفر", exact: true });
     const searchBounds = (await search.boundingBox())!;
-    const firstInput = search.getByRole("textbox", { name: "مقصد", exact: true });
+    const firstInput = search.getByRole("button", { name: /^مقصد:/ });
     await expect(firstInput).toBeVisible();
     await expect(firstInput).toBeInViewport();
     const searchTabs = search.getByRole("tab");
     await expect(searchTabs).toHaveCount(7);
-    for (const control of [firstInput, ...await searchTabs.all(), ...await search.getByRole("combobox").all(), search.getByRole("button", { name: /جست‌وجوی سفر/ })]) {
+    for (const control of [firstInput, ...await searchTabs.all(), ...await search.getByRole("combobox").all(), search.getByRole("button", { name: "جست‌وجوی تور", exact: true })]) {
       await expect(control).toBeVisible();
       await expect(control).toBeEnabled();
       const bounds = (await control.boundingBox())!;
@@ -102,7 +102,7 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
       expect(bounds.y + bounds.height).toBeLessThanOrEqual(searchBounds.y + searchBounds.height + 1);
     }
     expect(await search.getByRole("tablist").evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
-    await expect(page.locator("[data-public-home] h2")).toHaveText([
+    await expect(page.locator("[data-public-home] h2:visible")).toHaveText([
       "سه مقصد برای شروع یک سفر تازه",
       "همهٔ چیزهایی که برای تصمیم لازم داری",
       "با ماهی چقدر می‌خواهی سفر کنی؟",
@@ -258,16 +258,18 @@ for (const mobile of [false, true]) {
   });
 }
 
-test("home search keeps the selected service and destination", async ({ page }) => {
+test("home hotel search keeps the selected scope and stay", async ({ page }) => {
   const home = new HomePage(page);
   await home.open();
-  await home.searchHotels("استانبول");
+  await home.searchHotels("international");
 
   await expect(page).toHaveURL(/\/hotels\?/);
   const url = new URL(page.url());
-  expect(url.searchParams.get("product")).toBe("hotel");
   expect(url.searchParams.get("scope")).toBe("international");
-  expect(url.searchParams.get("destination")).toBe("استانبول");
+  expect(url.searchParams.get("date")).toBe("2030-01-10");
+  expect(url.searchParams.get("until")).toBe("2030-01-13");
+  expect(url.searchParams.get("rooms")).toBe("1");
+  expect(url.searchParams.get("travelers")).toBe("2");
 });
 
 test("tour list opens its twelve-month offer details", async ({ page }) => {
@@ -281,8 +283,9 @@ test("mobile visitors can search for a hotel", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const home = new HomePage(page);
   await home.open();
-  await home.searchHotels("کیش");
+  await home.searchHotels("domestic");
 
   await expect(page).toHaveURL(/\/hotels\?/);
-  expect(new URL(page.url()).searchParams.get("destination")).toBe("کیش");
+  expect(new URL(page.url()).searchParams.get("scope")).toBe("domestic");
+  expect(new URL(page.url()).searchParams.get("date")).toBe("2030-01-10");
 });

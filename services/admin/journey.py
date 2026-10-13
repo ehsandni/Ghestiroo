@@ -263,9 +263,21 @@ def register_journey(app, render, redirect):
         if case_id:
             case=db.get(Case,case_id)
             if not case or case.customer_id!=customer.id: raise HTTPException(404,"پرونده پیدا نشد.")
+        product_id=text(data,"catalog_id",32); product_kind=text(data,"catalog_kind",40)
+        product=None
+        if product_id or product_kind:
+            expected={"visa":"visas","tour":"tours","hotel":"hotels","flight":"tickets","train":"tickets","bus":"tickets"}.get(service)
+            if kind!="travel" or product_kind!=expected or not re.fullmatch(r"[a-f0-9]{32}",product_id): fail("خدمت انتخاب‌شده معتبر نیست.")
+            product=db.get(Catalog,product_id)
+            if not product or product.kind!=product_kind or product.status!="published": raise HTTPException(410,"خدمت انتخاب‌شده دیگر قابل درخواست نیست.")
+            if product_kind=="tickets" and product.details.get("transport")!=service: fail("نوع بلیط با خدمت انتخاب‌شده یکسان نیست.")
+            body += f"\nخدمت انتخاب‌شده: {product.title} | شناسه: {product.id} | نسخه: {product.version}"
         item=TravelRequest(customer_id=customer.id,submission_key=key,kind=kind,title=title,service=service,destination=text(data,"destination",160),travel_date=travel.isoformat() if travel else "",travelers=travelers,budget=integer(data.get("budget","")),case_id=case_id)
         db.add(item); db.flush(); db.add(RequestMessage(request_id=item.id,author_kind="customer",author_name=customer.name,body=body))
         audit(db,"customer:"+customer.external_user_id,"request.created",item.id,kind)
+        if product:
+            product_details={key:product.details[key] for key in ("visa_type","processing","duration","documents") if key in product.details and isinstance(product.details[key],(str,int))}
+            audit(db,"customer:"+customer.external_user_id,"catalog.requested",item.id,json.dumps(dict(product_id=product.id,kind=product.kind,title=product.title,version=product.version,currency=product.currency,details=product_details),ensure_ascii=False))
         return {"ok":True,"id":item.id}
 
     @app.post("/internal/customer/requests/{request_id}/message")

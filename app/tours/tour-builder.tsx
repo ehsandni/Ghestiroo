@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { checkoutPath } from "@/lib/checkout-path";
 import { PurchaseButton } from "@/app/account/purchase-button";
 import type { TourConfiguration, TourQuote, TourSelection, TourRequestPayload } from "@/lib/tour-configuration";
 import { boards, media, money, normalizePersian, persianDate, transports, type Query, type TourItem } from "./tour-model";
@@ -83,7 +84,9 @@ export function TourBuilder({ configuration: config, tour, initial }: { configur
         throw new Error(typeof data.detail === "string" ? data.detail : "ثبت درخواست کامل نشد؛ دوباره تلاش کن.");
       }
       if (data.ok !== true || typeof data.id !== "string" || !data.id) throw new Error("تأیید ثبت دریافت نشد؛ دوباره تلاش کن.");
+      const next = checkoutPath(data.id);
       setSuccess(data.id);
+      router.push(next);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "ارتباط کامل نشد؛ انتخاب‌ها حفظ شده‌اند."); }
     finally { setSending(false); }
   }

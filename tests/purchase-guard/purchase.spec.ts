@@ -75,7 +75,7 @@ test("checking a complete profile does not drop disabled passenger form values",
     return route.fulfill({ json: { ok: true, id: "a".repeat(32) } });
   });
   await page.getByRole("button", { name: /ثبت اطلاعات و درخواست پرواز/ }).click();
-  await expect(page.getByRole("heading", { name: "اطلاعات مسافران ثبت شد" })).toBeVisible();
+  await expect(page).toHaveURL(`/checkout/${"a".repeat(32)}`);
 });
 
 test("bus wizard rechecks expired sessions and retains the selected service", async ({ page }) => {
