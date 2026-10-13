@@ -7,7 +7,7 @@
 .heroPhoto img { object-fit: cover; object-position: center; }
 .breadcrumb { display: flex; gap: 12px; padding-top: 24px; color: var(--muted); font-size: 12px; }
 .breadcrumb a:hover { color: var(--pink); }
-.heroCopy { max-width: 580px; padding: 38px 0 86px; }
+.screenReaderHeading { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .eyebrow { color: var(--pink); font-size: 12px; font-weight: 650; }
 .heroCopy h1 { margin: 12px 0 14px; font-size: clamp(30px, 3.2vw, 44px); line-height: 1.65; font-weight: 760; letter-spacing: -.8px; }
 .heroCopy > p { max-width: 465px; margin-bottom: 20px; color: var(--muted); font-size: 14px; line-height: 2.1; }
