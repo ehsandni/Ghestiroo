@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { TravelViewTracker } from "@/components/travel-view-tracker";
 import { loadHotels, stringQuery } from "../hotel-data";
 import { HotelDetail } from "../hotel-detail";
 export const dynamic = "force-dynamic";
@@ -10,5 +11,8 @@ export default async function HotelPage({ params, searchParams }: { params: Prom
   const catalog = await loadHotels(query);
   const hotel = catalog.items.find(item => item.id === id);
   if (!hotel && !catalog.unavailable && !catalog.error) notFound();
-  return <HotelDetail key={`${id}:${JSON.stringify(query)}`} hotel={hotel} catalog={catalog} initial={query} />;
+  return <>
+    {hotel && <TravelViewTracker kind="hotel" itemId={hotel.id} />}
+    <HotelDetail key={`${id}:${JSON.stringify(query)}`} hotel={hotel} catalog={catalog} initial={query} />
+  </>;
 }

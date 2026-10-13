@@ -139,8 +139,8 @@ export function BudgetPicker({ name, label, value, currency, choices, onChange, 
     if (Number(amount) > 0 && !unit) { setError("واحد پول را انتخاب کنید."); return; }
     onChange(Number(amount) > 0 ? String(Number(amount)) : ""); onCurrencyChange(unit); setOpen(false);
   }
-  if (!enhanced) return <div className={s.field}><label className={s.caption} htmlFor={`tour-${name}`}>{label}</label>
-    <div className={includeCurrencyInput ? s.money : undefined}><input id={`tour-${name}`} name={name} inputMode="numeric" value={value} onChange={event => onChange(event.target.value)} placeholder="نامحدود" maxLength={20} />
+  if (!enhanced) return <div className={s.field}><label className={s.caption} htmlFor={`${errorId}-field`}>{label}</label>
+    <div className={includeCurrencyInput ? s.money : undefined}><input id={`${errorId}-field`} name={name} inputMode="numeric" value={value} onChange={event => onChange(event.target.value)} placeholder="نامحدود" maxLength={20} />
       {includeCurrencyInput && <select name="currency" aria-label="واحد پول بودجه و مرتب‌سازی" value={currency} onChange={event => onCurrencyChange(event.target.value)}><option value="">ارز</option>{choices.map(choice => <option key={choice.value} value={choice.value}>{choice.label}</option>)}</select>}
     </div></div>;
   const numeric = Number(latinAmount(value));

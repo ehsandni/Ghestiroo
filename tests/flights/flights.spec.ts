@@ -209,8 +209,7 @@ test("passport form keeps data on failure and retries the same submission", asyn
   await expect(page.locator("main").getByRole("alert")).toContainText("خطای آزمایشی ارتباط");
   await expect(page.locator('[name="document_number_0"]')).toHaveValue("A12345678");
   await page.getByRole("button", { name: /ثبت اطلاعات و درخواست پرواز/ }).click();
-  await expect(page.getByRole("heading", { name: "اطلاعات مسافران ثبت شد" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /پیگیری درخواست/ })).toHaveAttribute("href", `/dashboard/requests#request-${"a".repeat(32)}`);
+  await expect(page).toHaveURL(`/checkout/${"a".repeat(32)}`);
   expect(page.url()).not.toContain("A12345678");
 });
 
@@ -294,8 +293,11 @@ test("round-trip, empty states and mobile accessibility", async ({ page }) => {
   const search = page.getByRole("region", { name: "جست‌وجوی سفر", exact: true });
   await search.getByRole("button", { name: "داخلی", exact: true }).click();
   await search.getByRole("tab", { name: "پرواز", exact: true }).click();
-  await search.getByRole("button", { name: "افزایش تعداد مسافر" }).click();
-  await search.getByRole("button", { name: /جست‌وجوی سفر/ }).click();
+  await search.getByRole("button", { name: /^تعداد مسافران:/ }).click();
+  await page.getByRole("dialog", { name: "هم‌سفرهای شما" }).getByRole("button", { name: "افزایش تعداد بزرگسال" }).click();
+  await page.getByRole("dialog", { name: "هم‌سفرهای شما" }).getByRole("button", { name: "افزایش تعداد کودک" }).click();
+  await page.getByRole("button", { name: "تأیید مسافران" }).click();
+  await search.getByRole("button", { name: "مشاهده پروازها", exact: true }).click();
   await expect(page).toHaveURL(/travelers=3/);
   await expect(page.getByRole("button", { name: /^تعداد مسافران:/ })).toContainText("۳ مسافر");
 });
@@ -358,5 +360,5 @@ test("updated flight conditions refresh without losing passengers and require re
   await expect(page.getByRole("checkbox")).not.toBeChecked();
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: /ثبت اطلاعات و درخواست پرواز/ }).click();
-  await expect(page.getByRole("heading", { name: "اطلاعات مسافران ثبت شد" })).toBeVisible();
+  await expect(page).toHaveURL(`/checkout/${"b".repeat(32)}`);
 });

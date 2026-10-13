@@ -95,6 +95,9 @@ export function RailDialog({
       ref={dialog}
       className={`${s.dialog} ${wide ? s.wideDialog : ""}`}
       aria-labelledby={id}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
+      }}
       onCancel={(e) => {
         e.preventDefault();
         onClose();

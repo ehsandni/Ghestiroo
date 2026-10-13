@@ -29,6 +29,233 @@ from .models import Customer, Case, Policy, Payment, Guarantee, Installment, All
 from .security import passwords
 from .catalog import CATALOG
 
+
+def test_owner_provisioning_replaces_login_and_preserves_audit(client):
+    from .manage_owner import configure_owner
+    from .models import Activity, LoginSession, now
+    from datetime import timedelta
+    marker = uuid4().hex
+    with SessionLocal() as db:
+        old = Staff(username="old-"+marker, name="Old owner", role="owner", password_hash=passwords.hash("test-old-password"))
+        db.add(old); db.flush()
+        db.add(LoginSession(staff_id=old.id, token_hash=uuid4().hex, csrf="test", expires_at=now()+timedelta(hours=1)))
+        audit = Activity(actor=old.username, action="historical", target="kept", detail="preserved")
+        db.add(audit); db.flush()
+        old_id, audit_id = old.id, audit.id
+        result = configure_owner(db, "Admin-"+marker, "test-new-owner-password", remove_user=old.username)
+        owner = db.scalar(select(Staff).where(Staff.username == "admin-"+marker))
+        assert result == {"created": True, "removed": True}
+        assert owner.role == "owner" and owner.active
+        assert passwords.verify(owner.password_hash, "test-new-owner-password")
+        assert db.get(Staff, old_id) is None
+        assert not db.scalar(select(LoginSession.id).where(LoginSession.staff_id == old_id))
+        assert db.get(Activity, audit_id).actor == "old-"+marker
+        db.rollback()
+
+
+def test_owner_provisioning_requires_explicit_password_reset(client):
+    from .manage_owner import configure_owner
+    username = "owner-"+uuid4().hex
+    with SessionLocal() as db:
+        configure_owner(db, username, "test-original-owner-password")
+        owner = db.scalar(select(Staff).where(Staff.username == username))
+        before = owner.password_hash
+        assert configure_owner(db, username, "test-original-owner-password")["created"] is False
+        assert owner.password_hash == before
+        with pytest.raises(ValueError, match="reset-password"):
+            configure_owner(db, username, "test-replacement-owner-password")
+        configure_owner(db, username, "test-replacement-owner-password", reset_password=True)
+        assert passwords.verify(owner.password_hash, "test-replacement-owner-password")
+        with pytest.raises(ValueError, match="different"):
+            configure_owner(db, username, "test-replacement-owner-password", remove_user=username)
+        db.rollback()
+
+
+def test_owner_removal_cannot_erase_operational_references(client):
+    from .manage_owner import configure_owner
+    from .models import ImportBatch
+    marker = uuid4().hex
+    with SessionLocal() as db:
+        old = Staff(username="old-"+marker, name="Original reviewer", role="owner", password_hash=passwords.hash("test-old-password"))
+        db.add(old); db.flush()
+        batch = ImportBatch(kind="hotels", actor=old.id, rows=[])
+        db.add(batch); db.flush()
+        with pytest.raises(ValueError, match="operational references"):
+            configure_owner(db, "new-"+marker, "test-new-owner-password", remove_user=old.username)
+        assert db.get(Staff, old.id) is not None and batch.actor == old.id
+        db.rollback()
+
+
+def browsing_account():
+    from .models import WebsiteUser
+    identifier = str(uuid4())
+    with SessionLocal.begin() as db:
+        db.add(WebsiteUser(id=identifier, name="کاربر بررسی سفر", email=identifier+"@test.example", password_hash="private-unused-hash", session_version=2))
+    return identifier, {"Authorization": "Bearer "+os.environ["ADMIN_BRIDGE_SECRET"],
+                        "x-customer-id": identifier, "x-customer-session-version": "2"}
+
+
+def browsing_rows(identifier):
+    from .models import WebsiteBrowsingEvent
+    with SessionLocal() as db:
+        return list(db.scalars(select(WebsiteBrowsingEvent).where(WebsiteBrowsingEvent.user_id == identifier)
+                               .order_by(WebsiteBrowsingEvent.occurred_at.desc(), WebsiteBrowsingEvent.id.desc())))
+
+
+@pytest.fixture
+def browsing_data_cleanup(client):
+    """Remove the intentionally minimal catalogue fixtures before export/import tests."""
+    from sqlalchemy import delete
+    from .models import LoginSession, WebsiteUser
+    tracked = (Catalog, WebsiteUser, Staff)
+    with SessionLocal() as db:
+        existing = {model: set(db.scalars(select(model.id))) for model in tracked}
+    try:
+        yield
+    finally:
+        with SessionLocal.begin() as db:
+            for model in tracked:
+                created = set(db.scalars(select(model.id))) - existing[model]
+                if not created:
+                    continue
+                if model is Staff:
+                    db.execute(delete(LoginSession).where(LoginSession.staff_id.in_(created)))
+                db.execute(delete(model).where(model.id.in_(created)))
+
+
+def test_browsing_auth_identity_and_payload_boundaries(client, browsing_data_cleanup):
+    from .models import WebsiteUser
+    endpoint = "/internal/customer/browsing-history"
+    identifier, headers = browsing_account()
+    data = dict(kind="ticket", transport="flight", origin="تهران", destination="استانبول")
+    assert client.post(endpoint, json=data).status_code == 401
+    for changed in ({"Authorization": "Bearer wrong"}, {"x-customer-id": "invalid"},
+                    {"x-customer-id": str(uuid4())}, {"x-customer-session-version": ""},
+                    {"x-customer-session-version": "1"}, {"x-customer-session-version": "-1"}):
+        assert client.post(endpoint, headers={**headers, **changed}, json=data).status_code == 401
+    for changed in ({"destination": ""}, {"destination": "x"*161}, {"kind": "hotel"},
+                    {"transport": "boat"}, {"user_id": str(uuid4())}, {"title": "spoof"},
+                    {"occurred_at": "2030-01-01"}, {"itemId": "x"*33}):
+        assert client.post(endpoint, headers=headers, json={**data, **changed}).status_code == 422
+    with SessionLocal() as db:
+        before = db.scalar(select(func.count()).select_from(Customer))
+        assert db.get(WebsiteUser, identifier).last_login_at is None
+    assert client.post(endpoint, headers=headers, json=data).status_code == 204
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count()).select_from(Customer)) == before
+        # Page views never replace last successful login or create a finance customer.
+        assert db.get(WebsiteUser, identifier).last_login_at is None
+    assert len(browsing_rows(identifier)) == 1
+
+
+def test_browsing_published_snapshots_are_authoritative(client, browsing_data_cleanup):
+    endpoint = "/internal/customer/browsing-history"
+    identifier, headers = browsing_account()
+    prefix = uuid4().hex[:20]
+    with SessionLocal.begin() as db:
+        db.add_all([
+            Catalog(id=prefix+"country", kind="countries", title="ترکیه", status="published", details={}),
+            Catalog(id=prefix+"city", kind="destinations", title="استانبول", status="published", details={"airport": "IST"}),
+            Catalog(id=prefix+"tour", kind="tours", title="تور استانبول", status="published", details={"scope": "international", "origin": "تهران", "destination": prefix+"city"}),
+            Catalog(id=prefix+"hotel", kind="hotels", title="هتل آزمون", status="published", details={"scope": "international", "destination": prefix+"city"}),
+            Catalog(id=prefix+"ticket", kind="tickets", title="پرواز آزمون", status="published", details={"scope": "domestic", "transport": "flight", "origin": "تهران", "destination_text": "شیراز"}),
+            Catalog(id=prefix+"draft", kind="hotels", title="هتل محرمانه", status="draft", details={}),
+        ])
+    for kind, suffix, transport, origin, destination in [("tour", "tour", "", "تهران", "استانبول"),
+                                                       ("hotel", "hotel", "", "", "استانبول"),
+                                                       ("ticket", "ticket", "flight", "تهران", "شیراز")]:
+        response = client.post(endpoint, headers=headers, json=dict(kind=kind, itemId=prefix+suffix, transport="bus", origin="جعلی", destination="جعلی", scope="international"))
+        assert response.status_code == 204, response.text
+        row = browsing_rows(identifier)[0]
+        assert (row.transport, row.origin, row.destination) == (transport, origin, destination)
+    for kind, item in [("hotel", prefix+"draft"), ("tour", prefix+"hotel"), ("tour", uuid4().hex)]:
+        assert client.post(endpoint, headers=headers, json=dict(kind=kind, itemId=item)).status_code == 404
+    assert len(browsing_rows(identifier)) == 3
+    assert client.post(endpoint, headers=headers, json=dict(kind="ticket", transport="flight", destination="IST")).status_code == 204
+    assert browsing_rows(identifier)[0].destination == "استانبول"
+    # Public details can later change without rewriting what this user viewed.
+    with SessionLocal.begin() as db:
+        db.get(Catalog, prefix+"tour").title = "عنوان تغییرکرده"
+        db.get(Catalog, prefix+"tour").status = "archived"
+    assert next(row for row in browsing_rows(identifier) if row.kind == "tour").title == "تور استانبول"
+
+
+def test_browsing_dedicated_rail_and_bus_routes(client, browsing_data_cleanup):
+    identifier, headers = browsing_account()
+    prefix = uuid4().hex[:20]
+    with SessionLocal.begin() as db:
+        db.add_all([
+            Catalog(id=prefix+"ts1", kind="train-stations", title="راه‌آهن تهران", status="published", details={"city": "تهران"}),
+            Catalog(id=prefix+"ts2", kind="train-stations", title="راه‌آهن مشهد", status="published", details={"city": "مشهد"}),
+            Catalog(id=prefix+"train", kind="trains", title="قطار آزمون", status="published", details={"origin_station": prefix+"ts1", "destination_station": prefix+"ts2"}),
+            Catalog(id=prefix+"bc1", kind="bus-cities", title="تهران", status="published", details={"country": "IR"}),
+            Catalog(id=prefix+"bc2", kind="bus-cities", title="تبریز", status="published", details={"country": "IR"}),
+            Catalog(id=prefix+"bt1", kind="bus-terminals", title="بیهقی", status="published", details={"city": prefix+"bc1"}),
+            Catalog(id=prefix+"bt2", kind="bus-terminals", title="مرکزی", status="published", details={"city": prefix+"bc2"}),
+            Catalog(id=prefix+"bus", kind="bus-services", title="اتوبوس آزمون", status="published", details={"scope": "domestic", "origin": prefix+"bt1", "destination": prefix+"bt2"}),
+        ])
+    for suffix, expected in [("train", ("train", "تهران", "مشهد")), ("bus", ("bus", "تهران", "تبریز"))]:
+        assert client.post("/internal/customer/browsing-history", headers=headers, json=dict(kind="ticket", itemId=prefix+suffix)).status_code == 204
+        row = browsing_rows(identifier)[0]
+        assert (row.transport, row.origin, row.destination) == expected
+        assert row.scope == "domestic"
+
+
+def test_browsing_retains_ten_and_dedupes_only_consecutive_refreshes(client, monkeypatch, browsing_data_cleanup):
+    from datetime import datetime, timedelta, timezone
+    from . import browsing_history
+    from .models import WebsiteBrowsingEvent, WebsiteUser
+    identifier, headers = browsing_account()
+    other, other_headers = browsing_account()
+    endpoint = "/internal/customer/browsing-history"
+    at = datetime(2030, 1, 1, tzinfo=timezone.utc)
+    monkeypatch.setattr(browsing_history, "now", lambda: at)
+    data = dict(kind="ticket", transport="flight", origin="تهران", destination="الف")
+    assert client.post(endpoint, headers=other_headers, json=data).status_code == 204
+    for step in range(13):
+        at += timedelta(seconds=1)
+        assert client.post(endpoint, headers=headers, json={**data, "destination": str(step)}).status_code == 204
+    assert [row.destination for row in browsing_rows(identifier)] == [str(i) for i in range(12, 2, -1)]
+    before_id = browsing_rows(identifier)[0].id
+    at += timedelta(seconds=30)
+    assert client.post(endpoint, headers=headers, json={**data, "destination": "12"}).status_code == 204
+    assert browsing_rows(identifier)[0].id == before_id
+    at += timedelta(seconds=61)
+    assert client.post(endpoint, headers=headers, json={**data, "destination": "12"}).status_code == 204
+    assert browsing_rows(identifier)[0].id != before_id
+    at += timedelta(seconds=1)
+    assert client.post(endpoint, headers=headers, json={**data, "destination": "different"}).status_code == 204
+    at += timedelta(seconds=1)
+    assert client.post(endpoint, headers=headers, json={**data, "destination": "12"}).status_code == 204
+    assert len(browsing_rows(identifier)) == 10
+    assert len(browsing_rows(other)) == 1
+    with SessionLocal.begin() as db:
+        db.delete(db.get(WebsiteUser, identifier))
+    assert not browsing_rows(identifier)  # Account deletion cascades to browsing snapshots.
+
+
+def test_browsing_admin_detail_escapes_and_isolates_history(client, browsing_data_cleanup):
+    identifier, headers = browsing_account()
+    other, other_headers = browsing_account()
+    endpoint = "/internal/customer/browsing-history"
+    malicious = '<img src=x onerror="alert(1)">'
+    assert client.post(endpoint, headers=headers, json=dict(kind="ticket", transport="bus", destination=malicious, origin="تهران")).status_code == 204
+    assert client.post(endpoint, headers=other_headers, json=dict(kind="ticket", transport="train", destination="other-account-secret")).status_code == 204
+    page = client.get("/admin/users/"+identifier)
+    assert page.status_code == 200
+    assert 'id="recent-travel-views"' in page.text and "آخرین بررسی‌های سفر" in page.text
+    assert "جستجوی مسیر" in page.text and "بلیط · اتوبوس" in page.text
+    assert malicious not in page.text and "&lt;img" in page.text
+    assert "other-account-secret" not in page.text and "private-unused-hash" not in page.text
+    with TestClient(app, follow_redirects=False) as other_client:
+        assert other_client.get("/admin/users/"+identifier).status_code == 303
+        username = "browsing-content-"+uuid4().hex[:8]
+        with SessionLocal.begin() as db:
+            db.add(Staff(username=username, name="نویسنده", role="content", password_hash=passwords.hash("test-content-password")))
+        token = csrf(other_client.get("/admin/login"))
+        assert other_client.post("/admin/login", data=dict(csrf=token, username=username, password="test-content-password")).status_code == 303
+        assert other_client.get("/admin/users/"+identifier).status_code == 403
+
 def csrf(response):
     return re.search(r'name="csrf" value="([^"]+)"',response.text).group(1)
 
@@ -218,7 +445,7 @@ def test_legacy_closed_and_expired_flights_are_not_public(client):
     identifiers = []
     with SessionLocal.begin() as db:
         for update in ({'monthly_installment': 0}, {'availability': 'closed'}, {'availability': 'sold_out'}, {'departure': '2020-01-01'}, {'price_valid_until': '2020-01-01'}, {'booking_deadline': '2020-01-01'}):
-            identifier = str(uuid4()); identifiers.append(identifier)
+            identifier = uuid4().hex; identifiers.append(identifier)
             db.add(Catalog(id=identifier, kind='tickets', status='published', title='غیرقابل عرضه', price=120, currency='IRT', details={'scope': 'domestic', 'transport': 'flight', 'departure': '2030-01-01', 'down_payment': 12, 'monthly_installment': 9, 'installment_months': 12, **update}))
     public = client.get('/internal/catalog/tickets?transport=flight').json()['items']
     assert not set(identifiers) & {row['id'] for row in public}
@@ -610,7 +837,7 @@ def test_international_flight_intake_normalizes_documents(client):
         person=db.get(TravelRequest,response.json()["id"]).flight_details["passengers"][0]
         assert person["document_number"]=="A12345678" and person["nationality"]=="IR"
 
-def test_flight_intake_prefills_case_but_keeps_finance_and_document_gates(client):
+def test_flight_intake_prefills_case_but_keeps_finance_and_document_gates(client, monkeypatch):
     from .models import TravelRequest, PassengerSubmission
     headers=portal_account(); data=flight_intake_payload()
     response=client.post('/internal/customer/flight-requests',headers=headers,json=data)
@@ -626,7 +853,14 @@ def test_flight_intake_prefills_case_but_keeps_finance_and_document_gates(client
     assert initial['status']=='missing' and initial['revision']==0
     assert initial['passengers']==[{**data['passengers'][0], 'passenger_type':'adult'}]
     assert customer_post(client,case['id'],headers,'passengers',{'revision':'0','passengers':json.dumps(initial['passengers'])}).status_code==400
-    approve_finance(client,case['id'],headers)
+    assert case['requires_confirmation'] is True
+    checkout = client.get(f'/internal/customer/requests/{rid}/checkout', headers=headers).json()
+    assert checkout['status'] == 'ready'
+    assert client.post(f'/internal/customer/requests/{rid}/confirm', headers=headers,
+                       data={'months':12, 'fingerprint':checkout['fingerprint'], 'accepted':'yes'}).status_code == 200
+    verify_test_gateway(client, case['id'], headers, monkeypatch)
+    assert customer_post(client,case['id'],headers,'guarantee',cheque(),image()).status_code==200
+    assert post(client,f'/admin/guarantees/{ids(case["id"],Guarantee)[0]}/review',{'decision':'approved','note':'تطبیق اصل','registry':'on','original':'on'}).status_code==303
     # Preliminary identity data does not replace the later document upload.
     assert customer_post(client,case['id'],headers,'passengers',{'revision':'0','passengers':json.dumps(initial['passengers'])}).status_code==400
     with SessionLocal() as db:
@@ -1470,3 +1704,295 @@ def test_configurable_tour_admin_roundtrip_validation_and_snapshot(client):
         case = db.get(Case, db.get(TravelRequest, request_id).case_id)
         assert case.months == 9 and case.travel_snapshot["tour"]["hotel"]["title"] == "هتل انتخابی آزمون"
         assert case.travel_snapshot["tour"]["total"] == quoted["total"]
+
+
+class TestPaymentProvider:
+    """Only a dependency-injected test double; never imported by application code."""
+    __test__ = False
+    name = "test-provider"
+    available = True
+
+    def __init__(self):
+        self.orders = {}
+        self.amount_delta = 0
+        self.currency = "IRT"
+        self.is_paid = True
+
+    async def create(self, *, merchant_order_id, amount, currency):
+        from .gateway import PaymentSession
+        self.orders[merchant_order_id] = amount
+        return PaymentSession("authority-"+merchant_order_id, "https://payments.example.test/pay/"+merchant_order_id)
+
+    def allows_redirect(self, url):
+        return url.startswith("https://payments.example.test/pay/")
+
+    async def verify(self, *, merchant_order_id, authority):
+        from .gateway import Verification
+        return Verification(self.is_paid, merchant_order_id, authority,
+                            self.orders[merchant_order_id]+self.amount_delta, self.currency, "ref-"+merchant_order_id)
+
+
+def checkout_case_fixture(client, months=3):
+    from datetime import timedelta
+    from .models import now
+    case_id, headers = new_case(client)
+    with SessionLocal.begin() as db:
+        case = db.get(Case, case_id)
+        case.months = months
+        case.checkout_snapshot = {"version":1, "source_request_id":"fixture-request", "accepted_at":(now()-timedelta(days=50)).isoformat(),
+            "first_due_rule":"one_calendar_month_after_guarantee_approval", "terms":case.terms, "quote":{"total":case.total+case.fee,"months":months}}
+    return case_id, headers
+
+
+def verify_test_gateway(client, case_id, headers, monkeypatch, provider=None):
+    import asyncio
+    from . import gateway
+    from .models import GatewayAttempt
+    provider = provider or TestPaymentProvider()
+    monkeypatch.setattr(gateway, "get_provider", lambda:provider)
+    started = customer_post(client,case_id,headers,"gateway",{"submission_key":uuid4().hex})
+    assert started.status_code == 200, started.text
+    attempt_id = started.json()["attempt_id"]
+    with SessionLocal.begin() as db:
+        authority = db.get(GatewayAttempt, attempt_id).authority
+        result = asyncio.run(gateway.verify_attempt(db, attempt_id, authority))
+    return provider, attempt_id, result
+
+
+def test_checkout_gateway_disabled_and_manual_bypass_denied(client):
+    from .models import GatewayAttempt
+    case_id, headers = checkout_case_fixture(client)
+    overview = client.get("/internal/customer/cases", headers=headers).json()["cases"][0]
+    assert overview["workflow"] == "checkout_v1" and overview["is_unpaid"] is True
+    assert overview["gateway"]["available"] is False and overview["stage"] == "deposit"
+    assert customer_post(client,case_id,headers,"gateway",{"submission_key":uuid4().hex}).status_code == 503
+    assert customer_post(client,case_id,{**headers,"x-customer-id":"other"},"gateway",{"submission_key":uuid4().hex}).status_code == 404
+    assert customer_post(client,case_id,headers,"payment",{"amount":"300000","reference":uuid4().hex,"terms_accepted":"yes"},image()).status_code == 400
+    assert post(client,f"/admin/cases/{case_id}/payment",{"amount":"300000","reference":uuid4().hex},image()).status_code == 400
+    assert customer_post(client,case_id,headers,"guarantee",cheque(),image()).status_code == 400
+    with SessionLocal.begin() as db:
+        p = Payment(case_id=case_id,kind="deposit",amount=300000,reference=uuid4().hex)
+        db.add(p); db.flush(); payment_id=p.id
+    assert post(client,f"/admin/payments/{payment_id}/review",{"decision":"approved","note":"تلاش دورزدن"}).status_code == 400
+    assert not ids(case_id, GatewayAttempt)
+    assert not ids(case_id, Installment)
+
+
+@pytest.mark.parametrize("months", [3,4,6,9,12])
+def test_checkout_verified_deposit_cheque_approval_activates_once(client, monkeypatch, months):
+    import asyncio
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from fastapi import HTTPException
+    from . import gateway
+    from .finance import month_after, review_guarantee
+    from .models import GatewayAttempt, now
+    case_id, headers = checkout_case_fixture(client, months)
+    _, attempt_id, result = verify_test_gateway(client, case_id, headers, monkeypatch)
+    assert result["status"] == "verified"
+    with SessionLocal.begin() as db:
+        attempt = db.get(GatewayAttempt, attempt_id)
+        assert asyncio.run(gateway.verify_attempt(db,attempt.id,attempt.authority))["status"] == "verified"
+    assert len(ids(case_id,Payment)) == 1
+    assert customer_post(client,case_id,headers,"guarantee",{**cheque(),"amount":"1"},image()).status_code == 400
+    check = cheque()
+    assert customer_post(client,case_id,headers,"guarantee",check,image()).status_code == 200
+    guarantee_id = ids(case_id,Guarantee)[-1]
+    assert post(client,f"/admin/guarantees/{guarantee_id}/review",{"decision":"correction","note":"تصویر خوانا نیست"}).status_code == 303
+    assert customer_post(client,case_id,headers,"guarantee",check,image()).status_code == 200
+    latest = ids(case_id,Guarantee)[-1]
+    with pytest.raises(HTTPException) as forbidden:
+        with SessionLocal.begin() as db:
+            reviewer = Staff(id=uuid4().hex,username="review",name="review",role="reviewer",password_hash="unused")
+            review_guarantee(db,reviewer,latest,"approved","تطبیق",True,True)
+    assert forbidden.value.status_code == 403
+    waiting = client.get("/internal/customer/cases",headers=headers).json()["cases"][0]
+    assert waiting["stage"] == "review" and waiting["is_unpaid"] and not waiting["installments"]
+    decision = {"decision":"approved","note":"تطبیق اصل و صیاد","registry":"on","original":"on"}
+    assert post(client,f"/admin/guarantees/{latest}/review",decision).status_code == 303
+    assert post(client,f"/admin/guarantees/{latest}/review",decision).status_code == 400
+    assert client.get(f"/admin/cases/{case_id}").status_code == 200
+    result = client.get("/internal/customer/cases",headers=headers).json()
+    case = result["cases"][0]
+    assert case["state"] == "contracted" and case["stage"] == "installments" and not case["is_unpaid"]
+    assert case["booking_state"] == "pending" and result["summary"]["purchases"] == 1
+    assert len(case["installments"]) == months and sum(i["amount"] for i in case["installments"]) == 701001
+    assert case["first_due"] == month_after(now().astimezone(ZoneInfo("Asia/Tehran")).date()).isoformat()
+    assert datetime.fromisoformat(case["contract_accepted_at"]) < datetime.fromisoformat(case["activated_at"])
+    assert customer_post(client,case_id,headers,"accept",{"accepted":"yes"}).status_code == 400
+
+
+@pytest.mark.parametrize("change", ["amount", "currency", "cancelled", "authority"])
+def test_checkout_gateway_verifies_authoritative_amount_currency_and_state(client, monkeypatch, change):
+    import asyncio
+    from fastapi import HTTPException
+    from . import gateway
+    from .models import GatewayAttempt
+    case_id, headers = checkout_case_fixture(client)
+    provider = TestPaymentProvider()
+    monkeypatch.setattr(gateway,"get_provider",lambda:provider)
+    key = uuid4().hex
+    first = customer_post(client,case_id,headers,"gateway",{"submission_key":key}).json()
+    assert customer_post(client,case_id,headers,"gateway",{"submission_key":key}).json() == first
+    assert customer_post(client,case_id,headers,"gateway",{"submission_key":uuid4().hex}).json() == first
+    assert len(ids(case_id,GatewayAttempt)) == 1
+    if change == "amount": provider.amount_delta = 1
+    if change == "currency": provider.currency = "USD"
+    if change == "cancelled":
+        with SessionLocal.begin() as db: db.get(Case,case_id).state="cancelled"
+    with SessionLocal.begin() as db:
+        attempt = db.get(GatewayAttempt,first["attempt_id"])
+        if change == "authority":
+            with pytest.raises(HTTPException): asyncio.run(gateway.verify_attempt(db,attempt.id,"forged-authority"))
+        else:
+            assert asyncio.run(gateway.verify_attempt(db,attempt.id,attempt.authority))["status"] == "review"
+    assert not ids(case_id,Payment) and not ids(case_id,Installment)
+    if change != "authority":
+        assert "نیازمند تطبیق مالی" in client.get(f"/admin/cases/{case_id}").text
+
+
+def test_checkout_guarantee_settings_are_validated_and_saved(client):
+    from .models import Setting
+    for invalid in (9999, 50001, "abc", "10000.1"):
+        assert post(client,"/admin/settings",{"section":"purchase_checkout","guarantee_bps":invalid}).status_code == 400
+    assert post(client,"/admin/settings",{"section":"purchase_checkout","guarantee_bps":12500}).status_code == 303
+    with SessionLocal() as db:
+        assert db.get(Setting,"purchase_checkout").value["guarantee_bps"] == 12500
+    assert client.get("/admin/settings").status_code == 200
+    assert post(client,"/admin/settings",{"section":"purchase_checkout","guarantee_bps":10000}).status_code == 303
+
+
+def test_generic_request_preserves_selected_catalog_identity(client):
+    from .models import Activity, TravelRequest
+    identifier = uuid4().hex
+    with SessionLocal.begin() as db:
+        db.add(Catalog(id=identifier,kind="visas",title="ویزای آزمون خرید",status="published",currency="IRT",details={}))
+    headers = portal_account()
+    form = {"submission_key":uuid4().hex,"title":"درخواست ویزا","body":"بررسی شرایط ویزا","service":"visa","travelers":"1","catalog_id":identifier,"catalog_kind":"visas"}
+    good = client.post("/internal/customer/requests",headers=headers,data=form)
+    assert good.status_code == 200, good.text
+    with SessionLocal() as db:
+        lead = db.get(TravelRequest,good.json()["id"])
+        event = db.scalar(select(Activity).where(Activity.target==lead.id,Activity.action=="catalog.requested"))
+        assert json.loads(event.detail)["product_id"] == identifier
+        assert lead.service == "visa"
+    wrong = {**form,"submission_key":uuid4().hex,"service":"hotel"}
+    assert client.post("/internal/customer/requests",headers=headers,data=wrong).status_code == 400
+    with SessionLocal.begin() as db: db.get(Catalog,identifier).status="draft"
+    assert client.post("/internal/customer/requests",headers=headers,data={**form,"submission_key":uuid4().hex}).status_code == 410
+
+
+def test_purchase_migration_preserves_legacy_contracts_and_receipts(client, tmp_path, monkeypatch):
+    import importlib
+    from sqlalchemy import create_engine, MetaData, Table, text
+    from alembic import command
+    from .initialize import migration_config
+    from .models import now
+    case_id, _ = new_case(client)
+    with SessionLocal() as db:
+        case = db.get(Case,case_id)
+        customer = db.get(Customer,case.customer_id)
+    isolated = create_engine("sqlite:///"+str(tmp_path/"purchase-migration.db"))
+    database = importlib.import_module("services.admin.db")
+    try:
+        with monkeypatch.context() as patch:
+            patch.setattr(database,"engine",isolated)
+            command.upgrade(migration_config(),"20261012_tour_intake")
+            metadata = MetaData()
+            customers = Table("finance_customers",metadata,autoload_with=isolated)
+            cases = Table("installment_cases",metadata,autoload_with=isolated)
+            payments = Table("finance_payments",metadata,autoload_with=isolated)
+            with isolated.begin() as connection:
+                connection.execute(customers.insert().values(**{c.name:getattr(customer,c.name) for c in customers.columns}))
+                connection.execute(cases.insert().values(**{c.name:getattr(case,c.name) for c in cases.columns}))
+                connection.execute(payments.insert().values(id=uuid4().hex,created_at=now(),case_id=case_id,kind="deposit",amount=300000,reference="old-bank-reference",status="approved",note="old receipt"))
+            command.upgrade(migration_config(),"head")
+            command.upgrade(migration_config(),"head")
+            with isolated.connect() as connection:
+                row = connection.execute(text("SELECT * FROM installment_cases WHERE id=:id"),{"id":case_id}).mappings().one()
+                assert row["total"] == case.total and row["terms"] == case.terms and row["state"] == case.state
+                assert row["checkout_snapshot"] is None and row["activated_at"] is None
+                receipt = connection.execute(text("SELECT * FROM finance_payments WHERE case_id=:id"),{"id":case_id}).mappings().one()
+                assert receipt["reference"] == "old-bank-reference" and receipt["status"] == "approved"
+                assert receipt["approved_at"] is None
+                assert connection.scalar(text("SELECT COUNT(*) FROM gateway_attempts")) == 0
+    finally:
+        isolated.dispose()
+
+
+def test_checkout_admin_contract_labels_and_readable_service_snapshot(client):
+    from .case_presentation import finance_facts, service_details
+    case_id, headers = checkout_case_fixture(client)
+    services = {
+        "flight": {"title":"پرواز محفوظ", "origin":"تهران", "destination_text":"کیش", "departure":"2030-01-10", "time":"08:00", "flight_number":"TEST123", "internal_secret":"never-show"},
+        "train": {"legs":[{"offer":{"title":"قطار محفوظ", "origin":{"city":"تهران","title":"ایستگاه تهران"}, "destination":{"city":"مشهد"}},"seats":2}]},
+        "bus": {"offer":{"title":"اتوبوس محفوظ","origin":{"city":"تهران"},"destination":{"city":"یزد"}},"passengers":[{"seat":"12","document_number":"private-identity"}]},
+        "tour": {"departure":{"date":"2030-02-01","return_date":"2030-02-05"},"transport":{"title":"حمل‌ونقل تور"},"hotel":{"title":"هتل تور محفوظ","room":"دوتخته"}},
+        "hotel": {"title":"هتل محفوظ", "room":{"room":"اتاق ویژه","board":"صبحانه"},"stay":{"checkin":"2030-02-01","checkout":"2030-02-03","rooms":1,"nights":2,"guests":2}}}
+    with SessionLocal.begin() as db:
+        case = db.get(Case,case_id)
+        case.checkout_snapshot = {**case.checkout_snapshot,"quote":{**case.checkout_snapshot["quote"],"cash":800000},"service":services}
+        facts = finance_facts(case)
+        assert facts == [("قیمت نقدی خدمت",800000),("تفاوت قیمت نقدی و اقساطی",201001),("مبلغ نهایی خرید",1001001)]
+        details = json.dumps(service_details(case),ensure_ascii=False)
+        assert "TEST123" in details and "اتاق ویژه" in details and "12" in details
+        assert "never-show" not in details and "private-identity" not in details
+    admin = client.get(f"/admin/cases/{case_id}")
+    printed = client.get(f"/admin/contract/{case_id}")
+    assert admin.status_code == printed.status_code == 200
+    for response in (admin, printed):
+        assert "قیمت نقدی خدمت" in response.text and "تفاوت قیمت نقدی و اقساطی" in response.text
+        assert "هتل تور محفوظ" in response.text and "اتاق ویژه" in response.text and "TEST123" in response.text
+        assert "never-show" not in response.text and "private-identity" not in response.text
+    assert "مشتری شرایط این خرید را پذیرفته است" in printed.text
+    assert client.get("/internal/customer/cases",headers=headers).json()["cases"][0]["service_details"]
+
+
+@pytest.mark.skipif(engine.dialect.name != "postgresql", reason="Exercises real PostgreSQL row locks with concurrent transactions")
+def test_checkout_postgres_concurrent_callbacks_and_approval_are_exactly_once(client, monkeypatch):
+    import asyncio
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from fastapi import HTTPException
+    from . import gateway
+    from .finance import review_guarantee
+    from .models import GatewayAttempt
+    case_id, headers = checkout_case_fixture(client, 6)
+    provider = TestPaymentProvider()
+    monkeypatch.setattr(gateway, "get_provider", lambda:provider)
+    response = customer_post(client,case_id,headers,"gateway",{"submission_key":uuid4().hex})
+    assert response.status_code == 200, response.text
+    attempt_id = response.json()["attempt_id"]
+    with SessionLocal() as db: authority = db.get(GatewayAttempt,attempt_id).authority
+    callbacks = Barrier(2)
+
+    def callback():
+        callbacks.wait(timeout=10)
+        with SessionLocal.begin() as db:
+            return asyncio.run(gateway.verify_attempt(db,attempt_id,authority))["status"]
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(callback) for _ in range(2)]
+        assert [future.result(timeout=20) for future in futures] == ["verified", "verified"]
+    assert len(ids(case_id,Payment)) == 1
+    assert customer_post(client,case_id,headers,"guarantee",cheque(),image()).status_code == 200
+    guarantee_id = ids(case_id,Guarantee)[-1]
+    approvals = Barrier(2)
+
+    def approval():
+        approvals.wait(timeout=10)
+        try:
+            with SessionLocal.begin() as db:
+                user = db.scalar(select(Staff).where(Staff.username == "testowner"))
+                review_guarantee(db,user,guarantee_id,"approved","تطبیق همزمان",True,True)
+            return 200
+        except HTTPException as error:
+            return error.status_code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(approval) for _ in range(2)]
+        assert sorted(future.result(timeout=20) for future in futures) == [200, 400]
+    with SessionLocal() as db:
+        installments = list(db.scalars(select(Installment).where(Installment.case_id == case_id)))
+        assert len(installments) == 6 and sum(i.amount for i in installments) == 701001
+        assert db.get(Case,case_id).state == "contracted"

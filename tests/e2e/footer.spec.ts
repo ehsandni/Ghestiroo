@@ -57,6 +57,6 @@ test("footer contact link copies the number and still navigates when copying fai
     await contact.focus();
     await contact.press("Enter");
     await expect(page).toHaveURL(/\/contact$/);
-    expect(await page.evaluate(() => sessionStorage.getItem("footer-copy-attempt"))).toBe("+982191000000");
+    expect(await page.evaluate(() => sessionStorage.getItem("footer-copy-attempt"))).toBe("+982172075000");
   }
 });

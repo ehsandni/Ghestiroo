@@ -1,4 +1,4 @@
-name: ghestiroo_develop
+name: ${COMPOSE_PROJECT_NAME:-ghestiroo_develop}
 
 x-database-environment: &database-environment
   PGHOST: db
@@ -37,7 +37,7 @@ services:
       ADMIN_AUTO_MIGRATE: "false"
       ADMIN_DATA_DIR: /app/data/admin
       WEBSITE_PROFILE_DIR: /website-data/account-profiles
-      ADMIN_BOOTSTRAP_USER: ${ADMIN_BOOTSTRAP_USER:-edni}
+      ADMIN_BOOTSTRAP_USER: ${ADMIN_BOOTSTRAP_USER:-Admin}
       ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:-}
       ADMIN_BRIDGE_SECRET: ${ADMIN_BRIDGE_SECRET:?Set ADMIN_BRIDGE_SECRET in .env.compose.local}
       ADMIN_ALLOWED_ORIGINS: ${AUTH_ALLOWED_ORIGINS:?Set AUTH_ALLOWED_ORIGINS including your LAN address}
@@ -63,10 +63,9 @@ services:
       context: .
       args:
         ADMIN_API_ORIGIN: http://admin-api:8040
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3030}
+        NEXT_PUBLIC_DASHBOARD_URL: ${NEXT_PUBLIC_DASHBOARD_URL:-}
     restart: unless-stopped
-    env_file:
-      - path: .env
-        required: false
     environment:
       <<: *database-environment
       DATABASE_URL: ""
@@ -77,8 +76,21 @@ services:
       AUTH_SECURE_COOKIES: ${AUTH_SECURE_COOKIES:-false}
       MFA_ENABLED: ${MFA_ENABLED:-false}
       MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:-}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3030}
+      NEXT_PUBLIC_DASHBOARD_URL: ${NEXT_PUBLIC_DASHBOARD_URL:-}
+      PYTHON_BIN: ${PYTHON_BIN:-python}
+      GHESTIROO_PYTHON_PACKAGES: ${GHESTIROO_PYTHON_PACKAGES:-.python-packages}
+      PERSIAN_FONT_PATH: ${PERSIAN_FONT_PATH:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+      TRAVEL_SUPPLIER_URL: ${TRAVEL_SUPPLIER_URL:-}
       SMS_DRIVER: ${SMS_DRIVER:-disabled}
       SMS_TEST_MODE: ${SMS_TEST_MODE:-false}
+      SMSIR_API_KEY: ${SMSIR_API_KEY:-}
+      SMSIR_REGISTER_TEMPLATE_ID: ${SMSIR_REGISTER_TEMPLATE_ID:-}
+      SMSIR_LOGIN_TEMPLATE_ID: ${SMSIR_LOGIN_TEMPLATE_ID:-}
+      SMSIR_PASSWORD_RESET_TEMPLATE_ID: ${SMSIR_PASSWORD_RESET_TEMPLATE_ID:-}
+      SMSIR_OTP_PARAMETER: ${SMSIR_OTP_PARAMETER:-Code}
     depends_on:
       db:
         condition: service_healthy

@@ -11,7 +11,11 @@ RUN pnpm install --frozen-lockfile
 
 FROM base AS builder
 ARG ADMIN_API_ORIGIN=http://admin-api:8040
+ARG NEXT_PUBLIC_APP_URL=http://localhost:3030
+ARG NEXT_PUBLIC_DASHBOARD_URL=
 ENV ADMIN_API_ORIGIN=$ADMIN_API_ORIGIN
+ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL \
+    NEXT_PUBLIC_DASHBOARD_URL=$NEXT_PUBLIC_DASHBOARD_URL
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
 RUN pnpm build

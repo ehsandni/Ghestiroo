@@ -1,0 +1,3 @@
+.note, .error { margin: 14px 0 0; font-size: 12px; line-height: 1.9; }
+.note { color: var(--text-secondary); }
+.error { color: #a42346; }

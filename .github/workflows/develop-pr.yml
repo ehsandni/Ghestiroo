@@ -58,6 +58,17 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_USER: purchase_test
+          POSTGRES_PASSWORD: purchase-test-only-password
+          POSTGRES_DB: ghestiroo_admin_test_checkout
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U purchase_test -d ghestiroo_admin_test_checkout"
+          --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -74,6 +85,15 @@ jobs:
       - run: python -m pytest tests/trains/test_train_service.py -q
       - run: python -m pytest tests/buses/test_buses.py -q
       - run: python -m pytest tests/hotels/test_hotels.py -q
+      - run: python -m pytest tests/checkout/test_checkout.py -q
+      - name: Financial migrations and transitions on PostgreSQL
+        run: python -m pytest services/admin/test_admin.py -q
+        env:
+          ADMIN_TEST_DATABASE_URL: postgresql+psycopg://purchase_test:purchase-test-only-password@127.0.0.1:5432/ghestiroo_admin_test_checkout
+      - name: Concurrent purchase confirmations on PostgreSQL
+        run: python -m pytest tests/checkout/test_checkout.py -q
+        env:
+          ADMIN_TEST_DATABASE_URL: postgresql+psycopg://purchase_test:purchase-test-only-password@127.0.0.1:5432/ghestiroo_admin_test_checkout
 
   e2e:
     if: ${{ github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft }}

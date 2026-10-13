@@ -81,7 +81,9 @@ test("foreign visa switching to domestic keeps Hero aligned with the final tour 
   await domestic.click();
   await expect(tabs.getByRole("tab", { selected: true })).toHaveText("تور");
   await expectFrame(page, "tour-domestic");
-  await expect(search.getByRole("combobox", { name: "بودجه یا نوع درخواست", exact: true })).toHaveValue("تا ۱۰ میلیون تومان");
+  const domesticTour = search.getByRole("form", { name: "جست‌وجوی تور داخلی", exact: true });
+  await expect(domesticTour.getByRole("button", { name: "مقصد: همه مقصدها", exact: true })).toBeVisible();
+  await expect(domesticTour.getByRole("button", { name: "سقف قسط ماهانه: نامحدود", exact: true })).toBeVisible();
   await international.click();
   await expectFrame(page, "tour-international");
   await expect(tabs.getByRole("tab", { selected: true })).toHaveText("تور");
@@ -90,28 +92,45 @@ test("foreign visa switching to domestic keeps Hero aligned with the final tour 
 test("service image changes preserve trip choices and submit only when requested", async ({ page }) => {
   await page.goto("/home");
   const { search, tabs, domestic, international } = controls(page);
-  const destination = search.getByRole("textbox", { name: "مقصد", exact: true });
-  await destination.fill("استانبول");
-  await search.getByRole("combobox", { name: "تاریخ سفر", exact: true }).selectOption("آبان ۱۴۰۵");
-  await search.getByRole("button", { name: "افزایش تعداد مسافر" }).click();
-  await search.getByRole("combobox", { name: "بودجه یا نوع درخواست", exact: true }).selectOption("تا ۱۵ میلیون تومان");
+  const foreignTour = search.getByRole("form", { name: "جست‌وجوی تور خارجی", exact: true });
+  const domesticTour = search.getByRole("form", { name: "جست‌وجوی تور داخلی", exact: true });
+  await foreignTour.getByRole("button", { name: /^مقصد:/ }).click();
+  await page.getByRole("dialog", { name: "انتخاب مقصد" }).getByRole("textbox", { name: "جست‌وجوی مقصد" }).fill("استانبول");
+  await page.getByRole("dialog", { name: "انتخاب مقصد" }).getByRole("textbox", { name: "جست‌وجوی مقصد" }).press("Enter");
+  await foreignTour.getByRole("button", { name: /^زمان حرکت:/ }).click();
+  await page.getByRole("dialog", { name: "زمان حرکت تور" }).getByLabel("تاریخ حرکت از", { exact: true }).fill("2030-01-10");
+  await page.getByRole("dialog", { name: "زمان حرکت تور" }).getByRole("button", { name: "تأیید بازه" }).click();
+  await foreignTour.getByRole("button", { name: /^تعداد مسافر:/ }).click();
+  const passengers = page.getByRole("dialog", { name: "تعداد مسافران تور" });
+  await passengers.getByRole("button", { name: "افزایش تعداد مسافر" }).click();
+  await passengers.getByRole("button", { name: "افزایش تعداد مسافر" }).click();
+  await passengers.getByRole("button", { name: "تأیید مسافران" }).click();
+  await foreignTour.getByRole("button", { name: /^سقف قسط ماهانه:/ }).click();
+  const budget = page.getByRole("dialog", { name: "سقف قسط ماهانه", exact: true });
+  await budget.getByRole("textbox", { name: "سقف قسط ماهانه", exact: true }).fill("150");
+  await budget.getByRole("radio", { name: "دلار", exact: true }).check();
+  await budget.getByRole("button", { name: "تأیید بودجه" }).click();
   for (const label of ["پرواز", "قطار", "اتوبوس", "هتل", "پیشنهاد هوشمند", "تور"]) {
     await tabs.getByRole("tab", { name: label, exact: true }).click();
     await expect(page).toHaveURL(/\/home$/);
   }
   await domestic.click();
-  await destination.fill("کیش");
+  await domesticTour.getByRole("button", { name: /^مقصد:/ }).click();
+  await page.getByRole("dialog", { name: "انتخاب مقصد" }).getByRole("textbox", { name: "جست‌وجوی مقصد" }).fill("کیش");
+  await page.getByRole("dialog", { name: "انتخاب مقصد" }).getByRole("textbox", { name: "جست‌وجوی مقصد" }).press("Enter");
   await international.click();
-  await expect(destination).toHaveValue("استانبول");
+  await expect(foreignTour.getByRole("button", { name: /^مقصد:/ })).toContainText("استانبول");
   await domestic.click();
-  await expect(destination).toHaveValue("کیش");
-  await tabs.getByRole("tab", { name: "هتل", exact: true }).click();
-  await expectFrame(page, "hotel");
-  await search.getByRole("button", { name: /جست‌وجوی سفر/ }).click();
-  await expect(page).toHaveURL(/\/hotels\?/);
+  await expect(domesticTour.getByRole("button", { name: /^مقصد:/ })).toContainText("کیش");
+  await international.click();
+  await expect(foreignTour.getByRole("button", { name: /^تعداد مسافر:/ })).toContainText("۳ نفر");
+  await expect(foreignTour.getByRole("button", { name: /^سقف قسط ماهانه:/ })).toContainText("۱۵۰ دلار");
+  await expectFrame(page, "tour-international");
+  await foreignTour.getByRole("button", { name: /جست‌وجو/ }).click();
+  await expect(page).toHaveURL(/\/tours\?/);
   expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({
-    product: "hotel", scope: "domestic", destination: "کیش", date: "آبان ۱۴۰۵",
-    travellers: "۳ نفر", monthlyBudget: "تا ۱۵ میلیون تومان"
+    type: "international", destination: "استانبول", date: "2030-01-10",
+    travelers: "3", budget: "150", currency: "USD"
   });
 });
 

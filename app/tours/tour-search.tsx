@@ -2,18 +2,22 @@
 
 import Form from "next/form";
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { boards, currencies, filtersFrom, tourUrl, transports, type Filters } from "./tour-model";
 import { SearchButton } from "./tour-interactions";
 import { BudgetPicker, ChoicePicker, TravelersPicker, type SearchChoice } from "./tour-search-controls";
 import { TourDatePicker } from "./tour-date-picker";
 import styles from "./tour-search.module.css";
 
-type Options = { destinations: string[]; origins: string[]; carriers: string[] };
+export type TourSearchOptions = { destinations: string[]; origins: string[]; carriers: string[] };
 const entries = (values: Record<string, string>): SearchChoice[] => Object.entries(values).map(([value, label]) => ({ value, label }));
 const all = (label: string, choices: SearchChoice[]) => [{ value: "", label }, ...choices];
 
-export function TourSearch({ filters, title, options, today }: { filters: Filters; title: string; options: Options; today: string }) {
+export function TourSearch({ filters, title, options, today, embedded = false, onStart, onSearch }: {
+  filters: Filters; title: string; options: TourSearchOptions; today: string; embedded?: boolean;
+  onStart?: () => void; onSearch?: (href: string) => void;
+}) {
+  const headingId = useId();
   const [range, setRange] = useState({ date: filters.date, until: filters.until });
   const [currency, setCurrency] = useState(filters.currency);
   const [travelers, setTravelers] = useState(filters.travelers);
@@ -27,12 +31,17 @@ export function TourSearch({ filters, title, options, today }: { filters: Filter
   const advancedCount = [filters.origin, filters.stars, filters.board, filters.carrier, filters.transport, filters.duration,
     filters.downBudget, filters.available, filters.priced, filters.direct, filters.featured].filter(Boolean).length;
 
-  return <section className={styles.panel} aria-labelledby="tour-search-heading">
-    <div className={styles.top}><h2 id="tour-search-heading">{title}</h2>
+  return <section className={`${styles.panel}${embedded ? ` ${styles.embedded}` : ""}`} aria-labelledby={embedded ? undefined : headingId} aria-label={embedded ? title : undefined}>
+    {!embedded && <div className={styles.top}><h2 id={headingId}>{title}</h2>
       <nav className={styles.scopes} aria-label="نوع تور">{[["all", "همه تورها"], ["international", "تور خارجی"], ["domestic", "تور داخلی"]].map(([type, label]) =>
         <Link key={type} href={tourUrl(filtersFrom({ type }))} aria-current={filters.type === type ? "page" : undefined}>{label}</Link>)}</nav>
-    </div>
-    <Form action="/tours" scroll={false}>
+    </div>}
+    <Form action="/tours" scroll={embedded} aria-label={title} onFocus={onStart} onSubmit={event => {
+      if (!onSearch) return;
+      const query = new URLSearchParams();
+      new FormData(event.currentTarget).forEach((value, name) => { if (typeof value === "string") query.append(name, value); });
+      onSearch(`/tours?${query}`);
+    }}>
       <input type="hidden" name="type" value={filters.type} />
       <div className={styles.hints}><span>سقف بودجه برای هر نفر در ارز انتخاب‌شده</span><span>یک پیش‌پرداخت + ۱۲ قسط ماهانه</span></div>
       <div className={styles.mainFields}>
