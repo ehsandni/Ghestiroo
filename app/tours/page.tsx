@@ -33,7 +33,7 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
       <div className={styles.heroVisual}><TourPhoto key={hero?.image || filters.type} src={hero?.image || `/images/home-hero/hero-tour-${filters.type === "domestic" ? "domestic" : "international"}.webp`} alt={hero?.alt || ""} hero /></div>
       <div className={styles.container}>
         <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/home">خانه</Link><span aria-hidden="true">/</span><span>تورها</span></nav>
-        <div className={styles.heroCopy}><span className={styles.eyebrow}>{hero?.eyebrow || "سفرهای دنیا، قسطی مال شما"}</span><h1>{heading}</h1><p>{hero?.summary || "از چند روز آرامش در ایران تا کشف گوشه‌ای تازه از دنیا؛ سفر را انتخاب کن و هزینه‌اش را در ۱۲ ماه بپرداز."}</p>{hero?.body && <p>{hero.body}</p>}<div className={styles.paymentPill}><span aria-hidden="true">۱۲</span>یک پیش‌پرداخت + ۱۲ قسط ماهانه</div></div>
+        <h1 className={styles.screenReaderHeading}>{heading}</h1>
       </div>
     </section>
     <div className={styles.container}>
