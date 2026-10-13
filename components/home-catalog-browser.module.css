@@ -15,10 +15,14 @@
 .body { display: flex; flex: 1; flex-direction: column; gap: 6px; padding: 16px; }
 .body > small { color: var(--text-secondary); font-size: 11px; }
 .body h3 { margin: 0; font-size: 18px; line-height: 1.6; }
+.body .hotelName { font-family: var(--font-inter), sans-serif; font-size: 16px; line-height: 1.6; text-align: right; overflow-wrap: anywhere; }
 .body p { margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.8; }
 .included { display: flex; flex-wrap: wrap; gap: 5px; padding: 0; margin: 4px 0 0; list-style: none; }
 .included li { padding: 4px 7px; border-radius: 999px; color: var(--text-secondary); background: var(--surface-soft); font-size: 9px; }
-.details { display: flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; color: #fff !important; background: var(--navy-ui); font-size: 13px; font-weight: 700; }
+.details { display: flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; margin-top: auto; border-radius: 12px; color: #fff !important; background: var(--navy-ui); font-size: 13px; font-weight: 700; }
+.controls button:focus-visible, .cards:focus-visible, .empty:focus-visible, .details:focus-visible { outline: 3px solid var(--action); outline-offset: 4px; }
+.empty { display: grid; min-height: 160px; place-items: center; padding: 24px 16px; border: 1px dashed rgb(52 75 99 / 20%); border-radius: 18px; background: var(--surface); text-align: center; }
+.empty p { margin: 0; color: var(--text-secondary); font-size: 13px; line-height: 1.9; }
 .status { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 1040px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) {

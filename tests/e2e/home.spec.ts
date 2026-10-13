@@ -51,6 +51,36 @@ test("home tours filter locally, reset destinations, and open matching details",
   await expect(page).toHaveURL(/\/tours\/kish-seaside-rest$/);
 });
 
+test("home hotels filter independently and reset destinations with keyboard scope selection", async ({ page }) => {
+  await page.goto("/home");
+  const hotels = page.locator("#featured-hotels");
+  const scope = hotels.getByRole("group", { name: "نوع هتل" });
+  const destination = hotels.getByRole("group", { name: "مقصد هتل" });
+  const cards = hotels.getByRole("article");
+  await expect(cards).toHaveCount(3);
+  await expect(destination.getByRole("button")).toHaveText(["همهٔ مقصدها", "استانبول", "پوکت", "دبی"]);
+  await destination.getByRole("button", { name: "استانبول", exact: true }).click();
+  await expect(cards).toHaveCount(1);
+  await expect(cards.getByRole("heading")).toHaveText("Marmara Vista Hotel");
+  await expect(page.locator("#featured-tours").getByRole("article")).toHaveCount(2);
+  await expect(page).toHaveURL(/\/home$/);
+  const domestic = scope.getByRole("button", { name: "داخلی", exact: true });
+  await domestic.press("Enter");
+  await expect(domestic).toBeFocused();
+  await expect(domestic).toHaveAttribute("aria-pressed", "true");
+  await expect(destination.getByRole("button", { name: "همهٔ مقصدها", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(cards).toHaveCount(0);
+  await expect(hotels.getByRole("region", { name: "هتل‌های نمایش‌داده‌شده" })).toHaveText("هنوز هتلی برای این محدوده اضافه نشده است.");
+  await scope.getByRole("button", { name: "خارجی", exact: true }).press("Space");
+  await expect(cards).toHaveCount(3);
+  await expect(destination.getByRole("button", { name: "همهٔ مقصدها", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await destination.getByRole("button", { name: "دبی", exact: true }).click();
+  await expect(cards.getByRole("heading")).toHaveText("Central Avenue Suites");
+  await expect(cards.getByRole("link", { name: "بررسی هتل" })).toHaveAttribute("href", "/hotels");
+  const accessibility = await new AxeBuilder({ page }).include("#featured-hotels").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  expect(accessibility.violations).toEqual([]);
+});
+
 test("concept previews keep their original headings and tour layout", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const variant of ["luxury-minimal", "premium-vibrant"]) {
@@ -58,7 +88,6 @@ test("concept previews keep their original headings and tour layout", async ({ p
     await expect(page.locator("[data-public-home]")).toHaveCount(0);
     await expect(page.locator("[data-home-hero]")).toHaveCount(0);
     await expect(page.locator("#featured-tours").getByRole("article")).toHaveCount(3);
-    await expect(page.getByRole("heading", { name: "همهٔ چیزهایی که برای تصمیم لازم داری" })).toBeVisible();
     await expect(page.getByRole("group", { name: "نوع تور" })).toHaveCount(0);
     await expect(page.getByRole("group", { name: "محدودهٔ سفر", exact: true })).toHaveCount(0);
     await expect(page.getByRole("tablist", { name: "نوع خدمت سفر", exact: true }).getByRole("tab")).toHaveText(["تور", "پرواز", "هتل", "ویزا"]);
@@ -103,21 +132,15 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
     }
     expect(await search.getByRole("tablist").evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
     await expect(page.locator("[data-public-home] h2:visible")).toHaveText([
-      "سه مقصد برای شروع یک سفر تازه",
-      "همهٔ چیزهایی که برای تصمیم لازم داری",
-      "با ماهی چقدر می‌خواهی سفر کنی؟",
-      "هتل را مستقل یا داخل پکیج ببین",
       "پرداخت را طوری بچین که غافلگیر نشوی",
       "یک مسیر برای همهٔ نیازهای سفر",
-      "نظر ساختگی نشان نمی‌دهیم",
-      "قبل از تصمیم، آگاهانه بخوان",
       "جواب‌ها، قبل از شروع روشن‌اند",
       "با یک گفت‌وگوی کوتاه، مسیر مناسب را پیدا کن."
     ]);
     const captions = page.locator("[data-public-home] [class*='sectionTitle'] > span");
     await expect(captions).toHaveText([
-      "کجا می‌خواهی بروی؟", "پکیج‌های منتخب", "شروع از توان پرداخت", "اقامت در مقصد",
-      "شفافیت پیش از تعهد", "خدمات سفر", "اعتماد بدون اغراق", "مجله و راهنمای سفر", "سؤال‌های رایج"
+      "کجا می‌خواهی بروی؟", "پکیج‌های منتخب", "اقامت در مقصد",
+      "شفافیت پیش از تعهد", "خدمات سفر", "سؤال‌های رایج"
     ]);
     for (const caption of await captions.all()) {
       expect(await caption.evaluate((element) => getComputedStyle(element).color)).toBe("rgb(181, 22, 77)");
@@ -135,7 +158,7 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
     }));
     expect(Number.parseFloat(spacing.padding)).toBeCloseTo(width <= 760 ? 32 : Math.min(64, Math.max(44, width * 0.042)), 0);
     expect(spacing.headingGap).toBe(`${width <= 760 ? 20 : 24}px`);
-    for (const [layoutName, desktopGap] of [["budgetLayout", 74], ["installmentLayout", 76], ["reviewLayout", 74], ["faqLayout", 80]] as const) {
+    for (const [layoutName, desktopGap] of [["installmentLayout", 76], ["faqLayout", 80]] as const) {
       const layout = page.locator(`[data-public-home] [class*='${layoutName}']`);
       const layoutStyle = await layout.evaluate((element) => ({
         columns: getComputedStyle(element).gridTemplateColumns.split(" ").length,
@@ -158,7 +181,7 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
       expect(typeSize).toBeLessThanOrEqual(18);
       expect(await card.locator("p").evaluate((element) => getComputedStyle(element).fontSize)).toBe("12px");
     }
-    const hotels = page.locator("[data-public-home] [class*='hotelGrid']").getByRole("article");
+    const hotels = page.locator("#featured-hotels").getByRole("article");
     await expect(hotels).toHaveCount(3);
     await expect(hotels.getByText("قیمت کل نمونه", { exact: true })).toHaveCount(3);
     await expect(hotels.getByText("پیش‌پرداخت", { exact: true })).toHaveCount(3);
@@ -167,7 +190,7 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
     for (const hotel of await hotels.all()) {
       expect((await hotel.getByRole("img").boundingBox())!.height).toBe(160);
       expect(await hotel.getByRole("heading").evaluate((element) => getComputedStyle(element).fontSize)).toBe("16px");
-      expect(await hotel.locator("p").evaluate((element) => getComputedStyle(element).fontSize)).toBe("11px");
+      expect(await hotel.locator("p").evaluate((element) => getComputedStyle(element).fontSize)).toBe("12px");
     }
     const results = section.getByRole("region", { name: "تورهای نمایش‌داده‌شده" });
     if (width <= 760) {
@@ -180,8 +203,9 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await page.screenshot({ path: testInfo.outputPath(`home-${width}.png`), fullPage: true });
     await section.screenshot({ path: testInfo.outputPath(`tours-${width}.png`), style: "body > header, .skip-link { visibility: hidden !important; }" });
+    await page.locator("#featured-hotels").screenshot({ path: testInfo.outputPath(`hotels-${width}.png`), style: "body > header, .skip-link { visibility: hidden !important; }" });
     if (width === 1440 || width === 390) {
-      for (const [name, sectionClass] of [["budget", "budgetSection"], ["services", "serviceSection"], ["faq", "faqSection"]] as const) {
+      for (const [name, sectionClass] of [["services", "serviceSection"], ["faq", "faqSection"]] as const) {
         await page.locator(`[data-public-home] [class*='${sectionClass}']`).screenshot({
           path: testInfo.outputPath(`${name}-${width}.png`),
           style: "body > header, .skip-link { visibility: hidden !important; }"
