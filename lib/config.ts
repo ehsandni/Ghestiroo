@@ -3,6 +3,7 @@ const isProduction = process.env.NODE_ENV === "production";
 export const appConfig = {
   name: "قسطی روو",
   supportPhoneDisplay: "021-7207-5000",
+  supportPhoneFooterDisplay: "۰۲۱-۷۲۰۷-۵۰۰۰",
   supportPhoneE164: "+982172075000",
   sessionCookieName: "ghestiroo_session",
   mfaEnabled: process.env.MFA_ENABLED === "true",
