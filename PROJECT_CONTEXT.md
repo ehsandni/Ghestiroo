@@ -447,3 +447,8 @@ API اختصاصی اتوبوس: `GET /buses/catalog`، `POST /buses/quote` و `
 - به‌روزرسانی اقساط اتوبوس در ۲۰۲۶-۱۰-۱۱ روی `codex/page-buses` با مبنای `origin/develop` در `e94fff2`: انتخاب‌گر برجسته بالای فیلترها، مبلغ چهار دوره از سرور، پیش‌نمایش پنل و ثبت دوره در درخواست اضافه شدند. فرمول و محدودیت پیش‌پرداخت مطابق دستور مالک است. اجرای سایت و Docker همچنان به درخواست بعدی موکول‌اند. راهنمای جزئیات در [docs/buses.md](docs/buses.md).
 
 - جست‌وجوی اتوبوس در ۲۰۲۶-۱۰-۱۱ با مبنای develop در `8423782` به ساختار پرواز و popup شهر/تاریخ مشابه قطار تغییر کرد. داخلی/خارجی و یک‌طرفه/رفت‌وبرگشت فعال‌اند؛ شمارنده مستقیم ۱ تا ۲۰ مسافر، بدون پنجره ترکیب سنی در جست‌وجو. رفت‌وبرگشت دو سرویس با قیمت/صندلی مستقل و ثبت اتمیک در یک درخواست است؛ پنل هر دو snapshot را نشان می‌دهد. جزئیات در docs/buses.md. اجرای سایت و Docker همچنان موکول به دستور بعدی است.
+# Server deployment configuration (2026-10-13)
+
+- Private `.env.server` prepares a fresh HTTPS deployment without copying local catalog/customer data. Domain and replacement SMS.ir key/template IDs are deliberately pending; never commit populated env files.
+- Compose now explicitly passes SMS and public URL configuration from the selected `--env-file`; bootstrap owner credentials go only to admin-api. Public URL build arguments keep generated metadata consistent with the deployed domain.
+- `scripts/check-server-config.py` checks rendered Compose settings without sending SMS or printing secrets. HTTPS server instructions are in `docs/server-deployment.md`.

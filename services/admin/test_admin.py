@@ -30,6 +30,62 @@ from .security import passwords
 from .catalog import CATALOG
 
 
+def test_owner_provisioning_replaces_login_and_preserves_audit(client):
+    from .manage_owner import configure_owner
+    from .models import Activity, LoginSession, now
+    from datetime import timedelta
+    marker = uuid4().hex
+    with SessionLocal() as db:
+        old = Staff(username="old-"+marker, name="Old owner", role="owner", password_hash=passwords.hash("test-old-password"))
+        db.add(old); db.flush()
+        db.add(LoginSession(staff_id=old.id, token_hash=uuid4().hex, csrf="test", expires_at=now()+timedelta(hours=1)))
+        audit = Activity(actor=old.username, action="historical", target="kept", detail="preserved")
+        db.add(audit); db.flush()
+        old_id, audit_id = old.id, audit.id
+        result = configure_owner(db, "Admin-"+marker, "test-new-owner-password", remove_user=old.username)
+        owner = db.scalar(select(Staff).where(Staff.username == "admin-"+marker))
+        assert result == {"created": True, "removed": True}
+        assert owner.role == "owner" and owner.active
+        assert passwords.verify(owner.password_hash, "test-new-owner-password")
+        assert db.get(Staff, old_id) is None
+        assert not db.scalar(select(LoginSession.id).where(LoginSession.staff_id == old_id))
+        assert db.get(Activity, audit_id).actor == "old-"+marker
+        db.rollback()
+
+
+def test_owner_provisioning_requires_explicit_password_reset(client):
+    from .manage_owner import configure_owner
+    username = "owner-"+uuid4().hex
+    with SessionLocal() as db:
+        configure_owner(db, username, "test-original-owner-password")
+        owner = db.scalar(select(Staff).where(Staff.username == username))
+        before = owner.password_hash
+        assert configure_owner(db, username, "test-original-owner-password")["created"] is False
+        assert owner.password_hash == before
+        with pytest.raises(ValueError, match="reset-password"):
+            configure_owner(db, username, "test-replacement-owner-password")
+        configure_owner(db, username, "test-replacement-owner-password", reset_password=True)
+        assert passwords.verify(owner.password_hash, "test-replacement-owner-password")
+        with pytest.raises(ValueError, match="different"):
+            configure_owner(db, username, "test-replacement-owner-password", remove_user=username)
+        db.rollback()
+
+
+def test_owner_removal_cannot_erase_operational_references(client):
+    from .manage_owner import configure_owner
+    from .models import ImportBatch
+    marker = uuid4().hex
+    with SessionLocal() as db:
+        old = Staff(username="old-"+marker, name="Original reviewer", role="owner", password_hash=passwords.hash("test-old-password"))
+        db.add(old); db.flush()
+        batch = ImportBatch(kind="hotels", actor=old.id, rows=[])
+        db.add(batch); db.flush()
+        with pytest.raises(ValueError, match="operational references"):
+            configure_owner(db, "new-"+marker, "test-new-owner-password", remove_user=old.username)
+        assert db.get(Staff, old.id) is not None and batch.actor == old.id
+        db.rollback()
+
+
 def browsing_account():
     from .models import WebsiteUser
     identifier = str(uuid4())
