@@ -31,11 +31,14 @@ test("group size matches the CMS capacity of the selected departure", async ({ p
   const departure = catalog.items.find((item: { id: string }) => item.id === "tour-0").details.departures[0].departure;
   await page.goto(`/tours?currency=EUR&travelers=3&date=${departure}&until=${departure}&available=1`);
   await expect(page.locator("#tour-results article")).toHaveCount(0);
-  await page.getByLabel("تعداد مسافر", { exact: true }).selectOption("2");
+  await page.getByRole("button", { name: /^تعداد مسافر:/ }).click();
+  await page.getByRole("button", { name: "کاهش تعداد مسافر" }).click();
+  await page.getByRole("button", { name: "تأیید مسافران" }).click();
   await page.getByRole("button", { name: "جست‌وجوی تور", exact: true }).click();
   await expect(page.locator("#tour-results article")).toHaveCount(1);
-  await page.locator("summary").filter({ hasText: "زمان حرکت" }).click();
+  await page.getByRole("button", { name: /^زمان حرکت:/ }).click();
   await expect(page.getByLabel("تاریخ حرکت از", { exact: true })).toHaveValue(departure);
+  await page.getByRole("button", { name: /^تا تاریخ/ }).click();
   await expect(page.getByLabel("تاریخ حرکت تا", { exact: true })).toHaveValue(departure);
 });
 

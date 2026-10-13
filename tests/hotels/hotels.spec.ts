@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { createHmac } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
+import { HotelSearchPopups } from "./search-popups.page";
 const detail = "/hotels/hotel-kish?date=2030-01-10&until=2030-01-13&rooms=2&travelers=4&months=6";
 async function account(page: Page) {
   const payload = Buffer.from(JSON.stringify({ userId: "11111111-1111-4111-8111-111111111111", version: 0, expiresAt: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url");
@@ -37,20 +38,22 @@ test("period changes update amounts and persist in detail navigation", async ({ 
   await expect(page.getByRole("button", { name: "اقساط ۳ ماهه", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
 test("stay search applies dates and guest capacity", async ({ page }) => {
-  await page.goto("/hotels/hotel-kish");
-  await page.getByLabel("تاریخ ورود", { exact: true }).fill("2030-01-10");
-  await page.getByLabel("تاریخ خروج", { exact: true }).fill("2030-01-13");
-  await page.getByText("۲ مهمان، ۱ اتاق", { exact: false }).first().click();
-  await page.getByRole("combobox", { name: "تعداد مهمان", exact: true }).selectOption("4");
-  await page.getByRole("button", { name: "جست‌وجوی اقامت", exact: true }).click();
+  const search = new HotelSearchPopups(page);
+  await search.open("/hotels/hotel-kish");
+  await search.enterDate("تاریخ ورود", "2030-01-10");
+  await search.enterDate("تاریخ خروج", "2030-01-13");
+  await search.guests.click();
+  await search.counter("افزایش", "مهمان").click({ clickCount: 2 });
+  await search.confirmGuests();
+  await search.submit();
   await expect(page.getByRole("article", { name: "اتاق دوتخته رو به باغ", exact: true })).toHaveCount(0);
   await expect(page.getByRole("article", { name: "سوئیت خانوادگی", exact: true })).toContainText("۱ اتاق × ۳ شب");
   await page.goBack();
-  await expect(page.getByLabel("تاریخ ورود", { exact: true })).toHaveValue("");
+  await search.expectDate("تاریخ ورود", "");
   await expect(page.getByRole("article", { name: "اتاق دوتخته رو به باغ", exact: true })).toBeVisible();
   await page.goForward();
-  await expect(page.getByLabel("تاریخ ورود", { exact: true })).toHaveValue("2030-01-10");
-  await expect(page.locator("summary").filter({ hasText: "۴ مهمان، ۱ اتاق" })).toBeVisible();
+  await search.expectDate("تاریخ ورود", "2030-01-10");
+  await expect(search.guests).toContainText("۴ مهمان، ۱ اتاق");
 });
 test("guest booking guard preserves the hotel, room, dates and period", async ({ page }) => {
   await page.goto(detail);
@@ -70,9 +73,8 @@ test("complete account sends an authoritative hotel request and can track it", a
   const dialog = page.getByRole("dialog", { name: "خلاصهٔ درخواست رزرو" }); await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("۵٬۴۰۰٬۰۰۰ تومان");
   await dialog.getByRole("button", { name: "تأیید و ارسال درخواست رزرو", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "درخواست اقامت ثبت شد" })).toBeVisible();
-  await page.getByRole("link", { name: "پیگیری درخواست", exact: true }).click();
-  await expect(page).toHaveURL(/dashboard\/requests/); await expect(page.locator("summary").filter({ hasText: "رزرو هتل هتل ساحل آرام" })).toBeVisible();
+  await expect(page).toHaveURL(/\/checkout\/[a-f0-9]{32}$/);
+  await expect(page.getByRole("region", { name: "خلاصهٔ انتخاب سفر" })).toContainText("رزرو هتل هتل ساحل آرام");
 });
 test("keyboard details and accessibility", async ({ page }) => {
   await page.goto(detail);

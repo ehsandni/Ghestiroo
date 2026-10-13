@@ -68,6 +68,7 @@ export default async function DashboardPage({ searchParams }: {
   if (!user) redirect("/login");
   const query = await searchParams;
   const activeSection = sections.find((section) => section.id === query.section)?.id ?? "overview";
+  const financialSection = activeSection === "installments" || activeSection === "unpaid" || activeSection === "orders";
   const emptyState = activeSection === "installments" ? null : emptyStates[activeSection];
   const initials = user.name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => Array.from(part)[0]).join(" ") || "م";
 
@@ -108,10 +109,10 @@ export default async function DashboardPage({ searchParams }: {
           </aside>
           <div className={styles.content}>
             <header className={styles.heading}>
-              <div><span className={styles.eyebrow}>فضای شخصی سفر شما</span><h1>{activeSection === "installments" ? "اقساط من" : "سفرهای من"}</h1><p>{activeSection === "installments" ? "سررسیدها، پرداخت ماهانه و رسیدهای شما؛ در یک نگاه." : "سفارش‌ها، خریدها و اقساط؛ همه در یک نگاه."}</p></div>
+              <div><span className={styles.eyebrow}>فضای شخصی سفر شما</span><h1>{activeSection === "installments" ? "اقساط من" : activeSection === "unpaid" ? "پرداخت‌نشده‌ها" : activeSection === "orders" ? "خریدهای قبلی" : "سفرهای من"}</h1><p>{activeSection === "installments" ? "سررسیدها، پرداخت ماهانه و رسیدهای شما؛ در یک نگاه." : activeSection === "unpaid" ? "پیش‌پرداخت، بارگذاری چک و پیگیری تأیید کارشناس؛ قدم‌به‌قدم." : "سفارش‌ها، خریدها و اقساط؛ همه در یک نگاه."}</p></div>
               <Link className={styles.outlineButton} href="/tours"><DashboardIcon name="plus" />یک سفر تازه</Link>
             </header>
-            {activeSection !== "installments" && <section className={styles.hero} aria-labelledby="journey-heading">
+            {!financialSection && <section className={styles.hero} aria-labelledby="journey-heading">
               <div className={styles.heroImage}>
                 <Image src="/concepts/destination-phuket.png" alt="" fill sizes="(max-width: 600px) 100vw, (max-width: 900px) 60vw, 480px" preload />
                 <span className={styles.destination}><DashboardIcon name="pin" />پوکت، تایلند</span>
@@ -123,7 +124,7 @@ export default async function DashboardPage({ searchParams }: {
                 <Link href="/destinations">الهام برای سفر بعدی <DashboardIcon name="arrow" /></Link>
               </div>
             </section>}
-            {activeSection === "installments" ? <FinanceRequests /> : emptyState && <section className={styles.purchases} aria-labelledby="purchases-heading">
+            {financialSection ? <section id={activeSection === "installments" ? "installments-heading" : "purchases-heading"} aria-label={activeSection === "installments" ? "برنامه‌های فعال اقساط" : "پرونده‌های خرید"}><FinanceRequests view={activeSection} /></section> : emptyState && <section className={styles.purchases} aria-labelledby="purchases-heading">
               <div className={styles.sectionHeading}>
                 <div><span className={styles.smallLabel}>از انتخاب تا خاطره</span><h2 id="purchases-heading" tabIndex={-1}>خریدها و انتخاب‌های شما</h2></div>
                 <span className={styles.sectionStamp}><DashboardIcon name="compass" /><span>مسیر سفر شما</span></span>

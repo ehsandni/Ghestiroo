@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { useHotelFilters } from "./use-hotel-filters";
+import { HotelSearchForm } from "./hotel-search-form";
 import { currencyLabels, destinationMatch, fa, filterHotels, hotelDestinations, hotelQuery, initialHotelFilters, roomPlan, startingRoom, type Hotel, type HotelCatalog, type HotelContent, type HotelFilters, type HotelSearch, type HotelStay } from "./hotel-model";
-import { CatalogError, HotelIcon, HotelImage, HotelStars, InstallmentPicker, PaymentSummary, StaySearch } from "./hotel-ui";
+import { CatalogError, HotelIcon, HotelImage, HotelStars, InstallmentPicker, PaymentSummary } from "./hotel-ui";
 import styles from "./hotels.module.css";
 
 export function HotelBrowser({ catalog, content, initial }: { catalog: HotelCatalog; content: HotelContent[]; initial: HotelSearch }) {
@@ -30,12 +31,10 @@ export function HotelBrowser({ catalog, content, initial }: { catalog: HotelCata
       <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/home">خانه</Link><span aria-hidden="true">/</span><span>هتل‌ها</span></nav>
       <div className={styles.heroCopy}><span className={styles.eyebrow}>اقامت با قسطی‌رو</span><h1>{intro?.title || "جایی برای آرام گرفتن؛\nبا پرداختی به انتخاب تو."}</h1><p>{intro?.summary || "از یک شهر آشنا تا مقصدی تازه؛ هتل و اتاقت را انتخاب کن، پرداخت را با برنامهٔ خودت پیش ببر."}</p>{intro?.body && <p>{intro.body}</p>}<div className={styles.heroPayment}><b>{fa(filters.months)}</b>یک پیش‌پرداخت + {fa(filters.months)} قسط ماهانه</div></div>
     </div></section>
-    <div className={styles.container}>
-      <section className={styles.searchPanel} aria-label="انتخاب مقصد و اقامت">
-        <div className={styles.searchTop}><h2>کجا اقامت کنیم؟</h2><div className={styles.scopeSwitch} role="group" aria-label="محدوده هتل"><button type="button" aria-pressed={filters.scope === "domestic"} onClick={() => scope("domestic")}>هتل داخلی</button><button type="button" aria-pressed={filters.scope === "international"} onClick={() => scope("international")}>هتل خارجی</button></div></div>
-        <StaySearch stay={catalog.stay} today={catalog.today} pending={pending} onApply={apply} destination={<label>شهر، استان یا کشور<select value={filters.destination} onChange={event => set("destination", event.target.value)}><option value="">همه مقصدها</option>{filters.destination && ![...cities, ...regions].some(item => item.value === filters.destination) && <option value={filters.destination}>{filters.destination}</option>}<optgroup label={filters.scope === "domestic" ? "استان‌ها" : "کشورها"}>{regions.map(item => <option key={item.value} value={item.value}>{item.name}</option>)}</optgroup><optgroup label="شهرها">{cities.map(item => <option key={item.value} value={item.value}>{item.name}</option>)}</optgroup></select></label>} />
-      </section>
+      <HotelSearchForm filters={filters} options={{ regions, cities }} stay={catalog.stay} today={catalog.today} pending={pending}
+        onDestinationChange={destination => set("destination", destination)} onApply={apply} onScopeChange={scope} />
 
+    <div className={styles.container}>
       {scoped.length > 0 && <section className={styles.destinations} aria-labelledby="hotel-destinations-title"><div className={styles.sectionHeading}><div><span className={styles.eyebrow}>از مقصد شروع کن</span><h2 id="hotel-destinations-title">{filters.scope === "domestic" ? "اقامت در شهرهای ایران" : "مقصد بعدی تو کجاست؟"}</h2></div><button className={styles.textLink} onClick={() => set("destination", "")}>همه مقصدها <HotelIcon kind="arrow" /></button></div>
         {regions.length > 0 && <div className={styles.regionList} role="group" aria-label={filters.scope === "domestic" ? "استان‌ها" : "کشورها"}>{regions.map(item => <button type="button" key={item.value} aria-pressed={filters.destination === item.value} onClick={() => set("destination", filters.destination === item.value ? "" : item.value)}>{item.name}<small>{fa(item.count)} هتل</small></button>)}</div>}
         <div className={styles.destinationList} role="region" tabIndex={0} aria-label="شهرهای دارای هتل؛ پیمایش افقی">{quickCities.map(item => <button type="button" className={styles.destination} key={item.value} aria-pressed={filters.destination === item.value} onClick={() => set("destination", item.value)}><span className={styles.destinationIcon}><HotelIcon kind="pin" /></span><span><strong>{item.name}</strong><small>{fa(item.count)} هتل</small></span><span className={styles.destinationArrow} aria-hidden="true">↗</span></button>)}</div>

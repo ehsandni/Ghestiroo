@@ -58,9 +58,9 @@
   background: var(--page-background);
 }
 
-.page *, .page *::before, .page *::after { box-sizing: border-box; }
+.page *, .page *:not(:where([data-service-search] *))::before, .page *:not(:where([data-service-search] *))::after { box-sizing: border-box; }
 .page a { color: inherit; text-decoration: none; }
-.page button, .page input, .page select { font: inherit; }
+.page :is(button, input, select):not(:where([data-service-search] *)) { font: inherit; }
 .container { width: min(1220px, calc(100% - 48px)); margin-inline: auto; }
 .section { position: relative; padding-block: var(--section-space); }
 

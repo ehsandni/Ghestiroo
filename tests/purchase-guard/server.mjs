@@ -15,6 +15,9 @@ const externalBackend = process.env.PURCHASE_TEST_EXTERNAL_BACKEND === "true";
 const snapshot = join(root, ".next/standalone"), temporary = await mkdtemp(join(tmpdir(), "ghestiroo-purchase-"));
 await cp(snapshot, temporary, { recursive: true, dereference: true, filter: source => {
   const path = relative(snapshot, source);
+  // Standalone dependency junctions on Windows lead back into pnpm's entire
+  // graph. Use this checkout's explicit NODE_PATH instead of copying it twice.
+  if (process.platform === "win32" && path === "node_modules") return false;
   return path !== "data" && !path.startsWith(`data${sep}`) && !basename(source).startsWith(".env");
 } });
 // The disposable snapshot isolates env/data, not dependency versions. pnpm's

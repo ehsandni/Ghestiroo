@@ -6,6 +6,7 @@ import { ConceptSearch, ConceptViewTracker, TrackedLink } from "./concept-intera
 import { HomeTourBrowser } from "./home-tour-browser";
 import { HomePaymentSample } from "./home-payment-sample";
 import { hotelPaymentSamples } from "@/lib/home-payment-samples";
+import type { HomeServiceSearchData } from "@/lib/home-service-search";
 import styles from "./concept-home.module.css";
 
 export type HomeVisualVariant = "premium-vibrant" | "luxury-minimal";
@@ -46,7 +47,7 @@ function SectionTitle({ eyebrow, title, description }: { eyebrow: string; title:
   return <div className={styles.sectionTitle}><span>{eyebrow}</span><h2>{title}</h2>{description ? <p>{description}</p> : null}</div>;
 }
 
-export function ConceptHome({ variant, preview = true }: { variant: HomeVisualVariant; preview?: boolean }) {
+export function ConceptHome({ variant, preview = true, serviceSearch }: { variant: HomeVisualVariant; preview?: boolean; serviceSearch?: HomeServiceSearchData }) {
   const meta = variantMeta[variant];
   const alternate = variant === "premium-vibrant" ? "luxury-minimal" : "premium-vibrant";
 
@@ -80,7 +81,7 @@ export function ConceptHome({ variant, preview = true }: { variant: HomeVisualVa
         </section>
 
         <div className={`${styles.container} ${styles.searchWrap}`}><ConceptSearch variant={variant} /></div>
-        </> : <ConceptSearch variant={variant} showScopeSelector withHero />}
+        </> : <ConceptSearch variant={variant} showScopeSelector withHero serviceSearch={serviceSearch} />}
 
         <section className={`${styles.container} ${styles.trustRail}`} aria-label="اصول اعتماد قسطی روو">
           <article><span>۰۱</span><div><strong>اول، انتخاب آگاهانه</strong><p>جزئیات سفر را پیش از تصمیم مقایسه می‌کنی.</p></div></article>

@@ -12,6 +12,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const snapshot = join(root, ".next/standalone"), temporary = await mkdtemp(join(tmpdir(), "ghestiroo-hotels-web-"));
 await cp(snapshot, temporary, { recursive: true, dereference: true, filter: source => {
   const path = relative(snapshot, source);
+  // Windows standalone junctions point back into pnpm's dependency graph.
+  // Use the explicit NODE_PATH below instead of recursively copying that graph.
+  if (process.platform === "win32" && path === "node_modules") return false;
   return path !== "data" && !path.startsWith(`data${sep}`) && !basename(source).startsWith(".env");
 } });
 await cp(join(root, ".next/static"), join(temporary, ".next/static"), { recursive: true });

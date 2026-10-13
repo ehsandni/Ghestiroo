@@ -1,0 +1,48 @@
+/* Selection dialogs follow the train search reference, scoped to hotels. */
+.dialog { color: #132d4b; direction: rtl; border: 1px solid #e5e8ed; border-radius: 18px; padding: 24px; width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); margin: auto; background: #fff; box-shadow: 0 24px 100px #071a3333; overflow-y: auto; overscroll-behavior: contain; font-family: inherit; }
+.dialog::backdrop { background: #10233d73; backdrop-filter: blur(3px); }
+.dialog button, .dialog input, .dialog select { font: inherit; }
+.dialog button { cursor: pointer; }
+.dialog button:disabled { cursor: not-allowed; opacity: .4; }
+.dialog :focus-visible { outline: 1px solid var(--focus-ring, #b98294); outline-offset: 3px; }
+.dialogHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid #e9edf1; }
+.dialogHead h2 { margin: 0; font-size: 18px; }
+.dialog .iconButton { border: 0; background: #f3f5f7; border-radius: 8px; width: 36px; height: 36px; flex-shrink: 0; font-size: 24px; color: #071a33; }
+.inputLabel { display: grid; gap: 8px; font-size: 12px; margin: 14px 0; }
+.inputLabel input { width: 100%; min-width: 0; min-height: 44px; border: 1px solid #d7dfe9; border-radius: 8px; background: #fff; color: #132d4b; padding: 10px; font-size: 12px; }
+.destinationList { max-height: min(330px, 50dvh); overflow-y: auto; }
+.destinationList h3 { font-size: 11px; color: #596779; margin: 12px 8px 0; }
+.destinationList button { width: 100%; display: flex; gap: 12px; align-items: center; text-align: right; color: #132d4b; background: #fff; border: 0; border-bottom: 1px solid #eff1f5; padding: 14px 8px; }
+.destinationList button:hover, .destinationList button[aria-pressed="true"] { background: #fbf4f7; }
+.destinationList button > span { display: grid; gap: 5px; }
+.destinationList button > span:last-child { margin-inline-start: auto; }
+.destinationList svg { width: 24px; height: 24px; flex-shrink: 0; }
+.destinationList strong { font-size: 14px; }
+.destinationList small { font-size: 11px; color: #596779; }
+.calendarHead { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.calendarHead > button { border: 0; border-radius: 8px; background: #f3f5f7; color: #132d4b; width: 36px; height: 40px; flex-shrink: 0; }
+.calendarHead label { font-size: 10px; display: grid; gap: 4px; min-width: 0; }
+.calendarHead input, .calendarHead select { max-width: 110px; width: 100%; min-width: 0; border: 1px solid #e0e5ec; border-radius: 6px; color: #132d4b; background: #fff; padding: 7px; font-size: 12px; }
+.calendarHead input { width: 78px; }
+.calendarGrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 20px 0; }
+.calendarGrid > span { text-align: center; font-size: 12px; padding: 8px; }
+.calendarGrid button { border: 0; color: #132d4b; background: #f8f9fb; border-radius: 8px; min-height: 40px; padding: 0; font-size: 13px; }
+.calendarGrid button:hover:not(:disabled) { background: #faedf1; }
+.calendarGrid button:disabled { color: #97a2b1; }
+.calendarGrid .otherMonth { color: #6b7b90; background: #fff; }
+.calendarGrid button[aria-pressed="true"] { background: #b5164d; color: #fff; }
+.calendarGrid button[aria-pressed="true"]:hover { background: #97103e; }
+.counterRow { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 17px 0; border-bottom: 1px solid #edf0f3; }
+.counterRow > div:first-child { display: grid; gap: 8px; }
+.counterRow strong { font-size: 13px; }
+.counterRow small { font-size: 10px; line-height: 1.8; color: #596779; }
+.counter { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.counter button { width: 36px; height: 36px; border: 1px solid #dbe1e8; background: #fff; border-radius: 8px; color: #b5164d; font-size: 20px; }
+.counter output { font-size: 16px; min-width: 20px; text-align: center; }
+.note { font-size: 11px; line-height: 2; color: #596779; margin: 18px 0; }
+.dialog .confirm { min-height: 48px; width: 100%; padding: 10px 16px; background: #b5164d; color: #fff; border: 0; border-radius: 9px; font-size: 13px; font-weight: 650; }
+.confirm:hover { background: #97103e; }
+.dialog .clear { display: block; margin-inline-start: auto; border: 0; border-radius: 6px; background: transparent; padding: 8px; color: #a01947; font-size: 12px; }
+.error { color: #a01947; font-size: 12px; }
+@media (max-width: 380px) { .dialog { padding: 18px; } .calendarHead { gap: 6px; } .counterRow { gap: 10px; } .counter { gap: 8px; } }
+@media (forced-colors: active) { .dialog :focus-visible { outline-color: Highlight; } .calendarGrid button[aria-pressed="true"] { outline: 2px solid Highlight; } }

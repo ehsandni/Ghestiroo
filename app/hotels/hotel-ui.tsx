@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { HOTEL_PERIODS, fa, hotelDate, money, type HotelMonths, type HotelPlan, type HotelStay } from "./hotel-model";
+import { HOTEL_PERIODS, fa, money, type HotelMonths, type HotelPlan, type HotelStay } from "./hotel-model";
+import { HotelDatePicker, HotelGuestPicker, hotelDayAfter } from "./hotel-search-controls";
 import styles from "./hotels.module.css";
 
 export function HotelIcon({ kind = "hotel" }: { kind?: "hotel" | "pin" | "arrow" | "bed" | "search" }) {
@@ -39,10 +40,10 @@ export function PaymentSummary({ plan, currency, stay, starting = false }: { pla
     <details className={styles.calculation}><summary>جزئیات محاسبه</summary><dl><div><dt>قیمت نقدی اقامت</dt><dd>{money(plan.cash, currency)}</dd></div><div><dt>مانده پس از پیش‌پرداخت</dt><dd>{money(plan.cash - plan.down_payment, currency)}</dd></div><div><dt>جمع اقساط</dt><dd>{money(plan.monthly_installment * plan.months, currency)}</dd></div><div><dt>کل مبلغ قابل پرداخت</dt><dd>{money(plan.total, currency)}</dd></div></dl></details>
   </div>;
 }
-export function StaySearch({ stay, today, destination, onApply, pending = false }: { stay: HotelStay; today: string; destination?: ReactNode; onApply: (stay: HotelStay) => void; pending?: boolean }) {
-  return <StaySearchForm key={`${stay.checkin}:${stay.checkout}:${stay.rooms}:${stay.guests}`} stay={stay} today={today} destination={destination} onApply={onApply} pending={pending} />;
+export function StaySearch({ stay, today, destination, onApply, pending = false, idPrefix = "hotel" }: { stay: HotelStay; today: string; destination?: ReactNode; onApply: (stay: HotelStay) => void; pending?: boolean; idPrefix?: string }) {
+  return <StaySearchForm key={`${stay.checkin}:${stay.checkout}:${stay.rooms}:${stay.guests}`} stay={stay} today={today} destination={destination} onApply={onApply} pending={pending} idPrefix={idPrefix} />;
 }
-function StaySearchForm({ stay, today, destination, onApply, pending }: { stay: HotelStay; today: string; destination?: ReactNode; onApply: (stay: HotelStay) => void; pending: boolean }) {
+function StaySearchForm({ stay, today, destination, onApply, pending, idPrefix }: { stay: HotelStay; today: string; destination?: ReactNode; onApply: (stay: HotelStay) => void; pending: boolean; idPrefix: string }) {
   const [draft, setDraft] = useState(stay);
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
@@ -53,11 +54,11 @@ function StaySearchForm({ stay, today, destination, onApply, pending }: { stay: 
     if (draft.guests < draft.rooms) { setError("برای هر اتاق حداقل یک مهمان انتخاب کن."); return; }
     setError(""); onApply(draft);
   }
-  return <form id="hotel-search" className={styles.searchForm} onSubmit={submit} aria-label="جست‌وجوی اقامت">
+  return <form id={`${idPrefix}-search`} className={styles.searchForm} onSubmit={submit} aria-label="جست‌وجوی اقامت">
     <fieldset className={styles.searchFields} disabled={!ready || pending}>{destination}
-      <label>تاریخ ورود<input id="hotel-checkin" aria-label="تاریخ ورود" type="date" min={today} value={draft.checkin} onChange={event => setDraft(current => ({ ...current, checkin: event.target.value, checkout: current.checkout <= event.target.value ? "" : current.checkout }))} /><small>{hotelDate(draft.checkin)}</small></label>
-      <label>تاریخ خروج<input aria-label="تاریخ خروج" type="date" min={draft.checkin || today} value={draft.checkout} onChange={event => setDraft(current => ({ ...current, checkout: event.target.value }))} /><small>{hotelDate(draft.checkout)}</small></label>
-      <div className={styles.guestField}><span>مهمانان و اتاق‌ها</span><details className={styles.guestPicker}><summary>{fa(draft.guests)} مهمان، {fa(draft.rooms)} اتاق <span aria-hidden="true">⌄</span></summary><div className={styles.guestPopover}><label>تعداد مهمان<select value={draft.guests} onChange={event => setDraft(current => ({ ...current, guests: Number(event.target.value) }))}>{Array.from({ length: 20 }, (_, index) => <option value={index + 1} key={index}>{fa(index + 1)} نفر</option>)}</select></label><label>تعداد اتاق<select value={draft.rooms} onChange={event => setDraft(current => ({ ...current, rooms: Number(event.target.value) }))}>{[1, 2, 3, 4, 5].map(value => <option value={value} key={value}>{fa(value)} اتاق</option>)}</select></label><p>همهٔ همراهان، از جمله کودکان، در تعداد مهمان حساب می‌شوند.</p></div></details></div>
+      <HotelDatePicker id={`${idPrefix}-checkin`} label="تاریخ ورود" value={draft.checkin} min={today} onChange={checkin => setDraft(current => ({ ...current, checkin, checkout: !checkin || current.checkout <= checkin || current.checkout > hotelDayAfter(checkin, 30) ? "" : current.checkout }))} />
+      <HotelDatePicker label="تاریخ خروج" value={draft.checkout} min={hotelDayAfter(draft.checkin || today, 1)} max={draft.checkin ? hotelDayAfter(draft.checkin, 30) : undefined} onChange={checkout => setDraft(current => ({ ...current, checkout }))} />
+      <HotelGuestPicker guests={draft.guests} rooms={draft.rooms} onChange={selection => setDraft(current => ({ ...current, ...selection }))} />
       <button className={styles.primary} type="submit" disabled={pending}><HotelIcon kind="search" />{pending ? "در حال جست‌وجو…" : "جست‌وجوی اقامت"}</button>
     </fieldset>{error && <p className={styles.error} role="alert">{error}</p>}
   </form>;

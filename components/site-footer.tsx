@@ -52,9 +52,9 @@ export function FooterContent() {
               <Image alt="قسطی روو" sizes="208px" src={logo} />
             </Link>
             <p className={styles.description}>سفرهای دنیا، با انتخاب آگاهانه و پرداخت شفاف.</p>
-            <Link className={styles.phone} href="/contact" onClick={handlePhoneClick} aria-label={`کپی شمارهٔ ${appConfig.supportPhoneDisplay} و رفتن به تماس با ما`}>
+            <Link className={styles.phone} href="/contact" onClick={handlePhoneClick} aria-label={`کپی شمارهٔ ${appConfig.supportPhoneFooterDisplay} و رفتن به تماس با ما`}>
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 3 3 5-2 2c1.4 3 3 4.6 6 6l2-2 5 3c-1 4-4 5-8 3C7 17 3 12 3 7c0-2 2-4 4-4Z" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.6" /></svg>
-              <b dir="ltr">{appConfig.supportPhoneDisplay}</b>
+              <b dir="ltr">{appConfig.supportPhoneFooterDisplay}</b>
             </Link>
           </div>
 

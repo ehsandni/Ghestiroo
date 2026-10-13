@@ -1,0 +1,1 @@
+{% for section in service_details(case) %}<section class="panel"><h3>{{ section.title }}</h3><div class="facts">{% for field in section.fields %}<span>{{ field.label }} <b class="preserve">{{ field.value }}</b></span>{% endfor %}</div></section>{% endfor %}

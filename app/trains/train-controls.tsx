@@ -81,9 +81,11 @@ export function RailDialog({
   useEffect(() => {
     const previous = document.activeElement;
     const overflow = document.body.style.overflow;
-    dialog.current?.showModal();
+    const element = dialog.current;
+    element?.showModal();
     document.body.style.overflow = "hidden";
     return () => {
+      element?.close();
       document.body.style.overflow = overflow;
       if (previous instanceof HTMLElement) previous.focus();
     };
@@ -93,6 +95,9 @@ export function RailDialog({
       ref={dialog}
       className={`${s.dialog} ${wide ? s.wideDialog : ""}`}
       aria-labelledby={id}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
+      }}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -345,6 +350,7 @@ export function TravelDatePicker({
             ورود مستقیم تاریخ میلادی
             <input
               type="date"
+              dir="ltr"
               min={min}
               value={value}
               onChange={(e) => {

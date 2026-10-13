@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { purchaseAccount } from "../purchase-guard/account";
+import { FlightSearchPage } from "./search.page";
 
 test.beforeEach(async ({ page }) => {
   await purchaseAccount(page, "complete", "http://127.0.0.1:3154", "flight-test-only-session-secret-with-32-characters");
@@ -109,7 +110,7 @@ test("family picker rules, cancel, URL handoff and compact horizontal destinatio
   await expect(popup.getByRole("button", { name: "افزایش تعداد کودک" })).toBeDisabled();
   await expect(popup).toContainText("۱۰ مسافر");
   for (let i = 0; i < 7; i++) await popup.getByRole("button", { name: "کاهش تعداد کودک" }).click();
-  const axe = await new AxeBuilder({ page }).include('[popover]:popover-open').analyze();
+  const axe = await new AxeBuilder({ page }).include('dialog[open]').analyze();
   expect(axe.violations.filter(item => ["critical", "serious"].includes(item.impact || ""))).toEqual([]);
   await popup.getByRole("button", { name: "تأیید مسافران" }).click();
   await expect(page).toHaveURL(/travelers=3&adults=1&children=1&infants=1/);
@@ -208,8 +209,7 @@ test("passport form keeps data on failure and retries the same submission", asyn
   await expect(page.locator("main").getByRole("alert")).toContainText("خطای آزمایشی ارتباط");
   await expect(page.locator('[name="document_number_0"]')).toHaveValue("A12345678");
   await page.getByRole("button", { name: /ثبت اطلاعات و درخواست پرواز/ }).click();
-  await expect(page.getByRole("heading", { name: "اطلاعات مسافران ثبت شد" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /پیگیری درخواست/ })).toHaveAttribute("href", `/dashboard/requests#request-${"a".repeat(32)}`);
+  await expect(page).toHaveURL(`/checkout/${"a".repeat(32)}`);
   expect(page.url()).not.toContain("A12345678");
 });
 
@@ -234,7 +234,7 @@ test("admin currencies, international direct filter, passenger counter and selec
   await page.getByLabel("ساعت حرکت").focus();
   await expect(page.getByLabel("ساعت حرکت")).toHaveCSS("outline-width", "1px");
   await page.screenshot({ path: "test-results/flights-desktop.png", fullPage: true });
-  await page.getByLabel("مقصد", { exact: true }).selectOption("کیش");
+  await new FlightSearchPage(page).selectCity("مقصد", "کیش");
   await expect(cards).toHaveCount(1);
   await expect(cards).toContainText("۷۵۰٬۰۰۰ تومان");
   await page.getByLabel(/حداکثر مبلغ هر قسط/).fill("749999");
@@ -256,7 +256,7 @@ test("admin currencies, international direct filter, passenger counter and selec
   await expect(page.getByRole("dialog")).not.toBeVisible();
   await expect(page.getByRole("button", { name: "انتخاب پرواز", exact: true })).toBeFocused();
   await page.getByRole("button", { name: "پرواز خارجی", exact: true }).click();
-  await expect(page.getByLabel("مقصد", { exact: true })).toHaveValue("");
+  await expect(new FlightSearchPage(page).field("مقصد")).toContainText("همه مقصدها");
   await expect(cards).toHaveCount(2);
   await expect(page.getByLabel("واحد پول", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel(/حداکثر مبلغ هر قسط/)).toHaveCount(0);
@@ -275,9 +275,9 @@ test("round-trip, empty states and mobile accessibility", async ({ page }) => {
   const cards = page.locator('article[aria-label^="پرواز"]');
   await expect(cards).toHaveCount(1);
   await expect(cards).toContainText("پرواز برگشت");
-  await page.getByLabel("تاریخ برگشت", { exact: true }).fill("2030-01-16");
+  await new FlightSearchPage(page).setDate("تاریخ برگشت", "2030-01-16");
   await expect(page.getByRole("heading", { name: "برای این انتخاب پروازی پیدا نشد" })).toBeVisible();
-  await page.getByLabel("تاریخ برگشت", { exact: true }).fill("");
+  await new FlightSearchPage(page).clearDate("تاریخ برگشت");
   for (const width of [1440, 1024, 768, 390, 360]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(cards).toHaveCount(1);
@@ -293,8 +293,11 @@ test("round-trip, empty states and mobile accessibility", async ({ page }) => {
   const search = page.getByRole("region", { name: "جست‌وجوی سفر", exact: true });
   await search.getByRole("button", { name: "داخلی", exact: true }).click();
   await search.getByRole("tab", { name: "پرواز", exact: true }).click();
-  await search.getByRole("button", { name: "افزایش تعداد مسافر" }).click();
-  await search.getByRole("button", { name: /جست‌وجوی سفر/ }).click();
+  await search.getByRole("button", { name: /^تعداد مسافران:/ }).click();
+  await page.getByRole("dialog", { name: "هم‌سفرهای شما" }).getByRole("button", { name: "افزایش تعداد بزرگسال" }).click();
+  await page.getByRole("dialog", { name: "هم‌سفرهای شما" }).getByRole("button", { name: "افزایش تعداد کودک" }).click();
+  await page.getByRole("button", { name: "تأیید مسافران" }).click();
+  await search.getByRole("button", { name: "مشاهده پروازها", exact: true }).click();
   await expect(page).toHaveURL(/travelers=3/);
   await expect(page.getByRole("button", { name: /^تعداد مسافران:/ })).toContainText("۳ مسافر");
 });
@@ -357,5 +360,5 @@ test("updated flight conditions refresh without losing passengers and require re
   await expect(page.getByRole("checkbox")).not.toBeChecked();
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: /ثبت اطلاعات و درخواست پرواز/ }).click();
-  await expect(page.getByRole("heading", { name: "اطلاعات مسافران ثبت شد" })).toBeVisible();
+  await expect(page).toHaveURL(`/checkout/${"b".repeat(32)}`);
 });

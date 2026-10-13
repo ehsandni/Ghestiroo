@@ -9,6 +9,7 @@ import {
   type Offer,
 } from "./train-model";
 import { RailDialog, RailIcon } from "./train-controls";
+import { TravelViewTracker } from "@/components/travel-view-tracker";
 import s from "./trains.module.css";
 export function PriceSummary({
   quote,
@@ -91,6 +92,7 @@ export function TrainDetails({
   ];
   return (
     <RailDialog title="جزئیات قطار و شرایط سفر" onClose={onClose} wide>
+      <TravelViewTracker kind="ticket" itemId={o.id} transport="train" />
       <div className={s.detailTitle}>
         <RailIcon />
         <div>

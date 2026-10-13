@@ -9,8 +9,8 @@ async function forward(request: Request, context: { params: Promise<{ path: stri
   const user = await getCurrentUser();
   if (!user) return Response.json({ detail: "ابتدا وارد حساب خود شوید." }, { status: 401 });
   const { path } = await context.params;
-  const allowed = (request.method === "GET" && (["cases", "requests"].includes(path.join("/")) || /^files\/[a-f0-9]{32}$/.test(path.join("/")))) ||
-    (request.method === "POST" && (/^cases\/[a-f0-9]{32}\/(payment|guarantee|accept|passengers)$/.test(path.join("/")) || /^requests(?:\/[a-f0-9]{32}\/message)?$/.test(path.join("/"))));
+  const allowed = (request.method === "GET" && (["cases", "requests"].includes(path.join("/")) || /^files\/[a-f0-9]{32}$/.test(path.join("/")) || /^requests\/[a-f0-9]{32}\/checkout$/.test(path.join("/")))) ||
+    (request.method === "POST" && (/^cases\/[a-f0-9]{32}\/(payment|guarantee|accept|passengers|gateway)$/.test(path.join("/")) || /^requests(?:\/[a-f0-9]{32}\/(message|confirm))?$/.test(path.join("/"))));
   if (!allowed) return Response.json({ detail: "مسیر معتبر نیست." }, { status: 404 });
   if (request.method === "POST") {
     const origin = request.headers.get("origin");
@@ -26,7 +26,7 @@ async function forward(request: Request, context: { params: Promise<{ path: stri
   try {
     const body = request.method === "POST" ? await request.arrayBuffer() : undefined;
     if (body && body.byteLength > 10 * 1024 * 1024) return Response.json({ detail: "حداکثر حجم درخواست ۱۰ مگابایت است." }, { status: 413 });
-    let purchase = Boolean(body && /^cases\/[a-f0-9]{32}\/(?:passengers|accept)$/.test(path.join("/")));
+    let purchase = Boolean(body && (/^cases\/[a-f0-9]{32}\/(?:passengers|accept)$/.test(path.join("/")) || /^requests\/[a-f0-9]{32}\/confirm$/.test(path.join("/"))));
     if (body && path.join("/") === "requests") {
       try {
         const form = await new Request(request.url, { method: "POST", headers: { "Content-Type": request.headers.get("content-type") || "" }, body }).formData();

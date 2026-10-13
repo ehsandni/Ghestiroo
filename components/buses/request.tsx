@@ -1,5 +1,7 @@
 "use client";
 import { useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { checkoutPath } from "@/lib/checkout-path";
 import { BirthDatePicker } from "@/app/account/birth-date-picker";
 import { usePurchaseGuard } from "@/components/purchase-guard";
 import { calendarDate, dateString, storedBirthDate } from "@/app/account/birth-date-calendar";
@@ -19,6 +21,7 @@ function SeatMap({ offer, selected, required, onChange }: { offer:BusOffer; sele
 }
 
 export function BusRequest({ offer:initialOffer, returnOffer:initialReturn = null, months, initialCount, serviceChanged, today, onClose }: { offer:BusOffer; returnOffer?:BusOffer|null; months:InstallmentMonths; initialCount:number; serviceChanged:boolean; today:string; onClose:()=>void }) {
+  const router = useRouter();
   const [returnOffer,setReturnOffer]=useState(initialReturn), [returnSeats,setReturnSeats]=useState<string[]>([]), [returnExtras,setReturnExtras]=useState<string[]>([]), [returnPreference,setReturnPreference]=useState("");
   const limit=Math.min(20,initialOffer.max_passengers,initialReturn?.max_passengers || 20);
   const { run, show, pending: checking } = usePurchaseGuard();
@@ -50,7 +53,8 @@ export function BusRequest({ offer:initialOffer, returnOffer:initialReturn = nul
         const response=await fetch("/buses/request",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(submission.current)});
         const data=await response.json();
         if(!response.ok) { if(response.status<500){submission.current=null;key.current="";} if(response.status===401)show({status:"unauthenticated"},purchaseReturn()); else if(data.code==="PROFILE_REQUIRED")show({status:"incomplete",missing:[]},purchaseReturn());setCode(response.status===401?"LOGIN":data.code || (response.status===409||response.status===410?"REFRESH":""));throw new Error(data.detail||"درخواست ثبت نشد.");}
-        setSuccess(data.id); submission.current=null;
+        const next = checkoutPath(data.id);
+        setSuccess(data.id); submission.current=null; router.push(next);
       }
     } catch(e) {setError(e instanceof Error?e.message:"ارتباط کامل نشد؛ دوباره تلاش کنید.");}
     finally{inFlight.current=false;setBusy(false);}

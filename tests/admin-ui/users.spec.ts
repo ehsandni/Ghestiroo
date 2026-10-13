@@ -221,3 +221,61 @@ test("small screens keep the document within the viewport", async ({ page }) => 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await expect(page.getByRole("radio", { name: "سابقهٔ ورود", exact: true })).toBeAttached();
 });
+
+test("account opened from login history shows only its ten latest travel views with routes and Tehran times", async ({ page }) => {
+  await page.getByRole("searchbox").fill("sample00");
+  await page.getByRole("button", { name: "جست‌وجو", exact: true }).click();
+  await page.getByRole("radio", { name: "سابقهٔ ورود", exact: true }).check();
+  await expect(page.locator("#users-results tbody tr")).toHaveCount(2);
+  await page.locator("#users-results tbody tr").first().getByRole("link", { name: "مشاهدهٔ حساب" }).click();
+
+  const box = page.locator("#recent-travel-views");
+  const events = box.locator("[data-browsing-event]");
+  await expect(box.getByRole("heading", { name: "آخرین بررسی‌های سفر", exact: true })).toBeVisible();
+  await expect(events).toHaveCount(10);
+  for (let index = 0; index < 10; index++) {
+    await expect(events.nth(index)).toContainText(`بررسی ${String(index).padStart(2, "0")}`);
+  }
+  await expect(events.nth(0)).toContainText("تور");
+  await expect(events.nth(0)).toContainText("تهران");
+  await expect(events.nth(0)).toContainText("پاریس");
+  await expect(events.nth(1)).toContainText("هتل");
+  await expect(events.nth(1)).toContainText("شیراز");
+  for (const [index, subtype, origin, destination] of [
+    [2, "هواپیما", "تهران", "استانبول"],
+    [3, "قطار", "تهران", "مشهد"],
+    [4, "اتوبوس", "شیراز", "اصفهان"],
+  ] as const) {
+    await expect(events.nth(index)).toContainText("بلیط");
+    await expect(events.nth(index)).toContainText(subtype);
+    await expect(events.nth(index)).toContainText(origin);
+    await expect(events.nth(index)).toContainText(destination);
+  }
+  await expect(box).not.toContainText("بررسی 10");
+  await expect(box).not.toContainText("بررسی 11");
+  await expect(page.locator("body")).not.toContainText("PRIVATE-OTHER-ACCOUNT-VISIT");
+  const latest = events.first().locator("time");
+  const formatted = await latest.evaluate(element => new Intl.DateTimeFormat("fa-IR", {
+    dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Tehran",
+  }).format(new Date(element.getAttribute("datetime")!)));
+  await expect(latest).toHaveText(formatted);
+  await expect(page.getByRole("heading", { name: "وضعیت مالی", exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await box.scrollIntoViewIfNeeded();
+  await expect(events).toHaveCount(10);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("an account without travel views has a separate empty state and no other account's visits", async ({ page }) => {
+  await page.getByRole("searchbox").fill("sample02");
+  await page.getByRole("button", { name: "جست‌وجو", exact: true }).click();
+  await page.locator("#users-results tbody tr").getByRole("link", { name: "مشاهدهٔ حساب" }).click();
+  const box = page.locator("#recent-travel-views");
+  await expect(box.getByRole("heading", { name: "آخرین بررسی‌های سفر", exact: true })).toBeVisible();
+  await expect(box.locator("[data-browsing-event]")).toHaveCount(0);
+  await expect(box).toContainText("هنوز");
+  await expect(page.locator("body")).not.toContainText("PRIVATE-OTHER-ACCOUNT-VISIT");
+  await expect(box).not.toContainText("بررسی 00");
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

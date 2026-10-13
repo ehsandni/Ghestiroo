@@ -16,12 +16,16 @@
 .page button,
 .page input,
 .page select,
+.searchForm button,
+.searchForm input,
+.searchForm select,
 .dialog button,
 .dialog input,
 .dialog select {
   font: inherit;
 }
 .page button,
+.searchForm button,
 .dialog button {
   cursor: pointer;
   transition:
@@ -30,11 +34,13 @@
     color 0.18s;
 }
 .page button:disabled,
+.searchForm button:disabled,
 .dialog button:disabled {
   cursor: not-allowed;
   opacity: 0.45;
 }
 .page :focus-visible,
+.searchForm :focus-visible,
 .dialog :focus-visible {
   outline: 1px solid var(--rail-berry, #b5164d);
   outline-offset: 3px;
@@ -90,6 +96,14 @@
   /* Keep the train on the open side of the banner, away from the copy fade. */
   object-position: right center;
   transform: scaleX(-1);
+}
+.searchForm {
+  --rail-ink: #132d4b;
+  --rail-muted: #596779;
+  --rail-berry: #b5164d;
+  --rail-line: #e4e8ed;
+  color: var(--navy);
+  direction: rtl;
 }
 .searchPanel {
   position: relative;
