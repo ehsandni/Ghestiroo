@@ -56,24 +56,6 @@
 .breadcrumb a:hover {
   color: var(--rail-berry);
 }
-.heroCopy {
-  max-width: 580px;
-  padding: 38px 0 86px;
-}
-.hero h1 {
-  font-size: clamp(30px, 3.2vw, 44px);
-  line-height: 1.65;
-  font-weight: 760;
-  letter-spacing: -0.8px;
-  margin: 12px 0 14px;
-}
-.hero p {
-  max-width: 465px;
-  font-size: 14px;
-  line-height: 2.1;
-  color: var(--rail-muted);
-  margin: 0 0 20px;
-}
 .eyebrow {
   display: inline-flex;
   align-items: center;
@@ -86,10 +68,6 @@
 .eyebrow svg {
   width: 21px;
   height: 21px;
-}
-.heroNote {
-  font-size: 11px;
-  color: #667266;
 }
 .heroImage {
   position: absolute;
@@ -1256,9 +1234,6 @@
   .routeLine strong {
     font-size: 18px;
   }
-  .heroCopy {
-    max-width: 520px;
-  }
   .heroImage {
     inset-inline-start: 25%;
   }
@@ -1281,16 +1256,6 @@
     background:
       linear-gradient(270deg, #f5f6f5 0%, rgb(245 246 245 / 35%) 70%),
       linear-gradient(0deg, #f5f6f5, transparent);
-  }
-  .heroCopy {
-    padding: 28px 0 85px;
-  }
-  .hero h1 {
-    font-size: 29px;
-  }
-  .hero p {
-    font-size: 13px;
-    max-width: 100%;
   }
   .resultsLayout {
     display: block;
