@@ -181,19 +181,7 @@ export function TrainBrowser({
             <span aria-hidden="true">/</span>
             <span>بلیط قطار</span>
           </nav>
-          <div className={s.heroCopy}>
-            <span className={s.eyebrow}>
-              <RailIcon /> سفر با قطار
-            </span>
-            <h1>{intro?.title || "از مسیر سفر لذت ببر."}</h1>
-            <p>
-              {intro?.summary ||
-                "قطارت را انتخاب کن؛ هزینهٔ سفر را با یک پیش‌پرداخت و اقساط ۳ تا ۱۲ماهه برنامه‌ریزی کن."}
-            </p>
-            <span className={s.heroNote}>
-              انتخاب روشن، پرداخت قابل برنامه‌ریزی
-            </span>
-          </div>
+          <h1 className={s.srOnly}>بلیط قطار</h1>
         </div>
       </section>
       <div className={s.container}>

@@ -96,12 +96,6 @@ export function BusBrowser({ catalog, initial, today, unavailable }: { catalog:B
       </div>
       <div className={s.heroContainer}>
         <nav className={s.breadcrumb} aria-label="مسیر صفحه"><Link href="/home">خانه</Link><span aria-hidden="true">/</span><span>اتوبوس</span></nav>
-        <div className={s.heroText}>
-          <span className={s.eyebrow}><BusIcon/> سفر زمینی، با خیال روشن</span>
-          <h1>{intro?.title || "مسیر بعدی‌ات را انتخاب کن"}</h1>
-          <p>{intro?.body || "بلیط اتوبوس با پیش‌پرداخت و اقساط ۳ تا ۹ ماهه؛ مسیر، پایانه و شرایط سفر را کنار هم ببین."}</p>
-          <div className={s.heroBadges}><span>{months.toLocaleString("fa-IR")} قسط ماهانه</span><span>انتخاب آگاهانه مسیر و صندلی</span></div>
-        </div>
       </div>
     </section>
     <div className={flightSearch.container}>
