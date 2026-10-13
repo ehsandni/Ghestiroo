@@ -89,9 +89,7 @@ export function FlightBrowser({ offers, content, unavailable, initial, today, de
       <div className={styles.heroVisual}><FlightHeroImage key={intro?.image || "default"} src={intro?.image} alt={intro?.alt} /></div>
       <div className={styles.container}>
         <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/home">خانه</Link><span aria-hidden="true">/</span><span>بلیط هواپیما</span></nav>
-        <div className={styles.heroCopy}><span className={styles.eyebrow}>پرواز با قسطی‌رو</span><h1>{intro?.title || "مقصد را تو انتخاب کن؛ سبک‌تر سفر کن."}</h1><p>{intro?.summary || "پروازهای داخلی و خارجی، با یک پیش‌پرداخت و دورهٔ اقساط دلخواه تو."}</p>{intro?.body && <p>{intro.body}</p>}
-          <div className={styles.heroPayment}><span aria-hidden="true">{filters.months.toLocaleString("fa-IR")}</span>یک پیش‌پرداخت + {filters.months.toLocaleString("fa-IR")} قسط ماهانه</div>
-        </div>
+        <h1 className={styles.pageTitle}>بلیط هواپیما</h1>
       </div>
     </section>
 
