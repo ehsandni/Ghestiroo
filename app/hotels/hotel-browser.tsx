@@ -29,7 +29,7 @@ export function HotelBrowser({ catalog, content, initial }: { catalog: HotelCata
   return <div className={styles.page}>
     <section className={styles.hero}><HotelImage hero id={intro?.image} className={styles.heroVisual} /><div className={styles.container}>
       <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/home">خانه</Link><span aria-hidden="true">/</span><span>هتل‌ها</span></nav>
-      <div className={styles.heroCopy}><span className={styles.eyebrow}>اقامت با قسطی‌رو</span><h1>{intro?.title || "جایی برای آرام گرفتن؛\nبا پرداختی به انتخاب تو."}</h1><p>{intro?.summary || "از یک شهر آشنا تا مقصدی تازه؛ هتل و اتاقت را انتخاب کن، پرداخت را با برنامهٔ خودت پیش ببر."}</p>{intro?.body && <p>{intro.body}</p>}<div className={styles.heroPayment}><b>{fa(filters.months)}</b>یک پیش‌پرداخت + {fa(filters.months)} قسط ماهانه</div></div>
+      <h1 className={styles.srOnly}>هتل‌های داخلی و خارجی</h1>
     </div></section>
       <HotelSearchForm filters={filters} options={{ regions, cities }} stay={catalog.stay} today={catalog.today} pending={pending}
         onDestinationChange={destination => set("destination", destination)} onApply={apply} onScopeChange={scope} />
