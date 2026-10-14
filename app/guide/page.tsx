@@ -224,13 +224,12 @@ export default function GuidePage() {
             </ul>
           </div>
           <figure className={styles.heroVisual}>
-            <Image
+            <Image loading="lazy"
               className={styles.heroImage}
               src={guideImage}
               alt="چشم‌انداز ساحل و معماری استانبول در نور غروب"
               fill
               sizes="(max-width: 640px) calc(100vw - 32px), (max-width: 900px) 42vw, (max-width: 1248px) 46vw, 551px"
-              preload
               placeholder="blur"
             />
             <span className={styles.imageTag}>

@@ -13,7 +13,7 @@ export function CompanyLogo({ src, name, fallback, className = "" }: {
   const [failedSrc, setFailedSrc] = useState("");
   return <span className={`${styles.frame} ${className}`}>
     {src && failedSrc !== src
-      ? <Image className={styles.image} src={src} alt={`لوگوی ${name}`} width={42} height={42} unoptimized onError={() => setFailedSrc(src)} />
+      ? <Image loading="lazy" className={styles.image} src={src} alt={`لوگوی ${name}`} width={42} height={42} unoptimized onError={() => setFailedSrc(src)} />
       : <span aria-hidden="true">{fallback}</span>}
   </span>;
 }

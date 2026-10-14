@@ -12,9 +12,15 @@ const slides = [
 
 export function AuthSlideshow() {
   const [active, setActive] = useState(0);
+  const [visible, setVisible] = useState(0);
   const [paused, setPaused] = useState(false);
   const [loaded, setLoaded] = useState<string[]>([]);
-  const ready = loaded.length === slides.length;
+  const [failed, setFailed] = useState<string[]>([]);
+  const ready = loaded.includes(slides[active].src) || failed.includes(slides[active].src);
+
+  useEffect(() => {
+    if (loaded.includes(slides[active].src)) setVisible(active);
+  }, [active, loaded]);
 
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -32,11 +38,17 @@ export function AuthSlideshow() {
 
   return (
     <aside className={styles.visual} aria-label="تصاویر سفر">
-      {slides.map((slide, index) => (
-        <div className={styles.slide} data-active={index === active} aria-hidden="true" key={slide.src}>
-          <Image src={slide.src} alt="" fill unoptimized loading="eager"
-            fetchPriority={index === 0 ? "high" : "auto"}
-            onLoad={() => setLoaded((current) => current.includes(slide.src) ? current : [...current, slide.src])}
+      {slides.map((slide, index) => (index === active || loaded.includes(slide.src)) && (
+        <div className={styles.slide} data-active={index === visible} aria-hidden="true" key={slide.src}>
+          <Image src={slide.src} alt="" fill unoptimized loading="lazy"
+            onLoad={() => {
+              setLoaded((current) => current.includes(slide.src) ? current : [...current, slide.src]);
+              if (index === active) setVisible(index);
+            }}
+            onError={() => {
+              // Skip a failed slide after the usual delay without hiding the last image.
+              setFailed((current) => current.includes(slide.src) ? current : [...current, slide.src]);
+            }}
             className={styles.photo} />
         </div>
       ))}

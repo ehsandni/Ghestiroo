@@ -1,90 +1,88 @@
 # Home service Hero
 
-The eight owner-supplied panoramas are local WebP assets in `public/images/home-hero/`.
-No generated replacements, retouching or added visual elements were used. Each image is
-2172 × 724, encoded at WebP quality 84 / method 6. Combined size: 2,040,668 bytes
-(89.64% smaller than the original PNGs).
+Refreshed on 2026-10-14 in the existing `page/home-search-forms` worktree.
+Five owner-supplied illustrations and three owner-authorized images generated with
+built-in `image_gen` are stored in `public/images/home-hero/`. All eight assets are
+2172 × 724 WebP, quality 86 / effort 6; combined size 930,030 bytes.
 
-| Search selection | Asset | Highlight |
+| Search selection | Asset | Source and subject |
 | --- | --- | --- |
-| International tour | `hero-tour-international.webp` | Burgundy canopy/luggage, route toward Istanbul on left |
-| Domestic tour | `hero-tour-domestic.webp` | Burgundy canopy/luggage, route toward Iran on right |
-| Flight, either scope | `hero-flight.webp` | Burgundy airplane in upper left |
-| Train, either scope | `hero-train.webp` | Burgundy train on right viaduct |
-| Bus, either scope | `hero-bus.webp` | Burgundy bus on center-right road |
-| Hotel, either scope | `hero-hotel.webp` | Colored coastal hotel on left |
-| Visa, international only | `hero-visa.webp` | Burgundy passport in foreground |
-| Smart suggestion, either scope | `hero-smart.webp` | Compass and multiple destination paths |
+| International tour | `hero-tour-international.webp` | IMG_3504.PNG; coastal white resort, burgundy ribbon and luggage on right |
+| Domestic tour | `hero-tour-domestic.webp` | IMG_3503.PNG; mountain landscape and Iranian architecture, luggage on left |
+| Flight, either scope | `hero-flight.webp` | IMG_3500.PNG; aircraft above clouds and burgundy travel route |
+| Train, either scope | `hero-train.webp` | IMG_3501.PNG; train on curved white viaduct |
+| Hotel, either scope | `hero-hotel.webp` | IMG_3502.PNG; white lounge and infinity pool |
+| Bus, either scope | `hero-bus.webp` | Generated; white/burgundy coach on coastal road |
+| Visa, international only | `hero-visa.webp` | Generated; burgundy passport and ivory suitcase |
+| Smart suggestion, either scope | `hero-smart.webp` | Generated; burgundy compass and destination routes |
 
 ## State and loading
 
-`ConceptSearch` still owns service, scope and all form fields. Its public-only `withHero`
-option renders `HomeServiceHero` beside the existing search wrapper using those exact
-values. No mirrored selection state, external store, URL change or API was introduced.
-The page and the rest of `ConceptHome` remain Server Components. Concept previews keep
-their original Hero and search layout.
+`ConceptSearch` owns service, scope and form state. Its public-only `withHero` option
+passes those exact values to `HomeServiceHero`; selection state is not duplicated.
+The page stays a Server Component and concept previews keep their own imagery.
+All images use native lazy loading without image preloads, per the owner's site-wide
+loading policy. Only selected frames are mounted. Images load as they approach the
+viewport; other service frames are mounted only when selected. The current
+image remains visible while the next one loads/decodes, then a 300ms opacity fade
+runs. Stale responses cannot promote an old selection. Failed images keep the last
+usable frame; a tiny inline copy of the new international-tour artwork supplies the
+initial fallback. Reduced motion skips the animation. Decorative images use empty
+alt text and an aria-hidden container.
 
-`HomeServiceHero` stores only presentation state: the current and outgoing frames,
-mounted/decoded image nodes and failed requests. Next Image's initial `preload` loads
-only the default international-tour artwork. Other images mount with eager loading
-only when selected. The previous image stays opaque beneath the incoming frame until
-the latter has loaded and decoded; its opacity fades in over 300ms. New requests can
-load during a fade, but transitions finish in sequence and only the latest selection
-is promoted. A detached or broken image cannot become the current frame. Returning
-to an already mounted previous image reuses its decoded node.
-An incoming transparent layer gets a paint before being revealed, ensuring cached
-images also animate; changing selection cancels those scheduled animation frames.
+## Framing
 
-On failure, the previous valid image remains; changing away and back retries. A tiny
-102-byte inline WebP of the initial artwork supplies a decorative fallback even when
-the first network request fails. Failed image elements are hidden. The Hero has empty
-image alt text and `aria-hidden`; it adds no duplicate narration or focusable elements.
-Reduced-motion disables the opacity animation and immediately finishes its cleanup.
+The outer Hero retains `50svh` and the existing search overlap. Wide desktops share
+centered panorama alignment. Narrower screens use the focal points appropriate to
+the new artwork. On phones, image height is capped at 105vw so the larger service
+subjects fit, with a short ivory fade into the stable Hero background. No image is
+stretched. The locomotive remains visible; the train's trailing carriages can extend
+outside a phone crop. These are different compositions, so scenery and architecture
+do not line up during the short crossfade; final frames are clean.
 
-## Framing and limitations
+## Generation record
 
-The outer Hero is half the stable viewport height (`50svh`) at every width. The search
-box follows it with the existing 56px desktop / 24px mobile overlap. At ≥1200px,
-artwork shares a panoramic alignment, with the airplane aligned to the top to avoid
-clipping it in a short, wide frame;
-its baked-in ivory edge continues into the neutral bottom of the Hero. At narrower
-widths, cover cropping uses a service-specific focal point so the selected airplane,
-hotel, train, bus, passport or compass stays visible without stretching.
+Tool: built-in `image_gen`, not the API/CLI fallback. IMG_3504.PNG was the style
+reference for each of the three separately generated assets. Project assets are local;
+no browser request depends on Downloads or the generator's output folder.
 
-The source images are design previews, not pixel-identical edits. Canopy folds, sofa
-cushions, hotel facade details and foreground accessories differ slightly. These
-edges can briefly double during the crossfade. Narrow-screen focal changes also
-reframe the panorama; the entire 3:1 scene cannot fit a tall mobile frame at once.
-In particular, the domestic canopy, luggage and distant Iran monument cannot all be
-shown in full simultaneously in a 360px crop. No artificial elements were added to
-hide those source differences.
+Shared prompt:
 
-Actual midpoint captures (the running CSS transition paused at 150ms / 50% opacity
-solely for inspection) showed mild foreground doubling on desktop, and more visible
-temporary double exposure when switching between far-left hotel and far-right train
-crops on mobile. Final frames are clean. This is the visual tradeoff of preserving
-each mobile subject while crossfading differently framed panoramas.
+> Create one premium website hero panorama, aspect ratio exactly 3:1 (2172x724 composition). Use supplied reference ONLY for matching the coherent visual art direction: refined stylized 3D architectural illustration, warm ivory white curved architecture, calm blue-grey water and distant mountains, peach sunrise, burgundy #980f35 ribbon flowing as a route, burgundy foliage, soft shadows, minimal clean luxury travel brand, no text, no letters, no logos, no watermarks, no collage. Left half airy water and horizon, featured service clearly recognizable in right half and kept safely inside frame for responsive cropping. Full bleed polished final artwork.
 
-## Verification
+Bus addition:
 
-`tests/e2e/home-hero.spec.ts` covers all service/scope mappings, visa reset, preserved
-trip fields/results route, managed initial loading, slow/out-of-order responses,
-errors/retry, keyboard/focus/ARIA, reduced motion and axe accessibility. It captures
-all eight states at 1440, 1024, 768, 390 and 360px and checks active-subject bounds.
-The existing home, scope, smart-search and accessibility suites cover regressions.
+> Subject: one elegant modern intercity touring coach, pearl white with burgundy accents and dark glass, three-quarter front view on a sweeping ivory coastal road/bridge in the center-right (around 70% horizontal, 55% vertical), burgundy route ribbon along road. Sea, sunrise and white arches around the edges. No airplane, train or passport.
 
-Verified on 2026-10-04 in the existing `page/home-smart-first` worktree:
+Visa addition:
 
-- `pnpm lint`: passed (TypeScript, no emit).
-- `pnpm build`: passed (Next.js 16.3.6 production build).
-- `pnpm exec vitest run tests/unit/home-smart-recommendations.test.ts`: 40 passed.
-- `PLAYWRIGHT_BROWSER_CHANNEL=msedge` with `home-hero.spec.ts`, `home.spec.ts`,
-  `home-search-scope.spec.ts`, `home-smart-search.spec.ts`, `accessibility.spec.ts`:
-  47 passed, including the 15 new Hero cases; no retries or failures. The cached-image
-  case samples real intermediate opacity while the preceding image stays opaque.
-- All 40 Hero screenshots captured (eight states × five widths); desktop panorama
-  and mobile flight/train/hotel/bus/domestic-tour, tablet smart and visa captures
-  visually inspected. Selected subjects remain visible and undistorted.
+> Subject: an upright burgundy travel passport with an understated gold globe emblem but absolutely no lettering, beside a cream carry-on suitcase on a white curved terrace at center-right (around 70% horizontal, 55% vertical). A sweeping burgundy ribbon leads through an ivory arch toward the distant sea, sunrise, subtle burgundy trees. Passport must be the dominant recognizable subject. No airplane or bus.
 
-Browser verification used Chromium via Microsoft Edge. Safari and Firefox were not
-run. No remote CI, commit, push, PR or merge was requested for this change.
+Smart addition:
+
+> Subject: an elegant physical compass with a burgundy enamel face and champagne-metal details at center-right (around 70% horizontal, 55% vertical) resting on an ivory terrace. A few fine burgundy route curves connect subtle circular destination markers across the calm sea and distant white architectural destinations. Evoke intelligent personalized travel planning with restraint. No text, UI panels, robot, brain, airplane, train, bus or passport.
+
+## Verification — 2026-10-14
+
+- `pnpm exec tsc --noEmit`: passed.
+- `home-hero.spec.ts`: 15 passed against the running local server using installed
+  Chrome (the bundled Playwright browser was absent). Covers every service/scope,
+  visa reset, preserved form state, selected-only loading, slow/out-of-order requests,
+  errors/retry, cached-image fade, keyboard, reduced motion and axe accessibility.
+- Eight states captured at 1440, 1024, 768, 390 and 360px. Desktop flight and mobile
+  bus/hotel captures visually inspected; focal-bound checks passed in all five widths.
+- Build and remote CI were not run for this artwork refresh.
+
+### Site-wide lazy loading follow-up
+
+All 25 image render sites now explicitly use `loading="lazy"`; image preload,
+deprecated priority and high fetch priority have been removed. Font preloads remain.
+The login slideshow mounts only the selected or previously loaded slides and keeps
+the last successful frame while the next loads. Native lazy loading can request
+images near the viewport before they become visible.
+
+TypeScript and the two targeted Hero mapping/loading tests passed. Browser checks
+confirmed lazy image attributes and no image preload on home, hotels, tours, flights,
+trains, buses, guide and concept pages. Login initially fetched one slide; selecting
+the next and returning to a cached slide worked. The hidden mobile slideshow made
+no image requests.

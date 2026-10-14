@@ -16,7 +16,7 @@ export function HotelImage({ id, alt = "", className = "", hero = false }: { id?
   const source = id || (hero ? "hotel-hero" : "");
   const [failedSource, setFailedSource] = useState<string | null>(null);
   return <div className={`${styles.image} ${className}`}>
-    {failedSource !== source && (id || hero) ? <Image src={id ? `/api/catalog/media/${encodeURIComponent(id)}` : "/images/home-hero/hero-hotel.webp"} alt={alt} fill sizes={hero ? "(max-width: 760px) 100vw, 65vw" : "(max-width: 760px) 100vw, 40vw"} unoptimized={Boolean(id)} loading={hero ? "eager" : "lazy"} fetchPriority={hero ? "high" : "auto"} onError={() => setFailedSource(source)} /> : <div className={styles.imageFallback}><HotelIcon /><span>تصویر هتل</span></div>}
+    {failedSource !== source && (id || hero) ? <Image src={id ? `/api/catalog/media/${encodeURIComponent(id)}` : "/images/home-hero/hero-hotel.webp"} alt={alt} fill sizes={hero ? "(max-width: 760px) 100vw, 65vw" : "(max-width: 760px) 100vw, 40vw"} unoptimized={Boolean(id)} loading="lazy" onError={() => setFailedSource(source)} /> : <div className={styles.imageFallback}><HotelIcon /><span>تصویر هتل</span></div>}
   </div>;
 }
 export function HotelStars({ stars }: { stars: number }) { return stars > 0 && stars <= 5 ? <span className={styles.stars} aria-label={`${fa(stars)} ستاره`}><span aria-hidden="true">{"★".repeat(stars)}</span><small>{fa(stars)} ستاره</small></span> : null; }

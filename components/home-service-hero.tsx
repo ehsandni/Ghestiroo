@@ -10,11 +10,10 @@ type HeroKey = Exclude<Product, "tour"> | "tour-international" | "tour-domestic"
 type Frame = { current: HeroKey; previous: HeroKey | null };
 
 // Tiny copy of the supplied international-tour artwork, available even if a request fails.
-const initialFallback = "data:image/webp;base64,UklGRl4AAABXRUJQVlA4IFIAAADwAwCdASoVAAcAPu1kqU2ppaQiMAgBMB2JYwCdMoBugA9o7p3R83MAAPz68QqnEkpadLN48KLqzRlDr11X5PfcNAi8gFHMai50TGbUqgouGXgA";
+const initialFallback = "data:image/webp;base64,UklGRowAAABXRUJQVlA4IIAAAABQBACdASoYAAgAPt1apkyopSOiMAgBEBuJYgC7AYvq33q38n82GEX3UeUAAP7xz4t4FEfttUS16CtDfGqjCCPYuqC/rTows0jRprapcL2pMJM64H6qqgAVupTrU+3DaEB/8G4JhqqQGYqfuwldUTrz8DeMcMge94YCHXr4hxAAAA==";
 
 export function HomeServiceHero({ product, scope }: { product: Product; scope: "international" | "domestic" }) {
   const selected: HeroKey = product === "tour" ? `tour-${scope}` : product;
-  const initial = useRef(selected);
   // These are image presentation states only. Selection belongs to ConceptSearch.
   const [frame, setFrame] = useState<Frame>({ current: selected, previous: null });
   const images = useRef(new Map<HeroKey, HTMLImageElement>());
@@ -100,8 +99,8 @@ export function HomeServiceHero({ product, scope }: { product: Product; scope: "
           setFrame((value) => value.current === key ? { ...value, previous: null } : value);
         }
       }}
-      {...(key === initial.current ? { preload: true } : { loading: "eager" as const })}
-      sizes="(max-width: 760px) 1320px, (max-width: 1199px) 1680px, 100vw"
+      loading="lazy"
+      sizes="(max-width: 760px) 315vw, (max-width: 1199px) 150svh, 100vw"
       src={`/images/home-hero/hero-${key}.webp`}
     />)}
   </section>;

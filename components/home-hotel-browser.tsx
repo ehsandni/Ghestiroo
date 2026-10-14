@@ -10,7 +10,7 @@ import styles from "./home-catalog-browser.module.css";
 export function HomeHotelBrowser({ items = homeHotelSamples }: { items?: readonly HomeHotelSample[] }) {
   return <HomeCatalogBrowser kind="hotel" items={items} renderCard={(hotel) => <>
     <div className={styles.image}>
-      <Image alt={`تصویر نمونه برای هتل در ${hotel.destination}`} fill sizes="(max-width: 760px) 280px, (max-width: 1040px) 46vw, 380px" src={hotel.image} />
+      <Image loading="lazy" alt={`تصویر نمونه برای هتل در ${hotel.destination}`} fill sizes="(max-width: 760px) 280px, (max-width: 1040px) 46vw, 380px" src={hotel.image} />
       <span>تصویر نمونهٔ هتل</span>
     </div>
     <div className={styles.body}>

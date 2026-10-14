@@ -8,8 +8,7 @@ import styles from "./tours.module.css";
 export function TourPhoto({ src, alt, hero = false }: { src: string; alt: string; hero?: boolean }) {
   const [failed, setFailed] = useState(false);
   return <div className={hero ? styles.heroPhoto : styles.photo}>
-    {src && !failed ? <Image src={src} alt={alt} fill sizes={hero ? "(max-width: 760px) 100vw, 55vw" : "(max-width: 600px) 100vw, (max-width: 1000px) 50vw, 33vw"}
-      preload={hero} unoptimized={src.startsWith("/api/")} onError={() => setFailed(true)} />
+    {src && !failed ? <Image loading="lazy" src={src} alt={alt} fill sizes={hero ? "(max-width: 760px) 100vw, 55vw" : "(max-width: 600px) 100vw, (max-width: 1000px) 50vw, 33vw"} unoptimized={src.startsWith("/api/")} onError={() => setFailed(true)} />
       : <span className={styles.photoFallback}><svg viewBox="0 0 80 80" fill="none" aria-hidden="true"><path d="M6 65 27 29 42 48 53 34 74 65H6Z" stroke="currentColor" strokeWidth="1.5"/><circle cx="53" cy="18" r="7" stroke="currentColor" strokeWidth="1.5"/></svg><span>قسطی روو</span></span>}
   </div>;
 }

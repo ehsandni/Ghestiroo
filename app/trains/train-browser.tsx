@@ -162,7 +162,7 @@ export function TrainBrowser({
       {!resultError && viewedDestination && <TravelViewTracker kind="ticket" transport="train" origin={viewedOrigin?.city || viewedOrigin?.title} destination={viewedDestination.city || viewedDestination.title} scope="domestic" />}
       <section className={s.hero}>
         <div className={s.heroImage}>
-          <Image
+          <Image loading="lazy"
             src={
               intro?.image
                 ? `/api/catalog/media/${intro.image}`
@@ -172,7 +172,6 @@ export function TrainBrowser({
             alt={intro?.alt || "سفر با قطار"}
             fill
             sizes="(max-width: 760px) 100vw, (max-width: 1080px) 75vw, 65vw"
-            preload
           />
         </div>
         <div className={s.container}>

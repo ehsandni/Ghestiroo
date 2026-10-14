@@ -487,7 +487,7 @@ export function SiteHeader() {
       <Suspense fallback={null}><NavigationLocation onChange={setNavigationLocation} /></Suspense>
       <div className={styles.inner}>
         <Link className={styles.brand} href="/home" aria-label="قسطی روو، صفحه خانه">
-          <Image alt="قسطی روو" priority sizes="(max-width: 420px) 146px, (max-width: 1280px) 160px, 176px" src={logo} />
+          <Image loading="lazy" alt="قسطی روو" sizes="(max-width: 420px) 146px, (max-width: 1280px) 160px, 176px" src={logo} />
         </Link>
 
         <nav className={styles.desktopNav} aria-label="ناوبری اصلی" ref={desktopNavigationRef}>

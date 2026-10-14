@@ -148,8 +148,8 @@ test("only the default Hero is fetched initially and later images load on select
     links.filter((link) => decodeURIComponent(link.getAttribute("imagesrcset") ?? link.getAttribute("href") ?? "").includes("/images/home-hero/"))
       .map((link) => decodeURIComponent(link.getAttribute("imagesrcset") ?? link.getAttribute("href") ?? ""))
   );
-  expect(heroPreloads).toHaveLength(1);
-  expect(heroPreloads[0]).toContain("hero-tour-international.webp");
+  expect(heroPreloads).toHaveLength(0);
+  await expect(controls(page).hero.locator("img")).toHaveAttribute("loading", "lazy");
   await controls(page).tabs.getByRole("tab", { name: "پرواز", exact: true }).click();
   await expectFrame(page, "flight");
   expect([...requested].sort()).toEqual(["flight", "tour-international"]);
@@ -324,11 +324,12 @@ test("keyboard selection updates Hero without moving focus, including reduced mo
   expect(results.violations).toEqual([]);
 });
 
-// Subject bounds measured from the supplied 2172 x 724 artwork, in source proportions.
+// Recognizable subjects in the refreshed 2172 x 724 panoramas. For the long train,
+// keep the locomotive in view; the trailing carriages may continue outside a phone.
 const focalBounds: Partial<Record<HeroKey, [number, number, number, number]>> = {
-  flight: [0.17, 0.28, 0.08, 0.17], hotel: [0.055, 0.18, 0.395, 0.60],
-  train: [0.815, 0.985, 0.45, 0.59], bus: [0.698, 0.746, 0.49, 0.60],
-  visa: [0.53, 0.575, 0.59, 0.74], smart: [0.575, 0.646, 0.55, 0.75]
+  flight: [0.44, 0.60, 0.16, 0.33], hotel: [0.73, 0.98, 0.48, 0.90],
+  train: [0.68, 0.88, 0.42, 0.63], bus: [0.53, 0.795, 0.32, 0.75],
+  visa: [0.59, 0.77, 0.30, 0.86], smart: [0.66, 0.84, 0.41, 0.83]
 };
 
 for (const width of [1440, 1024, 768, 390, 360]) {

@@ -24,10 +24,10 @@ const concepts = [
 export default function ConceptComparisonPage() {
   return (
     <div className={styles.comparisonPage} data-concept-home>
-      <header className={styles.comparisonHeader}><Link href="/home"><Image alt="قسطی روو" priority src={logo} /></Link><span>آزمایشگاه طراحی قسطی روو</span></header>
+      <header className={styles.comparisonHeader}><Link href="/home"><Image loading="lazy" alt="قسطی روو" src={logo} /></Link><span>آزمایشگاه طراحی قسطی روو</span></header>
       <section className={styles.comparisonIntro}><span>دو تجربه، یک محتوای مشترک</span><h1>کدام حس، بیشتر شبیه قسطی روو است؟</h1><p>هر دو نسخه از اطلاعات و معماری یکسان استفاده می‌کنند. تفاوت در انرژی رنگ، فضای سفید، تصویرپردازی و حس کلی تجربه است.</p></section>
       <section className={styles.comparisonGrid} aria-label="نسخه‌های طراحی">
-        {concepts.map((concept, index) => <article key={concept.href}><div className={styles.comparisonVisual}><Image alt={`پیش‌نمایش ${concept.title}`} fill priority sizes="(max-width: 800px) 100vw, 50vw" src={concept.image} /><span>{index === 0 ? "A" : "B"}</span></div><div><small>نسخهٔ {index === 0 ? "اول" : "دوم"}</small><h2>{concept.title}</h2><p>{concept.description}</p><Link href={concept.href}>دیدن صفحهٔ کامل <span aria-hidden="true">←</span></Link></div></article>)}
+        {concepts.map((concept, index) => <article key={concept.href}><div className={styles.comparisonVisual}><Image loading="lazy" alt={`پیش‌نمایش ${concept.title}`} fill sizes="(max-width: 800px) 100vw, 50vw" src={concept.image} /><span>{index === 0 ? "A" : "B"}</span></div><div><small>نسخهٔ {index === 0 ? "اول" : "دوم"}</small><h2>{concept.title}</h2><p>{concept.description}</p><Link href={concept.href}>دیدن صفحهٔ کامل <span aria-hidden="true">←</span></Link></div></article>)}
       </section>
       <footer className={styles.comparisonFooter}><Link href="/home">بازگشت به نسخهٔ فعلی سایت</Link><span>این مسیرها فقط برای مقایسه‌اند و صفحهٔ اصلی را تغییر نداده‌اند.</span></footer>
     </div>

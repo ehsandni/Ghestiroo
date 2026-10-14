@@ -49,7 +49,7 @@ export function FooterContent() {
         <div className={styles.grid}>
           <div className={styles.brandColumn}>
             <Link className={styles.brand} href="/home" aria-label="قسطی روو؛ صفحهٔ خانه">
-              <Image alt="قسطی روو" sizes="208px" src={logo} />
+              <Image loading="lazy" alt="قسطی روو" sizes="208px" src={logo} />
             </Link>
             <p className={styles.description}>سفرهای دنیا، با انتخاب آگاهانه و پرداخت شفاف.</p>
             <Link className={styles.phone} href="/contact" onClick={handlePhoneClick} aria-label={`کپی شمارهٔ ${appConfig.supportPhoneFooterDisplay} و رفتن به تماس با ما`}>

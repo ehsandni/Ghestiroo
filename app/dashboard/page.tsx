@@ -114,7 +114,7 @@ export default async function DashboardPage({ searchParams }: {
             </header>
             {!financialSection && <section className={styles.hero} aria-labelledby="journey-heading">
               <div className={styles.heroImage}>
-                <Image src="/concepts/destination-phuket.png" alt="" fill sizes="(max-width: 600px) 100vw, (max-width: 900px) 60vw, 480px" preload />
+                <Image loading="lazy" src="/concepts/destination-phuket.png" alt="" fill sizes="(max-width: 600px) 100vw, (max-width: 900px) 60vw, 480px" />
                 <span className={styles.destination}><DashboardIcon name="pin" />پوکت، تایلند</span>
               </div>
               <div className={styles.heroCopy}>
