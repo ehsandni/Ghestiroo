@@ -1,7 +1,6 @@
 "use client";
-import Image from "next/image";
+import { HeroArtwork } from "@/components/hero-artwork";
 import { CompanyLogo, companyLogoUrl } from "@/components/company-logo";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { usePurchaseGuard } from "@/components/purchase-guard";
@@ -162,7 +161,7 @@ export function TrainBrowser({
       {!resultError && viewedDestination && <TravelViewTracker kind="ticket" transport="train" origin={viewedOrigin?.city || viewedOrigin?.title} destination={viewedDestination.city || viewedDestination.title} scope="domestic" />}
       <section className={s.hero}>
         <div className={s.heroImage}>
-          <Image loading="lazy"
+          <HeroArtwork
             src={
               intro?.image
                 ? `/api/catalog/media/${intro.image}`
@@ -171,15 +170,10 @@ export function TrainBrowser({
             className={intro?.image ? undefined : s.defaultHeroImage}
             alt={intro?.alt || "سفر با قطار"}
             fill
-            sizes="(max-width: 760px) 100vw, (max-width: 1080px) 75vw, 65vw"
+            sizes="100vw"
           />
         </div>
         <div className={s.container}>
-          <nav className={s.breadcrumb} aria-label="مسیر صفحه">
-            <Link href="/home">خانه</Link>
-            <span aria-hidden="true">/</span>
-            <span>بلیط قطار</span>
-          </nav>
           <h1 className={s.srOnly}>بلیط قطار</h1>
         </div>
       </section>

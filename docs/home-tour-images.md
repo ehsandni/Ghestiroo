@@ -12,6 +12,10 @@ Generated with the built-in `imagegen` tool on 2026-10-01. These depict fictiona
 
 Generated PNGs were resized without cropping and encoded as WebP at quality 82, preserving the originals. Rendering uses `next/image`, a 160px image region, and responsive optimization.
 
+2026-10-14: the Next Image rendering quality was increased to 95. The existing
+900 × 600 card sources remain unchanged. Destination photos used by the separate
+hotel sample cards were re-encoded losslessly from their original PNGs.
+
 ## Final prompt set
 
 Common prompt (replace `[scene]` with the destination scene below):

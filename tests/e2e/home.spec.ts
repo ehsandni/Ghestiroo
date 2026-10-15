@@ -107,7 +107,7 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
     await page.screenshot({ path: testInfo.outputPath(`hero-search-${width}.png`) });
     const hero = page.locator("[data-public-home] section").first();
     const heroBounds = (await hero.boundingBox())!;
-    expect(heroBounds.height).toBe(page.viewportSize()!.height / 2);
+    expect(heroBounds.height).toBeCloseTo(width <= 760 ? Math.min(420, Math.max(240, width * 0.75)) : page.viewportSize()!.height / 2, 1);
     await expect(hero).toHaveAttribute("aria-hidden", "true");
     await expect(hero.locator('img[data-hero-image="tour-international"]')).toBeVisible();
     await expect(hero.locator("img")).toHaveAttribute("alt", "");

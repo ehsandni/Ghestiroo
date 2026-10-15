@@ -8,6 +8,11 @@ const services = [
 ] as const;
 type HeroKey = "tour-international" | "tour-domestic" | Exclude<(typeof services)[number][0], "tour">;
 
+function expectedHeroHeight(page: Page) {
+  const { width, height } = page.viewportSize()!;
+  return width <= 760 ? Math.min(420, Math.max(240, width * 0.75)) : height / 2;
+}
+
 function controls(page: Page) {
   const search = page.getByRole("region", { name: "جست‌وجوی سفر", exact: true });
   const scope = search.getByRole("group", { name: "محدودهٔ سفر", exact: true });
@@ -34,12 +39,16 @@ async function expectFrame(page: Page, key: HeroKey) {
   await expect(image).toHaveCSS("opacity", "1");
   await expect(image).toHaveAttribute("alt", "");
   const source = new URL((await image.getAttribute("src"))!, page.url());
-  expect(source.pathname).toBe("/_next/image");
-  expect(source.searchParams.get("url")).toBe(`/images/home-hero/hero-${key}.webp`);
+  expect(source.pathname).toBe(`/images/home-hero/hero-${key}.webp`);
+  if (page.viewportSize()!.width <= 760) {
+    const displayed = await image.evaluate((element) => (element as HTMLImageElement).currentSrc);
+    expect(new URL(displayed).pathname).toBe(`/images/home-hero/mobile/hero-${key}.webp`);
+  }
 }
 
 function requestKey(url: string) {
-  const source = new URL(url).searchParams.get("url");
+  const location = new URL(url);
+  const source = location.searchParams.get("url") ?? location.pathname;
   return source?.match(/^\/images\/home-hero\/hero-(.+)\.webp$/)?.[1];
 }
 
@@ -164,7 +173,7 @@ test("slow and out-of-order image responses never replace the latest service cho
   const flight = deferred();
   const train = deferred();
   const seen = new Set<string>();
-  await page.route("**/_next/image?*", async (route) => {
+  await page.route("**/images/home-hero/hero-*.webp", async (route) => {
     const key = requestKey(route.request().url());
     const gate = key === "flight" ? flight : key === "train" ? train : null;
     if (!gate) return route.continue();
@@ -200,7 +209,7 @@ test("slow and out-of-order image responses never replace the latest service cho
 });
 
 test("failed images keep the last usable image and allow a later successful selection", async ({ page }) => {
-  await page.route("**/_next/image?*", async (route) => requestKey(route.request().url()) === "flight"
+  await page.route("**/images/home-hero/hero-*.webp", async (route) => requestKey(route.request().url()) === "flight"
     ? route.abort("failed") : route.continue());
   await page.goto("/home");
   await expectFrame(page, "tour-international");
@@ -283,13 +292,13 @@ test("a cached image still crossfades through intermediate opacity over an opaqu
 });
 
 test("an initial image failure leaves a stable decorative fallback with working controls", async ({ page }) => {
-  await page.route("**/_next/image?*", async (route) => requestKey(route.request().url()) === "tour-international"
+  await page.route("**/images/home-hero/hero-*.webp", async (route) => requestKey(route.request().url()) === "tour-international"
     ? route.abort("failed") : route.continue());
   await page.goto("/home");
   const { hero, tabs } = controls(page);
   await expect(hero).toHaveAttribute("data-hero-error", "true");
   await expect(hero.locator("img")).toBeHidden();
-  expect((await hero.boundingBox())!.height).toBe(page.viewportSize()!.height / 2);
+  expect((await hero.boundingBox())!.height).toBeCloseTo(expectedHeroHeight(page), 1);
   expect(await hero.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
   await tabs.getByRole("tab", { name: "هتل", exact: true }).click();
   await expectFrame(page, "hotel");
@@ -331,6 +340,11 @@ const focalBounds: Partial<Record<HeroKey, [number, number, number, number]>> = 
   train: [0.68, 0.88, 0.42, 0.63], bus: [0.53, 0.795, 0.32, 0.75],
   visa: [0.59, 0.77, 0.30, 0.86], smart: [0.66, 0.84, 0.41, 0.83]
 };
+const phoneFocalBounds: typeof focalBounds = {
+  flight: [0.32, 0.68, 0.16, 0.33], hotel: [0.39, 0.95, 0.48, 0.90],
+  train: [0.45, 0.91, 0.42, 0.63], bus: [0.21, 0.80, 0.32, 0.75],
+  visa: [0.30, 0.70, 0.30, 0.86], smart: [0.34, 0.75, 0.41, 0.83]
+};
 
 for (const width of [1440, 1024, 768, 390, 360]) {
   test(`Hero subjects remain in frame and search overlap is stable at ${width}px`, async ({ page }, testInfo) => {
@@ -342,7 +356,7 @@ for (const width of [1440, 1024, 768, 390, 360]) {
     await expectFrame(page, "tour-international");
     const originalHeroBounds = (await hero.boundingBox())!;
     const originalSearchTop = (await search.boundingBox())!.y;
-    expect(originalHeroBounds.height).toBe(page.viewportSize()!.height / 2);
+    expect(originalHeroBounds.height).toBeCloseTo(expectedHeroHeight(page), 1);
 
     for (const [product, label] of services) {
       await tabs.getByRole("tab", { name: label, exact: true }).click();
@@ -352,7 +366,7 @@ for (const width of [1440, 1024, 768, 390, 360]) {
       expect((await hero.boundingBox())!.height).toBe(originalHeroBounds.height);
       expect((await search.boundingBox())!.y).toBe(originalSearchTop);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      const subject = focalBounds[key];
+      const subject = (width <= 760 ? phoneFocalBounds : focalBounds)[key];
       if (subject) {
         const crop = await hero.locator('[data-layer="current"]').evaluate((element, subject) => {
           const image = element as HTMLImageElement;

@@ -140,7 +140,7 @@ describe("domestic and international bus journeys", () => {
     const entries = [content("shared"), content("domestic-only", "domestic"), content("international-only", "international"), content("common-faq", "all", "faq")];
     expect(contentForScope(entries, "international").map(c => c.id)).toEqual(["shared", "international-only", "common-faq"]);
     const html = renderToStaticMarkup(createElement(BusBrowser, { catalog: { offers: [], content: entries }, initial: { scope: "international" }, today: "2026-10-10", unavailable: false }));
-    expect(html).toContain("<h1>international-only</h1>");
+    expect(html).toMatch(/<h1[^>]*>international-only<\/h1>/);
     expect(html).not.toContain("domestic-only");
   });
 });

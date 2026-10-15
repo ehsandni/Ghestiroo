@@ -162,6 +162,9 @@
 .pageTitle { position: absolute; width: 1px; height: 1px; overflow: hidden; padding: 0; margin: -1px; border: 0; clip-path: inset(50%); white-space: nowrap; }
 .page[data-public-home] .container { width: min(1040px, calc(100% - 96px)); }
 .page[data-public-home] .hero { height: 50svh; min-height: 0; background: var(--page-background); }
+@media (max-width: 760px) {
+  .page[data-public-home] .hero { height: clamp(240px, 75vw, 420px); }
+}
 .page[data-public-home] .heroScrim {
   z-index: -1;
   pointer-events: none;

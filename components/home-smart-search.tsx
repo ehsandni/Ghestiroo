@@ -91,7 +91,7 @@ export function HomeSmartSearch({ scope }: { scope: Tour["scope"] }) {
           const payment = tourPaymentSamples[tour.slug];
           return <article className={styles.card} key={tour.slug}>
             <div className={styles.cardTop}>
-              {tourImages[tour.slug] ? <div className={styles.photo}><Image loading="lazy" alt={`تصویر نمونهٔ هتل در ${tour.destination}`} src={tourImages[tour.slug]} fill sizes="96px" /><span>تصویر نمونه</span></div> : null}
+              {tourImages[tour.slug] ? <div className={styles.photo}><Image quality={95} loading="lazy" alt={`تصویر نمونهٔ هتل در ${tour.destination}`} src={tourImages[tour.slug]} fill sizes="96px" /><span>تصویر نمونه</span></div> : null}
               <div><span className={styles.rank}>{index === 0 ? "انتخاب نزدیک‌تر" : "گزینهٔ دیگر"}</span><h3>{tour.name}</h3><p>{tour.duration}</p></div>
             </div>
             <ul className={styles.reasons}>{reasons.map((reason) => <li key={reason}><span aria-hidden="true">✓</span>{reason}</li>)}</ul>
