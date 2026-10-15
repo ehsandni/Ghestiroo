@@ -94,7 +94,7 @@ export function BusBrowser({ catalog, initial, today, unavailable }: { catalog:B
         <HeroArtwork src={intro?.image ? `/api/catalog/media/${intro.image}` : "/images/home-hero/hero-bus.webp"}
           alt={intro?.alt || "اتوبوس در مسیر سفر"} fill sizes="100vw" />
       </div>
-      <div className={s.heroContainer}><h1 className={flightSearch.pageTitle}>بلیط اتوبوس</h1></div>
+      <div className={s.heroContainer}><h1 className={flightSearch.pageTitle}>{intro?.title || "بلیط اتوبوس"}</h1></div>
     </section>
     <div className={flightSearch.container}>
     <section className={`${flightSearch.searchPanel} ${search.panel}`} aria-label="جست‌وجوی اتوبوس">
