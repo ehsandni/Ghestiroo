@@ -7,7 +7,32 @@ formatAdminDates();
 document.querySelectorAll('[data-print]').forEach(el=>el.addEventListener('click',()=>window.print()));
 document.querySelectorAll('[data-back]').forEach(el=>el.addEventListener('click',()=>history.back()));
 document.querySelectorAll('form[data-confirm]').forEach(form=>form.addEventListener('submit',event=>{if(!window.confirm(form.dataset.confirm))event.preventDefault()}));
-document.querySelector('.mobile-toggle')?.addEventListener('click',event=>{const open=document.body.classList.toggle('menu-open');event.currentTarget.setAttribute('aria-expanded',String(open))});
+const menuToggle=document.querySelector('.mobile-toggle'), menuBackdrop=document.querySelector('.menu-backdrop');
+function setAdminMenu(open){
+ document.body.classList.toggle('menu-open',open);
+ menuToggle?.setAttribute('aria-expanded',String(open));
+ if(menuBackdrop)menuBackdrop.hidden=!open;
+ const main=document.querySelector('.workspace>.main'),topbar=document.querySelector('.topbar'),sidebar=document.querySelector('.sidebar');
+ if(main)main.inert=open;
+ if(topbar)topbar.inert=open;
+ if(sidebar)sidebar.inert=!open&&window.matchMedia('(max-width: 960px)').matches;
+ if(open)document.querySelector('.sidebar .nav-link')?.focus();
+}
+menuToggle?.addEventListener('click',()=>setAdminMenu(!document.body.classList.contains('menu-open')));
+document.querySelectorAll('[data-close-menu]').forEach(button=>button.addEventListener('click',()=>{setAdminMenu(false);menuToggle?.focus()}));
+document.addEventListener('keydown',event=>{
+ if(!document.body.classList.contains('menu-open'))return;
+ if(event.key==='Escape'){setAdminMenu(false);menuToggle?.focus();return}
+ if(event.key==='Tab'){
+  const controls=[...document.querySelectorAll('.sidebar a[href],.sidebar summary,.sidebar button,.menu-backdrop')].filter(el=>el.getClientRects().length&&!el.hidden);
+  const first=controls[0],last=controls.at(-1);
+  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus()}
+  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus()}
+ }
+});
+document.querySelector('.sidebar')?.addEventListener('click',event=>{if(event.target.closest('a'))setAdminMenu(false)});
+window.matchMedia('(min-width: 961px)').addEventListener('change',()=>setAdminMenu(false));
+setAdminMenu(false);
 document.querySelectorAll('[data-repeat]').forEach(fieldset=>{
  const fields=JSON.parse(fieldset.dataset.fields), hidden=fieldset.querySelector('input[type=hidden]'), container=fieldset.querySelector('.repeat-rows');
  let values=[];try{values=JSON.parse(hidden.value)}catch{}

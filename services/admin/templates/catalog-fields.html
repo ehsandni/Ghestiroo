@@ -1,24 +1,24 @@
 {% extends 'base.html' %}
 {% block content %}
 <section class="panel">
-  <div class="section-heading"><div><span class="eyebrow">مدیریت ساختار اطلاعات</span><h1>فیلدهای {{ config.title }}</h1><p>افزودن مشخصات بدون تغییر جدول محصولات؛ غیرفعال‌سازی، داده قبلی را پاک نمی‌کند.</p></div><a class="button" href="/admin/catalog/{{ kind }}">بازگشت به محتوا</a></div>
+  <div class="section-heading"><h1>تنظیم فیلدهای {{ config.title }}</h1><a class="button small" href="/admin/catalog/{{ kind }}">بازگشت به فرم</a></div>
   <form method="get" class="filter-form"><label>بخش <select name="section" onchange="location.href='/admin/catalog-fields/'+this.value">{% for key,section in CATALOG.items() %}<option value="{{ key }}" {{ 'selected' if key==kind }}>{{ section.title }}</option>{% endfor %}</select></label></form>
   <h2>{{ 'ویرایش فیلد' if item else 'افزودن فیلد' }}</h2>
   <form method="post" action="/admin/catalog-fields/{{ kind }}/save" class="form-grid">
     {{ token() }}{% if item %}<input type="hidden" name="id" value="{{ item.id }}"><input type="hidden" name="version" value="{{ item.version }}">{% endif %}
     <label>عنوان فیلد<input name="label" maxlength="160" required value="{{ item.label if item else '' }}"></label>
     <label>شناسه انگلیسی<input name="key" dir="ltr" pattern="[a-z][a-z0-9_]{0,59}" value="{{ item.key.removeprefix('custom_') if item else '' }}" {{ 'readonly' if item else 'required' }} placeholder="room_view"><small>شناسه پس از ایجاد ثابت است.</small></label>
-    <label>نوع فیلد{% if item %}<input type="hidden" name="field_type" value="{{ item.field_type }}"><input readonly value="{{ types[item.field_type] }}">{% else %}<select name="field_type">{% for key,label in types.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>{% endif %}</label>
+    <label>نوع ورودی{% if item %}<input type="hidden" name="field_type" value="{{ item.field_type }}"><input readonly value="{{ types[item.field_type] }}">{% else %}<select name="field_type">{% for key,label in types.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>{% endif %}</label>
     <label>ترتیب نمایش<input type="number" name="sort_order" min="0" value="{{ item.sort_order if item else 0 }}"></label>
     {% if kind in ['hotels','tours','tickets'] %}<label>محدوده<select name="scope"><option value="">داخلی و خارجی</option>{% for key,label in SCOPES.items() %}<option value="{{ key }}" {{ 'selected' if item and item.scope==key }}>{{ label }}</option>{% endfor %}</select></label>{% endif %}
     {% if kind in ['tours','tickets'] %}<label>نوع حمل‌ونقل<select name="transport"><option value="">همه انواع</option>{% for key,label in TRANSPORTS %}<option value="{{ key }}" {{ 'selected' if item and item.transport==key }}>{{ label }}</option>{% endfor %}</select></label>{% endif %}
     <label class="wide">گزینه‌های فهرست انتخابی؛ هر خط به‌شکل مقدار|عنوان<textarea name="options" rows="4" placeholder="sea|رو به دریا">{% if item %}{% for pair in item.options if pair[0] %}{{ pair[0] }}|{{ pair[1] }}{{ '\n' }}{% endfor %}{% endif %}</textarea></label>
-    <label class="checkbox"><input type="checkbox" name="active" {{ 'checked' if not item or item.active }}>فعال در فرم و اکسل</label>
+    <label class="checkbox"><input type="checkbox" name="active" {{ 'checked' if not item or item.active }}>فعال</label>
     <label class="checkbox"><input type="checkbox" name="required" {{ 'checked' if item and item.required }}>الزامی هنگام انتشار</label>
-    <label class="checkbox"><input type="checkbox" name="public" {{ 'checked' if not item or item.public }}>قابل نمایش در سایت</label>
+    <label class="checkbox"><input type="checkbox" name="public" {{ 'checked' if not item or item.public }}>نمایش به مشتری</label>
     <div class="form-actions wide"><button class="button primary">ذخیره فیلد</button>{% if item %}<a class="button" href="/admin/catalog-fields/{{ kind }}">انصراف</a>{% endif %}</div>
   </form>
 </section>
 <section class="panel"><h2>فیلدهای سفارشی</h2>{% for row in fields if row.field_type!='builtin' %}<div class="list-row"><div><b>{{ row.label }}</b><small>{{ row.key }} · {{ types[row.field_type] }} · {{ 'فعال' if row.active else 'غیرفعال' }} · {{ 'عمومی' if row.public else 'فقط پنل' }}</small></div><a class="button small" href="?edit={{ row.id }}">ویرایش</a></div>{% else %}<p class="muted">هنوز فیلد سفارشی تعریف نشده است.</p>{% endfor %}</section>
-<section class="panel"><h2>فیلدهای پایه</h2><p>فیلدهای ضروری و جدول‌های قیمت و نوبت برای حفظ عملکرد سامانه محافظت شده‌اند.</p>{% for field in config.fields %}<div class="list-row"><div><b>{{ field.label }}</b><small>{{ field.key }}</small></div>{% if protected(field) %}<span class="badge">ضروری</span>{% else %}<form method="post" action="/admin/catalog-fields/{{ kind }}/builtin/{{ field.key }}/toggle">{{ token() }}<button class="button small">{{ 'فعال‌کردن' if field.key in overrides and not overrides[field.key].active else 'غیرفعال‌کردن' }}</button></form>{% endif %}</div>{% endfor %}</section>
+<section class="panel"><h2>فیلدهای اصلی فرم</h2>{% for field in config.fields %}<div class="list-row"><div><b>{{ field.label }}</b><small>{{ field.key }}</small></div>{% if protected(field) %}<span class="badge">ضروری</span>{% else %}<form method="post" action="/admin/catalog-fields/{{ kind }}/builtin/{{ field.key }}/toggle">{{ token() }}<button class="button small">{{ 'فعال‌کردن' if field.key in overrides and not overrides[field.key].active else 'غیرفعال‌کردن' }}</button></form>{% endif %}</div>{% endfor %}</section>
 {% endblock %}

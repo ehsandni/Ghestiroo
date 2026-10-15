@@ -478,3 +478,10 @@ API اختصاصی اتوبوس: `GET /buses/catalog`، `POST /buses/quote` و `
 - `scripts/check-server-config.py` checks rendered Compose settings without sending SMS or printing secrets. HTTPS server instructions are in `docs/server-deployment.md`.
 
 - آیکون برند برای تب مرورگر و صفحهٔ اصلی موبایل در `app/icon.png` و `app/apple-icon.png` تعریف شده است؛ زمینهٔ سفید و فضای منفی نشان شفاف‌اند. برای نمایش favicon در نتایج جست‌وجو، سایت باید روی دامنهٔ عمومی مستقر و توسط Google دوباره خزش شود.
+
+## Admin panel redesign (2026-10-14)
+
+- The shared admin shell is full width, with a flush right sidebar, grouped navigation, right-aligned headings and consistent spacing. Mobile navigation is a keyboard-accessible drawer.
+- Repeated introductions and explanatory cards are removed; specialist field help is collapsed. Financial controls, customer records, field definitions, travel previews and printable agreements retain their behavior.
+- Actual feature removal remains pending the owner's list of section names. No catalog/customer data or named functionality has been deleted in this redesign.
+- Design details are in `docs/admin-design-system.md`; desktop, mobile, live-preview and user filtering checks are in `tests/admin-ui/layout.spec.ts` and `tests/admin-ui/users.spec.ts`.

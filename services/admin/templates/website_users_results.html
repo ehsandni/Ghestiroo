@@ -1,8 +1,6 @@
 {% from 'base.html' import icon %}
 <div id="users-results" data-url="{{ canonical_url }}" data-view="{{ view }}" data-period="{{ period }}" data-q="{{ q }}" aria-busy="false" tabindex="-1">
   <div class="section-heading users-result-heading"><h2>{{ 'ورودهای موفق' if view=='history' else 'حساب‌های ثبت‌شده' }}</h2><span class="badge" data-users-count>{{ total|fa }} {{ 'ورود' if view=='history' else 'حساب' }}</span></div>
-  {% if view=='history' %}<p class="notice users-retention">هر ردیف یک ورود موفق است؛ یک نفر ممکن است چند ردیف داشته باشد. رویدادهای بیش از ۷ روز خودکار پاک می‌شوند، اما آخرین ورود در حساب کاربر باقی می‌ماند. ثبت این سابقه از زمان فعال‌شدن این قابلیت آغاز شده است.</p>
-  {% else %}<p class="hint">هر کاربر فقط یک ردیف دارد؛ جدیدترین ثبت‌نام‌ها ابتدا نمایش داده می‌شوند. فیلتر این بخش به تاریخ ثبت‌نام مربوط است، حتی اگر کاربر هنوز ورود ثبت‌شده‌ای نداشته باشد.</p>{% endif %}
   {% if accounts %}<div class="table-wrap spaced" tabindex="0" role="region" aria-label="{{ 'سابقهٔ ورود کاربران' if view=='history' else 'فهرست کاربران سایت' }}"><table class="users-table"><thead><tr><th scope="col">نام</th><th scope="col">نام خانوادگی</th><th scope="col">ایمیل</th><th scope="col">شماره موبایل</th>{% if view=='accounts' %}<th scope="col">تاریخ ثبت‌نام</th>{% endif %}<th scope="col">{{ 'زمان ورود موفق' if view=='history' else 'آخرین ورود' }}</th><th scope="col">جزئیات</th></tr></thead><tbody>
   {% for account in accounts %}<tr>
     <td><b>{{ account.first_name or account.name }}</b>{% if not account.first_name %}<small class="muted">نام کامل ثبت‌شده</small>{% endif %}</td>

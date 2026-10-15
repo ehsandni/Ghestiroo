@@ -17,7 +17,7 @@
                 {% else %}{% for key,label in field.options %}<option value="{{ key }}" {% if value==key %}selected{% endif %}>{{ label }}</option>{% endfor %}{% endif %}
               </select>
             {% elif field.type in ['file','files'] %}
-              <span class="file-field"><input type="file" name="{{ field.key }}" accept="image/png,image/jpeg,image/webp" {% if field.type=='files' %}multiple{% endif %}><small>هر تصویر حداکثر ۸ مگابایت · تبدیل به WebP</small></span>{% if value and field.type=='file' %}<a href="/admin/files/{{ value }}" target="_blank" rel="noopener" class="text-link">مشاهده تصویر فعلی</a>{% endif %}
+              <span class="file-field"><input type="file" name="{{ field.key }}" accept="image/png,image/jpeg,image/webp" {% if field.type=='files' %}multiple{% endif %}><small>حداکثر ۸ مگابایت</small></span>{% if value and field.type=='file' %}<a href="/admin/files/{{ value }}" target="_blank" rel="noopener" class="text-link">تصویر فعلی</a>{% endif %}
             {% else %}
               <input name="{{ field.key }}" type="{{ field.type }}" value="{{ value }}" {% if required %}required{% endif %} {% if field.type=='number' %}min="{{ 1 if required else 0 }}" step="1"{% endif %}>
             {% endif %}
@@ -26,8 +26,7 @@
         {% if kind=='tickets' and field.key=='title' %}
         <label class="checkbox"><input type="checkbox" data-manual-title {% if values.get('title_mode')=='manual' %}checked{% endif %}>ویرایش دستی عنوان</label>
         <input type="hidden" name="title_mode" value="{{ values.get('title_mode','auto') }}">
-        <small class="field-help">در حالت خودکار، عنوان از مسیر، شرکت، تاریخ و نوع سفر ساخته می‌شود. با برداشتن تیک، عنوان دستی با عنوان خودکار جایگزین می‌شود.</small>
         {% endif %}
-        {% if field.get('help') %}<small class="field-help">{{ field.help }}</small>{% endif %}
-        {% if editor and field.type in ['relation','multirelation'] %}<small class="field-help"><a href="/admin/catalog/{{ field.target }}" target="_blank" rel="noopener">مدیریت {{ CATALOG[field.target].title }} در تب جدید</a></small>{% endif %}
+        {% if field.get('help') %}<details class="field-help field-note"><summary>راهنما</summary><small>{{ field.help }}</small></details>{% endif %}
+        {% if editor and field.type in ['relation','multirelation'] %}<small class="field-help"><a href="/admin/catalog/{{ field.target }}" target="_blank" rel="noopener">افزودن / ویرایش {{ CATALOG[field.target].title }}</a></small>{% endif %}
       </div>
