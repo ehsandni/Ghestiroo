@@ -462,3 +462,10 @@ API اختصاصی اتوبوس: `GET /buses/catalog`، `POST /buses/quote` و `
 - Private `.env.server` prepares a fresh HTTPS deployment without copying local catalog/customer data. Domain and replacement SMS.ir key/template IDs are deliberately pending; never commit populated env files.
 - Compose now explicitly passes SMS and public URL configuration from the selected `--env-file`; bootstrap owner credentials go only to admin-api. Public URL build arguments keep generated metadata consistent with the deployed domain.
 - `scripts/check-server-config.py` checks rendered Compose settings without sending SMS or printing secrets. HTTPS server instructions are in `docs/server-deployment.md`.
+
+## Admin panel redesign (2026-10-14)
+
+- The shared admin shell is full width, with a flush right sidebar, grouped navigation, right-aligned headings and consistent spacing. Mobile navigation is a keyboard-accessible drawer.
+- Repeated introductions and explanatory cards are removed; specialist field help is collapsed. Financial controls, customer records, field definitions, travel previews and printable agreements retain their behavior.
+- Actual feature removal remains pending the owner's list of section names. No catalog/customer data or named functionality has been deleted in this redesign.
+- Design details are in `docs/admin-design-system.md`; desktop, mobile, live-preview and user filtering checks are in `tests/admin-ui/layout.spec.ts` and `tests/admin-ui/users.spec.ts`.

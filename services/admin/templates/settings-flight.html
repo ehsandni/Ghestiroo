@@ -1,8 +1,8 @@
 <section class="panel" id="flight-installments">
-  <span class="eyebrow">اختصاصی بلیط هواپیما</span><h2>دوره پیش‌فرض اقساط پرواز</h2>
-  <p>مشتری می‌تواند ۳، ۴، ۶، ۹ یا ۱۲ ماه را انتخاب کند. پیش‌پرداخت در همه دوره‌ها ثابت است و مبلغ هر قسط با فرمول همان بلیط محاسبه می‌شود. انتخاب اولیه سایت ۶ ماه است؛ از اینجا می‌توانید تغییرش دهید. قیمت نقدی و درصدها در فرم هر بلیط تنظیم می‌شوند و مبالغ پایه آن فرم، ۶ماهه‌اند.</p>
+  <h2>دوره پیش‌فرض اقساط پرواز</h2>
+
   <form method="post" class="form-grid">{{ token() }}<input type="hidden" name="section" value="flight_installments">
     <label>دوره پیش‌فرض صفحه پرواز<select name="default_months">{% for n in [3,4,6,9,12] %}<option value="{{ n }}" {% if n==flight_default_months %}selected{% endif %}>{{ n|fa }} ماهه</option>{% endfor %}</select></label>
     <button class="button primary">ذخیره پیش‌فرض پرواز</button>
-  </form><p class="muted">این تنظیم درخواست‌ها و قراردادهای قبلی، بلیط‌های دستی قدیمی و اقساط قطار، اتوبوس یا تور را تغییر نمی‌دهد.</p>
+  </form>
 </section>

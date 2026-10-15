@@ -269,6 +269,7 @@ test("account opened from login history shows only its ten latest travel views w
 test("an account without travel views has a separate empty state and no other account's visits", async ({ page }) => {
   await page.getByRole("searchbox").fill("sample02");
   await page.getByRole("button", { name: "جست‌وجو", exact: true }).click();
+  await expect(page.locator("#users-results tbody tr")).toHaveCount(1);
   await page.locator("#users-results tbody tr").getByRole("link", { name: "مشاهدهٔ حساب" }).click();
   const box = page.locator("#recent-travel-views");
   await expect(box.getByRole("heading", { name: "آخرین بررسی‌های سفر", exact: true })).toBeVisible();
