@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
 import { appConfig } from "@/lib/config";
-import logo from "../brand-logo-footer-transparent.png";
+import logo from "../brand-logo-footer-transparent.webp";
 import styles from "./site-footer.module.css";
 
 const linkGroups = [
