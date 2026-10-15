@@ -3,7 +3,9 @@
 Refreshed on 2026-10-14 in the existing `page/home-search-forms` worktree.
 Five owner-supplied illustrations and three owner-authorized images generated with
 built-in `image_gen` are stored in `public/images/home-hero/`. All eight assets are
-2172 × 724 WebP, quality 86 / effort 6; combined size 930,030 bytes.
+WebP masters encoded losslessly from the original PNG pixels (up to 2172 × 724).
+The smart artwork is 2171 × 724; its source pixels are preserved too. High-quality
+4:3 phone crops (965 × 724) are stored in the adjacent `mobile/` folder.
 
 | Search selection | Asset | Source and subject |
 | --- | --- | --- |
@@ -32,13 +34,20 @@ alt text and an aria-hidden container.
 
 ## Framing
 
-The outer Hero retains `50svh` and the existing search overlap. Wide desktops share
-centered panorama alignment. Narrower screens use the focal points appropriate to
-the new artwork. On phones, image height is capped at 105vw so the larger service
-subjects fit, with a short ivory fade into the stable Hero background. No image is
-stretched. The locomotive remains visible; the train's trailing carriages can extend
-outside a phone crop. These are different compositions, so scenery and architecture
-do not line up during the short crossfade; final frames are clean.
+On desktop the home Hero retains `50svh` and its existing search overlap. On phones
+it uses `clamp(240px, 75vw, 420px)` and a dedicated 4:3 composition selected by
+`picture`, so the important subject stays visible without magnifying the panorama.
+`HeroArtwork` serves these already encoded masters directly without another lossy
+optimization pass. Other content images use Next Image quality 95 (allowlisted along
+with 75). Lazy loading remains enabled throughout.
+
+The tour, flight, train, bus and hotel Hero images now span the entire banner. Their
+right-edge fade becomes mostly transparent within the first 7% of the image and
+completely transparent at 28%; on phones, only a very light 12% edge tint remains.
+The old 28–40% whole-image opacity on phones has been removed. The train image is
+no longer mirrored. Custom CMS artwork retains its source and fallback behavior.
+These are different compositions, so scenery and architecture do not line up during
+the short crossfade; final frames are clean.
 
 ## Generation record
 
@@ -72,6 +81,11 @@ Smart addition:
 - Eight states captured at 1440, 1024, 768, 390 and 360px. Desktop flight and mobile
   bus/hotel captures visually inspected; focal-bound checks passed in all five widths.
 - Build and remote CI were not run for this artwork refresh.
+
+The quality/framing follow-up passed TypeScript and all 15 Hero cases again. Tests
+now verify the selected phone source and the shorter responsive height. Six actual
+pages (home plus the five services) are also captured on desktop and a DPR-3 phone;
+all use the intended source and retain lazy loading.
 
 ### Site-wide lazy loading follow-up
 

@@ -64,7 +64,7 @@ export function ConceptHome({ variant, preview = true, serviceSearch }: { varian
       <div>
         {!preview ? <h1 className={styles.pageTitle}>قسطی روو؛ انتخاب سفر و پرداخت اقساطی</h1> : null}
         {preview ? <><section className={styles.hero}>
-          <Image loading="lazy" alt="چشم‌انداز یک سفر بین‌المللی" className={styles.heroImage} fill sizes="100vw" src={preview ? meta.hero : meta.hero.replace(".png", ".webp")} />
+          <Image quality={95} loading="lazy" alt="چشم‌انداز یک سفر بین‌المللی" className={styles.heroImage} fill sizes="100vw" src={preview ? meta.hero : meta.hero.replace(".png", ".webp")} />
           <div className={styles.heroScrim} />
           <div className={styles.heroGlow} />
           {preview ? <div className={`${styles.container} ${styles.heroContent}`}>
@@ -91,7 +91,7 @@ export function ConceptHome({ variant, preview = true, serviceSearch }: { varian
         <section className={`${styles.section} ${styles.ambientSection}`}>
           <div className={styles.container}>
             <div className={styles.sectionHeader}><SectionTitle eyebrow="کجا می‌خواهی بروی؟" /><Link href="/destinations">همهٔ مقصدها ←</Link></div>
-            <div className={styles.destinationGrid}>{destinations.map((destination, index) => <Link className={`${styles.destinationCard} ${index === 0 ? styles.destinationLead : ""}`} href={`/tours?destination=${encodeURIComponent(destination.name)}`} key={destination.name}><Image loading="lazy" alt={`نمایی از ${destination.name}`} fill sizes={index === 0 ? "(max-width: 760px) 100vw, 50vw" : "(max-width: 760px) 100vw, 25vw"} src={preview ? destination.image : destination.image.replace(".png", ".webp")} /><span className={styles.imageShade} /><div><small>{destination.country}</small><strong>{destination.name}</strong><p>{destination.note}</p><b>مشاهدهٔ سفرها ←</b></div></Link>)}</div>
+            <div className={styles.destinationGrid}>{destinations.map((destination, index) => <Link className={`${styles.destinationCard} ${index === 0 ? styles.destinationLead : ""}`} href={`/tours?destination=${encodeURIComponent(destination.name)}`} key={destination.name}><Image quality={95} loading="lazy" alt={`نمایی از ${destination.name}`} fill sizes={index === 0 ? "(max-width: 760px) 100vw, 50vw" : "(max-width: 760px) 100vw, 25vw"} src={preview ? destination.image : destination.image.replace(".png", ".webp")} /><span className={styles.imageShade} /><div><small>{destination.country}</small><strong>{destination.name}</strong><p>{destination.note}</p><b>مشاهدهٔ سفرها ←</b></div></Link>)}</div>
           </div>
         </section>
 
@@ -99,7 +99,7 @@ export function ConceptHome({ variant, preview = true, serviceSearch }: { varian
           <div className={styles.container}>
             <div className={styles.sectionHeader}><SectionTitle eyebrow="پکیج‌های منتخب" /><Link href="/tours">مشاهدهٔ همهٔ تورها ←</Link></div>
             {preview ? (
-            <div className={styles.tourGrid}>{tours.map((tour, index) => <article className={`${styles.tourCard} ${index === 0 ? styles.featuredTour : ""}`} key={tour.title}><div className={styles.tourImage}><Image loading="lazy" alt={tour.title} fill sizes="(max-width: 760px) 100vw, 33vw" src={tour.image} /><span>{index === 0 ? "پیشنهاد طراحی" : "پکیج کامل"}</span></div><div className={styles.tourBody}><small>{tour.destination}</small><h3>{tour.title}</h3><p>{tour.duration} · {tour.hotel}</p><ul><li>پرواز</li><li>هتل</li><li>ترانسفر</li><li>بیمه</li></ul><div className={styles.priceGrid}><div><span>قیمت کل</span><strong>{tour.total} <small>تومان</small></strong></div><div><span>نمونهٔ پرداخت ماهانه</span><strong>{tour.monthly} <small>تومان</small></strong></div></div><TrackedLink className={styles.cardAction} event="tour_card_opened" href="/tours" variant={variant}>مشاهدهٔ جزئیات <span aria-hidden="true">←</span></TrackedLink></div></article>)}</div>
+            <div className={styles.tourGrid}>{tours.map((tour, index) => <article className={`${styles.tourCard} ${index === 0 ? styles.featuredTour : ""}`} key={tour.title}><div className={styles.tourImage}><Image quality={95} loading="lazy" alt={tour.title} fill sizes="(max-width: 760px) 100vw, 33vw" src={tour.image} /><span>{index === 0 ? "پیشنهاد طراحی" : "پکیج کامل"}</span></div><div className={styles.tourBody}><small>{tour.destination}</small><h3>{tour.title}</h3><p>{tour.duration} · {tour.hotel}</p><ul><li>پرواز</li><li>هتل</li><li>ترانسفر</li><li>بیمه</li></ul><div className={styles.priceGrid}><div><span>قیمت کل</span><strong>{tour.total} <small>تومان</small></strong></div><div><span>نمونهٔ پرداخت ماهانه</span><strong>{tour.monthly} <small>تومان</small></strong></div></div><TrackedLink className={styles.cardAction} event="tour_card_opened" href="/tours" variant={variant}>مشاهدهٔ جزئیات <span aria-hidden="true">←</span></TrackedLink></div></article>)}</div>
             ) : <HomeTourBrowser variant={variant} />}
           </div>
         </section>
@@ -114,7 +114,7 @@ export function ConceptHome({ variant, preview = true, serviceSearch }: { varian
         <section className={`${styles.section} ${styles.hotelSection}`} id="featured-hotels">
           <div className={styles.container}>
             <div className={styles.sectionHeader}><SectionTitle eyebrow="اقامت در مقصد" title={preview ? "هتل را مستقل یا داخل پکیج ببین" : undefined} description={preview ? "موقعیت، سطح هتل و نوع اقامت پیش از استعلام ظرفیت روشن است." : undefined} /><Link href="/hotels">همهٔ هتل‌ها ←</Link></div>
-            {preview ? <div className={styles.hotelGrid}>{hotelSamples.slice(0, 3).map((hotel, index) => <article className={styles.hotelCard} key={hotel.name}><div className={styles.hotelImage}><Image loading="lazy" alt={`هتل نمونه در ${hotel.city}`} fill sizes="(max-width: 760px) 100vw, 33vw" src={destinations[index].image} /></div><div><small>{hotel.city}، {hotel.country}</small><h3 dir="ltr">{hotel.name}</h3><p>{hotel.feature}</p><footer><span>{hotel.stars} ستاره</span><strong>{hotel.price}</strong></footer><Link href="/hotels">بررسی هتل ←</Link></div></article>)}</div> : <HomeHotelBrowser />}
+            {preview ? <div className={styles.hotelGrid}>{hotelSamples.slice(0, 3).map((hotel, index) => <article className={styles.hotelCard} key={hotel.name}><div className={styles.hotelImage}><Image quality={95} loading="lazy" alt={`هتل نمونه در ${hotel.city}`} fill sizes="(max-width: 760px) 100vw, 33vw" src={destinations[index].image} /></div><div><small>{hotel.city}، {hotel.country}</small><h3 dir="ltr">{hotel.name}</h3><p>{hotel.feature}</p><footer><span>{hotel.stars} ستاره</span><strong>{hotel.price}</strong></footer><Link href="/hotels">بررسی هتل ←</Link></div></article>)}</div> : <HomeHotelBrowser />}
           </div>
         </section>
 

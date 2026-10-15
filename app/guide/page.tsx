@@ -224,7 +224,7 @@ export default function GuidePage() {
             </ul>
           </div>
           <figure className={styles.heroVisual}>
-            <Image loading="lazy"
+            <Image quality={95} loading="lazy"
               className={styles.heroImage}
               src={guideImage}
               alt="چشم‌انداز ساحل و معماری استانبول در نور غروب"

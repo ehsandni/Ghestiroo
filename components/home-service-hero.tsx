@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { HeroArtwork } from "./hero-artwork";
 import { useEffect, useRef, useState } from "react";
 import layout from "./concept-home.module.css";
 import styles from "./home-service-hero.module.css";
@@ -65,7 +65,7 @@ export function HomeServiceHero({ product, scope }: { product: Product; scope: "
     data-hero-error={failed.has(selected)}
     style={{ backgroundColor: "#f4eee6", backgroundImage: `url(${initialFallback})`, backgroundSize: "100% auto", backgroundPosition: "top center", backgroundRepeat: "no-repeat" }}
   >
-    {layers.map((key) => <Image
+    {layers.map((key) => <HeroArtwork
       alt=""
       className={styles.image}
       data-hero-image={key}

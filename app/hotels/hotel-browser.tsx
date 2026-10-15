@@ -28,7 +28,6 @@ export function HotelBrowser({ catalog, content, initial }: { catalog: HotelCata
 
   return <div className={styles.page}>
     <section className={styles.hero}><HotelImage hero id={intro?.image} className={styles.heroVisual} /><div className={styles.container}>
-      <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/home">خانه</Link><span aria-hidden="true">/</span><span>هتل‌ها</span></nav>
       <h1 className={styles.srOnly}>هتل‌های داخلی و خارجی</h1>
     </div></section>
       <HotelSearchForm filters={filters} options={{ regions, cities }} stay={catalog.stay} today={catalog.today} pending={pending}

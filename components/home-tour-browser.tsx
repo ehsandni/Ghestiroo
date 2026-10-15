@@ -20,7 +20,7 @@ const tourCards = tours.map((tour) => ({ ...tour, id: tour.slug }));
 export function HomeTourBrowser({ variant }: { variant: HomeVisualVariant }) {
   return <HomeCatalogBrowser kind="tour" items={tourCards} renderCard={(tour) => <>
             <div className={styles.image}>
-              <Image loading="lazy" alt={`تصویر نمونهٔ هتل برای تور ${tour.destination}`} fill sizes="(max-width: 760px) 280px, (max-width: 1040px) 46vw, 380px" src={sampleImages[tour.destination] ?? sampleImages.استانبول} />
+              <Image quality={95} loading="lazy" alt={`تصویر نمونهٔ هتل برای تور ${tour.destination}`} fill sizes="(max-width: 760px) 280px, (max-width: 1040px) 46vw, 380px" src={sampleImages[tour.destination] ?? sampleImages.استانبول} />
               <span>تصویر نمونهٔ هتل</span>
             </div>
             <div className={styles.body}>

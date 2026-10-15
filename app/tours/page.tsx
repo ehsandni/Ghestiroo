@@ -32,7 +32,6 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
     <section className={styles.hero}>
       <div className={styles.heroVisual}><TourPhoto key={hero?.image || filters.type} src={hero?.image || `/images/home-hero/hero-tour-${filters.type === "domestic" ? "domestic" : "international"}.webp`} alt={hero?.alt || ""} hero /></div>
       <div className={styles.container}>
-        <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/home">خانه</Link><span aria-hidden="true">/</span><span>تورها</span></nav>
         <h1 className={styles.screenReaderHeading}>{heading}</h1>
       </div>
     </section>

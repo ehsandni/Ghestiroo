@@ -77,7 +77,7 @@
 }
 .heroImage {
   position: absolute;
-  inset: 0 35% 0 0;
+  inset: 0;
   z-index: -1;
 }
 .heroImage::after {
@@ -85,17 +85,14 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(270deg, #f5f6f5 0%, rgb(245 246 245 / 65%) 24%, transparent 75%),
-    linear-gradient(0deg, #f5f6f5, transparent 25%);
+    linear-gradient(270deg, #f5f6f5 0%, rgb(245 246 245 / 22%) 7%, transparent 28%), linear-gradient(0deg, rgb(245 246 245 / 82%), transparent 14%);
 }
 .heroImage img {
   object-fit: cover;
   object-position: center 48%;
 }
 .heroImage .defaultHeroImage {
-  /* Keep the train on the open side of the banner, away from the copy fade. */
-  object-position: right center;
-  transform: scaleX(-1);
+  object-position: center;
 }
 .searchForm {
   --rail-ink: #132d4b;
@@ -1249,7 +1246,7 @@
     font-size: 18px;
   }
   .heroImage {
-    inset-inline-start: 25%;
+    inset: 0;
   }
   .passengerLayout {
     grid-template-columns: minmax(0, 1fr) 260px;
@@ -1260,16 +1257,16 @@
     padding: 0 20px;
   }
   .hero {
-    min-height: 390px;
+    min-height: 0;
+    height: clamp(240px, 75vw, 420px);
   }
   .heroImage {
     inset: 0;
-    opacity: 0.28;
+    opacity: 1;
   }
   .heroImage::after {
     background:
-      linear-gradient(270deg, #f5f6f5 0%, rgb(245 246 245 / 35%) 70%),
-      linear-gradient(0deg, #f5f6f5, transparent);
+      linear-gradient(270deg, rgb(245 246 245 / 12%), transparent 24%), linear-gradient(0deg, rgb(245 246 245 / 75%), transparent 18%);
   }
   .resultsLayout {
     display: block;
