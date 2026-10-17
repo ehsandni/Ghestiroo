@@ -84,3 +84,13 @@ image tags without replacing the images used by the running local site.
 
 The normal bank-double scenarios still run when this variable is absent or false.
 See `docs/demo-payments.md` for enabling the application button outside the test stack.
+
+## Buyer and multiple travelers
+
+Set `$env:FLIGHT_TEST_PASSENGERS='true'` and keep `FLIGHT_TEST_DEMO=false` to select
+`passengers.spec.ts`. It uses the external bank double, real account checkout and
+real PostgreSQL, completes finance approval, submits two travelers' documents,
+approves them through the operations UI and registers separate synthetic tickets.
+Both customer and staff account screens must retain the roster and ticket links.
+The supplier is never contacted; every identity/file is test data. Remove this
+environment variable during cleanup. Demo-payment cases deliberately cannot be issued.

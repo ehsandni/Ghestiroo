@@ -4,6 +4,7 @@ import type { PassengerSubmission } from "./passenger-details";
 export type FinanceView = "all" | "unpaid" | "installments" | "orders";
 export type FinanceCase = {
   id: string; code: string; title: string; state: string; state_label: string;
+  buyer?: { name: string; phone: string };
   total: number; down_payment: number; fee: number; months: number; guarantee_amount: number;
   original_required: boolean; terms: string; received: number; first_due: string;
   contract_accepted: boolean; booking_state: string; guarantee_note: string;
