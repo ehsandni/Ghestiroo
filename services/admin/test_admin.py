@@ -1759,6 +1759,105 @@ def verify_test_gateway(client, case_id, headers, monkeypatch, provider=None):
     return provider, attempt_id, result
 
 
+def test_demo_deposit_disabled_by_default_and_server_gated(client, monkeypatch):
+    monkeypatch.delenv("ADMIN_DEMO_PAYMENTS", raising=False)
+    case_id, headers = checkout_case_fixture(client)
+    assert customer_post(client, case_id, headers, "demo-deposit", {"demo_accepted":"yes"}).status_code == 404
+    assert post(client, f"/admin/cases/{case_id}/demo-deposit", {"demo_accepted":"yes"}).status_code == 404
+    assert not client.get("/internal/customer/cases", headers=headers).json()["gateway"]["demo_available"]
+    assert not ids(case_id, Payment)
+    monkeypatch.setenv("ADMIN_DEMO_PAYMENTS", "true")
+    assert customer_post(client, case_id, headers, "demo-deposit").status_code == 400
+    assert client.post(f"/admin/cases/{case_id}/demo-deposit", data={"demo_accepted":"yes"}).status_code == 403
+    assert customer_post(client, case_id, {**headers, "x-customer-id":"different"}, "demo-deposit", {"demo_accepted":"yes"}).status_code == 404
+    assert not ids(case_id, Payment)
+
+
+def test_demo_deposit_idempotent_labeled_and_excluded_from_real_summary(client, monkeypatch):
+    from .models import GatewayAttempt, Activity
+    from .finance import deposited
+    monkeypatch.setenv("ADMIN_DEMO_PAYMENTS", "true")
+    case_id, headers = checkout_case_fixture(client)
+    result = customer_post(client, case_id, headers, "demo-deposit", {"demo_accepted":"yes", "amount":"1", "status":"verified"})
+    assert result.status_code == 200 and result.json()["demo"] is True
+    assert customer_post(client, case_id, headers, "demo-deposit", {"demo_accepted":"yes"}).json() == result.json()
+    assert post(client, f"/admin/cases/{case_id}/demo-deposit", {"demo_accepted":"yes"}).status_code == 303
+    with SessionLocal() as db:
+        case = db.get(Case, case_id)
+        attempt = db.get(GatewayAttempt, result.json()["attempt_id"])
+        assert case.state == "awaiting_guarantee" and not case.activated_at
+        assert deposited(db, case) == case.down_payment == 300000
+        assert attempt.provider == "demo" and attempt.status == "simulated" and attempt.verified_at is None
+        assert db.get(Payment, attempt.payment_id).note.startswith("آزمایشی")
+        assert db.scalar(select(func.count()).select_from(Activity).where(Activity.target==case_id, Activity.action=="demo.deposit.simulated")) == 1
+    assert len(ids(case_id, Payment)) == 1 and not ids(case_id, Installment)
+    overview = client.get("/internal/customer/cases", headers=headers).json()
+    assert overview["cases"][0]["demo"] and overview["cases"][0]["can_upload_guarantee"]
+    assert overview["summary"]["paid"] == 0 and overview["summary"]["demo_cases"] == 1
+    monkeypatch.setenv("ADMIN_DEMO_PAYMENTS", "false")
+    assert customer_post(client, case_id, headers, "demo-deposit", {"demo_accepted":"yes"}).status_code == 404
+    assert client.get("/internal/customer/cases", headers=headers).json()["cases"][0]["received"] == 300000
+    assert "پروندهٔ آزمایشی" in client.get(f"/admin/cases/{case_id}").text
+    assert "نمونهٔ آزمایشی" in client.get(f"/admin/contract/{case_id}").text
+
+
+def test_demo_deposit_requires_consent_and_no_unresolved_gateway_attempt(client, monkeypatch):
+    from .models import GatewayAttempt, now
+    from datetime import timedelta
+    monkeypatch.setenv("ADMIN_DEMO_PAYMENTS", "true")
+    case_id, headers = checkout_case_fixture(client)
+    with SessionLocal.begin() as db:
+        case = db.get(Case, case_id)
+        snapshot = dict(case.checkout_snapshot)
+        case.checkout_snapshot = {**snapshot, "awaiting_consent":True}
+    assert customer_post(client, case_id, headers, "demo-deposit", {"demo_accepted":"yes"}).status_code == 400
+    with SessionLocal.begin() as db:
+        case = db.get(Case, case_id); case.checkout_snapshot = snapshot
+        db.add(GatewayAttempt(case_id=case_id, submission_key=uuid4().hex, provider="real-bank", amount=case.down_payment,
+            status="pending", expires_at=now()+timedelta(minutes=30)))
+    assert customer_post(client, case_id, headers, "demo-deposit", {"demo_accepted":"yes"}).status_code == 400
+    assert not ids(case_id, Payment)
+
+
+def test_demo_real_provider_takes_precedence(client, monkeypatch):
+    from . import gateway
+    monkeypatch.setenv("ADMIN_DEMO_PAYMENTS", "true")
+    monkeypatch.setattr(gateway, "get_provider", lambda:TestPaymentProvider())
+    case_id, headers = checkout_case_fixture(client)
+    assert not gateway.metadata()["demo_available"]
+    assert customer_post(client, case_id, headers, "demo-deposit", {"demo_accepted":"yes"}).status_code == 404
+
+
+def test_demo_admin_permission_and_cheque_activation_without_real_money_actions(client, monkeypatch):
+    monkeypatch.setenv("ADMIN_DEMO_PAYMENTS", "true")
+    real_case, real_headers = checkout_case_fixture(client)
+    with monkeypatch.context() as bank_patch:
+        verify_test_gateway(client, real_case, real_headers, bank_patch)
+    real_totals = re.findall(r'<strong class="amount">([^<]+)</strong>', client.get("/admin/reports").text)
+    assert int(real_totals[0].replace("٬", "").translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789"))) >= 300000
+    case_id, headers = checkout_case_fixture(client, months=6)
+    staff_name = "demo-reviewer-"+uuid4().hex
+    with SessionLocal.begin() as db:
+        db.add(Staff(username=staff_name, name="Reviewer", role="reviewer", password_hash=passwords.hash("reviewer-test-password")))
+    with TestClient(app, follow_redirects=False) as reviewer:
+        token = csrf(reviewer.get("/admin/login"))
+        assert reviewer.post("/admin/login", data={"csrf":token, "username":staff_name, "password":"reviewer-test-password"}).status_code == 303
+        assert post(reviewer, f"/admin/cases/{case_id}/demo-deposit", {"demo_accepted":"yes"}).status_code == 403
+    assert post(client, f"/admin/cases/{case_id}/demo-deposit", {"demo_accepted":"yes"}).status_code == 303
+    assert customer_post(client, case_id, headers, "guarantee", cheque(), image()).status_code == 200
+    guarantee_id = ids(case_id, Guarantee)[0]
+    assert post(client, f"/admin/guarantees/{guarantee_id}/review", {"decision":"approved", "note":"آزمایش روند", "registry":"on", "original":"on"}).status_code == 303
+    assert len(ids(case_id, Installment)) == 6
+    overview = client.get("/internal/customer/cases", headers=headers).json()
+    assert overview["cases"][0]["stage"] == "installments" and overview["cases"][0]["demo"]
+    assert overview["summary"]["outstanding"] == overview["summary"]["paid"] == overview["summary"]["purchases"] == 0
+    assert overview["summary"]["next_due"] is None
+    assert re.findall(r'<strong class="amount">([^<]+)</strong>', client.get("/admin/reports").text) == real_totals
+    assert post(client, f"/admin/cases/{case_id}/issue").status_code == 400
+    assert post(client, f"/admin/cases/{case_id}/refund", {"amount":"1", "reason":"تست"}).status_code == 400
+    assert customer_post(client, case_id, headers, "payment", {"terms_accepted":"yes", "kind":"installment"}).status_code == 400
+
+
 def test_checkout_gateway_disabled_and_manual_bypass_denied(client):
     from .models import GatewayAttempt
     case_id, headers = checkout_case_fixture(client)

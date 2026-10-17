@@ -64,9 +64,23 @@ requires a provider adapter and authenticated server verification.
 - No application fault was reproduced after the existing LAN submission fix;
   this change adds repeatable verification, not a production payment adapter.
 - Production provider remains unconfigured (`services/admin/gateway.py`): a real
-  customer cannot complete bank payment yet. Simulated success exists only here.
+  customer cannot complete bank payment yet. This fixture's bank verification
+  double is separate from the explicit opt-in demo deposit described below.
 - Approval completes the financial workflow. Supplier booking, seat reservation
   and airline ticket issuance were not performed or proved by this suite.
 
 Local screenshots are saved to ignored `test-results/flight-purchase-finance-approved.png`
 and `test-results/flight-purchase-installments-active.png`; failures retain traces.
+
+## Temporary demo button
+
+To test the separate application demo action (no bank mock and no fake verified
+bank record), set `$env:FLIGHT_TEST_DEMO='true'` before the Compose/test commands.
+The config selects `demo.spec.ts`: customer and staff entry points, idempotent
+deposit, persistent demo labels, cheque approval and active installments are
+checked against the real API/database. Clean up this environment variable too.
+Optional `FLIGHT_TEST_WEB_IMAGE` and `FLIGHT_TEST_ADMIN_IMAGE` select freshly built
+image tags without replacing the images used by the running local site.
+
+The normal bank-double scenarios still run when this variable is absent or false.
+See `docs/demo-payments.md` for enabling the application button outside the test stack.

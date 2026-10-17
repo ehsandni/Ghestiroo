@@ -12,7 +12,7 @@
 <div class="workspace">
   <aside class="sidebar" id="admin-sidebar" aria-label="بخش‌های مدیریت"><button type="button" class="sidebar-close" data-close-menu aria-label="بستن منوی مدیریت">×</button><nav aria-label="منوی اصلی پنل">{% include 'navigation.html' %}</nav></aside>
   <button type="button" class="menu-backdrop" data-close-menu aria-label="بستن منو با کلیک بیرون" hidden></button>
-  <main id="content" class="main"><div class="breadcrumb"><a href="/admin">پنل مدیریت</a><span aria-hidden="true">/</span><span>{{ title }}</span><time data-today></time></div>{% if notice %}<div class="notice" role="status">{{ icon('check') }}{{ notice }}</div>{% endif %}{% block content %}{% endblock %}</main>
+  <main id="content" class="main"><div class="breadcrumb"><a href="/admin">پنل مدیریت</a><span aria-hidden="true">/</span><span>{{ title }}</span><time data-today></time></div>{% if notice %}<div class="notice" role="status">{{ icon('check') }}{{ notice }}</div>{% endif %}{% if demo_payments_enabled() %}<div class="notice amber" role="note"><strong>حالت پرداخت آزمایشی فعال است.</strong> دکمهٔ موقت هیچ وجهی منتقل نمی‌کند. پرونده‌های آزمایشی با برچسب مشخص می‌شوند.</div>{% endif %}{% block content %}{% endblock %}</main>
 </div>
 {% else %}<main id="content">{% block guest %}{% endblock %}</main>{% endif %}
 </body></html>

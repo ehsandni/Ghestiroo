@@ -6,7 +6,7 @@ from sqlalchemy import select
 from .models import Case, Payment, Installment, ManagedFile, Refund, Guarantee, Setting, Notification, GatewayAttempt, Allocation
 from .catalog import STATES
 from .journey import passenger_payload
-from .finance import is_checkout_case
+from .finance import is_checkout_case, is_demo_case, credited_attempt
 from .gateway import metadata as gateway_metadata
 from .case_presentation import service_details
 
@@ -21,7 +21,7 @@ def timestamp(value):
 def customer_overview(db, customer):
     today = datetime.now(ZoneInfo("Asia/Tehran")).date()
     summary = dict(purchases=0, cases=0, outstanding=0, overdue=0, paid=0,
-                   pending_payments=0, refunded=0, pending_refunds=0, next_due=None)
+                   pending_payments=0, refunded=0, pending_refunds=0, next_due=None, demo_cases=0)
     if not customer:
         return dict(cases=[], summary=summary, bank={}, notifications=[], gateway=gateway_metadata())
     cases = list(db.scalars(select(Case).where(Case.customer_id == customer.id).order_by(Case.created_at.desc(), Case.id)))
@@ -44,10 +44,11 @@ def customer_overview(db, customer):
         refunds = sorted(grouped[Refund][case.id], key=lambda r: (r.created_at, r.id), reverse=True)
         guarantee = max(grouped[Guarantee][case.id], key=lambda g: g.revision, default=None)
         checkout = is_checkout_case(case)
+        demo = is_demo_case(case)
         requires_confirmation = checkout and not case.checkout_snapshot.get("accepted_at")
         attempts = sorted(grouped[GatewayAttempt][case.id], key=lambda a: (a.created_at, a.id), reverse=True)
         gateway_review = any(a.status == "review" for a in attempts)
-        verified_payments = {a.payment_id for a in attempts if a.status == "verified"}
+        verified_payments = {a.payment_id for a in attempts if credited_attempt(a, case)}
         received = sum(p.amount for p in payments if p.kind == "deposit" and p.status == "approved" and (not checkout or p.id in verified_payments))
         is_unpaid = case.state != "cancelled" and not installments
         stage = ("cancelled" if case.state == "cancelled" else "confirmation" if requires_confirmation else "installments" if installments else
@@ -55,19 +56,20 @@ def customer_overview(db, customer):
                  "guarantee" if case.state in {"awaiting_guarantee", "correction", "guarantee_rejected"} else "review") if checkout else "legacy"
         outstanding = sum(i.amount - i.paid for i in installments) if case.state != "cancelled" else 0
         overdue = sum(i.amount - i.paid for i in installments if i.due < today) if case.state != "cancelled" else 0
-        if case.state != "cancelled":
+        if case.state != "cancelled" and not demo:
             future_due.extend(i.due.isoformat() for i in installments if i.amount > i.paid and i.due >= today)
         approved = sum(p.amount for p in payments if p.status == "approved")
         pending = sum(p.amount for p in payments if p.status == "pending")
         refunded = sum(r.amount for r in refunds if r.status == "paid")
-        summary["purchases"] += int(bool(case.contract_accepted_at) and case.state != "cancelled")
+        summary["demo_cases"] += int(demo)
+        summary["purchases"] += int(bool(case.contract_accepted_at) and case.state != "cancelled" and not demo)
         for key, value in dict(outstanding=outstanding, overdue=overdue, paid=approved,
                                pending_payments=pending, refunded=refunded,
                                pending_refunds=sum(r.amount for r in refunds if r.status in {"pending", "approved"})).items():
-            summary[key] += value
+            if not demo: summary[key] += value
         records.append(dict(
             id=case.id, code=case.code, title=case.title, state=case.state, state_label=STATES[case.state],
-            workflow="checkout_v1" if checkout else "legacy", stage=stage, is_unpaid=is_unpaid,
+            workflow="checkout_v1" if checkout else "legacy", stage=stage, is_unpaid=is_unpaid, demo=demo,
             requires_confirmation=requires_confirmation, request_id=case.checkout_snapshot.get("source_request_id") if checkout else None,
             checkout_snapshot=case.checkout_snapshot, activated_at=timestamp(case.activated_at),
             service_details=service_details(case),
