@@ -1,5 +1,5 @@
 // Run a production snapshot with disposable accounts; never load the project's .env or data.
-import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { basename, delimiter, dirname, join, relative, resolve, sep } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -16,10 +16,13 @@ const snapshot = join(root, ".next/standalone"), temporary = await mkdtemp(join(
 await cp(snapshot, temporary, { recursive: true, dereference: true, filter: source => {
   const path = relative(snapshot, source);
   // Standalone dependency junctions on Windows lead back into pnpm's entire
-  // graph. Use this checkout's explicit NODE_PATH instead of copying it twice.
+  // graph. Link the exact installed dependencies instead of copying them twice.
   if (process.platform === "win32" && path === "node_modules") return false;
   return path !== "data" && !path.startsWith(`data${sep}`) && !basename(source).startsWith(".env");
 } });
+// NODE_PATH cannot resolve native ESM imports such as pg in a Webpack build.
+// This junction shares dependencies only; env and customer data remain isolated.
+if (process.platform === "win32") await symlink(join(root, "node_modules"), join(temporary, "node_modules"), "junction");
 // The disposable snapshot isolates env/data, not dependency versions. pnpm's
 // Linux links may lose resolution after flattening the traced standalone tree;
 // allow fallback to this checkout's exact installed runtime dependencies.
