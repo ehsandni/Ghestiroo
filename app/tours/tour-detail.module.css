@@ -2,12 +2,12 @@
 .container { width: min(1180px, calc(100% - 64px)); margin-inline: auto; }
 .breadcrumb { display: flex; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 12px; margin-bottom: 22px; }
 .breadcrumb a:hover, .support:hover { color: var(--pink); }
-.hero { display: grid; grid-template-columns: 1fr 1fr; min-height: 315px; overflow: hidden; border-radius: 24px; background: #f3f1ec; }
-.heroCopy { padding: 38px; align-self: center; }
+.hero { display: grid; grid-template-columns: 1fr 1fr; min-height: 280px; overflow: hidden; border-radius: 24px; background: #f3f1ec; }
+.heroCopy { padding: 24px; align-self: center; }
 .eyebrow { color: #a32b56; font-size: 12px; font-weight: 650; }
 .hero h1 { font-size: clamp(25px, 3vw, 38px); line-height: 1.7; margin: 10px 0 14px; }
 .heroCopy > p { color: #526074; font-size: 13px; line-height: 2; }
-.heroImage { min-height: 270px; }
+.heroImage { min-height: 240px; overflow: hidden; }
 .facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0; }
 .facts span { border: 1px solid #dcdedc; border-radius: 20px; padding: 5px 11px; font-size: 11px; }
 .heroLink { display: inline-flex; align-items: center; min-height: 44px; gap: 22px; color: #a32b56; font-size: 13px; font-weight: 650; }
@@ -79,6 +79,6 @@
 .conditions details { border-bottom: 1px solid #dce2e8; padding: 15px 0; }.conditions summary { padding: 10px 0; cursor: pointer; font-size: 13px; }.conditions > small { color: #647082; font-size: 11px; }
 .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 25px; }.gallery > div { border-radius: 14px; }
 @media (max-width: 1020px) { .builder { grid-template-columns: minmax(0, 1fr) 295px; gap: 18px; }.panel { padding: 15px; }.heroCopy { padding: 26px; }.chooseHeading { flex-direction: column; }.travelers { width: 100%; grid-template-columns: 1fr 110px; align-items: center; }.hotelOption { grid-template-columns: 90px minmax(0, 1fr); }.hotelFilters { grid-template-columns: 1fr; } }
-@media (max-width: 760px) { .container { width: calc(100% - 32px); }.page { padding-top: 16px; }.hero { grid-template-columns: 1fr; }.heroImage { grid-row: 1; height: 230px; min-height: 0; }.heroCopy { padding: 22px; }.hero h1 { font-size: 27px; }.builder { grid-template-columns: 1fr; }.summary { position: static; }.chooseHeading { flex-direction: row; }.travelers { width: 100px; min-width: 100px; grid-template-columns: 1fr; }.chooseHeading h2 { font-size: 22px; }.anchorNav { gap: 18px; }.information { grid-template-columns: 1fr; gap: 20px; }.hotelFilters { grid-template-columns: 1fr 130px; }.hotelOption { grid-template-columns: 105px minmax(0, 1fr); }.gallery { grid-template-columns: 1fr 1fr; }.months label { flex-direction: row; justify-content: center; gap: 5px; min-height: 58px; }.summaryBody { padding: 22px; }.panel legend { font-size: 15px; } }
+@media (max-width: 760px) { .container { width: calc(100% - 32px); }.page { padding-top: 16px; }.hero { grid-template-columns: 1fr; }.heroImage { grid-row: 1; height: 200px; min-height: 0; }.heroCopy { padding: 22px; }.hero h1 { font-size: 27px; }.builder { grid-template-columns: 1fr; }.summary { position: static; }.chooseHeading { flex-direction: row; }.travelers { width: 100px; min-width: 100px; grid-template-columns: 1fr; }.chooseHeading h2 { font-size: 22px; }.anchorNav { gap: 18px; }.information { grid-template-columns: 1fr; gap: 20px; }.hotelFilters { grid-template-columns: 1fr 130px; }.hotelOption { grid-template-columns: 105px minmax(0, 1fr); }.gallery { grid-template-columns: 1fr 1fr; }.months label { flex-direction: row; justify-content: center; gap: 5px; min-height: 58px; }.summaryBody { padding: 22px; }.panel legend { font-size: 15px; } }
 @media (max-width: 390px) { .container { width: calc(100% - 24px); }.chooseHeading { flex-direction: column; }.travelers { width: 100%; grid-template-columns: 1fr 100px; }.panel { padding: 13px; }.hotelFilters { grid-template-columns: 1fr; }.hotelOption { grid-template-columns: 1fr; }.hotelPhoto > div { height: 150px; }.dates { grid-template-columns: 1fr; }.hero h1 { font-size: 24px; }.optionHeading { flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { .page * { scroll-behavior: auto; } }

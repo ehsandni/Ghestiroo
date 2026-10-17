@@ -67,14 +67,14 @@
 .conceptSwitch { position: fixed; z-index: 80; top: 102px; left: 18px; display: grid; min-width: 205px; gap: 2px; padding: 14px; border-radius: 18px; color: #fff; background: rgb(7 29 58 / 92%); box-shadow: 0 16px 46px rgb(7 29 58 / 25%); backdrop-filter: blur(16px); }
 .conceptSwitch span { color: #b9c9da; font-size: 10px; font-weight: 600; }.conceptSwitch strong { font-size: 14px; }.conceptSwitch a { margin-top: 7px; color: #fff; font-size: 11px; font-weight: 700; }.conceptSwitch a:last-child { margin-top: 3px; color: #b9c9da; }
 
-.hero { position: relative; min-height: 720px; overflow: hidden; background: var(--navy); isolation: isolate; }
+.hero { composes: banner from "./hero-frame.module.css"; height: auto; background: var(--navy); }
 .heroImage { z-index: -3; object-fit: cover; object-position: center; }
 [data-visual-theme="premium-vibrant"] .heroImage { filter: saturate(1.03) contrast(1.02); }
 [data-visual-theme="luxury-minimal"] .heroImage { filter: saturate(.78) sepia(.06) contrast(.96); }
 .heroScrim { position: absolute; z-index: -2; inset: 0; background: var(--hero-scrim); }
 .heroGlow { position: absolute; z-index: -1; top: -140px; right: -120px; width: 620px; height: 620px; border-radius: 50%; opacity: .38; background: var(--brand); filter: blur(130px); }
 [data-visual-theme="luxury-minimal"] .heroGlow { opacity: .08; background: #b5164d; }
-.heroContent { display: grid; min-height: 720px; align-content: center; justify-items: start; padding-block: 90px 145px; color: var(--hero-text); }
+.heroContent { display: grid; min-height: 420px; align-content: center; justify-items: start; padding-block: 36px 64px; color: var(--hero-text); }
 .eyebrow, .sectionTitle > span { display: inline-flex; align-items: center; gap: 8px; color: var(--action); font-size: 13px; font-weight: 750; }
 .hero .eyebrow { color: #ffd6e4; }.hero .eyebrow::before, .sectionTitle > span::before { width: 24px; height: 2px; border-radius: 99px; background: currentColor; content: ""; }
 [data-visual-theme="luxury-minimal"] .hero .eyebrow { color: var(--action); }
@@ -161,10 +161,7 @@
 .page[data-public-home] { --section-space: clamp(44px, 4.2vw, 64px); --card-shadow: 0 18px 48px rgb(7 26 51 / 7%); --soft-shadow: 0 10px 28px rgb(7 26 51 / 5%); background: var(--page-background); }
 .pageTitle { position: absolute; width: 1px; height: 1px; overflow: hidden; padding: 0; margin: -1px; border: 0; clip-path: inset(50%); white-space: nowrap; }
 .page[data-public-home] .container { width: min(1040px, calc(100% - 96px)); }
-.page[data-public-home] .hero { height: 50svh; min-height: 0; background: var(--page-background); }
-@media (max-width: 760px) {
-  .page[data-public-home] .hero { height: clamp(240px, 75vw, 420px); }
-}
+.page[data-public-home] .hero { height: clamp(230px, 27.7vw, 310px); background: var(--page-background); }
 .page[data-public-home] .heroScrim {
   z-index: -1;
   pointer-events: none;
@@ -173,7 +170,7 @@
     linear-gradient(180deg, transparent 76%, rgb(255 255 255 / 74%) 100%);
 }
 .page[data-public-home] .heroGlow { z-index: -2; inset: 0; width: auto; height: auto; border-radius: 0; opacity: 1; filter: none; pointer-events: none; background: radial-gradient(ellipse 58% 85% at 84% 100%, rgb(211 38 97 / 23%) 0%, rgb(211 38 97 / 8%) 42%, transparent 76%); }
-.page[data-public-home] .searchWrap { margin-top: -56px; }
+.page[data-public-home] .searchWrap { margin-top: 18px; }
 .page[data-public-home] .searchShell { border: 1px solid rgb(255 255 255 / 88%); border-radius: 22px; background: rgb(255 253 250 / 96%); }
 .page[data-public-home] .searchTopline { flex-direction: column; align-items: center; gap: 16px; margin-bottom: 22px; text-align: center; }
 .page[data-public-home] .searchTopline > div:first-child > span { font-size: 10px; }
@@ -246,7 +243,7 @@
   .conceptSwitch { top: 82px; left: 10px; min-width: 142px; padding: 9px 11px; }
   .conceptSwitch span, .conceptSwitch strong { display: none; }
   .conceptSwitch a { margin-top: 0; }
-  .hero, .heroContent { min-height: 660px; }.heroImage { object-position: 36% center; }.heroContent { align-content: end; padding-block: 90px 125px; }.hero h1 { font-size: 40px; line-height: 1.25; }.hero p { font-size: 15px; }.heroActions { align-items: stretch; flex-direction: column; width: 100%; }.primaryAction { width: 100%; }.textAction { text-align: center; }.heroTrust { display: grid; gap: 6px; }
+  .heroContent { min-height: 480px; }.heroImage { object-position: 36% center; }.heroContent { align-content: center; padding-block: 28px 48px; }.hero h1 { font-size: 40px; line-height: 1.25; }.hero p { font-size: 15px; }.heroActions { align-items: stretch; flex-direction: column; width: 100%; }.primaryAction { width: 100%; }.textAction { text-align: center; }.heroTrust { display: grid; gap: 6px; }
   .searchWrap { margin-top: -76px; }.searchShell { padding: 15px; }.searchTopline { align-items: flex-start; flex-direction: column; }.searchTabs { width: 100%; overflow-x: auto; }.searchTabs button { flex: 1 0 auto; }.searchForm { grid-template-columns: 1fr; }.searchForm :is(label, .passengerField) { min-height: 59px; }.searchForm > button { min-height: 55px; }
   .trustRail { grid-template-columns: 1fr; gap: 20px; padding-top: 36px; }.sectionHeader { align-items: flex-start; flex-direction: column; gap: 12px; }.sectionTitle h2 { font-size: 30px; }.destinationGrid { grid-template-columns: 1fr; grid-template-rows: none; }.destinationCard, .destinationCard.destinationLead { min-height: 265px; grid-row: auto; }.destinationLead strong { font-size: 30px; }
   .tourGrid, .hotelGrid, .serviceGrid, .articleGrid { grid-template-columns: 1fr; }.tourCard:last-child, .hotelCard:last-child { max-width: none; grid-column: auto; }.tourImage { min-height: 220px; }.budgetChoices { gap: 9px; }.budgetChoices a { min-height: 100px; padding: 15px; }.budgetChoices strong { font-size: 21px; }.priceGrid { grid-template-columns: 1fr; }
@@ -254,7 +251,8 @@
 
   .page[data-public-home] { --section-space: 32px; }
   .page[data-public-home] .container { width: min(700px, calc(100% - 40px)); }
-  .page[data-public-home] .searchWrap { margin-top: -24px; }
+  .page[data-public-home] .hero { height: clamp(200px, 56vw, 270px); }
+  .page[data-public-home] .searchWrap { margin-top: 14px; }
   .page[data-public-home] .searchShell { border-radius: 20px; }
   .page[data-public-home] .searchTopline { gap: 14px; margin-bottom: 18px; }
   .page[data-public-home] .searchTopline strong { font-size: 14px; }
