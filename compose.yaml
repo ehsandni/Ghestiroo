@@ -42,6 +42,7 @@ services:
       ADMIN_BRIDGE_SECRET: ${ADMIN_BRIDGE_SECRET:?Set ADMIN_BRIDGE_SECRET in .env.compose.local}
       ADMIN_ALLOWED_ORIGINS: ${AUTH_ALLOWED_ORIGINS:?Set AUTH_ALLOWED_ORIGINS including your LAN address}
       ADMIN_SECURE_COOKIES: ${ADMIN_SECURE_COOKIES:-false}
+      ADMIN_DEMO_PAYMENTS: ${ADMIN_DEMO_PAYMENTS:-false}
     depends_on:
       db:
         condition: service_healthy

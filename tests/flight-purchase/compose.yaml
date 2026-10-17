@@ -16,7 +16,7 @@ services:
       timeout: 3s
       retries: 30
   admin-api:
-    image: ghestiroo-admin:local
+    image: ${FLIGHT_TEST_ADMIN_IMAGE:-ghestiroo-admin:local}
     command: [python, /app/tests/flight-purchase/fixture.py]
     environment:
       PGHOST: db
@@ -31,6 +31,7 @@ services:
       ADMIN_BOOTSTRAP_USER: flowfinance
       ADMIN_BOOTSTRAP_PASSWORD: Finance-flow-test-only-4689
       ADMIN_SECURE_COOKIES: "false"
+      ADMIN_DEMO_PAYMENTS: ${FLIGHT_TEST_DEMO:-false}
       ADMIN_ALLOWED_ORIGINS: ${FLIGHT_TEST_ORIGIN:-http://127.0.0.1:3156}
       FLIGHT_TEST_ORIGIN: ${FLIGHT_TEST_ORIGIN:-http://127.0.0.1:3156}
     volumes:
@@ -46,7 +47,7 @@ services:
       timeout: 4s
       retries: 30
   web:
-    image: ghestiroo-dev:local
+    image: ${FLIGHT_TEST_WEB_IMAGE:-ghestiroo-dev:local}
     environment:
       PGHOST: db
       PGPORT: "5432"

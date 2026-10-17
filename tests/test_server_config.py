@@ -24,6 +24,11 @@ class ServerConfigTests(unittest.TestCase):
     def test_valid_private_https_configuration(self):
         self.assertEqual(server_config.validate(sample()), [])
 
+    def test_demo_payments_are_rejected_for_real_sales(self):
+        config = sample()
+        config["services"]["admin-api"]["environment"]["ADMIN_DEMO_PAYMENTS"] = "true"
+        self.assertIn("ADMIN_DEMO_PAYMENTS=false", " ".join(server_config.validate(config)))
+
     def test_missing_sms_and_domain_report_keys_without_private_values(self):
         config = sample()
         env = config["services"]["ghestiroo_dev"]["environment"]

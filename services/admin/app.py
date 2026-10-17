@@ -23,7 +23,8 @@ from .catalog_service import save_record, integer, digits, safe_link
 from .security import require, current_staff, form_data, authenticate, passwords, hash_token, COOKIE, bridge_customer
 from .storage import save_upload, UPLOADS
 from .spreadsheets import read_sheets
-from .finance import audit, fail, lock_case, deposited, latest_guarantee, deposit_gate, review_payment, review_guarantee, approve_case, accept_contract, notify, is_checkout_case
+from .finance import audit, fail, lock_case, deposited, latest_guarantee, deposit_gate, review_payment, review_guarantee, approve_case, accept_contract, notify, is_checkout_case, is_demo_case
+from .demo_payments import enabled as demo_payments_enabled, simulate_deposit
 from .customer_overview import customer_overview
 from .case_presentation import finance_facts, service_details
 from .website_users import register_website_users
@@ -37,6 +38,7 @@ templates=Jinja2Templates(directory=HERE/"templates")
 templates.env.globals.update(CATALOG=CATALOG,ROLES=ROLES,STATES=STATES,PASSENGER_STATES=PASSENGER_STATES,can=lambda user,p: user and p in PERMISSIONS.get(user.role,set()))
 templates.env.globals.update(SCOPES=SCOPES,TRANSPORTS=TRANSPORTS,field_active=field_active,field_required=field_required,scope_label=scope_label)
 templates.env.globals["is_checkout_case"] = is_checkout_case
+templates.env.globals.update(is_demo_case=is_demo_case, demo_payments_enabled=demo_payments_enabled)
 templates.env.globals.update(finance_facts=finance_facts, service_details=service_details)
 templates.env.globals["asset_versions"]={name:hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12] for name in ["admin.js","admin.css","catalog-editor.js","catalog-editor.css"]}
 templates.env.filters["money"]=lambda n: f"{int(n or 0):,}".translate(str.maketrans("0123456789,","۰۱۲۳۴۵۶۷۸۹٬"))
@@ -306,6 +308,7 @@ def case_detail(request:Request,case_id:str,db=Depends(session,scope="function")
     return render(request,db,"case.html",title=item.code,active="cases",case=item,customer=db.get(Customer,item.customer_id),passenger_submission=latest_passengers(db,item),payments=list(db.scalars(select(Payment).where(Payment.case_id==case_id).order_by(Payment.created_at.desc()))),guarantees=list(db.scalars(select(Guarantee).where(Guarantee.case_id==case_id).order_by(Guarantee.revision.desc()))),installments=list(db.scalars(select(Installment).where(Installment.case_id==case_id).order_by(Installment.number))),events=list(db.scalars(select(Activity).where(Activity.target==case_id).order_by(Activity.created_at.desc()).limit(60))),notes=list(db.scalars(select(Note).where(Note.case_id==case_id).order_by(Note.created_at.desc()))),received=deposited(db,item),refunds=list(db.scalars(select(Refund).where(Refund.case_id==case_id))),gateway_attempts=list(db.scalars(select(GatewayAttempt).where(GatewayAttempt.case_id==case_id).order_by(GatewayAttempt.created_at.desc()))))
 
 async def submit_payment(db,case,data,actor):
+    if is_demo_case(case): fail("پرونده آزمایشی است؛ رسید واقعی برای آن ثبت نکنید.")
     kind=str(data.get("kind","deposit")); amount=integer(data.get("amount")); reference=str(data.get("reference","")).strip()
     if kind == "deposit" and is_checkout_case(case):
         fail("پیش‌پرداخت این خرید فقط از درگاه و پس از تأیید مستقیم بانک پذیرفته می‌شود؛ رسید دستی جایگزین آن نیست.")
@@ -372,6 +375,7 @@ async def final_approval(request:Request,case_id:str,db=Depends(session,scope="f
 @app.post("/admin/cases/{case_id}/issue")
 async def issue(request:Request,case_id:str,db=Depends(session,scope="function")):
     user,data=await form_data(request,db,"operations"); case=lock_case(db,case_id)
+    if is_demo_case(case): fail("پرونده آزمایشی است؛ صدور واقعی بلیط یا واچر مجاز نیست.")
     if not case.financial_approved_by or not case.contract_accepted_at or case.booking_state!="pending" or case.state not in {"contracted","settled"}: fail("صدور به تأیید مالی و پذیرش قرارداد توسط خود مشتری نیاز دارد.")
     reference=str(data.get("reference","")).strip()
     passengers=latest_passengers(db,case)
@@ -400,6 +404,7 @@ async def add_note(request:Request,case_id:str,db=Depends(session,scope="functio
 @app.post("/admin/cases/{case_id}/refund")
 async def request_refund(request:Request,case_id:str,db=Depends(session,scope="function")):
     user,data=await form_data(request,db,"finance"); case=lock_case(db,case_id)
+    if is_demo_case(case): fail("پرداخت آزمایشی وجه واقعی ندارد و قابل استرداد نیست.")
     amount=integer(data.get("amount")); reason=str(data.get("reason","")).strip()
     received=db.scalar(select(func.coalesce(func.sum(Payment.amount),0)).where(Payment.case_id==case_id,Payment.status=="approved"))
     allocated=db.scalar(select(func.coalesce(func.sum(Refund.amount),0)).where(Refund.case_id==case_id,Refund.status!="rejected"))
@@ -504,11 +509,12 @@ def media(request:Request,db=Depends(session,scope="function")):
 @app.get("/admin/reports",response_class=HTMLResponse)
 def reports(request:Request,db=Depends(session,scope="function")):
     require(request,db,"reports")
-    received=db.scalar(select(func.coalesce(func.sum(Payment.amount),0)).where(Payment.status=="approved"))
-    balance=db.scalar(select(func.coalesce(func.sum(Installment.amount-Installment.paid),0)))
-    overdue=db.scalar(select(func.coalesce(func.sum(Installment.amount-Installment.paid),0)).where(Installment.due<date.today()))
-    refunds=db.scalar(select(func.coalesce(func.sum(Refund.amount),0)).where(Refund.status=="paid"))
-    return render(request,db,"reports.html",title="گزارش مدیریتی و مالی",active="reports",received=received,balance=balance,overdue=overdue,refunds=refunds,states=dict(db.execute(select(Case.state,func.count()).group_by(Case.state)).all()))
+    real_case = Case.checkout_snapshot["demo_payment"].as_boolean().is_not(True)
+    received=db.scalar(select(func.coalesce(func.sum(Payment.amount),0)).join(Case,Payment.case_id==Case.id).where(Payment.status=="approved",real_case))
+    balance=db.scalar(select(func.coalesce(func.sum(Installment.amount-Installment.paid),0)).join(Case,Installment.case_id==Case.id).where(real_case))
+    overdue=db.scalar(select(func.coalesce(func.sum(Installment.amount-Installment.paid),0)).join(Case,Installment.case_id==Case.id).where(Installment.due<date.today(),real_case))
+    refunds=db.scalar(select(func.coalesce(func.sum(Refund.amount),0)).join(Case,Refund.case_id==Case.id).where(Refund.status=="paid",real_case))
+    return render(request,db,"reports.html",title="گزارش مدیریتی و مالی",active="reports",received=received,balance=balance,overdue=overdue,refunds=refunds,states=dict(db.execute(select(Case.state,func.count()).where(real_case).group_by(Case.state)).all()))
 
 @app.get("/admin/audit",response_class=HTMLResponse)
 def audit_page(request:Request,db=Depends(session,scope="function")):
@@ -800,11 +806,20 @@ def my_cases(request:Request,db=Depends(session,scope="function")):
     customer=db.scalar(select(Customer).where(Customer.external_user_id==identifier))
     return customer_overview(db, customer)
 
+
+@app.post("/admin/cases/{case_id}/demo-deposit")
+async def admin_demo_deposit(request:Request,case_id:str,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"approve")
+    simulate_deposit(db,lock_case(db,case_id),user.username,data.get("demo_accepted"))
+    return redirect("/admin/cases/"+case_id,"پیش‌پرداخت آزمایشی ثبت شد؛ هیچ وجهی منتقل نشده است.")
+
 @app.post("/internal/customer/cases/{case_id}/{action}")
 async def customer_action(request:Request,case_id:str,action:str,db=Depends(session,scope="function")):
     identifier,case=customer_case(request,db,case_id); data=await request.form(max_files=20,max_fields=300,max_part_size=10*1024*1024)
     actor="customer:"+identifier
-    if action=="gateway":
+    if action=="demo-deposit":
+        return simulate_deposit(db,case,actor,data.get("demo_accepted"))
+    elif action=="gateway":
         from .gateway import start_payment
         return await start_payment(db, case, data.get("submission_key"), actor)
     elif action=="payment":

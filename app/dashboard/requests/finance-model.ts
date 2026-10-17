@@ -7,11 +7,11 @@ export type FinanceCase = {
   total: number; down_payment: number; fee: number; months: number; guarantee_amount: number;
   original_required: boolean; terms: string; received: number; first_due: string;
   contract_accepted: boolean; booking_state: string; guarantee_note: string;
-  workflow?: "checkout_v1" | "legacy"; is_unpaid?: boolean; activated_at?: string | null;
+  workflow?: "checkout_v1" | "legacy"; is_unpaid?: boolean; activated_at?: string | null; demo?: boolean;
   stage?: "confirmation" | "deposit" | "guarantee" | "review" | "installments" | "cancelled" | "legacy";
   requires_confirmation?: boolean; request_id?: string | null;
   checkout_snapshot?: { service?: unknown; request?: { travelers?: number; destination?: string; travel_date?: string }; quote?: { cash?: number | null } } | null;
-  gateway?: { available: boolean; reason: string; status?: string | null }; can_pay_deposit?: boolean; can_upload_guarantee?: boolean;
+  gateway?: { available: boolean; reason: string; demo_available?: boolean; status?: string | null }; can_pay_deposit?: boolean; can_upload_guarantee?: boolean;
   travel_date?: string; travel_snapshot?: { scope?: "domestic" | "international"; room?: string; board?: string; hotel?: { title: string }; departure?: { departure: string; return_date: string; external_id: string } };
   passenger_submission?: PassengerSubmission;
   payments: { id: string; kind: string; amount: number; status: string; note: string }[];
