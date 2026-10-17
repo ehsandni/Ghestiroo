@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { checkoutPath } from "@/lib/checkout-path";
+import { createSubmissionKey } from "@/lib/submission-key";
 import { useRef, useState } from "react";
 import { usePurchaseGuard } from "@/components/purchase-guard";
 import { BirthDatePicker } from "@/app/account/birth-date-picker";
@@ -137,8 +138,8 @@ export function TrainPassengerForm({
     if (busy || !journey) return;
     setBusy(true);
     setError("");
-    key.current ||= crypto.randomUUID();
     try {
+      key.current ||= createSubmissionKey();
       const response = await fetch("/api/trains/requests", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
