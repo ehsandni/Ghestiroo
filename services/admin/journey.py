@@ -13,6 +13,7 @@ from .catalog import PERMISSIONS, SCOPED_KINDS, SCOPES
 from .catalog_service import integer, digits
 from .finance import fail, audit, lock_case, notify
 from .storage import save_upload
+from .travel_documents import issuance_payload
 
 REQUEST_STATES = {"new":"جدید / نیازمند پاسخ", "contacted":"در حال پیگیری", "waiting_customer":"منتظر پاسخ مشتری", "quoted":"پیشنهاد اقساطی ارسال شد", "closed":"بسته‌شده"}
 SERVICES = {"tour":"تور", "hotel":"هتل", "flight":"هواپیما", "train":"قطار", "bus":"اتوبوس", "visa":"ویزا", "other":"سایر"}
@@ -60,15 +61,21 @@ def owned_request(db, customer, request_id):
 def latest_passengers(db, case):
     return db.scalar(select(PassengerSubmission).where(PassengerSubmission.case_id==case.id).order_by(PassengerSubmission.revision.desc()))
 
+def request_passengers(lead):
+    if not lead: return []
+    source = lead.train_details or lead.flight_details or lead.bus_details or lead.tour_details or {}
+    return source.get("passengers", [])
+
+
 def passenger_payload(db, case):
     item=latest_passengers(db,case)
     initial=[]
     if not item:
         lead=db.scalar(select(TravelRequest).where(TravelRequest.case_id==case.id,TravelRequest.customer_id==case.customer_id))
-        rows=(lead.train_details or lead.flight_details or {}).get("passengers",[]) if lead else []
-        if len(rows)==case.traveler_count and (not case.passport_required or all(row.get("document_type")=="passport" for row in rows)):
-            initial=rows
-    return {"count":case.traveler_count,"passport_required":case.passport_required,"revision":item.revision if item else 0,"status":item.status if item else "missing","note":item.note if item else "","passengers":item.passengers if item else initial}
+        snapshot = case.travel_snapshot or {}
+        source = snapshot.get("flight_intake") or snapshot.get("train") or snapshot.get("bus") or {}
+        initial = source.get("passengers", []) or request_passengers(lead)
+    return {"count":case.traveler_count,"passport_required":case.passport_required,"revision":item.revision if item else 0,"status":item.status if item else "missing","note":item.note if item else "","passengers":item.passengers if item else initial,"issuance":issuance_payload(db, case)}
 
 async def submit_passengers(db, case, data, actor):
     if not case.financial_approved_by or case.state not in {"approved","contracted","settled"} or case.booking_state!="pending":
@@ -81,6 +88,8 @@ async def submit_passengers(db, case, data, actor):
     if not isinstance(rows,list) or len(rows)!=case.traveler_count: fail("تعداد مسافران باید با تعداد پرونده برابر باشد.")
     output=[]; documents=set()
     previous_files={p["file_id"] for p in previous.passengers} if previous else set()
+    prior_rows = previous.passengers if previous else passenger_payload(db, case)["passengers"]
+    prior_by_identity = {(p.get("document_type"), p.get("document_number")): p for p in prior_rows}
     for index,row in enumerate(rows):
         if not isinstance(row,dict): fail("اطلاعات مسافر معتبر نیست.")
         entry={key:text(row,key,100,True) for key in ["first_name","last_name","nationality"]}
@@ -89,6 +98,10 @@ async def submit_passengers(db, case, data, actor):
         born=iso_date(row.get("birth_date"),True)
         if born>date.today() or born.year<1900: fail("تاریخ تولد مسافر معتبر نیست.")
         entry["birth_date"]=born.isoformat()
+        gender = str(row.get("gender", "")).strip()
+        if gender:
+            if gender not in {"male", "female"}: fail("جنسیت مسافر معتبر نیست.")
+            entry["gender"] = gender
         entry["document_type"]=text(row,"document_type",20,True)
         if entry["document_type"] not in {"national_id","passport"}: fail("نوع مدرک معتبر نیست.")
         if case.passport_required and entry["document_type"]!="passport": fail("برای این پرونده، گذرنامه همه مسافران لازم است.")
@@ -106,10 +119,14 @@ async def submit_passengers(db, case, data, actor):
         identity=(entry["document_type"],number)
         if identity in documents: fail("یک مدرک برای دو مسافر تکرار شده است.")
         documents.add(identity); entry["document_number"]=number
+        prior = prior_by_identity.get(identity, {})
+        for key in ("gender", "passenger_type", "seat", "needs_seat"):
+            if key not in entry and key in prior: entry[key] = prior[key]
         file_id=await save_upload(db,data.get(f"document_{index}"),True,case.id)
         if not file_id:
             file_id=text(row,"file_id",32)
             if file_id not in previous_files: fail("تصویر مدرک هر مسافر را بارگذاری کنید.")
+            if prior.get("file_id") != file_id: fail("مدرک قبلی باید متعلق به همین مسافر باشد؛ برای مشخصات جدید تصویر تازه بارگذاری کنید.")
             old=db.get(ManagedFile,file_id)
             if not old or old.case_id!=case.id or not old.private: fail("مدرک متعلق به این پرونده نیست.")
         entry["file_id"]=file_id; output.append(entry)
@@ -244,7 +261,7 @@ def register_journey(app, render, redirect):
         customer=db.scalar(select(Customer).where(Customer.external_user_id==identifier))
         if not customer: return {"requests":[]}
         items=list(db.scalars(select(TravelRequest).where(TravelRequest.customer_id==customer.id).order_by(TravelRequest.updated_at.desc()).limit(100)))
-        return {"requests":[{"id":i.id,"title":i.title,"kind":i.kind,"status":i.status,"status_label":REQUEST_STATES[i.status],"case_id":i.case_id,"destination":i.destination,"travel_date":i.travel_date,"travelers":i.travelers,"messages":[{"id":m.id,"author":m.author_name,"author_kind":m.author_kind,"body":m.body,"created_at":m.created_at.isoformat()} for m in db.scalars(select(RequestMessage).where(RequestMessage.request_id==i.id,RequestMessage.internal==False).order_by(RequestMessage.created_at,RequestMessage.id))]} for i in items]}
+        return {"requests":[{"id":i.id,"title":i.title,"kind":i.kind,"status":i.status,"status_label":REQUEST_STATES[i.status],"case_id":i.case_id,"destination":i.destination,"travel_date":i.travel_date,"travelers":i.travelers,"passengers":request_passengers(i),"messages":[{"id":m.id,"author":m.author_name,"author_kind":m.author_kind,"body":m.body,"created_at":m.created_at.isoformat()} for m in db.scalars(select(RequestMessage).where(RequestMessage.request_id==i.id,RequestMessage.internal==False).order_by(RequestMessage.created_at,RequestMessage.id))]} for i in items]}
 
     @app.post("/internal/customer/requests")
     async def create_request(request:Request,db=Depends(session,scope="function")):

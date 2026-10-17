@@ -796,7 +796,9 @@ def test_flight_intake_saved_private_and_retry_safe(client):
         assert db.scalar(select(func.count()).select_from(RequestMessage).where(RequestMessage.request_id==identifier))==1
     admin=client.get("/admin/requests/"+identifier)
     assert admin.status_code==200 and "0123456789" in admin.text and "مشخصات اولیه" in admin.text
-    assert "0123456789" not in client.get("/internal/customer/requests",headers=headers).text
+    owned_requests = client.get("/internal/customer/requests",headers=headers).json()["requests"]
+    assert owned_requests[0]["passengers"][0]["document_number"] == "0123456789"
+    assert "0123456789" not in json.dumps(owned_requests[0]["messages"])
     assert client.get("/internal/customer/requests",headers=portal_account()).json()=={"requests":[]}
     data["passengers"][0]["first_name"]="تغییر"
     assert client.post("/internal/customer/flight-requests",headers=headers,json=data).status_code==409
@@ -926,6 +928,92 @@ def test_passenger_revision_finance_gate_and_issue(client):
     with SessionLocal() as db:
         assert db.get(Case,case).booking_state=='issued'
         assert len(ids(case,PassengerSubmission))==2
+
+
+@pytest.mark.parametrize("service", ["flight", "train", "bus"])
+def test_purchase_passenger_initial_roster_is_visible_under_buyer(client, service):
+    from .models import TravelRequest
+    case_id, headers = new_case(client)
+    rows = [dict(first_name="علی", last_name="مسافر اول", gender="male", nationality="IR", birth_date="1990-01-01", document_type="national_id", document_number="0123456789"),
+            dict(first_name="سارا", last_name="مسافر دوم", gender="female", nationality="IR", birth_date="1995-02-03", document_type="national_id", document_number="0012345679")]
+    with SessionLocal.begin() as db:
+        case = db.get(Case, case_id); case.traveler_count = 2
+        db.add(TravelRequest(customer_id=case.customer_id, case_id=case_id, submission_key=uuid4().hex,
+            title="خرید برای دیگران", service=service, travelers=2, **{service+"_details":{"passengers":rows}}))
+    overview = client.get("/internal/customer/cases", headers=headers).json()["cases"][0]
+    assert overview["buyer"]["name"] == "مشتری آزمون"
+    assert overview["passenger_submission"]["passengers"] == rows
+    html = client.get("/admin/cases/"+case_id).text
+    assert "علی مسافر اول" in html and "سارا مسافر دوم" in html and "خریدار و صاحب حساب" in html
+    requests = client.get("/internal/customer/requests", headers=headers).json()["requests"]
+    assert requests[0]["passengers"] == rows
+    other, other_headers = new_case(client)
+    assert not client.get("/internal/customer/requests", headers=other_headers).json()["requests"]
+
+
+def submitted_roster(client):
+    from .models import PassengerSubmission
+    case_id, headers = new_case(client)
+    with SessionLocal.begin() as db: db.get(Case, case_id).traveler_count = 2
+    approve_finance(client, case_id, headers)
+    assert customer_post(client,case_id,headers,"accept",{"accepted":"yes"}).status_code == 200
+    rows = [dict(first_name="علی", last_name="مسافر اول", gender="male", nationality="IR", birth_date="1990-01-01", document_type="national_id", document_number="0123456789"),
+            dict(first_name="سارا", last_name="مسافر دوم", gender="female", nationality="IR", birth_date="1995-02-03", document_type="national_id", document_number="0012345679")]
+    assert customer_post(client,case_id,headers,"passengers",{"revision":"0","passengers":json.dumps(rows)},
+        {"document_0":image()["file"],"document_1":image()["file"]}).status_code == 200
+    submission_id = ids(case_id, PassengerSubmission)[0]
+    assert post(client,f"/admin/cases/{case_id}/passengers/review",{"revision":"1","decision":"approved","note":"تطبیق هر دو مسافر با مدارک"}).status_code == 303
+    return case_id, headers, submission_id
+
+
+@pytest.mark.parametrize("mode", ["group", "individual"])
+def test_issued_documents_are_bound_to_each_approved_passenger_and_buyer(client, mode):
+    from .models import PassengerSubmission, WebsiteUser
+    from uuid import UUID
+    case_id, headers, submission_id = submitted_roster(client)
+    identifier = str(UUID(headers["x-customer-id"]))
+    with SessionLocal.begin() as db:
+        buyer = db.get(Customer, db.get(Case, case_id).customer_id)
+        buyer.external_user_id = identifier
+        db.add(WebsiteUser(id=identifier,email=uuid4().hex+"@test.invalid",name=buyer.name,phone=buyer.phone,password_hash="not-used"))
+    headers = {**headers,"x-customer-id":identifier}
+    data = {"reference":"PNR-EXAMPLE", "document_mode":mode, "passenger_revision":"0"}
+    assert post(client,f"/admin/cases/{case_id}/issue", data).status_code == 409
+    data["passenger_revision"] = "1"
+    if mode == "individual":
+        data.update(ticket_reference_0="TICKET-001",ticket_reference_1="TICKET-002")
+        assert post(client,f"/admin/cases/{case_id}/issue",data,{"ticket_0":image()["file"]}).status_code == 400
+        uploads = {"ticket_0":image()["file"],"ticket_1":image()["file"]}
+    else: uploads = image()
+    response = post(client,f"/admin/cases/{case_id}/issue",data,uploads)
+    assert response.status_code == 303, response.text
+    current = client.get("/internal/customer/cases",headers=headers).json()["cases"][0]
+    assert current["buyer"]["name"] == "مشتری آزمون" and current["booking_state"] == "issued"
+    roster = current["passenger_submission"]
+    assert roster["passengers"][0]["gender"] == "male" and roster["passengers"][1]["gender"] == "female"
+    documents = roster["issuance"]["documents"]
+    assert [d["passenger"]["first_name"] for d in documents] == ["علی","سارا"]
+    assert [d["reference"] for d in documents] == (["PNR-EXAMPLE"]*2 if mode=="group" else ["TICKET-001","TICKET-002"])
+    assert all(d["shared"] == (mode=="group") for d in documents)
+    for document in documents:
+        assert client.get("/internal/customer/files/"+document["file_id"],headers=headers).status_code == 200
+    other, other_headers = new_case(client)
+    assert client.get("/internal/customer/files/"+documents[0]["file_id"],headers=other_headers).status_code == 404
+    html = client.get("/admin/users/"+identifier).text
+    assert "علی مسافر اول" in html and "سارا مسافر دوم" in html and "PNR-EXAMPLE" in html
+    assert post(client,f"/admin/cases/{case_id}/issue",data,uploads).status_code == 400
+    assert post(client,f"/admin/cases/{case_id}/passengers/review",{"revision":"1","decision":"correction","note":"پس از صدور"}).status_code == 400
+    with SessionLocal() as db:
+        assert db.get(PassengerSubmission,submission_id).passengers == roster["passengers"]
+
+
+def test_passenger_identity_file_cannot_be_reassigned_to_someone_else(client):
+    from .models import PassengerSubmission
+    case_id, headers, submission_id = submitted_roster(client)
+    assert post(client,f"/admin/cases/{case_id}/passengers/review",{"revision":"1","decision":"correction","note":"بازبینی"}).status_code == 303
+    with SessionLocal() as db: rows = [dict(p) for p in db.get(PassengerSubmission, submission_id).passengers]
+    rows[0]["file_id"],rows[1]["file_id"] = rows[1]["file_id"],rows[0]["file_id"]
+    assert customer_post(client,case_id,headers,"passengers",{"revision":"1","passengers":json.dumps(rows)}).status_code == 400
 
 def catalog_form(kind, **extra):
     result={f['key']:f['options'][0][0] for f in CATALOG[kind]['fields'] if f['type']=='select'}
@@ -1289,7 +1377,7 @@ def test_website_user_finances_match_customer_portal(client):
         db.add(Refund(case_id=cancelled.id,amount=50,status='approved',reason='باقی استرداد'))
     headers={'authorization':'Bearer '+os.environ['ADMIN_BRIDGE_SECRET'],'x-customer-id':identifier}
     portal = client.get('/internal/customer/cases',headers=headers).json()
-    assert portal['summary'] == dict(purchases=1,cases=2,outstanding=700,overdue=300,paid=500,pending_payments=250,refunded=150,pending_refunds=50,next_due=(date.today()+timedelta(days=3)).isoformat())
+    assert portal['summary'] == dict(purchases=1,cases=2,outstanding=700,overdue=300,paid=500,pending_payments=250,refunded=150,pending_refunds=50,next_due=(date.today()+timedelta(days=3)).isoformat(),demo_cases=0)
     detail = client.get('/admin/users/'+identifier)
     assert detail.status_code == 200, detail.text
     for key in ['purchases','outstanding','overdue','paid']:

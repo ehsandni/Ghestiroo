@@ -25,6 +25,7 @@ from .storage import save_upload, UPLOADS
 from .spreadsheets import read_sheets
 from .finance import audit, fail, lock_case, deposited, latest_guarantee, deposit_gate, review_payment, review_guarantee, approve_case, accept_contract, notify, is_checkout_case, is_demo_case
 from .demo_payments import enabled as demo_payments_enabled, simulate_deposit
+from .travel_documents import record_issuance
 from .customer_overview import customer_overview
 from .case_presentation import finance_facts, service_details
 from .website_users import register_website_users
@@ -305,7 +306,7 @@ async def create_case(request:Request,db=Depends(session,scope="function")):
 def case_detail(request:Request,case_id:str,db=Depends(session,scope="function")):
     cases_access(request,db); item=db.get(Case,case_id)
     if not item: raise HTTPException(404)
-    return render(request,db,"case.html",title=item.code,active="cases",case=item,customer=db.get(Customer,item.customer_id),passenger_submission=latest_passengers(db,item),payments=list(db.scalars(select(Payment).where(Payment.case_id==case_id).order_by(Payment.created_at.desc()))),guarantees=list(db.scalars(select(Guarantee).where(Guarantee.case_id==case_id).order_by(Guarantee.revision.desc()))),installments=list(db.scalars(select(Installment).where(Installment.case_id==case_id).order_by(Installment.number))),events=list(db.scalars(select(Activity).where(Activity.target==case_id).order_by(Activity.created_at.desc()).limit(60))),notes=list(db.scalars(select(Note).where(Note.case_id==case_id).order_by(Note.created_at.desc()))),received=deposited(db,item),refunds=list(db.scalars(select(Refund).where(Refund.case_id==case_id))),gateway_attempts=list(db.scalars(select(GatewayAttempt).where(GatewayAttempt.case_id==case_id).order_by(GatewayAttempt.created_at.desc()))))
+    return render(request,db,"case.html",title=item.code,active="cases",case=item,customer=db.get(Customer,item.customer_id),passenger_submission=latest_passengers(db,item),passenger_data=passenger_payload(db,item),payments=list(db.scalars(select(Payment).where(Payment.case_id==case_id).order_by(Payment.created_at.desc()))),guarantees=list(db.scalars(select(Guarantee).where(Guarantee.case_id==case_id).order_by(Guarantee.revision.desc()))),installments=list(db.scalars(select(Installment).where(Installment.case_id==case_id).order_by(Installment.number))),events=list(db.scalars(select(Activity).where(Activity.target==case_id).order_by(Activity.created_at.desc()).limit(60))),notes=list(db.scalars(select(Note).where(Note.case_id==case_id).order_by(Note.created_at.desc()))),received=deposited(db,item),refunds=list(db.scalars(select(Refund).where(Refund.case_id==case_id))),gateway_attempts=list(db.scalars(select(GatewayAttempt).where(GatewayAttempt.case_id==case_id).order_by(GatewayAttempt.created_at.desc()))))
 
 async def submit_payment(db,case,data,actor):
     if is_demo_case(case): fail("پرونده آزمایشی است؛ رسید واقعی برای آن ثبت نکنید.")
@@ -377,12 +378,9 @@ async def issue(request:Request,case_id:str,db=Depends(session,scope="function")
     user,data=await form_data(request,db,"operations"); case=lock_case(db,case_id)
     if is_demo_case(case): fail("پرونده آزمایشی است؛ صدور واقعی بلیط یا واچر مجاز نیست.")
     if not case.financial_approved_by or not case.contract_accepted_at or case.booking_state!="pending" or case.state not in {"contracted","settled"}: fail("صدور به تأیید مالی و پذیرش قرارداد توسط خود مشتری نیاز دارد.")
-    reference=str(data.get("reference","")).strip()
     passengers=latest_passengers(db,case)
     if not passengers or passengers.status!="approved" or len(passengers.passengers)!=case.traveler_count: fail("اطلاعات و مدارک تمام مسافران باید توسط عملیات تأیید شود.")
-    if not reference: fail("شماره رزرو تأمین‌کننده را وارد کنید.")
-    document=await save_upload(db,data.get("file"),True,case.id)
-    if not document: fail("سند رزرو یا واچر را بارگذاری کنید.")
+    reference=await record_issuance(db,case,passengers,data)
     case.booking_state="issued"; case.supplier_reference=reference
     if case.state!="settled": case.state="active"
     audit(db,user.username,"booking.issued",case.id,reference)
