@@ -67,7 +67,8 @@ class FixtureBank:
 
 
 bank = FixtureBank()
-gateway.get_provider = lambda: bank
+if os.getenv("ADMIN_DEMO_PAYMENTS") != "true":
+    gateway.get_provider = lambda: bank
 from services.admin.app import app
 
 

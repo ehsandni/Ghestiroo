@@ -2,7 +2,7 @@ import calendar
 from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 from fastapi import HTTPException
-from sqlalchemy import select, func
+from sqlalchemy import select, func, and_, or_
 from .models import Case, Payment, GatewayAttempt, Guarantee, Installment, Allocation, Activity, Notification, Refund, now
 
 def fail(message): raise HTTPException(400, message)
@@ -11,6 +11,15 @@ INSTALLMENT_MONTHS = (3, 4, 6, 9, 12)
 
 def is_checkout_case(case):
     return isinstance(case.checkout_snapshot, dict) and case.checkout_snapshot.get("version") == 1
+
+
+def is_demo_case(case):
+    return is_checkout_case(case) and case.checkout_snapshot.get("demo_payment") is True
+
+
+def credited_attempt(attempt, case):
+    return (attempt.status == "verified" and attempt.provider != "demo" or
+            is_demo_case(case) and attempt.provider == "demo" and attempt.status == "simulated")
 
 def month_after(day, offset=1):
     month = day.month - 1 + offset
@@ -100,7 +109,10 @@ def notify(db, case, text):
 def deposited(db, case):
     query = select(func.coalesce(func.sum(Payment.amount),0)).where(Payment.case_id == case.id,Payment.kind == "deposit",Payment.status == "approved")
     if is_checkout_case(case):
-        query = query.join(GatewayAttempt, GatewayAttempt.payment_id == Payment.id).where(GatewayAttempt.status == "verified", GatewayAttempt.case_id == case.id)
+        query = query.join(GatewayAttempt, GatewayAttempt.payment_id == Payment.id).where(
+            or_(and_(GatewayAttempt.status == "verified", GatewayAttempt.provider != "demo"),
+                and_(GatewayAttempt.status == "simulated", GatewayAttempt.provider == "demo", is_demo_case(case))),
+            GatewayAttempt.case_id == case.id)
     return db.scalar(query)
 
 def latest_guarantee(db, case):

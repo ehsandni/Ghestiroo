@@ -1,4 +1,4 @@
-"""Payment-provider boundary. No provider or simulated success is enabled.
+"""Real payment-provider boundary. Demo payments use a separate, opt-in operation.
 
 Future adapters must create idempotently using merchant_order_id, verify through
 the provider's authenticated server API, and normalize money to integer IRT.
@@ -61,14 +61,15 @@ class UnavailableProvider:
 
 
 def get_provider() -> Provider:
-    # An integration must explicitly provide an audited adapter. No environment
-    # switch enables mock payments, and customer input never selects an adapter.
+    # An integration must explicitly provide an audited adapter. Demo actions
+    # never replace this provider, and customer input never selects an adapter.
     return UnavailableProvider()
 
 
 def metadata():
+    from .demo_payments import enabled
     provider = get_provider()
-    return dict(available=provider.available, reason="" if provider.available else UNAVAILABLE)
+    return dict(available=provider.available, reason="" if provider.available else UNAVAILABLE, demo_available=enabled())
 
 
 def aware(value):

@@ -34,6 +34,8 @@ def validate(config):
         errors.append("The website build and runtime public URLs must match; rebuild after changing the domain.")
     if env.get("AUTH_SECURE_COOKIES") != "true" or admin.get("ADMIN_SECURE_COOKIES") != "true":
         errors.append("Enable AUTH_SECURE_COOKIES and ADMIN_SECURE_COOKIES for HTTPS.")
+    if admin.get("ADMIN_DEMO_PAYMENTS", "false") != "false":
+        errors.append("Set ADMIN_DEMO_PAYMENTS=false before accepting real sales.")
     if env.get("SMS_DRIVER") != "smsir" or env.get("SMS_TEST_MODE") != "false":
         errors.append("Use SMS_DRIVER=smsir and SMS_TEST_MODE=false for the server.")
     if not str(env.get("SMSIR_API_KEY") or "").strip():
