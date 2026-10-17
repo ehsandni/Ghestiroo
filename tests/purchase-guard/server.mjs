@@ -10,7 +10,7 @@ import { createRequire } from "node:module";
 import argon2 from "argon2";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const port = Number(process.env.PORT || 3167), origin = `http://127.0.0.1:${port}`;
+const port = Number(process.env.PORT || 3167), origin = process.env.PURCHASE_TEST_ORIGIN || `http://127.0.0.1:${port}`;
 const externalBackend = process.env.PURCHASE_TEST_EXTERNAL_BACKEND === "true";
 const snapshot = join(root, ".next/standalone"), temporary = await mkdtemp(join(tmpdir(), "ghestiroo-purchase-"));
 await cp(snapshot, temporary, { recursive: true, dereference: true, filter: source => {
@@ -88,7 +88,7 @@ const backend = createServer((request, response) => {
 });
 if (!externalBackend) await new Promise(resolve => backend.listen(3168, "127.0.0.1", resolve));
 const child = spawn(process.execPath, [join(temporary, "server.js")], { cwd: temporary, stdio: "inherit", env: {
-  ...process.env, NODE_ENV: "production", HOSTNAME: "127.0.0.1", PORT: String(port), PGHOST: "", DATABASE_URL: "",
+  ...process.env, NODE_ENV: "production", HOSTNAME: process.env.PURCHASE_TEST_HOST || "127.0.0.1", PORT: String(port), PGHOST: "", DATABASE_URL: "",
   NODE_PATH: runtimeDependencies,
   SESSION_SECRET: externalBackend ? process.env.SESSION_SECRET : "purchase-test-only-secret-with-32-characters", AUTH_ALLOWED_ORIGINS: origin, AUTH_SECURE_COOKIES: "false",
   ADMIN_API_ORIGIN: externalBackend ? process.env.ADMIN_API_ORIGIN : "http://127.0.0.1:3168", ADMIN_BRIDGE_SECRET: externalBackend ? process.env.ADMIN_BRIDGE_SECRET : "purchase-test-only-bridge-secret", SMS_DRIVER: "console", SMS_TEST_MODE: "true",

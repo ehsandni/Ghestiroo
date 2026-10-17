@@ -497,3 +497,11 @@ API اختصاصی اتوبوس: `GET /buses/catalog`، `POST /buses/quote` و `
 - Repeated introductions and explanatory cards are removed; specialist field help is collapsed. Financial controls, customer records, field definitions, travel previews and printable agreements retain their behavior.
 - Actual feature removal remains pending the owner's list of section names. No catalog/customer data or named functionality has been deleted in this redesign.
 - Design details are in `docs/admin-design-system.md`; desktop, mobile, live-preview and user filtering checks are in `tests/admin-ui/layout.spec.ts` and `tests/admin-ui/users.spec.ts`.
+
+## LAN purchase submission (2026-10-17)
+
+- Purchase submission keys now use shared `lib/submission-key.ts` (UUID v4 from cryptographic `getRandomValues`), which works on HTTP LAN addresses without secure-context-only `randomUUID`. Keys remain stable across retries; backend ownership and idempotency checks are unchanged.
+- Flight, train and tour key creation is covered by the forms' error handling; the same helper also replaces this dependency in hotel, bus, dashboard requests and deposit initiation. Generation failure preserves inputs and releases the submitting state.
+- PurchaseGuard distinguishes account-check transport errors from execution failures. Flight passenger instructions and the fallback success link point to the existing checkout rather than directly to request tracking.
+- Regression coverage: `tests/unit/submission-key.test.ts` and `tests/purchase-guard/flight-submission.spec.ts`. The latter uses disposable accounts and mocked service responses; `PURCHASE_TEST_ORIGIN` and `PURCHASE_TEST_HOST` optionally let this isolated fixture run over actual LAN HTTP, with loopback as the default. No real purchase, contract, payment or customer record is needed for the test.
+- Local validation: 18 targeted unit tests and all three LAN submission scenarios passed, alongside the focused session/network guard checks, TypeScript and production builds. The web image was rebuilt and replaced on port 3030 using the existing Compose runtime configuration. PostgreSQL was backed up; the API/database services and their persistent data were retained. Checkout navigation is verified with disposable data; no real payment or contract was submitted.

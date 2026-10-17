@@ -5,6 +5,7 @@ import { usePurchaseGuard } from "@/components/purchase-guard";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { checkoutPath } from "@/lib/checkout-path";
+import { createSubmissionKey } from "@/lib/submission-key";
 import styles from "./requests.module.css";
 
 type Message = { id: string; author: string; author_kind: string; body: string; created_at: string };
@@ -33,9 +34,9 @@ export function JourneyRequests({ selection }: { selection?: { id: string; kind:
     else await sendRequest();
   }
   async function sendEligible(form: HTMLFormElement, body: FormData, requestId?: string) {
-    if (!requestId) { submissionKey.current ||= crypto.randomUUID(); body.set("submission_key", submissionKey.current); }
     setBusy(true); setError(""); setNotice("");
     try {
+      if (!requestId) { submissionKey.current ||= createSubmissionKey(); body.set("submission_key", submissionKey.current); }
       const response = await fetch(requestId ? `/api/finance/requests/${requestId}/message` : "/api/finance/requests", { method: "POST", body });
       const result = await response.json();
       if (response.status === 401) show({ status: "unauthenticated" });

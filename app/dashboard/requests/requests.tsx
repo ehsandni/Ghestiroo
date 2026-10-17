@@ -6,6 +6,7 @@ import { PassengerDetails } from "./passenger-details";
 import { usePurchaseGuard } from "@/components/purchase-guard";
 import { MonthlyInstallments } from "../monthly-installments";
 import { PurchaseDetails } from "@/components/purchase-details";
+import { createSubmissionKey } from "@/lib/submission-key";
 import { activeInstallments, caseInstallmentPlan, matchesFinanceView, type FinanceCase, type FinanceView } from "./finance-model";
 import styles from "./requests.module.css";
 
@@ -61,7 +62,7 @@ export function FinanceRequests({ view = "all" }: { view?: FinanceView }) {
     if (inFlight.current) return;
     inFlight.current = true; setBusy(true); setError(""); setMessage("");
     try {
-      if (action === "gateway") { attempts.current[id] ||= crypto.randomUUID(); body.set("submission_key", attempts.current[id]); }
+      if (action === "gateway") { attempts.current[id] ||= createSubmissionKey(); body.set("submission_key", attempts.current[id]); }
       const response = await fetch(`/api/finance/cases/${id}/${action}`, { method: "POST", body, signal: AbortSignal.timeout(30_000) });
       const result = await response.json();
       if (response.status === 401) { refreshController.current?.abort(); clearPrivateView(); show({ status: "unauthenticated" }); }
