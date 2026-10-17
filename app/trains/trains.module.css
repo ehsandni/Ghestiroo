@@ -46,11 +46,7 @@
   outline-offset: 3px;
 }
 .hero {
-  position: relative;
-  isolation: isolate;
-  min-height: 410px;
-  overflow: hidden;
-  background: #f5f6f5;
+  composes: banner from "../../components/hero-frame.module.css";
 }
 .breadcrumb {
   display: flex;
@@ -80,19 +76,12 @@
   inset: 0;
   z-index: -1;
 }
-.heroImage::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(270deg, #f5f6f5 0%, rgb(245 246 245 / 22%) 7%, transparent 28%), linear-gradient(0deg, rgb(245 246 245 / 82%), transparent 14%);
-}
 .heroImage img {
   object-fit: cover;
   object-position: center 48%;
 }
 .heroImage .defaultHeroImage {
-  object-position: center;
+  object-position: right center;
 }
 .searchForm {
   --rail-ink: #132d4b;
@@ -107,7 +96,7 @@
   z-index: 2;
   max-width: 1120px;
   margin-inline: auto;
-  margin-top: -30px;
+  margin-top: 18px;
   padding: 24px;
   border: 1px solid #071a330d;
   border-radius: 20px;
@@ -1245,9 +1234,6 @@
   .routeLine strong {
     font-size: 18px;
   }
-  .heroImage {
-    inset: 0;
-  }
   .passengerLayout {
     grid-template-columns: minmax(0, 1fr) 260px;
   }
@@ -1255,18 +1241,6 @@
 @media (max-width: 760px) {
   .container {
     padding: 0 20px;
-  }
-  .hero {
-    min-height: 0;
-    height: clamp(240px, 75vw, 420px);
-  }
-  .heroImage {
-    inset: 0;
-    opacity: 1;
-  }
-  .heroImage::after {
-    background:
-      linear-gradient(270deg, rgb(245 246 245 / 12%), transparent 24%), linear-gradient(0deg, rgb(245 246 245 / 75%), transparent 18%);
   }
   .resultsLayout {
     display: block;
