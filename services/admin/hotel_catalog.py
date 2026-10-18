@@ -2,6 +2,7 @@
 def configure(catalog, f):
     catalog["hotels"]["fields"] += [
         f("summary", "معرفی کوتاه هتل"),
+        f("service_grade", "درجه خدمات؛ اقتصادی، استاندارد، لوکس یا متن دلخواه"),
         f("deposit_percent", "درصد پیش‌پرداخت اقامت", "number", default=30,
           help="بین ۱ تا ۹۹؛ پیش‌فرض ۳۰ درصد قیمت نقدی اقامت."),
         f("monthly_interest_percent", "درصد سود ساده ماهانه اقامت", "number", default=6,
