@@ -5,10 +5,12 @@ import { usePurchaseGuard } from "@/components/purchase-guard";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { checkoutPath } from "@/lib/checkout-path";
+import { createSubmissionKey } from "@/lib/submission-key";
 import styles from "./requests.module.css";
+import { PassengerList } from "./passenger-list";
 
 type Message = { id: string; author: string; author_kind: string; body: string; created_at: string };
-type TravelRequest = { id: string; title: string; kind: string; status_label: string; destination: string; travel_date: string; travelers: number; case_id: string | null; messages: Message[] };
+type TravelRequest = { id: string; title: string; kind: string; status_label: string; destination: string; travel_date: string; travelers: number; case_id: string | null; messages: Message[]; passengers?: Record<string, string>[] };
 
 export function JourneyRequests({ selection }: { selection?: { id: string; kind: string; title: string; service: string } }) {
   const router = useRouter();
@@ -33,9 +35,9 @@ export function JourneyRequests({ selection }: { selection?: { id: string; kind:
     else await sendRequest();
   }
   async function sendEligible(form: HTMLFormElement, body: FormData, requestId?: string) {
-    if (!requestId) { submissionKey.current ||= crypto.randomUUID(); body.set("submission_key", submissionKey.current); }
     setBusy(true); setError(""); setNotice("");
     try {
+      if (!requestId) { submissionKey.current ||= createSubmissionKey(); body.set("submission_key", submissionKey.current); }
       const response = await fetch(requestId ? `/api/finance/requests/${requestId}/message` : "/api/finance/requests", { method: "POST", body });
       const result = await response.json();
       if (response.status === 401) show({ status: "unauthenticated" });
@@ -68,6 +70,7 @@ export function JourneyRequests({ selection }: { selection?: { id: string; kind:
       <p>{item.destination}{item.travel_date && ` · ${new Date(item.travel_date).toLocaleDateString("fa-IR")}`} · {item.travelers.toLocaleString("fa-IR")} مسافر</p>
       {item.kind === "travel" && <p><Link href={checkoutPath(item.id)}>بررسی پیشنهاد و ادامهٔ خرید</Link></p>}
       {item.case_id && <p><Link href={`/dashboard/requests#case-${item.case_id}`}>مشاهده پرونده اقساطی</Link></p>}
+      {!!item.passengers?.length && <section><h3>مسافران ثبت‌شدهٔ این درخواست</h3><p>مشخصات اولیه؛ تأیید مدارک و صدور هنوز جداگانه انجام می‌شود.</p><PassengerList passengers={item.passengers} /></section>}
       <div className={styles.conversation} aria-label={`گفت‌وگوی ${item.title}`}>{item.messages.map(message => <article className={message.author_kind === "customer" ? styles.customerMessage : styles.staffMessage} key={message.id}><strong>{message.author_kind === "customer" ? "شما" : message.author}</strong><p className={styles.terms}>{message.body}</p><time>{new Date(message.created_at).toLocaleString("fa-IR")}</time></article>)}</div>
       <form className={styles.form} onSubmit={event => send(event, item.id)}><label className={styles.fullWidth}>پاسخ شما<textarea name="body" rows={3} required maxLength={5000} /></label><button disabled={busy}>ارسال پاسخ به کارشناس</button></form>
     </details>)}

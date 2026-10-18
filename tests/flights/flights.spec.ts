@@ -184,11 +184,11 @@ test("passport form keeps data on failure and retries the same submission", asyn
   for (const [key, value] of Object.entries({ ...fields, document_number: "B12345678" })) await page.locator(`[name="${key}_1"]`).fill(value);
   await page.locator('[name="gender_1"]').selectOption("male");
   await page.getByRole("checkbox").check();
-  await page.getByRole("button", { name: /ثبت اطلاعات و درخواست پرواز/ }).click();
+  await page.getByRole("button", { name: /ادامه و بررسی شرایط خرید/ }).click();
   await expect(page.locator("main").getByRole("alert")).toContainText("مسافر ۲: تاریخ تولد با گروه کودک");
   await page.locator('[name="birth_date_1"]').fill("2019-01-01");
   await page.context().clearCookies();
-  await page.getByRole("button", { name: /ثبت اطلاعات و درخواست پرواز/ }).click();
+  await page.getByRole("button", { name: /ادامه و بررسی شرایط خرید/ }).click();
   await expect(page.getByRole("dialog", { name: "برای ادامه وارد حساب شوید" })).toBeVisible();
   await page.keyboard.press("Escape");
   await purchaseAccount(page, "complete", "http://127.0.0.1:3154", "flight-test-only-session-secret-with-32-characters");
@@ -205,10 +205,10 @@ test("passport form keeps data on failure and retries the same submission", asyn
     if (attempts === 1) { previousKey = body.submission_key; await route.fulfill({ status: 503, json: { detail: "خطای آزمایشی ارتباط" } }); }
     else { expect(body.submission_key).toBe(previousKey); await route.fulfill({ json: { ok: true, id: "a".repeat(32) } }); }
   });
-  await page.getByRole("button", { name: /ثبت اطلاعات و درخواست پرواز/ }).click();
+  await page.getByRole("button", { name: /ادامه و بررسی شرایط خرید/ }).click();
   await expect(page.locator("main").getByRole("alert")).toContainText("خطای آزمایشی ارتباط");
   await expect(page.locator('[name="document_number_0"]')).toHaveValue("A12345678");
-  await page.getByRole("button", { name: /ثبت اطلاعات و درخواست پرواز/ }).click();
+  await page.getByRole("button", { name: /ادامه و بررسی شرایط خرید/ }).click();
   await expect(page).toHaveURL(`/checkout/${"a".repeat(32)}`);
   expect(page.url()).not.toContain("A12345678");
 });
@@ -353,12 +353,12 @@ test("updated flight conditions refresh without losing passengers and require re
       await route.fulfill({ json: { ok: true, id: "b".repeat(32) } });
     }
   });
-  await page.getByRole("button", { name: /ثبت اطلاعات و درخواست پرواز/ }).click();
+  await page.getByRole("button", { name: /ادامه و بررسی شرایط خرید/ }).click();
   await page.getByRole("button", { name: "دریافت اطلاعات به‌روز پرواز" }).click();
   await expect(page.locator("aside")).toContainText("09:20");
   await expect(page.locator('[name="first_name_0"]')).toHaveValue("آزمون");
   await expect(page.getByRole("checkbox")).not.toBeChecked();
   await page.getByRole("checkbox").check();
-  await page.getByRole("button", { name: /ثبت اطلاعات و درخواست پرواز/ }).click();
+  await page.getByRole("button", { name: /ادامه و بررسی شرایط خرید/ }).click();
   await expect(page).toHaveURL(`/checkout/${"b".repeat(32)}`);
 });

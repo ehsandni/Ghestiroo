@@ -126,6 +126,9 @@ def register_buses(app, render, redirect):
     def editor(request: Request, kind: str, db=Depends(session, scope="function")):
         require(request, db, "catalog")
         if kind not in SCHEMA: raise HTTPException(404)
+        if kind == "companies":
+            from urllib.parse import urlencode
+            return redirect("/admin/catalog/airlines?" + urlencode({"transport":"bus", "edit":request.query_params.get("edit", "")}))
         rows = records(db)
         item = rows.get(request.query_params.get("edit", ""))
         if item and item.kind != "bus-"+kind: raise HTTPException(404)
@@ -153,7 +156,8 @@ def register_buses(app, render, redirect):
         if kind == "services" and values.get("cash_price"):
             preview = group_money(values, values["cash_price"], 1, 1)
             previews = {months:group_money(values, values["cash_price"], 1, 1, months=months) for months in INSTALLMENT_MONTHS}
-        return render(request, db, "buses.html", title=SCHEMA[kind][0], active="buses", schema=SCHEMA, kind=kind, fields=SCHEMA[kind][1], values=values, item=item, preview=preview, editor_groups=bus_sections(SCHEMA[kind][1]), preview_relations=editor_relations(rows.values()) if kind=='services' else {},
+        from .transport_companies import company_choices
+        return render(request, db, "buses.html", title=SCHEMA[kind][0], active="buses", schema=SCHEMA, kind=kind, fields=SCHEMA[kind][1], values=values, item=item, preview=preview, editor_groups=bus_sections(SCHEMA[kind][1]), preview_relations=editor_relations(rows.values()) if kind=='services' else {}, company_choices=company_choices(db, [values.get("company")] if values.get("company") else []) if kind=='services' else [],
                       previews=previews, default_months=DEFAULT_MONTHS, installment_months=INSTALLMENT_MONTHS, scope_filter=scope_filter, relation_labels=relation_labels, items=sorted(listed, key=lambda r:(r.sort_order, r.title)), relations={k:[r for r in rows.values() if (r.kind == "bus-"+k or (k == "companies" and r.kind == "airlines")) and r.status != "archived"] for k in SCHEMA})
 
     @app.post("/admin/buses/{kind}/save")

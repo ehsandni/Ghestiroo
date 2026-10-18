@@ -1,15 +1,14 @@
 .page { padding-bottom: 64px; color: var(--navy); }
 .searchForm.page { padding-bottom: 0; }
 .container { width: min(1120px, calc(100% - 96px)); margin-inline: auto; }
-.hero { position: relative; isolation: isolate; min-height: 410px; overflow: hidden; background: #f5f6f5; }
+.hero { composes: banner from "../../components/hero-frame.module.css"; }
 .heroVisual { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.heroVisual::after { content: ""; position: absolute; inset: 0; background: linear-gradient(270deg, #f5f6f5 0%, rgb(245 246 245 / 22%) 7%, transparent 28%), linear-gradient(0deg, rgb(245 246 245 / 82%), transparent 14%); }
 .breadcrumb { display: flex; gap: 12px; padding-top: 24px; color: var(--muted); font-size: 12px; margin-bottom: 0; }
 .breadcrumb a:hover { color: var(--pink); }
 .pageTitle { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .eyebrow { display: block; color: var(--pink); font-size: 11px; font-weight: 700; margin-bottom: 9px; }
-.heroImage { object-fit: cover; object-position: center; }
-.searchPanel { position: relative; margin-top: -30px; padding: 24px; border: 1px solid #071a330d; border-radius: 20px; background: #fff; box-shadow: 0 12px 36px #071a3309; }
+.heroImage { object-fit: cover; object-position: 52% center; }
+.searchPanel { position: relative; margin-top: 18px; padding: 24px; border: 1px solid #071a330d; border-radius: 20px; background: #fff; box-shadow: 0 12px 36px #071a3309; }
 .searchTop, .searchOptions, .sectionHeading, .resultsToolbar, .carrierRow { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .searchTop h2 { margin: 0; font-size: 17px; }
 .scopeSwitch { display: flex; gap: 5px; padding: 5px; border-radius: 12px; background: var(--surface-soft); }
@@ -193,15 +192,11 @@
   .filters { position: static; }
   .filterBody { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .filterNote { display: none; }
-  .heroVisual { inset: 0; }
   .cardMain { grid-template-columns: minmax(0, 1fr) 230px; }
   .searchFields > .searchField, .searchFields > .travelerField { flex-basis: 23%; }
   .searchFields > .primary { flex-basis: 160px; }
 }
 @media (max-width: 760px) {
-  .hero { min-height: 0; height: clamp(240px, 75vw, 420px); }
-  .heroVisual { inset: 0; opacity: 1; }
-  .heroVisual::after { background: linear-gradient(270deg, rgb(245 246 245 / 12%), transparent 24%), linear-gradient(0deg, rgb(245 246 245 / 75%), transparent 18%); }
 }
 @media (max-width: 560px) {
   .container { width: calc(100% - 32px); }

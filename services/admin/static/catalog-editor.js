@@ -2,6 +2,7 @@
 document.querySelectorAll('[data-travel-editor]').forEach(form => {
   const kind = form.dataset.travelEditor;
   const relations = JSON.parse(document.querySelector('[data-editor-relations]')?.textContent || '{}');
+  form.addEventListener('company:metadata', event => { Object.assign(relations, event.detail); render(); });
   const sections = [...form.querySelectorAll('[data-editor-section]')];
   const previews = [...form.querySelectorAll('[data-editor-preview]')];
   const number = new Intl.NumberFormat('fa-IR');

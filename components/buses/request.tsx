@@ -2,6 +2,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { checkoutPath } from "@/lib/checkout-path";
+import { createSubmissionKey } from "@/lib/submission-key";
 import { BirthDatePicker } from "@/app/account/birth-date-picker";
 import { usePurchaseGuard } from "@/components/purchase-guard";
 import { calendarDate, dateString, storedBirthDate } from "@/app/account/birth-date-calendar";
@@ -48,7 +49,7 @@ export function BusRequest({ offer:initialOffer, returnOffer:initialReturn = nul
       else if(stage===1) {if(offer.inventory_mode==="snapshot"&&seats.length!==quote?.seats)throw new Error("برای هر مسافر نیازمند صندلی، یک صندلی رفت انتخاب کنید.");if(returnOffer?.inventory_mode==="snapshot" && returnSeats.length!==quote?.return_quote?.seats)throw new Error("صندلی‌های مسیر برگشت را هم انتخاب کنید.");setStage(2);}
       else if(stage===2) {await calculate();setStage(3);}
       else {
-        if(!key.current)key.current=crypto.randomUUID();
+        if(!key.current)key.current=createSubmissionKey();
         if(!submission.current)submission.current={service_id:offer.id,revision:offer.revision,months,trip:returnOffer?"round":"one-way",return_service_id:returnOffer?.id,return_revision:returnOffer?.revision,return_extras:returnExtras,passengers:people,extras,seats,preference,return_seats:returnSeats,return_preference:returnPreference,quote_token:quote?.token,submission_key:key.current};
         const response=await fetch("/buses/request",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(submission.current)});
         const data=await response.json();

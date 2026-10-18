@@ -74,7 +74,7 @@ test("checking a complete profile does not drop disabled passenger form values",
     expect(route.request().postDataJSON().passengers[0]).toMatchObject({ first_name: "مسافر", last_name: "آزمایشی", birth_date: "1990-01-01", document_number: "0012345679", gender: "female" });
     return route.fulfill({ json: { ok: true, id: "a".repeat(32) } });
   });
-  await page.getByRole("button", { name: /ثبت اطلاعات و درخواست پرواز/ }).click();
+  await page.getByRole("button", { name: /ادامه و بررسی شرایط خرید/ }).click();
   await expect(page).toHaveURL(`/checkout/${"a".repeat(32)}`);
 });
 

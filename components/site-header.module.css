@@ -26,7 +26,7 @@
 .brand {
   display: inline-flex;
   width: 176px;
-  height: 60px;
+  height: 68px;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
@@ -301,7 +301,7 @@
 
   .brand {
     width: 160px;
-    height: 54px;
+    height: 62px;
   }
 
   .desktopNav,
@@ -525,7 +525,7 @@
 
   .brand {
     width: 146px;
-    height: 50px;
+    height: 56px;
   }
 
   .mobileActions {
@@ -536,6 +536,12 @@
     width: calc(100vw - 10px);
     padding-inline: 12px;
   }
+}
+
+/* Keep both 44px controls inside the viewport on small phones. */
+@media (max-width: 360px) {
+  .brand { width: 128px; }
+  .inner { gap: 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -85,6 +85,7 @@ jobs:
       - run: python -m pytest tests/trains/test_train_service.py -q
       - run: python -m pytest tests/buses/test_buses.py -q
       - run: python -m pytest tests/hotels/test_hotels.py -q
+      - run: python -m pytest tests/hotel_import/test_hotel_import.py -q
       - run: python -m pytest tests/checkout/test_checkout.py -q
       - name: Financial migrations and transitions on PostgreSQL
         run: python -m pytest services/admin/test_admin.py -q
@@ -127,6 +128,7 @@ jobs:
       - run: pnpm exec playwright test --config playwright.flights.config.ts --output test-results/flights
       - run: pnpm exec playwright test --config playwright.company-logos.config.ts --output test-results/company-logos
       - run: pnpm exec playwright test --config playwright.hotels.config.ts --output test-results/hotels
+      - run: pnpm exec playwright test --config playwright.hotel-import.config.ts --output test-results/hotel-import
       - run: pnpm exec playwright test --config playwright.catalog-editor.config.ts --output test-results/catalog-editor
       - uses: actions/upload-artifact@v4
         if: failure()

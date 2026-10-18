@@ -1,0 +1,78 @@
+name: ghestiroo_flight_purchase_test
+
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: flight_test
+      POSTGRES_PASSWORD: disposable-flight-test-only
+      POSTGRES_DB: ghestiroo_admin_test_flight_purchase
+    tmpfs:
+      - /var/lib/postgresql/data:size=256m
+    networks: [isolated]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U flight_test -d ghestiroo_admin_test_flight_purchase"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  admin-api:
+    image: ${FLIGHT_TEST_ADMIN_IMAGE:-ghestiroo-admin:local}
+    command: [python, /app/tests/flight-purchase/fixture.py]
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGUSER: flight_test
+      PGPASSWORD: disposable-flight-test-only
+      PGDATABASE: ghestiroo_admin_test_flight_purchase
+      ADMIN_REQUIRE_POSTGRES: "true"
+      ADMIN_AUTO_MIGRATE: "false"
+      ADMIN_DATA_DIR: /tmp/flight-purchase-files
+      ADMIN_BRIDGE_SECRET: flight-flow-test-only-bridge-secret-4689
+      ADMIN_BOOTSTRAP_USER: flowfinance
+      ADMIN_BOOTSTRAP_PASSWORD: Finance-flow-test-only-4689
+      ADMIN_SECURE_COOKIES: "false"
+      ADMIN_DEMO_PAYMENTS: ${FLIGHT_TEST_DEMO:-false}
+      ADMIN_ALLOWED_ORIGINS: ${FLIGHT_TEST_ORIGIN:-http://127.0.0.1:3156}
+      FLIGHT_TEST_ORIGIN: ${FLIGHT_TEST_ORIGIN:-http://127.0.0.1:3156}
+    volumes:
+      - ../../services/admin:/app/services/admin:ro
+      - ./:/app/tests/flight-purchase:ro
+    ports: ["127.0.0.1:3146:8040"]
+    networks: [isolated, test-access]
+    depends_on:
+      db: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8040/admin/health', timeout=3)"]
+      interval: 2s
+      timeout: 4s
+      retries: 30
+  web:
+    image: ${FLIGHT_TEST_WEB_IMAGE:-ghestiroo-dev:local}
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGUSER: flight_test
+      PGPASSWORD: disposable-flight-test-only
+      PGDATABASE: ghestiroo_admin_test_flight_purchase
+      DATABASE_URL: ""
+      ADMIN_API_ORIGIN: http://admin-api:8040
+      ADMIN_BRIDGE_SECRET: flight-flow-test-only-bridge-secret-4689
+      SESSION_SECRET: flight-flow-test-only-session-secret-4689
+      AUTH_ALLOWED_ORIGINS: ${FLIGHT_TEST_ORIGIN:-http://127.0.0.1:3156}
+      AUTH_SECURE_COOKIES: "false"
+      MFA_ENABLED: "false"
+      SMS_DRIVER: disabled
+      SMS_TEST_MODE: "true"
+    ports: ["0.0.0.0:3156:3000"]
+    networks: [isolated, test-access]
+    depends_on:
+      admin-api: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 2s
+      timeout: 4s
+      retries: 30
+
+networks:
+  isolated: {internal: true}
+  test-access: {}

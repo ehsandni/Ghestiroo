@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { usePurchaseGuard } from "@/components/purchase-guard";
 import { checkoutPath } from "@/lib/checkout-path";
+import { createSubmissionKey } from "@/lib/submission-key";
 import { flightDate, flightMoney, type FlightOffer } from "@/lib/flights";
 import { passengerLabels, passengerQuery, passengerSummary, passengerTotal, passengerTypeAt, passengerTypes, type FlightPassengers } from "@/lib/flight-passengers";
 import { FlightDetails } from "../../flight-details";
@@ -43,13 +44,15 @@ export function PassengerForm({ offer, group, today }: { offer: FlightOffer; gro
       requestAnimationFrame(() => errorRef.current?.focus()); return;
     }
     pending.current = true; setBusy(true); setError(""); setAccountNeeded(false); setChanged(false);
-    submissionKey.current ||= crypto.randomUUID();
     try {
+      submissionKey.current ||= createSubmissionKey();
       const response = await fetch("/api/flights/requests", { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(35_000), body: JSON.stringify({
         submission_key: submissionKey.current, flight_id: offer.id, offer_version: offer.version, travelers: count, passenger_counts: group, passengers,
         installment_months: offer.months, quote: { price: offer.price, currency: offer.currency, down_payment: offer.downPayment, monthly_installment: offer.monthly },
       }) });
-      const result = await response.json();
+      let result;
+      try { result = await response.json(); }
+      catch { throw new Error("پاسخ معتبر از سرویس ثبت اطلاعات دریافت نشد. اطلاعات فرم حفظ شده؛ دوباره تلاش کن."); }
       if (!response.ok) {
         if (response.status === 401) show({ status: "unauthenticated" }, returnTo);
         else if (result.code === "PROFILE_REQUIRED") show({ status: "incomplete", missing: [] }, returnTo);
@@ -61,15 +64,15 @@ export function PassengerForm({ offer, group, today }: { offer: FlightOffer; gro
       setRequestId(result.id); form.reset(); setSent(true);
       router.push(next);
     } catch (cause) {
-      setError(cause instanceof Error && cause.name !== "TimeoutError" ? cause.message : "ارتباط کامل نشد. اطلاعات فرم حفظ شده؛ دوباره تلاش کن.");
+      setError(cause instanceof Error && cause.name !== "TimeoutError" && !(cause instanceof TypeError) ? cause.message : "ارتباط با سرویس ثبت اطلاعات کامل نشد. اطلاعات فرم حفظ شده؛ دوباره تلاش کن.");
       requestAnimationFrame(() => errorRef.current?.focus());
     } finally { pending.current = false; setBusy(false); }
   }
 
-  if (sent) return <div className={styles.page}><section className={styles.success} role="status"><span aria-hidden="true">✓</span><h1>اطلاعات مسافران ثبت شد</h1><p>درخواست پرواز {offer.origin} به {offer.destination} برای {count.toLocaleString("fa-IR")} مسافر به کارشناس ارسال شد.</p><p>وضعیت بررسی و پاسخ کارشناس را در حساب خودت پیگیری کن.</p><Link className={styles.primary} href={`/dashboard/requests#request-${requestId}`}>پیگیری درخواست ←</Link><Link href={`/flights?scope=${offer.scope}`}>بازگشت به پروازها</Link></section></div>;
+  if (sent) return <div className={styles.page}><section className={styles.success} role="status"><span aria-hidden="true">✓</span><h1>اطلاعات مسافران ثبت شد</h1><p>پرواز {offer.origin} به {offer.destination} برای {count.toLocaleString("fa-IR")} مسافر انتخاب شد.</p><p>برای بررسی شرایط، مبلغ پیش‌پرداخت و برنامهٔ اقساط به مرحلهٔ تأیید خرید برو.</p><Link className={styles.primary} href={checkoutPath(requestId)}>ادامهٔ تأیید خرید ←</Link><Link href={`/flights?scope=${offer.scope}`}>بازگشت به پروازها</Link></section></div>;
   return <div className={styles.page}>
     <Link className={styles.back} href={`/flights?scope=${offer.scope}&${passengerQuery(group)}&months=${offer.months}`}>→ بازگشت به پروازها</Link>
-    <ol className={styles.steps} aria-label="مراحل درخواست پرواز"><li>۱ <span>انتخاب پرواز و تعداد</span></li><li aria-current="step">۲ <span>اطلاعات مسافران</span></li><li>۳ <span>ثبت و پیگیری درخواست</span></li></ol>
+    <ol className={styles.steps} aria-label="مراحل خرید پرواز"><li>۱ <span>انتخاب پرواز و تعداد</span></li><li aria-current="step">۲ <span>اطلاعات مسافران</span></li><li>۳ <span>تأیید خرید و اقساط</span></li></ol>
     <header className={styles.heading}><span>یک قدم نزدیک‌تر به سفر</span><h1>مشخصات هم‌سفرها را کامل کن</h1><p>{passengerSummary(group)} · اطلاعات هر نفر را مطابق مدرک شناسایی او وارد کن. گروه سنی بر اساس سن در تاریخ پرواز رفت محاسبه می‌شود.</p></header>
     <div className={styles.layout}><form onSubmit={submit} className={styles.form}>
       <fieldset disabled={busy || checking} className={styles.formFields}>
@@ -88,7 +91,7 @@ export function PassengerForm({ offer, group, today }: { offer: FlightOffer; gro
         <label className={styles.consent}><input key={`${offer.version}-${offer.months}`} type="checkbox" required />صحت مشخصات مسافران و شرایط این پرواز را تأیید می‌کنم.</label>
       </fieldset>
       {error && <div ref={errorRef} tabIndex={-1} role="alert" className={styles.error}><p>{error}</p>{accountNeeded && <p><a href={`/login?next=${encodeURIComponent(accountPath)}`} target="_blank" rel="noopener noreferrer">ورود و تکمیل حساب در پنجرهٔ جدید</a>؛ سپس به همین فرم برگرد و دوباره ثبت را بزن.</p>}{changed && <button type="button" className={styles.detailsButton} onClick={() => router.refresh()}>دریافت اطلاعات به‌روز پرواز</button>}</div>}
-      <div className={styles.submitRow}><p>درخواست برای بررسی ظرفیت و هماهنگی سفر ثبت می‌شود.</p><button className={styles.primary} disabled={busy || checking} aria-busy={busy || checking}>{busy ? "در حال ثبت اطلاعات…" : checking ? "در حال بررسی حساب…" : "ثبت اطلاعات و درخواست پرواز ←"}</button></div>
+      <div className={styles.submitRow}><p>در مرحلهٔ بعد، شرایط خرید، پیش‌پرداخت و اقساط را بررسی می‌کنی؛ هنوز پرداخت یا رزرو قطعی انجام نمی‌شود.</p><button className={styles.primary} disabled={busy || checking} aria-busy={busy || checking}>{busy ? "در حال ثبت اطلاعات…" : checking ? "در حال بررسی حساب…" : "ادامه و بررسی شرایط خرید ←"}</button></div>
     </form><aside className={styles.summary}><span className={styles.summaryBadge}>{offer.tripType === "round-trip" ? "رفت‌وبرگشت" : "یک‌طرفه"} · {count.toLocaleString("fa-IR")} مسافر</span><h2>{offer.origin} <span aria-hidden="true">←</span> {offer.destination}</h2><p>{offer.outbound.airline}</p><div className={styles.dates}><span>رفت</span><b>{flightDate(offer.outbound.date)} · <bdi>{offer.outbound.time}</bdi></b>{offer.inbound && <><span>برگشت</span><b>{flightDate(offer.inbound.date)} · <bdi>{offer.inbound.time}</bdi></b></>}</div><button className={styles.detailsButton} type="button" onClick={() => setDetails(true)}>جزئیات و شرایط پرواز ⌄</button><dl><div><dt>مبلغ هر نفر</dt><dd>{flightMoney(offer.price, offer.currency)}</dd></div><div><dt>پیش‌پرداخت مجموع</dt><dd>{flightMoney(offer.downPayment * count, offer.currency)}</dd></div><div className={styles.installment}><dt>{offer.months.toLocaleString("fa-IR")} قسط؛ مبلغ هر قسط مجموع</dt><dd>{flightMoney(offer.monthly * count, offer.currency)}</dd></div><div className={styles.total}><dt>جمع کل {count.toLocaleString("fa-IR")} نفر</dt><dd>{flightMoney(offer.price * count, offer.currency)}</dd></div></dl><p>{passengerSummary(group)}</p><p>مبلغ‌ها بر اساس نرخ فعلی هر نفر در پیشنهاد انتخابی محاسبه شده‌اند؛ نرخ جداگانه‌ای برای کودک یا نوزاد تعریف نشده است.</p></aside></div>
     {details && <FlightDetails offer={offer} onClose={() => setDetails(false)} />}
   </div>;

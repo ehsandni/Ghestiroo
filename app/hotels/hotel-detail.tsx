@@ -1,5 +1,6 @@
 "use client";
 import { checkoutPath } from "@/lib/checkout-path";
+import { createSubmissionKey } from "@/lib/submission-key";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -57,7 +58,7 @@ function HotelRequest({ hotel, room, months, stay, returnTo, onClose }: { hotel:
     if (inFlight.current) return;
     inFlight.current = true; setSending(true); setError("");
     try {
-      key.current ||= crypto.randomUUID();
+      key.current ||= createSubmissionKey();
       const response = await fetch("/hotels/request", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ submission_key: key.current, hotel_id: hotel.id, version: hotel.version, room_id: room.external_id, checkin: stay.checkin, checkout: stay.checkout, rooms: stay.rooms, guests: stay.guests, months, quote: plan || null }) });
       const body = await response.json();
       if (!response.ok) { setStale(response.status === 409 || response.status === 410); throw new Error(typeof body.detail === "string" ? body.detail : "ثبت درخواست انجام نشد."); }

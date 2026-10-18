@@ -1,5 +1,29 @@
 import { expect, test } from "@playwright/test";
 
+test('company drawer selects existing logos and clears a company of the wrong transport', async ({page}) => {
+  await page.goto('/admin/catalog/tickets?edit=logo-flight');
+  const form=page.locator('[data-travel-editor]');
+  const trigger=form.getByRole('button',{name:'انتخاب شرکت حمل‌ونقل',exact:true});
+  const original=await form.locator('[name="airline"]').inputValue();
+  await trigger.click();
+  const drawer=page.getByRole('dialog',{name:'انتخاب شرکت',exact:true});
+  await drawer.getByRole('searchbox').fill('هواپیمایی لوگو');
+  await expect(drawer.getByRole('button',{name:'انتخاب هواپیمایی لوگو',exact:true})).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await drawer.getByRole('searchbox').fill('هواپیمایی لوگو');
+  await drawer.getByRole('button',{name:'انتخاب هواپیمایی لوگو',exact:true}).click();
+  await expect(form.locator('[name="airline"]')).toHaveValue(original);
+  await expect(form.locator('#editor-carrier [data-preview-logo]')).toHaveAttribute('src',/11111111111111111111111111111111/);
+  await form.locator('[name="transport"]').selectOption('bus');
+  await expect(form.locator('[name="airline"]')).toHaveValue('');
+  await trigger.click();
+  await drawer.getByRole('searchbox').fill('اتوبوس لوگو');
+  await drawer.getByRole('button',{name:'انتخاب اتوبوس لوگو',exact:true}).click();
+  await expect(form.locator('#editor-carrier [data-preview-heading]')).toHaveText('اتوبوس لوگو');
+});
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/admin/login');
   await page.locator('[name="username"]').fill('logotest');

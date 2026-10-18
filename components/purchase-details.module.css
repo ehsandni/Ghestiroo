@@ -1,1 +1,12 @@
-.details{margin:20px 0;border:1px solid var(--border);border-radius:14px;background:#fafbfd;padding:17px!important;min-width:0}.details summary{font-size:13px;font-weight:750;cursor:pointer;color:var(--navy)}.details dl{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;margin:16px 0 0}.details dl>div{padding:10px 0;border-bottom:1px solid var(--border);min-width:0;display:block}.details dt{font-size:11px;color:var(--muted);margin-bottom:5px}.details dd{margin:0;font-size:12px;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--navy)}.details p{font-size:11px!important;line-height:1.9;color:var(--muted);margin-bottom:0}@media(max-width:560px){.details dl{grid-template-columns:1fr}}
+.details { margin: 16px 0 24px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); min-width: 0; overflow: hidden; }
+.details summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 20px; min-height: 52px; font-size: 13px; font-weight: 700; cursor: pointer; color: var(--navy); list-style: none; }
+.details summary::-webkit-details-marker { display: none; }
+.details summary:hover { background: var(--surface-soft); }
+.details summary:focus-visible { outline: 2px solid var(--pink); outline-offset: -4px; border-radius: var(--radius-md); }
+.chevron { width: 8px; height: 8px; flex-shrink: 0; border-inline-end: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); margin: 0 3px 4px; }
+.details[open] .chevron { transform: rotate(225deg); margin-block: 4px 0; }
+.details dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; margin: 0; padding: 0 20px 12px; }
+.details dl > div { padding: 12px 0; border-top: 1px solid var(--border); min-width: 0; display: block; }
+.details dt { font-size: 11px; color: var(--muted); margin-bottom: 5px; }
+.details dd { margin: 0; font-size: 13px; font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--navy); }
+@media (max-width: 560px) { .details dl { grid-template-columns: 1fr; } .details summary { padding-inline: 16px; } }

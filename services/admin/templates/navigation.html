@@ -1,0 +1,59 @@
+{{ nav('dashboard','داشبورد','/admin','grid') }}
+{% if can(user,'catalog') %}
+{% call nav_group('travel','خدمات سفر','plane',active in ['tours','hotels','tickets','trains','visas'] or request.url.path in ['/admin/buses','/admin/buses/services']) %}
+  {{ nav('tours','تورها','/admin/catalog/tours','plane') }}
+  {{ nav('hotels','هتل‌ها','/admin/catalog/hotels','hotel') }}
+  {{ nav('tickets','بلیط هواپیما','/admin/catalog/tickets?transport=flight','plane') }}
+  {{ nav('trains','بلیط قطار','/admin/catalog/trains','ticket') }}
+  {{ nav('buses','بلیط اتوبوس','/admin/buses/services','ticket') }}
+  {{ nav('visas','ویزاها','/admin/catalog/visas','document') }}
+{% endcall %}
+{% endif %}
+{% if can(user,'users') or user.role!='content' %}
+{% call nav_group('customers','مشتریان و درخواست‌ها','users',active in ['users','customers','requests','passengers']) %}
+  {{ nav('users','کاربران سایت','/admin/users','users','users') }}
+  {% if user.role!='content' %}{{ nav('customers','مشتریان فروش','/admin/customers','users') }}{% endif %}
+  {% if can(user,'sales') or can(user,'support') or can(user,'reports') %}{{ nav('requests','درخواست‌ها و پشتیبانی','/admin/requests','document') }}{% endif %}
+  {{ nav('passengers','مدارک مسافران','/admin/passengers','document','operations') }}
+{% endcall %}
+{% endif %}
+{% if user.role!='content' %}
+{% call nav_group('finance','خرید و امور مالی','wallet',active in ['cases','deposits','guarantees','installments','pricing','reports']) %}
+  {{ nav('cases','پرونده‌های خرید','/admin/cases','document') }}
+  {{ nav('deposits','تأیید پیش‌پرداخت','/admin/queue/deposits','wallet','finance') }}
+  {{ nav('guarantees','بررسی چک ضمانت','/admin/queue/guarantees','shield','finance') }}
+  {{ nav('installments','اقساط و مطالبات','/admin/installments','wallet','finance') }}
+  {{ nav('pricing','نرخ ارز و قیمت‌ها','/admin/pricing','chart','finance') }}
+  {{ nav('reports','گزارش‌های مالی','/admin/reports','chart','reports') }}
+{% endcall %}
+{% endif %}
+{% if can(user,'catalog') %}
+{% call nav_group('reference','اطلاعات پایه سفر','globe',active in ['countries','destinations','airlines','suppliers','train-stations','train-vehicles','train-policies'] or (request.url.path.startswith('/admin/buses/') and request.url.path not in ['/admin/buses/services','/admin/buses/page-content'])) %}
+  {{ nav('countries','کشورها','/admin/catalog/countries','globe') }}
+  {{ nav('destinations','شهرها و مقصدها','/admin/catalog/destinations','pin') }}
+  {{ nav('airlines','شرکت‌های حمل‌ونقل','/admin/catalog/airlines','plane') }}
+  {{ nav('suppliers','تأمین‌کنندگان','/admin/catalog/suppliers','users') }}
+  <span class="nav-subtitle">قطار</span>
+  {{ nav('train-stations','ایستگاه‌ها','/admin/catalog/train-stations','pin') }}
+  {{ nav('train-vehicles','قطارها و واگن‌ها','/admin/catalog/train-vehicles','ticket') }}
+  {{ nav('train-policies','قواعد و تعرفه قطار','/admin/catalog/train-policies','document') }}
+  <span class="nav-subtitle">اتوبوس</span>
+  {% for key,label in [('cities','شهرها'),('terminals','پایانه‌ها'),('points','محل سوارشدن'),('types','نوع اتوبوس'),('layouts','چیدمان صندلی'),('policies','قواعد و تعرفه اتوبوس')] %}{{ nav('bus-'+key,label,'/admin/buses/'+key,'pin' if key in ['cities','terminals','points'] else 'document') }}{% endfor %}
+{% endcall %}
+{% call nav_group('content','محتوای سایت','image',active in ['banners','tour-content','flight-content','train-content','bus-content','hotel-content','about','articles','guide','faq','terms','links','media'] or request.url.path=='/admin/buses/page-content') %}
+  {% for key,label in [('banners','بنرها'),('tour-content','صفحه تور'),('flight-content','صفحه پرواز'),('train-content','صفحه قطار'),('hotel-content','صفحه هتل'),('bus-content','متن‌های اتوبوس'),('about','درباره ما'),('articles','مجله سفر'),('guide','راهنمای سفر'),('faq','پرسش‌های متداول'),('terms','شرایط و قوانین'),('links','لینک‌ها')] %}{{ nav(key,label,'/admin/catalog/'+key,'document') }}{% endfor %}
+  {{ nav('bus-page-content','صفحه اتوبوس و مقصدها','/admin/buses/page-content','document') }}
+  {{ nav('media','کتابخانه تصاویر','/admin/media','image') }}
+{% endcall %}
+{% call nav_group('tools','ابزارهای محتوا','link',active in ['imports','posters']) %}
+  {{ nav('imports','ورود و خروجی Excel','/admin/imports','link') }}
+  {{ nav('posters','ساخت پوستر','/admin/posters','image') }}
+{% endcall %}
+{% endif %}
+{% call nav_group('system','تنظیمات و دسترسی‌ها','shield',active in ['catalog-fields','staff','settings','audit','password']) %}
+  {{ nav('catalog-fields','فیلدهای فرم‌ها','/admin/catalog-fields/hotels','document','settings') }}
+  {{ nav('settings','تنظیمات اقساط و پرداخت','/admin/settings','wallet','settings') }}
+  {{ nav('staff','کارکنان و نقش‌ها','/admin/staff','users','staff') }}
+  {{ nav('audit','تاریخچه اقدامات','/admin/audit','document','reports') }}
+  {{ nav('password','تغییر رمز عبور','/admin/password','shield') }}
+{% endcall %}

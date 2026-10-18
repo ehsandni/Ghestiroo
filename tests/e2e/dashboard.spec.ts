@@ -116,6 +116,8 @@ test("customer submits a travel inquiry and revises passenger documents", async 
   passengers.passengers = [{ first_name: "مسافر", last_name: "آزمون", nationality: "IR", birth_date: "1990-01-01", document_type: "national_id", document_number: "0123456789", file_id: "d".repeat(32) }];
   await page.reload();
   await expect(page.getByText(passengers.note, { exact: true })).toBeVisible();
+  await page.getByText("تکمیل یا اصلاح اطلاعات و مدارک مسافران", { exact: true }).click();
+  await expect(page.getByRole("group", { name: "مسافر ۱" })).toBeVisible();
   await page.getByRole("group", { name: "مسافر ۱" }).getByLabel("نام", { exact: true }).fill("نام اصلاح‌شده");
   await page.getByRole("button", { name: "ارسال اطلاعات مسافران برای بررسی" }).click();
   await expect(page.getByText("اطلاعات مسافران ثبت شد و منتظر بررسی عملیات است.")).toBeVisible();

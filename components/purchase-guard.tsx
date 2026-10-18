@@ -13,22 +13,23 @@ type Options = { returnTo?: string; confirm?: boolean };
 type Action = () => void | Promise<void>;
 type Guard = { pending: boolean; run: (action: Action, options?: Options) => Promise<boolean>; show: (result: PurchaseEligibilityResult, returnTo?: string) => void };
 const Context = createContext<Guard | null>(null);
-const connectionError: PurchaseEligibilityResult = { status: "error", message: "ارتباط برقرار نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید." };
+const connectionError: PurchaseEligibilityResult = { status: "error", message: "ارتباط با سرویس بررسی حساب کامل نشد. دوباره تلاش کنید." };
+const operationError: PurchaseEligibilityResult = { status: "error", message: "ادامهٔ عملیات خرید انجام نشد. لطفاً دوباره تلاش کنید." };
 const currentTravelUrl = () => safePurchaseReturn(window.location.pathname + window.location.search + window.location.hash) || "/home";
 
 export function PurchaseGuardProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const previousPath = useRef(pathname);
   const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState<{ result: PurchaseEligibilityResult; returnTo: string; pathname: string } | null>(null);
+  const [message, setMessage] = useState<{ result: PurchaseEligibilityResult; returnTo: string; pathname: string; phase: "account" | "purchase" } | null>(null);
   const inFlight = useRef(false), version = useRef(0), retry = useRef<(() => void) | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null), previousFocus = useRef<HTMLElement | null>(null);
   const titleId = useId(), descriptionId = useId();
   const router = useRouter();
-  const show = useCallback((result: PurchaseEligibilityResult, returnTo?: string) => {
+  const show = useCallback((result: PurchaseEligibilityResult, returnTo?: string, phase: "account" | "purchase" = "account") => {
     retry.current = null;
     if (!dialogRef.current?.open) previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setMessage({ result, returnTo: safePurchaseReturn(returnTo) || currentTravelUrl(), pathname: window.location.pathname });
+    setMessage({ result, returnTo: safePurchaseReturn(returnTo) || currentTravelUrl(), pathname: window.location.pathname, phase });
   }, []);
   const close = useCallback(() => { version.current++; setMessage(null); }, []);
   useEffect(() => {
@@ -44,14 +45,15 @@ export function PurchaseGuardProvider({ children }: { children: ReactNode }) {
     inFlight.current = true; setPending(true);
     const attempt = ++version.current, startedAt = window.location.href;
     const returnTo = safePurchaseReturn(options.returnTo) || currentTravelUrl();
+    let phase: "account" | "purchase" = "account";
     try {
       // Recheck the saved profile and session on every attempt, including after a change in another tab.
       const result = await checkPurchaseEligibility();
       if (attempt !== version.current || startedAt !== window.location.href) return false;
       if (result.status !== "ready" || options.confirm) { show(result, returnTo); previousFocus.current = focusOrigin; retry.current = () => { void run(action, options); }; return false; }
-      setMessage(null); await action(); return true;
+      setMessage(null); phase = "purchase"; await action(); return true;
     } catch {
-      if (attempt === version.current && startedAt === window.location.href) { show(connectionError, returnTo); previousFocus.current = focusOrigin; retry.current = () => { void run(action, options); }; }
+      if (attempt === version.current && startedAt === window.location.href) { show(phase === "account" ? connectionError : operationError, returnTo, phase); previousFocus.current = focusOrigin; retry.current = () => { void run(action, options); }; }
       return false;
     } finally { inFlight.current = false; setPending(false); }
   }, [show]);
@@ -70,7 +72,7 @@ export function PurchaseGuardProvider({ children }: { children: ReactNode }) {
   const result = message?.result, ready = result?.status === "ready", guest = result?.status === "unauthenticated", error = result?.status === "error";
   const missing = result?.status === "incomplete" ? PROFILE_FIELDS.filter(field => result.missing.includes(field.key)) : [];
   const accountHref = purchaseAccountHref(message?.returnTo), loginHref = `/login?next=${encodeURIComponent(accountHref)}`;
-  const title = ready ? "آمادهٔ قدم بعدی هستید" : guest ? "برای ادامه وارد حساب شوید" : error ? "بررسی اطلاعات انجام نشد" : "اطلاعات حساب را تکمیل کنید";
+  const title = ready ? "آمادهٔ قدم بعدی هستید" : guest ? "برای ادامه وارد حساب شوید" : error ? message?.phase === "purchase" ? "ادامهٔ خرید انجام نشد" : "بررسی اطلاعات انجام نشد" : "اطلاعات حساب را تکمیل کنید";
   return <Context.Provider value={{ pending, run, show }}>
     {children}
     {message ? createPortal(<dialog ref={dialogRef} className={styles.dialog} dir="rtl" aria-labelledby={titleId} aria-describedby={descriptionId}

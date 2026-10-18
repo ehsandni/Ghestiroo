@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { checkoutPath } from "@/lib/checkout-path";
+import { createSubmissionKey } from "@/lib/submission-key";
 import { PurchaseButton } from "@/app/account/purchase-button";
 import type { TourConfiguration, TourQuote, TourSelection, TourRequestPayload } from "@/lib/tour-configuration";
 import { boards, media, money, normalizePersian, persianDate, transports, type Query, type TourItem } from "./tour-model";
@@ -73,10 +74,10 @@ export function TourBuilder({ configuration: config, tour, initial }: { configur
   async function submit() {
     if (!currentQuote || accepted !== currentQuote.fingerprint || sending || success) return;
     setSending(true); setError("");
-    submissionKey.current ||= crypto.randomUUID();
-    const payload: TourRequestPayload = { tour_id: config.id, departure_id: selection.departure, transport_id: selection.transport, hotel_option_id: selection.hotel,
-      installment_months: selection.months, travelers: selection.travelers, accepted_fingerprint: currentQuote.fingerprint, submission_key: submissionKey.current };
     try {
+      submissionKey.current ||= createSubmissionKey();
+      const payload: TourRequestPayload = { tour_id: config.id, departure_id: selection.departure, transport_id: selection.transport, hotel_option_id: selection.hotel,
+        installment_months: selection.months, travelers: selection.travelers, accepted_fingerprint: currentQuote.fingerprint, submission_key: submissionKey.current };
       const response = await fetch("/api/tours/requests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const data = await response.json();
       if (!response.ok) {

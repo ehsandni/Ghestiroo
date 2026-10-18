@@ -1,33 +1,18 @@
 {% extends 'base.html' %}
 {% block content %}
 <section class="panel">
-  {% if kind.startswith('train') %}<div class="scope-guide"><b>مدیریت سفر داخلی با قطار</b><p>ابتدا شرکت از نوع قطار، ایستگاه‌ها، قطار و نسخه قواعد تأییدشده را ثبت کنید؛ سپس برای هر مسیر و تاریخ، برنامه مستقل بسازید. برگشت هم یک برنامه جداست.</p><p>پیش‌نویس می‌تواند ناقص باشد. انتشار با عرضه فرق دارد: اگر قواعد، تعرفه یا ظرفیت کامل نیست «نیازمند استعلام» انتخاب کنید. هر عدد مالی به تومان است؛ دوره پیش‌فرض سایت و پارامترهای نسخه قواعد، پیش‌پرداخت و اقساط را تعیین می‌کنند.</p><p><a href="/admin/catalog/airlines">شرکت‌ها</a> · <a href="/admin/catalog/train-stations">ایستگاه‌ها</a> · <a href="/admin/catalog/train-vehicles">قطار و واگن</a> · <a href="/admin/catalog/train-policies">قواعد و اقساط</a> · <a href="/admin/catalog/trains">برنامه حرکت</a> · <a href="/admin/catalog/train-content">محتوای صفحه</a></p></div>{% endif %}
-  {% if kind=='tickets' %}<div class="scope-guide"><b>فرم‌های تخصصی بلیط</b><p>برای پرواز از همین فرم استفاده کنید. قطار داخلی و اتوبوس داخلی/خارجی فرم مستقل با قواعد ظرفیت و مسافر دارند؛ رکورد قدیمی قطار یا اتوبوس در این فرم به فهرست تخصصی آن‌ها اضافه نمی‌شود.</p><p><a class="button small" href="/admin/catalog/trains">برنامه قطار داخلی</a> <a class="button small" href="/admin/buses/services">سرویس اتوبوس داخلی و خارجی</a> <a class="button small" href="/admin/catalog/airlines">شرکت‌ها و لوگوها</a></p><p><a class="button small" href="/admin/catalog/tickets?transport=flight&scope=domestic">پرواز داخلی</a> <a class="button small" href="/admin/catalog/tickets?transport=flight&scope=international">پرواز خارجی</a> <a class="button small" href="/admin/catalog/flight-content">متن و بخش‌های صفحه پرواز</a> <a class="button small" href="/flights">مشاهده صفحه پرواز</a></p></div>{% endif %}
-  <div class="section-heading"><div><span class="eyebrow">{{ 'ویرایش محتوا' if item else 'محتوای جدید' }}</span><h1>{{ 'ویرایش' if item else 'افزودن' }} {{ config.singular }}</h1></div>{% if item %}<a class="button" href="/admin/catalog/{{ kind }}">انصراف از ویرایش</a>{% endif %}</div>
-  {% if kind=='hotels' %}<div class="scope-guide"><b>مقصد، هتل و اتاق‌های قابل رزرو</b><p>داخلی یا خارجی، کشور / استان و شهر را مشخص کنید؛ مقصدها در سایت از همین هتل‌های منتشرشده ساخته می‌شوند. هر نوع اتاق و شرایط آن را در «اتاق‌های قابل رزرو در صفحه هتل» ثبت کنید. مبلغ هر ردیف برای کل اتاق در هر شب است؛ شامل همه مهمانان تا ظرفیت اتاق. نرخ‌های قدیمی تور مستقل‌اند.</p><p>اقساط ۳، ۴، ۶، ۹ و ۱۲ماهه با پیش‌فرض ۶ ماه؛ پیش‌پرداخت و سود ساده ماهانه از درصدهای همین هتل محاسبه می‌شوند. قیمت بدون مرجع یا منقضی، استعلامی است. هیچ رزروی با ثبت درخواست قطعی نمی‌شود.</p><p><a href="/admin/catalog/countries">کشورها</a> · <a href="/admin/catalog/destinations">مقصدها</a> · <a href="/admin/catalog/hotel-content">محتوای صفحه هتل</a> · <a href="/hotels">مشاهده هتل‌ها</a></p></div>{% endif %}
-  {% if can(user,'settings') %}<p><a class="button small" href="/admin/catalog-fields/{{ kind }}">مدیریت فیلدها و ساختار این بخش</a></p>{% endif %}
-  {% if kind=='tours' %}<p class="scope-guide">پیشنهاد تور برای هر نفر: یک پیش‌پرداخت + ۱۲ قسط مساوی. مشخصات کارت، تصویر، زمان حرکت، خدمات هتل و شرایط را از همین فرم مدیریت کنید. <a href="/admin/catalog/tour-content">مدیریت بخش‌ها و متن صفحه تورها</a></p>{% endif %}
-  {% if kind=='tour-content' %}<p class="scope-guide">برای هر بخش، نوع نمایش و محدوده داخلی، خارجی یا هر دو را انتخاب کنید. عدد ترتیب کوچک‌تر زودتر نمایش داده می‌شود؛ بایگانی، بخش را از سایت پنهان می‌کند. عنوان آغازین اختصاصی هر محدوده بر عنوان مشترک اولویت دارد.</p>{% endif %}
+  {% set entry_name='بلیط '+dict(TRANSPORTS).get(values.get('transport','flight'),'هواپیما') if kind=='tickets' else 'بلیط قطار' if kind=='trains' else config.singular %}
+  <div class="section-heading"><h1>{{ 'ویرایش' if item else 'افزودن' }} {{ entry_name }}</h1><div class="row-actions">{% if can(user,'settings') %}<a class="button small" href="/admin/catalog-fields/{{ kind }}">تنظیم فیلدها</a>{% endif %}{% if item %}<a class="button small" href="/admin/catalog/{{ kind }}">مورد جدید</a>{% endif %}</div></div>
   <form action="/admin/catalog/{{ kind }}/save" method="post" enctype="multipart/form-data" class="form-grid" data-catalog-form data-catalog-kind="{{ kind }}" {% if editor %}data-travel-editor="{{ kind }}"{% endif %} {% if kind=='tours' %}data-tour-pricing{% endif %}>
     {{ token() }}
     {% if item %}<input type="hidden" name="id" value="{{ item.id }}"><input type="hidden" name="version" value="{{ item.version }}">{% endif %}
-    {% if scoped %}
-      <div class="scope-guide wide" aria-live="polite">
-        <b>فرم متناسب با سفر شما</b>
-        <p data-scope-note="" {% if values.scope %}hidden{% endif %}>ابتدا داخلی یا خارجی را انتخاب کنید. ذخیره پیش‌نویس ممکن است؛ برای انتشار، محدوده و مشخصات اصلی باید کامل باشد.</p>
-        <p data-scope-note="domestic" {% if values.scope!='domestic' %}hidden{% endif %}>سفر و اقامت داخل ایران؛ مشخصات مسیر یا هتل و شرایط خدمت را ثبت کنید. اطلاعات ویزا و ورود به کشور نیاز نیست.</p>
-        <p data-scope-note="international" {% if values.scope!='international' %}hidden{% endif %}>سفر و اقامت خارج از ایران؛ کشور، شرایط گذرنامه و ورود را هم ثبت کنید. مدارک مسافران در پرونده با گذرنامه بررسی می‌شوند.</p>
-        <small>با تغییر محدوده یا نوع سفر، اطلاعات نامرتبط هنگام ذخیره حذف می‌شوند. مبلغ و واحد پول خودکار تبدیل نمی‌شوند.</small>
-      </div>
-    {% endif %}
     {% if editor %}
       <nav class="editor-nav wide" aria-label="بخش‌های فرم">{% for part in editor %}<a href="#editor-{{ part.key }}">{{ loop.index|fa }}. {{ part.title }}</a>{% endfor %}</nav>
-      <p class="editor-notice wide">فیلدهای ستاره‌دار برای ذخیره یا انتشار لازم‌اند. پیش‌نمایش زنده ذخیره نمی‌شود؛ برای ثبت تغییرات، «ذخیره محتوا» را بزنید.</p>
       {% for part in editor %}
       <section class="editor-section wide" id="editor-{{ part.key }}" data-editor-section="{{ part.key }}">
-        <header><span class="editor-step">{{ loop.index|fa }}</span><div><h2>{{ part.title }}</h2><p>{{ part.hint }}</p></div></header>
+        <header><span class="editor-step">{{ loop.index|fa }}</span><h2>{{ part.title }}</h2></header>
         <div class="form-grid">{% for field in part.fields %}{% include 'catalog-field.html' %}{% endfor %}</div>
-        {% if part.key=='pricing' %}    {% if kind=='tickets' %}<div class="scope-guide wide" data-flight-payment-note hidden><b>اقساط انتخابی پرواز · مبنای ۶ماهه</b><p>قیمت نقدی و درصدها را وارد کنید تا مبلغ دوره‌های ۳، ۴، ۶ و ۹ماهه محاسبه شود. پیش‌پرداخت = قیمت نقدی × درصد پیش‌پرداخت؛ هر قسط = مانده اولیه × (۱ + سود ماهانه × تعداد ماه) ÷ تعداد ماه. مبلغ‌ها به نزدیک‌ترین واحد پول گرد می‌شوند. بدون قیمت نقدی، طرح دستی قدیمی ۱۲ماهه حفظ می‌شود.</p><p><a href="/admin/settings#flight-installments">تنظیم دوره پیش‌فرض سایت</a> · برای داخلی تومان؛ برای خارجی تومان، دلار یا یورو.</p><output data-flight-total aria-live="polite"></output><p data-flight-currency-error hidden>واحد پول فعلی برای این پرواز مجاز نیست؛ مبلغ و ارز را با هم اصلاح کنید.</p></div>{% endif %}{% endif %}
+        {% if part.key=='pricing' and kind=='tickets' %}<div class="inset" data-flight-payment-note hidden><output data-flight-total aria-live="polite"></output><p class="error" data-flight-currency-error hidden>واحد پول این پرواز را اصلاح کنید.</p></div>{% endif %}
         {% include 'catalog-preview.html' %}
       </section>
       {% endfor %}
@@ -38,11 +23,11 @@
       {% endfor %}
     {% endif %}
 
-    <div class="form-actions wide"><button class="button primary">{{ icon('check') }} ذخیره محتوا</button><span class="muted">{{ 'فروش این خدمات فقط به‌صورت اقساطی انجام می‌شود.' if kind in ['tours','hotels','tickets','visas'] else 'تغییرات با نام کاربری شما ثبت می‌شوند.' }}</span></div>
+    <div class="form-actions wide"><button class="button primary" aria-label="ذخیره محتوا">{{ icon('check') }} ذخیره</button></div>
   </form>
 </section>
 <section class="panel">
-  <div class="section-heading"><div><h2>محتوای ثبت‌شده</h2><p>{{ total|fa }} مورد در این بخش</p></div>
+  <div class="section-heading"><div><h2>فهرست {{ config.title }}</h2><span class="badge">{{ total|fa }} مورد</span></div>
     <form class="filter-form" method="get">
       <input name="q" value="{{ q }}" placeholder="جست‌وجوی عنوان…" aria-label="جست‌وجوی عنوان">
       {% if scoped %}<select name="scope" aria-label="فیلتر محدوده"><option value="">همه محدوده‌ها</option>{% for key,label in SCOPES.items() %}<option value="{{ key }}" {{ 'selected' if scope_filter==key }}>{{ label }}</option>{% endfor %}<option value="unset" {{ 'selected' if scope_filter=='unset' }}>تعیین نشده</option></select>{% endif %}
@@ -51,7 +36,7 @@
     </form>
   </div>
   {% for row in items %}
-    <div class="list-row"><div class="record-info">{% if row.details.get('image') %}<img class="thumb" src="/admin/files/{{ row.details.image }}" alt="{{ row.details.get('alt','') }}">{% endif %}<div><b>{{ row.title }}</b>{% if scoped %} <span class="badge">{{ scope_label(row.details.get('scope')) }}</span>{% endif %}{% if kind=='tickets' %} <span class="badge">{{ dict(TRANSPORTS).get(row.details.get('transport'),'') }}</span>{% endif %}<small>{{ 'منتشرشده' if row.status=='published' else 'پیش‌نویس' }}{% if row.external_id %} · {{ row.external_id }}{% endif %}{% if row.price %} · {{ row.price|money }} {{ row.currency }}{% endif %}</small></div></div><div class="row-actions"><a class="button small" href="/admin/catalog/{{ kind }}?edit={{ row.id }}">ویرایش</a><form method="post" action="/admin/catalog/{{ kind }}/{{ row.id }}/archive" data-confirm="این محتوا بایگانی شود؟">{{ token() }}<button class="button small danger">بایگانی</button></form></div></div>
+    <div class="list-row"><div class="record-info">{% if row.details.get('image') %}{% if row.details.image.startswith(('https://','http://')) %}<a class="button small" href="{{ row.details.image }}" target="_blank" rel="noopener noreferrer" aria-label="مشاهده تصویر {{ row.title }}">{{ icon('image') }}</a>{% else %}<img class="thumb" src="/admin/files/{{ row.details.image }}" alt="{{ row.details.get('alt','') }}">{% endif %}{% endif %}<div><b>{{ row.title }}</b>{% if scoped %} <span class="badge">{{ scope_label(row.details.get('scope')) }}</span>{% endif %}{% if kind=='tickets' %} <span class="badge">{{ dict(TRANSPORTS).get(row.details.get('transport'),'') }}</span>{% endif %}<small>{{ 'منتشرشده' if row.status=='published' else 'پیش‌نویس' }}{% if row.external_id %} · {{ row.external_id }}{% endif %}{% if row.price %} · {{ row.price|money }} {{ row.currency }}{% endif %}</small></div></div><div class="row-actions"><a class="button small" href="/admin/catalog/{{ kind }}?edit={{ row.id }}">ویرایش</a><form method="post" action="/admin/catalog/{{ kind }}/{{ row.id }}/archive" data-confirm="این محتوا بایگانی شود؟">{{ token() }}<button class="button small danger">بایگانی</button></form></div></div>
   {% else %}<div class="empty compact">{{ icon(config.icon) }}<h3>محتوایی پیدا نشد</h3><p>محتوای جدید ثبت کنید یا فیلترهای فهرست را تغییر دهید.</p></div>{% endfor %}
   <div class="pagination">{% if page>1 %}<a class="button small" href="?page={{ page-1 }}&q={{ q|urlencode }}&scope={{ scope_filter }}&transport={{ transport_filter }}">صفحه قبل</a>{% endif %}{% if page*30<total %}<a class="button small" href="?page={{ page+1 }}&q={{ q|urlencode }}&scope={{ scope_filter }}&transport={{ transport_filter }}">صفحه بعد</a>{% endif %}</div>
 </section>
