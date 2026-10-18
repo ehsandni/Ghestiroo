@@ -23,6 +23,7 @@ from .catalog_service import save_record, integer, digits, safe_link
 from .security import require, current_staff, form_data, authenticate, passwords, hash_token, COOKIE, bridge_customer
 from .storage import save_upload, UPLOADS
 from .spreadsheets import read_sheets
+from . import hotel_import
 from .finance import audit, fail, lock_case, deposited, latest_guarantee, deposit_gate, review_payment, review_guarantee, approve_case, accept_contract, notify, is_checkout_case, is_demo_case
 from .demo_payments import enabled as demo_payments_enabled, simulate_deposit
 from .travel_documents import record_issuance
@@ -44,6 +45,7 @@ templates.env.globals.update(finance_facts=finance_facts, service_details=servic
 templates.env.globals["asset_versions"]={name:hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12] for name in ["admin.js","admin.css","catalog-editor.js","catalog-editor.css"]}
 templates.env.filters["money"]=lambda n: f"{int(n or 0):,}".translate(str.maketrans("0123456789,","۰۱۲۳۴۵۶۷۸۹٬"))
 templates.env.filters["fa"]=lambda n: str(n).translate(str.maketrans("0123456789","۰۱۲۳۴۵۶۷۸۹"))
+templates.env.globals["asset_versions"]["imports.css"] = hashlib.sha256((HERE/"static/imports.css").read_bytes()).hexdigest()[:12]
 
 @asynccontextmanager
 async def lifespan(app):
@@ -623,10 +625,16 @@ async def pricing_save(request:Request,db=Depends(session,scope="function")):
 
 @app.get("/admin/imports",response_class=HTMLResponse)
 def imports(request:Request,db=Depends(session,scope="function")):
-    require(request,db,"catalog")
+    user=require(request,db,"catalog")
     batch=db.get(ImportBatch,request.query_params.get("batch",""))
+    if batch and batch.actor!=user.id: raise HTTPException(404)
+    return import_page(request,db,batch)
+
+def import_page(request,db,batch=None,error=""):
     cities=sorted({city for city in db.scalars(select(Catalog.details["city"].as_string()).where(Catalog.kind=="hotels",Catalog.status!="archived")) if city})
-    return render(request,db,"imports.html",title="ورود و همگام‌سازی Excel",active="imports",batch=batch,sources=list(db.scalars(select(Integration).order_by(Integration.created_at.desc()))),cities=cities)
+    hotel_batch=hotel_import.is_hotel_batch(batch)
+    return render(request,db,"imports.html",title="ورود و خروج Excel",active="imports",batch=batch,sources=list(db.scalars(select(Integration).order_by(Integration.created_at.desc()))),cities=cities,
+                  hotel_batch=hotel_batch,hotel_report=hotel_import.report(batch.rows) if hotel_batch else None,hotel_guide=hotel_import.guide_rows(),import_error=error)
 
 def workbook_response(book,name):
     stream=io.BytesIO(); book.save(stream); stream.seek(0)
@@ -636,6 +644,8 @@ def workbook_response(book,name):
 def import_template(request:Request,kind:str,db=Depends(session,scope="function")):
     require(request,db,"catalog")
     if kind not in CATALOG: raise HTTPException(404)
+    if kind=="hotels" and request.query_params.get("format")!="advanced":
+        return FileResponse(hotel_import.TEMPLATE,filename="hotel-import-template.xlsx",media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     wb=Workbook(); ws=wb.active; ws.title="Data"
     fields=[field["key"] for field in catalog_config(db,kind)["fields"] if field["type"] not in {"file","files","repeat"}]
     if "external_id" not in fields: fields.insert(0,"external_id")
@@ -657,6 +667,13 @@ def import_template(request:Request,kind:str,db=Depends(session,scope="function"
 def export_catalog(request:Request,kind:str,db=Depends(session,scope="function")):
     require(request,db,"catalog")
     if kind not in CATALOG: raise HTTPException(404)
+    if kind=="hotels" and request.query_params.get("format")!="advanced":
+        query=select(Catalog).where(Catalog.kind==kind,Catalog.status!="archived").order_by(Catalog.created_at)
+        city=request.query_params.get("city","").strip()
+        if city: query=query.where(Catalog.details["city"].as_string()==city)
+        items=list(db.scalars(query.limit(1001)))
+        if len(items)>1000: fail("حداکثر ۱۰۰۰ هتل را در یک خروجی دریافت کنید؛ شهر را انتخاب کنید.")
+        return workbook_response(hotel_import.export_workbook(db,items),"ghestiroo-hotels")
     fields=[f for f in catalog_config(db,kind)["fields"] if f["type"] not in {"file","files","repeat"}]
     keys=[f["key"] for f in fields]
     if "external_id" not in keys: keys.insert(0,"external_id")
@@ -692,7 +709,23 @@ def export_catalog(request:Request,kind:str,db=Depends(session,scope="function")
 async def import_preview(request:Request,db=Depends(session,scope="function")):
     user,data=await form_data(request,db,"catalog"); kind=str(data.get("kind")); upload=data.get("file")
     if kind not in CATALOG or not getattr(upload,"filename","").lower().endswith(".xlsx"): fail("فایل XLSX و نوع اطلاعات معتبر انتخاب کنید.")
-    sheets=await read_sheets(upload)
+    try:
+        sheets=await read_sheets(upload,locations=kind=="hotels")
+        if kind=="hotels" and "Hotels" in sheets:
+            if set(sheets)-{"Hotels"}: fail("برای قالب فارسی هتل فقط شیت Hotels و شیت راهنما مجاز است؛ نرخ و اتاق را با قالب پیشرفته وارد کنید.")
+            rows=await hotel_import.preview_rows(db,user,sheets["Hotels"])
+            batch=ImportBatch(kind=kind,actor=user.id,rows=rows,status="invalid" if any(row["errors"] for row in rows) else "preview")
+            db.add(batch); db.flush()
+            audit(db,user.username,"import.preview",batch.id,json.dumps(hotel_import.report(rows)))
+            return redirect("/admin/imports?batch="+batch.id)
+    except HTTPException as exc:
+        response=import_page(request,db,error=str(exc.detail)); response.status_code=exc.status_code
+        return response
+    if kind=="hotels":
+        for sheet_rows in sheets.values():
+            for row in sheet_rows:
+                errors=row.pop("__excel_errors",[]); index=row.pop("__excel_row",0)
+                if errors: fail(f"ردیف {index}: "+" ".join(errors))
     rows=sheets.get("Data",next(iter(sheets.values()),[])); seen=set()
     for index,row in enumerate(rows,2):
         if not row.get("external_id") or not row.get("title") or row["external_id"] in seen: fail(f"ردیف {index}: عنوان یا شناسه خالی / تکراری است.")
@@ -717,6 +750,11 @@ async def import_apply(request:Request,batch_id:str,db=Depends(session,scope="fu
     user,data=await form_data(request,db,"catalog")
     batch=db.scalar(select(ImportBatch).where(ImportBatch.id==batch_id).with_for_update())
     if not batch or batch.status!="preview" or batch.actor!=user.id: fail("این پیش‌نمایش قابل ثبت نیست.")
+    if hotel_import.is_hotel_batch(batch):
+        success=await hotel_import.apply_batch(db,user,batch)
+        result=hotel_import.report(batch.rows)
+        message=f"{result['created']} هتل اضافه شد و {result['updated']} هتل به‌روزرسانی شد." if success else "هیچ هتلی ثبت نشد؛ خطاهای پیش‌نمایش را بررسی و فایل اصلاح‌شده را دوباره بارگذاری کنید."
+        return redirect("/admin/imports?batch="+batch.id,message)
     for row in batch.rows:
         item=db.scalar(select(Catalog).where(Catalog.kind==batch.kind,or_(Catalog.external_id==row["external_id"],Catalog.id==row["external_id"])).with_for_update())
         values={}
