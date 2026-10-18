@@ -38,6 +38,15 @@ install -d -o root -g root -m 0700 /opt/ghestiroo/.deploy
 install -d -o "$runner_user" -g "$runner_user" -m 0700 "$runner_dir"
 
 if [[ ! -f $runner_dir/.runner ]]; then
+  # Consume a piped token before dependency installers can read stdin.
+  if [[ -t 0 ]]; then
+    printf 'Paste the temporary registration token from GitHub Runners settings (input hidden): ' >&2
+    IFS= read -r -s runner_registration_token
+    printf '\n' >&2
+  else
+    IFS= read -r runner_registration_token
+  fi
+  [[ -n $runner_registration_token ]] || { echo 'No registration token was provided.' >&2; exit 1; }
   archive=$(mktemp /tmp/ghestiroo-actions-runner.XXXXXXXX.tar.gz)
   trap 'rm -f -- "$archive"' EXIT
   curl --fail --location --silent --show-error --proto '=https' --tlsv1.2 \
@@ -49,15 +58,8 @@ if [[ ! -f $runner_dir/.runner ]]; then
   chown -R "$runner_user:$runner_user" "$runner_dir"
   cd "$runner_dir"
   ./bin/installdependencies.sh
-  if [[ -t 0 ]]; then
-    printf 'Paste the temporary registration token from GitHub Runners settings (input hidden): ' >&2
-    IFS= read -r -s ACTIONS_RUNNER_INPUT_TOKEN
-    printf '\n' >&2
-  else
-    IFS= read -r ACTIONS_RUNNER_INPUT_TOKEN
-  fi
-  [[ -n $ACTIONS_RUNNER_INPUT_TOKEN ]] || { echo 'No registration token was provided.' >&2; exit 1; }
-  export ACTIONS_RUNNER_INPUT_TOKEN
+  export ACTIONS_RUNNER_INPUT_TOKEN=$runner_registration_token
+  unset runner_registration_token
   # config.sh supports ACTIONS_RUNNER_INPUT_*; the token is never a command argument.
   runuser -u "$runner_user" -- ./config.sh --unattended \
     --url https://github.com/ehsandni/Ghestiroo --name ghestiroo-production \
