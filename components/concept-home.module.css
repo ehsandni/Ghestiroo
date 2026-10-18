@@ -171,10 +171,8 @@
 }
 .page[data-public-home] .heroGlow { z-index: -2; inset: 0; width: auto; height: auto; border-radius: 0; opacity: 1; filter: none; pointer-events: none; background: radial-gradient(ellipse 58% 85% at 84% 100%, rgb(211 38 97 / 23%) 0%, rgb(211 38 97 / 8%) 42%, transparent 76%); }
 .page[data-public-home] .searchWrap { margin-top: 18px; }
-.page[data-public-home] .searchShell { border: 1px solid rgb(255 255 255 / 88%); border-radius: 22px; background: rgb(255 253 250 / 96%); }
+.page[data-public-home] .searchShell { padding-top: 12px; border: 1px solid rgb(255 255 255 / 88%); border-radius: 22px; background: rgb(255 253 250 / 96%); }
 .page[data-public-home] .searchTopline { flex-direction: column; align-items: center; gap: 16px; margin-bottom: 22px; text-align: center; }
-.page[data-public-home] .searchTopline > div:first-child > span { font-size: 10px; }
-.page[data-public-home] .searchTopline strong { font-size: 16px; }
 .searchControls { display: grid; width: 100%; min-width: 0; max-width: 100%; justify-items: center; gap: 14px; }
 .searchScope { display: flex; gap: 4px; padding: 4px; border: 1px solid rgb(52 75 99 / 8%); border-radius: 999px; background: #f1efed; box-shadow: inset 0 1px 3px rgb(7 26 51 / 3%); }
 .searchScope button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; min-width: 108px; padding: 0 20px; border: 1px solid transparent; border-radius: 999px; color: var(--text-secondary); background: transparent; font-size: 13px; font-weight: 650; cursor: pointer; transition: background .2s ease, box-shadow .2s ease, color .2s ease; }
@@ -255,7 +253,6 @@
   .page[data-public-home] .searchWrap { margin-top: 14px; }
   .page[data-public-home] .searchShell { border-radius: 20px; }
   .page[data-public-home] .searchTopline { gap: 14px; margin-bottom: 18px; }
-  .page[data-public-home] .searchTopline strong { font-size: 14px; }
   .page[data-public-home] .searchControls { gap: 12px; }
   .page[data-public-home] .searchTabs { width: 100%; max-width: 420px; overflow: visible; gap: 8px; }
   .page[data-public-home] .searchTabs button { flex-basis: calc((100% - 24px) / 4); min-height: 68px; padding: 8px 3px; border-radius: 13px; font-size: 11px; gap: 5px; }
