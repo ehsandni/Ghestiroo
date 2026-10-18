@@ -34,6 +34,7 @@ from .journey import register_journey, latest_passengers, passenger_payload, sub
 from .pricing import change_prices, PRICE_FIELDS
 from .catalog_fields import catalog_config, definitions, public_details, save_field, toggle_builtin, protected, FIELD_TYPES
 from .catalog_editor import editor_sections, editor_relations
+from .transport_companies import company_page, company_choices, register_companies
 
 HERE=Path(__file__).parent
 templates=Jinja2Templates(directory=HERE/"templates")
@@ -42,7 +43,7 @@ templates.env.globals.update(SCOPES=SCOPES,TRANSPORTS=TRANSPORTS,field_active=fi
 templates.env.globals["is_checkout_case"] = is_checkout_case
 templates.env.globals.update(is_demo_case=is_demo_case, demo_payments_enabled=demo_payments_enabled)
 templates.env.globals.update(finance_facts=finance_facts, service_details=service_details)
-templates.env.globals["asset_versions"]={name:hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12] for name in ["admin.js","admin.css","catalog-editor.js","catalog-editor.css"]}
+templates.env.globals["asset_versions"]={name:hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12] for name in ["admin.js","admin.css","catalog-editor.js","catalog-editor.css","companies.js","companies.css"]}
 templates.env.filters["money"]=lambda n: f"{int(n or 0):,}".translate(str.maketrans("0123456789,","۰۱۲۳۴۵۶۷۸۹٬"))
 templates.env.filters["fa"]=lambda n: str(n).translate(str.maketrans("0123456789","۰۱۲۳۴۵۶۷۸۹"))
 templates.env.globals["asset_versions"]["imports.css"] = hashlib.sha256((HERE/"static/imports.css").read_bytes()).hexdigest()[:12]
@@ -156,6 +157,7 @@ def dashboard(request:Request,db=Depends(session,scope="function")):
 def catalog_page(request:Request,kind:str,db=Depends(session,scope="function")):
     require(request,db,"catalog")
     if kind not in CATALOG: raise HTTPException(404)
+    if kind == "airlines": return company_page(request, db, render)
     item=db.get(Catalog,request.query_params.get("edit",""))
     if item and item.kind!=kind: raise HTTPException(404)
     q=request.query_params.get("q","")[:100]
@@ -187,7 +189,8 @@ def catalog_page(request:Request,kind:str,db=Depends(session,scope="function")):
     preview_rows = [row for rows in relations.values() for row in rows] if editor else []
     if kind == "trains":
         preview_rows += list(db.scalars(select(Catalog).where(Catalog.kind == "airlines", Catalog.status != "archived")))
-    return render(request,db,"catalog.html",title=config["title"],active=kind,kind=kind,config=config,items=items,item=item,values=defaults(kind,values),relations=relations,q=q,page=page,total=total,scoped=kind in SCOPED_KINDS,scope_filter=scope_filter,transport_filter=transport_filter,editor=editor,preview_relations=editor_relations(preview_rows))
+    vehicle = db.get(Catalog, values.get("vehicle")) if kind == "trains" and values.get("vehicle") else None
+    return render(request,db,"catalog.html",title=config["title"],active=kind,kind=kind,config=config,items=items,item=item,values=defaults(kind,values),relations=relations,q=q,page=page,total=total,scoped=kind in SCOPED_KINDS,scope_filter=scope_filter,transport_filter=transport_filter,editor=editor,preview_relations=editor_relations(preview_rows),company_choices=company_choices(db, [v for v in [values.get("airline"),values.get("return_airline"),values.get("carrier"),vehicle.details.get("carrier") if vehicle else None] if v]) if kind in {"tickets","tours","train-vehicles","trains"} else [],train_carrier=vehicle.details.get("carrier", "") if vehicle else "")
 
 @app.get("/admin/catalog-fields/{kind}",response_class=HTMLResponse)
 def catalog_fields_page(request:Request,kind:str,db=Depends(session,scope="function")):
@@ -947,3 +950,4 @@ from .catalog_editor import register_editor
 register_editor(app)
 from .checkout import register_checkout_routes
 register_checkout_routes(app)
+register_companies(app, redirect)

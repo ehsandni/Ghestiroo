@@ -1,0 +1,10 @@
+{% macro company_picker(name,label,choices,value='',transport='auto',legacy=false,filter=false,required=false) %}
+<div class="company-picker" data-company-picker data-company-mode="{{ transport }}" data-company-legacy="{{ 'true' if legacy else 'false' }}" {% if filter %}data-company-filter{% endif %}>
+  <span id="company-label-{{ name }}">{{ label }}<span class="required" data-required-mark {% if not required %}hidden{% endif %}>*</span></span>
+  <select name="{{ name }}" aria-labelledby="company-label-{{ name }}" data-company-select {% if required %}required{% endif %}>
+    <option value="">انتخاب کنید…</option>
+    {% for c in choices if legacy or c.kind=='airlines' %}<option value="{{ c.id }}" data-company-title="{{ c.title }}" data-company-kind="{{ c.kind }}" data-company-image="{{ c.image }}" data-company-status="{{ c.status }}" data-carrier-transport="{{ c.transport }}" {% if c.id==value %}selected{% endif %}>{{ c.title }}{{ ' · غیرفعال' if c.status!='published' }}</option>{% endfor %}
+  </select>
+  <button class="company-trigger" type="button" hidden data-company-open aria-haspopup="dialog" aria-expanded="false" aria-label="انتخاب {{ label }}"><span class="company-mark"><img data-company-logo alt="" hidden><span data-company-initial>+</span></span><span class="company-trigger-text"><b data-company-name>انتخاب شرکت</b><small data-company-caption>نام و لوگوی شرکت</small></span><span aria-hidden="true">‹</span></button>
+</div>
+{% endmacro %}

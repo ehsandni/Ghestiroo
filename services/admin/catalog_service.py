@@ -57,6 +57,10 @@ async def save_record(db,user,kind,data,item=None):
             for target_id in set(selected):
                 target=db.get(Catalog,target_id)
                 if not target or target.kind!=field["target"]: fail("رکورد مرتبط معتبر نیست.")
+                if field["target"] == "airlines":
+                    mode = "train" if kind == "train-vehicles" else "flight" if key == "return_airline" else context.get("transport")
+                    if mode in {"flight","train","bus"} and target.details.get("transport", "flight") != mode: fail("نوع شرکت با نوع بلیط یکسان نیست.")
+                    if target.status == "archived" or context.get("status") == "published" and target.status != "published": fail("برای انتشار، یک شرکت فعال انتخاب کنید.")
                 links.append((key,target_id))
             value=selected if typ=="multirelation" else (selected[0] if selected else "")
         elif typ=="repeat":
@@ -111,6 +115,8 @@ async def save_record(db,user,kind,data,item=None):
     if not values.get("title") or len(values["title"])>240: fail("عنوان باید بین ۱ تا ۲۴۰ نویسه باشد.")
     values["external_id"]=str(data.get("external_id",values.get("external_id") or "")).strip() or None
     if values["external_id"] and len(values["external_id"])>120: fail("شناسه خارجی بیش از ۱۲۰ نویسه است.")
+    if kind == "airlines" and item and details.get("transport", "flight") != item.details.get("transport", "flight"):
+        fail("نوع شرکت قابل تغییر نیست؛ شرکت نوع دیگر را جداگانه تعریف کنید.")
     validate_travel_record(db,kind,details,values,item)
     if kind == "hotels":
         from .hotel_rules import validate_hotel

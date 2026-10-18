@@ -1015,6 +1015,62 @@ def test_passenger_identity_file_cannot_be_reassigned_to_someone_else(client):
     rows[0]["file_id"],rows[1]["file_id"] = rows[1]["file_id"],rows[0]["file_id"]
     assert customer_post(client,case_id,headers,"passengers",{"revision":"1","passengers":json.dumps(rows)}).status_code == 400
 
+@pytest.mark.parametrize("transport", ["flight", "train", "bus"])
+def test_company_directory_saves_logo_once_and_keeps_stable_identity(client, transport):
+    title = "شرکت آزمون " + uuid4().hex
+    response = post(client, "/admin/companies/save", dict(title=title, transport=transport, status="published"), {"image": image()["file"]})
+    assert response.status_code == 303, response.text
+    with SessionLocal.begin() as db:
+        item = db.scalar(select(Catalog).where(Catalog.title == title))
+        identifier, version, logo = item.id, item.version, item.details["image"]
+        assert item.kind == "airlines" and item.details["transport"] == transport
+        assert not db.get(ManagedFile, logo).private and db.get(ManagedFile, logo).mime == "image/webp"
+    data = dict(id=identifier, version=str(version), title=title+" جدید", transport=transport, status="published")
+    assert post(client, "/admin/companies/save", data).status_code == 303
+    assert post(client, "/admin/companies/save", data).status_code == 409
+    with SessionLocal() as db:
+        item = db.get(Catalog, identifier)
+        assert item.details["image"] == logo and item.title == title+" جدید"
+        version = item.version
+    assert post(client, "/admin/companies/save", {**data,"version":str(version),"transport":"train" if transport!="train" else "bus"}).status_code == 400
+    assert post(client, "/admin/companies/save", dict(title=title+" جدید", transport=transport, status="published")).status_code == 400
+    page = client.get("/admin/catalog/airlines?transport="+transport)
+    assert page.status_code == 200 and identifier in page.text and "شرکت‌های حمل‌ونقل" in page.text
+    choices = client.get("/admin/companies/options").json()["companies"]
+    company = next(r for r in choices if r["id"] == identifier)
+    assert company["image"] == logo and set(company) == {"id","title","kind","transport","image","status","version"}
+    assert post(client, f"/admin/companies/{identifier}/archive", {"version":str(version)}).status_code == 303
+    assert identifier not in [r["id"] for r in client.get("/admin/companies/options").json()["companies"]]
+
+
+def test_company_directory_preserves_legacy_bus_ids_and_rejects_wrong_picker_type(client):
+    from fastapi.testclient import TestClient
+    title = "تعاونی قدیمی " + uuid4().hex
+    with SessionLocal.begin() as db:
+        item = Catalog(kind="bus-companies", title=title, status="published", external_id=uuid4().hex, details={"description":"KEEP"})
+        db.add(item); db.flush(); identifier, version = item.id, item.version
+    assert post(client, "/admin/companies/save", dict(id=identifier,version=str(version),title=title+" جدید",transport="bus",status="published")).status_code == 303
+    with SessionLocal() as db:
+        item = db.get(Catalog, identifier)
+        assert item.kind == "bus-companies" and item.details["description"] == "KEEP" and item.external_id
+    old = client.get("/admin/buses/companies?edit="+identifier)
+    assert old.status_code == 303 and identifier in old.headers["location"]
+    assert identifier in client.get("/admin/catalog/airlines?transport=bus").text
+    assert "data-company-mode=\"bus\"" in client.get("/admin/buses/services").text
+    assert "data-company-filter" in client.get("/admin/catalog/trains").text
+    assert 'data-company-mode="train"' in client.get("/admin/catalog/train-vehicles").text
+    with SessionLocal.begin() as db:
+        company = Catalog(kind="airlines", title="پرواز "+uuid4().hex, status="published", details={"transport":"flight"})
+        db.add(company); db.flush(); flight_id = company.id
+    wrong = catalog_form("train-vehicles", status="draft", carrier=flight_id)
+    assert post(client, "/admin/catalog/train-vehicles/save", wrong).status_code == 400
+    wrong = catalog_form("tickets", status="draft", scope="domestic", transport="bus", airline=flight_id)
+    assert post(client, "/admin/catalog/tickets/save", wrong).status_code == 400
+    with TestClient(app, follow_redirects=False) as anonymous:
+        assert anonymous.get("/admin/companies/options").status_code == 303
+        assert anonymous.post("/admin/companies/save", data={"title":"blocked"}).status_code == 303
+
+
 def catalog_form(kind, **extra):
     result={f['key']:f['options'][0][0] for f in CATALOG[kind]['fields'] if f['type']=='select'}
     if kind == 'tickets':
