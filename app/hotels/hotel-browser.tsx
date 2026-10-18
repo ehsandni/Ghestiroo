@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
 import { TravelDiscovery, DestinationResultsHeading, DestinationGuide } from "@/components/travel-discovery";
-import { buildTravelRegions, emptyTravelDirectory, hasTravelSearch, type TravelDirectory } from "@/lib/travel-discovery";
+import { discoveryImage, buildTravelRegions, emptyTravelDirectory, hasTravelSearch, type TravelDirectory } from "@/lib/travel-discovery";
 import { useHotelFilters } from "./use-hotel-filters";
 import { HotelSearchForm } from "./hotel-search-form";
 import { currencyLabels, fa, filterHotels, hotelDestinations, hotelQuery, roomPlan, startingRoom, type Hotel, type HotelCatalog, type HotelContent, type HotelFilters, type HotelSearch, type HotelStay } from "./hotel-model";
@@ -20,7 +20,7 @@ export function HotelBrowser({ catalog, content, initial, directory = emptyTrave
   const [submitted, setSubmitted] = useState(false);
   const regionId = searchParams.get("region") || "";
   const showResults = submitted || hasTravelSearch(Object.fromEntries(searchParams.entries()));
-  const discoveryOffers = catalog.items.map(hotel => ({ id: hotel.id, title: hotel.title, featured: hotel.featured, city: hotel.city, country: hotel.country, province: hotel.province, scope: hotel.scope, image: hotel.image ? (/^https?:\/\//i.test(hotel.image) ? hotel.image : `/api/catalog/media/${encodeURIComponent(hotel.image)}`) : "", href: `/hotels/${encodeURIComponent(hotel.id)}?${hotelQuery(filters, catalog.stay)}`, description: hotel.summary }));
+  const discoveryOffers = catalog.items.map(hotel => ({ id: hotel.id, title: hotel.title, cardImage: discoveryImage(hotel.discovery_image), featured: hotel.featured, city: hotel.city, country: hotel.country, province: hotel.province, scope: hotel.scope, image: hotel.image ? (/^https?:\/\//i.test(hotel.image) ? hotel.image : `/api/catalog/media/${encodeURIComponent(hotel.image)}`) : "", href: `/hotels/${encodeURIComponent(hotel.id)}?${hotelQuery(filters, catalog.stay)}`, description: hotel.summary }));
   const destinationRegions = buildTravelRegions(discoveryOffers, directory);
   const activeRegion = destinationRegions.find(region => region.id === regionId && region.scope === filters.scope);
   const scoped = catalog.items.filter(hotel => hotel.scope === filters.scope);

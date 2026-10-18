@@ -218,6 +218,8 @@ from .tour_catalog import configure as configure_tours
 configure_tours(CATALOG, f)
 from .hotel_catalog import configure as configure_hotels
 configure_hotels(CATALOG, f)
+from .discovery_catalog import configure as configure_discovery
+configure_discovery(CATALOG, f)
 
 ROLES = {"owner":"مدیر کل", "finance":"مدیر مالی", "reviewer":"کارشناس مالی", "sales":"کارشناس فروش", "operations":"عملیات سفر", "content":"مدیر محتوا", "support":"پشتیبانی", "auditor":"ناظر"}
 PERMISSIONS = {

@@ -45,6 +45,7 @@ export type Extra = {
   conditions: string;
 };
 export type Offer = {
+  discovery_image?: string;
   featured?: boolean;
   id: string;
   version: number;

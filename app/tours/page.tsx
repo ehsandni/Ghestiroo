@@ -21,7 +21,7 @@ function unique(items: TourItem[], key: "origin" | "carrier" | "destination") { 
 export default async function ToursPage({ searchParams }: { searchParams: Promise<Query> }) {
   const [query, data, directory] = await Promise.all([searchParams, loadTours(), loadTravelDirectory()]);
   const filters = filtersFrom(query);
-  const discoveryOffers = data.items.map(item => ({ id: item.id, title: item.title, city: item.destination, country: item.country, province: item.province, scope: item.scope, image: item.image, featured: item.featured, href: `/tours/${encodeURIComponent(item.id)}?travelers=${filters.travelers}`, description: item.summary }));
+  const discoveryOffers = data.items.map(item => ({ id: item.id, title: item.title, city: item.destination, country: item.country, province: item.province, scope: item.scope, image: item.image, cardImage: item.discoveryImage, featured: item.featured, href: `/tours/${encodeURIComponent(item.id)}?travelers=${filters.travelers}`, description: item.summary }));
   const regions = buildTravelRegions(discoveryOffers, directory);
   const regionId = typeof query.region === "string" ? query.region : "";
   const activeRegion = regions.find(region => region.id === regionId && (filters.type === "all" || region.scope === filters.type));
