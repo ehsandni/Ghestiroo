@@ -59,6 +59,7 @@ export function HomeServiceHero({ product, scope }: { product: Product; scope: "
     aria-hidden="true"
     className={`${layout.hero} ${styles.hero}`}
     data-home-hero
+    data-page-hero="home"
     data-selected-hero={selected}
     data-visible-hero={frame.current}
     data-hero-loading={selected !== frame.current && !failed.has(selected)}
@@ -100,7 +101,7 @@ export function HomeServiceHero({ product, scope }: { product: Product; scope: "
         }
       }}
       loading="lazy"
-      sizes="(max-width: 760px) 315vw, (max-width: 1199px) 150svh, 100vw"
+      sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 1168px) calc(100vw - 48px), 1120px"
       src={`/images/home-hero/hero-${key}.webp`}
     />)}
   </section>;

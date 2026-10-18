@@ -21,7 +21,7 @@
                 {% else %}{% for key,label in field.options %}<option value="{{ key }}" {% if value==key %}selected{% endif %}>{{ label }}</option>{% endfor %}{% endif %}
               </select>
             {% elif field.type in ['file','files'] %}
-              <span class="file-field"><input type="file" name="{{ field.key }}" accept="image/png,image/jpeg,image/webp" {% if field.type=='files' %}multiple{% endif %}><small>حداکثر ۸ مگابایت</small></span>{% if value and field.type=='file' %}<a href="/admin/files/{{ value }}" target="_blank" rel="noopener" class="text-link">تصویر فعلی</a>{% endif %}
+              <span class="file-field"><input type="file" name="{{ field.key }}" accept="image/png,image/jpeg,image/webp" {% if field.type=='files' %}multiple{% endif %}><small>حداکثر ۸ مگابایت</small></span>{% if value and field.type=='file' %}<a href="{{ value if value.startswith(('https://','http://')) else '/admin/files/'+value }}" target="_blank" rel="noopener noreferrer" class="text-link">تصویر فعلی</a>{% endif %}
             {% else %}
               <input name="{{ field.key }}" type="{{ field.type }}" value="{{ value }}" {% if required %}required{% endif %} {% if field.type=='number' %}min="{{ 1 if required else 0 }}" step="1"{% endif %}>
             {% endif %}

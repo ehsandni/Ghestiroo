@@ -50,7 +50,7 @@ test("LAN HTTP: native crypto works without randomUUID, retry retains the key an
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await submit.click();
   await expect(page).toHaveURL(`/checkout/${id}`);
-  await expect(page.getByRole("heading", { name: "برنامهٔ پرداخت سفرتان را انتخاب کنید" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "تأیید خرید", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "تأیید خرید و ادامهٔ پیش‌پرداخت" })).toBeDisabled();
   expect(attempts).toBe(2);
   expect(page.url()).not.toContain("0012345679");
