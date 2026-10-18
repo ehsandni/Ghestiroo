@@ -1,4 +1,4 @@
-{% extends 'base.html' %}{% block content %}
+{% extends 'base.html' %}{% from 'company-picker.html' import company_picker %}{% block content %}
 <div class="page-heading"><h1>{{ 'بلیط‌های اتوبوس' if kind=='services' else schema[kind][0] }}</h1><a href="/buses" class="button small">مشاهده در سایت</a></div>
 {% if kind in ['services', 'page-content'] %}
 <nav class="form-actions bus-scope-tabs" aria-label="محدوده اتوبوس">{% for key,label in [('', 'همه'), ('domestic', 'داخلی'), ('international', 'خارجی')] %}<a class="button small {{ 'primary' if scope_filter==key }}" href="/admin/buses/{{ kind }}{% if key %}?scope={{ key }}{% endif %}" {% if scope_filter==key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
@@ -11,6 +11,7 @@
 {% for group, grouped in (editor_groups if kind=='services' else fields|groupby('group')) %}{% if kind=='services' %}<section class="wide editor-section" id="editor-bus-{{ loop.index }}" data-editor-section="bus-{{ loop.index }}"><header><span class="editor-step">{{ loop.index|fa }}</span><div><h2>{{ group }}</h2></div></header><div class="form-grid">{% else %}<fieldset class="wide form-grid"><legend>{{ group }}</legend>{% endif %}{% for f in grouped %}{% set value=values.get(f.key) %}
 <div class="{{ 'wide' if f.type in ['textarea','repeat'] else '' }}" data-bus-field="{{ f.key }}">
 {% if f.type=='repeat' %}<fieldset class="repeat" data-repeat data-fields='{{ f.options|tojson }}'><legend>{{ f.label }}</legend><input type="hidden" name="{{ f.key }}" value='{{ (value or [])|tojson }}'><div class="repeat-rows"></div><button type="button" class="button small" data-add-row>+ افزودن ردیف جدید</button></fieldset>
+{% elif kind=='services' and f.key=='company' %}{{ company_picker('company',f.label,company_choices,value,'bus',legacy=true) }}
 {% else %}<label>{{ f.label }}{% if f.required %}<small>ضروری برای انتشار</small>{% endif %}
 {% if f.type in schema %}<select name="{{ f.key }}"><option value="">تعیین نشده</option>{% for r in relations[f.type] %}<option value="{{ r.id }}" {{ 'selected' if value==r.id }}>{{ relation_labels.get(r.id, r.title) }}{{ ' (پیش‌نویس)' if r.status!='published' }}</option>{% endfor %}</select>
 {% elif f.type=='select' %}<select name="{{ f.key }}">{% for key,label in f.options %}<option value="{{ key }}" {{ 'selected' if value==key }}>{{ label }}</option>{% endfor %}</select>

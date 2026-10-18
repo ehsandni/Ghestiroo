@@ -99,6 +99,9 @@ def test_cms_render_crud_draft_publication_csrf_and_version(db):
     client=staff_client(db)
     for kind in SCHEMA:
         response=client.get("/admin/buses/"+kind)
+        if kind == "companies":
+            assert response.status_code == 303 and response.headers["location"].startswith("/admin/catalog/airlines?transport=bus")
+            continue
         assert response.status_code==200,response.text
     page=client.get("/admin/buses/services?edit=bus-snapshot")
     assert page.status_code==200 and "۱۵۸٬۶۶۷" in page.text

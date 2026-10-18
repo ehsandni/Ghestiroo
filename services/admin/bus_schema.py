@@ -26,7 +26,7 @@ SCHEMA = {
     ]),
     "services": ("سرویس‌های تاریخ‌دار", [
         field("scope", "محدوده", "select", required=True, options=[("domestic", "داخلی"), ("international", "خارجی")], default="domestic"),
-        field("company", "شرکت یا تعاونی", "companies", required=True, help="شرکت‌های نوع اتوبوس در «ایرلاین‌ها و شرکت‌ها» نیز قابل انتخاب‌اند؛ نام و لوگو از همان رکورد خوانده می‌شود."), field("vehicle", "نوع اتوبوس", "types"),
+        field("company", "شرکت یا تعاونی", "companies", required=True, help="نام و لوگو از صفحهٔ مشترک شرکت‌های حمل‌ونقل انتخاب می‌شود."), field("vehicle", "نوع اتوبوس", "types"),
         field("origin", "پایانه مبدأ", "terminals", required=True), field("destination", "پایانه مقصد", "terminals", required=True),
         field("boarding", "محل سوارشدن متفاوت", "points", help="فقط محل تعریف‌شده متعلق به پایانه مبدأ."), field("alighting", "محل پیاده‌شدن متفاوت", "points"),
         field("departure", "زمان حرکت از محل سوارشدن", required=True, help="ISO با اختلاف ساعت: 2030-01-10T23:00:00+03:30", group="زمان سفر"),
