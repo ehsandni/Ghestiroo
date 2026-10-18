@@ -296,3 +296,23 @@ def test_manual_form_shares_the_three_required_fields(client):
     item=record("HTL-manual-infer")
     assert item.details["scope"]=="international" and item.details["country"]=="country-tr"
     assert item.details["service"]=="UALL"
+
+
+def test_manual_card_photo_upload_is_public_and_excel_preserves_it(client):
+    from PIL import Image
+    stream = io.BytesIO()
+    Image.new("RGB", (48, 32), "#b80f50").save(stream, "PNG")
+    page = client.get("/admin/catalog/hotels")
+    assert 'name="discovery_image"' in page.text
+    response = client.post("/admin/catalog/hotels/save",
+        data=dict(csrf=csrf(page), external_id="HTL-card-cover", title="هتل عکس کارت", status="published", scope="domestic"),
+        files={"discovery_image": ("card.png", stream.getvalue(), "image/png")})
+    assert response.status_code == 303, response.text
+    item = record("HTL-card-cover")
+    cover = item.details["discovery_image"]
+    assert len(cover) == 32 and not item.details.get("image")
+    public = client.get("/internal/hotels").json()
+    assert next(row for row in public["items"] if row["id"] == item.id)["discovery_image"] == cover
+    identifier, preview_page = preview(client, [hotel("HTL-card-cover")])
+    assert apply(client, identifier, preview_page).status_code == 303
+    assert record("HTL-card-cover").details["discovery_image"] == cover

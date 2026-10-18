@@ -15,7 +15,7 @@ import s from "@/components/buses/buses.module.css";
 import flightSearch from "@/app/flights/flights.module.css";
 import search from "@/components/buses/search.module.css";
 import { TravelDiscovery, DestinationResultsHeading, DestinationGuide } from "@/components/travel-discovery";
-import { buildTravelRegions, emptyTravelDirectory, hasTravelSearch, type TravelDirectory } from "@/lib/travel-discovery";
+import { discoveryImage, buildTravelRegions, emptyTravelDirectory, hasTravelSearch, type TravelDirectory } from "@/lib/travel-discovery";
 
 function routeView(filters: Filters, offers: BusOffer[]) {
   const scoped = offers.filter(offer => offer.scope === filters.scope);
@@ -70,7 +70,7 @@ export function BusBrowser({ catalog, initial, today, unavailable, directory = e
   const months=installmentMonths(filters.months);
   const scopeLabel=scopeLabels[filters.scope];
   const scoped=catalog.offers.filter(o=>o.scope === filters.scope);
-  const discoveryOffers = catalog.offers.filter(offer => !["closed", "sold_out"].includes(offer.availability)).map(offer => ({ id: offer.id, title: `${offer.origin.city} به ${offer.destination.city}`, city: offer.destination.city, cityId: offer.destination.city_id, country: offer.destination.country, province: offer.destination.province, scope: offer.scope, featured: offer.featured, image: catalog.content.find(item => item.section === "destination" && item.city === offer.destination.city_id)?.image ? `/api/catalog/media/${catalog.content.find(item => item.section === "destination" && item.city === offer.destination.city_id)!.image}` : "", href: `/buses?${new URLSearchParams({ scope: offer.scope, origin: "city:" + offer.origin.city_id, destination: "city:" + offer.destination.city_id, date: offer.departure_date, months: filters.months })}#bus-results`, description: offer.company.title }));
+  const discoveryOffers = catalog.offers.filter(offer => !["closed", "sold_out"].includes(offer.availability)).map(offer => ({ id: offer.id, cardImage: discoveryImage(offer.discovery_image), title: `${offer.origin.city} به ${offer.destination.city}`, city: offer.destination.city, cityId: offer.destination.city_id, country: offer.destination.country, province: offer.destination.province, scope: offer.scope, featured: offer.featured, image: catalog.content.find(item => item.section === "destination" && item.city === offer.destination.city_id)?.image ? `/api/catalog/media/${catalog.content.find(item => item.section === "destination" && item.city === offer.destination.city_id)!.image}` : "", href: `/buses?${new URLSearchParams({ scope: offer.scope, origin: "city:" + offer.origin.city_id, destination: "city:" + offer.destination.city_id, date: offer.departure_date, months: filters.months })}#bus-results`, description: offer.company.title }));
   const regions = buildTravelRegions(discoveryOffers, directory);
   const activeRegion = regions.find(region => region.id === regionId && region.scope === filters.scope);
   const regionOffers = regionId ? catalog.offers.filter(offer => activeRegion?.offerIds.includes(offer.id)) : catalog.offers;

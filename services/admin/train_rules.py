@@ -117,7 +117,7 @@ def public_offer(db, row, months=None):
     quota = d.get("quota", "general")
     if quota != "general" and (not valid or not policy.details.get(quota)): return None
     def station(s): return dict(id=s.id, title=s.title, city=s.details.get("city", ""), aliases=s.details.get("aliases", ""), province=s.details.get("province", ""))
-    fields = ("departure", "time", "arrival_date", "arrival", "stops", "catering", "luggage", "documents", "station_rules", "refund_rules", "change_rules", "body", "featured", "image", "alt", "extras", "price_valid_until")
+    fields = ("departure", "time", "arrival_date", "arrival", "stops", "catering", "luggage", "documents", "station_rules", "refund_rules", "change_rules", "body", "featured", "image", "discovery_image", "alt", "extras", "price_valid_until")
     output = {key: d.get(key) for key in fields}
     p = policy.details if valid else {}
     months = default_installment_months(db) if months is None else months

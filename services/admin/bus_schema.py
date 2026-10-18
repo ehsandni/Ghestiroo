@@ -25,6 +25,7 @@ SCHEMA = {
         field("seat_restrictions", "قواعد تخصیص صندلی", "select", required=True, options=[("none", "بدون محدودیت اضافه طبق منبع"), ("review", "نیاز به تأیید کارشناس شرکت")], default="review"),
     ]),
     "services": ("سرویس‌های تاریخ‌دار", [
+        field("discovery_image", "تصویر کارت منتخب", "file", help="اختیاری؛ عکس کارت این سرویس در پیشنهادهای منتخب صفحه اتوبوس. لوگوی شرکت تغییر نمی‌کند."),
         field("scope", "محدوده", "select", required=True, options=[("domestic", "داخلی"), ("international", "خارجی")], default="domestic"),
         field("company", "شرکت یا تعاونی", "companies", required=True, help="نام و لوگو از صفحهٔ مشترک شرکت‌های حمل‌ونقل انتخاب می‌شود."), field("vehicle", "نوع اتوبوس", "types"),
         field("featured", "نمایش در پیشنهادهای منتخب", "select", options=YES_NO, default="no"), field("origin", "پایانه مبدأ", "terminals", required=True), field("destination", "پایانه مقصد", "terminals", required=True),

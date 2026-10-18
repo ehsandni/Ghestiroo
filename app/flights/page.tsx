@@ -2,6 +2,7 @@ import { travelMetadata } from "@/lib/travel-metadata";
 import { readPublicCatalog } from "@/lib/public-catalog";
 import { flightToday, mapFlightContent, mapFlightOffers, parseFlightMonths } from "@/lib/flights";
 import { FlightBrowser } from "./flight-browser";
+import { discoveryImage } from "@/lib/travel-discovery";
 import { loadTravelDirectory } from "@/lib/travel-directory";
 export async function generateMetadata({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) { return travelMetadata("flights", await searchParams); }
 export const dynamic = "force-dynamic";
@@ -17,6 +18,6 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
   const today = flightToday();
   const initial = Object.fromEntries(Object.entries(query).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
   const countries = new Map(directory.countries.map(country => [country.id, country.name]));
-  const geography = tickets.data.items.map(item => ({ id: item.id, province: String(item.details.destination_province || ""), country: countries.get(String(item.details.destination_country)) || "", featured: item.details.featured === true }));
+  const geography = tickets.data.items.map(item => ({ id: item.id, cardImage: discoveryImage(item.details.discovery_image), province: String(item.details.destination_province || ""), country: countries.get(String(item.details.destination_country)) || "", featured: item.details.featured === true }));
   return <FlightBrowser key={JSON.stringify(initial)} directory={directory} geography={geography} offers={mapFlightOffers(tickets.data, carriers.items, today)} content={mapFlightContent(content.items)} unavailable={tickets.failed} initial={initial} today={today} defaultMonths={parseFlightMonths("flight_default_months" in tickets.data ? tickets.data.flight_default_months : undefined)} />;
 }

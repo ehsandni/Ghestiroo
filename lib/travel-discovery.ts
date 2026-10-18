@@ -5,9 +5,11 @@ export type DestinationEntry = { id: string; name: string; province: string; cou
 export type RegionDefinition = { id: string; name: string; scope: TravelScope; cities: string[]; image: string; summary: string; body: string };
 export type TravelDirectory = { cities: DestinationEntry[]; countries: { id: string; name: string; code: string; image: string }[]; regions: RegionDefinition[] };
 export const emptyTravelDirectory: TravelDirectory = { cities: [], countries: [], regions: [] };
-export type DiscoveryOffer = { id: string; title: string; city: string; cityId?: string; scope: TravelScope; province?: string; country?: string; image?: string; featured?: boolean; href: string; description?: string };
+export type DiscoveryOffer = { id: string; title: string; city: string; cityId?: string; scope: TravelScope; province?: string; country?: string; image?: string; cardImage?: string; featured?: boolean; href: string; description?: string };
 export type TravelRegion = RegionDefinition & { kind: "province" | "country" | "city"; offerIds: string[]; cities: string[] };
 export const serviceNames: Record<TravelService, string> = { flights: "پرواز", tours: "تور", hotels: "هتل", trains: "قطار", buses: "اتوبوس" };
+/** Resolve only managed artwork IDs; raw URLs are not introduced by card settings. */
+export const discoveryImage = (value: unknown) => typeof value === "string" && /^[a-f0-9]{32}$/.test(value) ? `/api/catalog/media/${value}` : "";
 export const normalizePlace = (value: string) => value.normalize("NFKC").replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/[\s\u200c\u200d]+/g, "").toLocaleLowerCase("fa");
 
 // Conservative defaults for established city/province pairs. CMS definitions override these.

@@ -9,7 +9,7 @@ import s from "./travel-discovery.module.css";
 function DestinationPhoto({ src, service }: { src?: string; service: TravelService }) {
   const [failed, setFailed] = useState(false);
   const fallback = `/images/home-hero/hero-${({ flights: "flight", tours: "tour-domestic", hotels: "hotel", trains: "train", buses: "bus" })[service]}.webp`;
-  return <Image src={!failed && src || fallback} alt="" fill sizes="(max-width: 600px) 85vw, (max-width: 900px) 45vw, 30vw" loading="lazy" unoptimized onError={() => setFailed(true)} />;
+  return <Image src={!failed && src || fallback} alt="" fill sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) 45vw, 360px" loading="lazy" unoptimized onError={() => setFailed(true)} />;
 }
 
 export function TravelDiscovery({ service, scope, regions, offers, unavailable = false }: { service: TravelService; scope: TravelScope | "all"; regions: TravelRegion[]; offers: DiscoveryOffer[]; unavailable?: boolean }) {
@@ -21,7 +21,7 @@ export function TravelDiscovery({ service, scope, regions, offers, unavailable =
     <section className={s.featured} aria-labelledby={`${service}-picks-title`}>
       <div className={s.heading}><div><span className={s.eyebrow}>یک شروع خوب برای سفر بعدی</span><h2 id={`${service}-picks-title`}>{featured.length ? `${name}های منتخب` : `چند پیشنهاد برای انتخاب ${name}`}</h2><p>اول چند انتخاب را ببین؛ بعد، مقصد دلخواهت را کشف کن.</p></div><a href={`#${service}-explore`} className={s.textLink}>کشف مقصدها <span aria-hidden="true">↙</span></a></div>
       {unavailable ? <p className={s.notice} role="alert">دریافت پیشنهادها موقتاً ممکن نیست. کمی بعد دوباره تلاش کن.</p> : picks.length ? <div className={s.picks}>{picks.map(offer => <Link key={offer.id} href={offer.href} prefetch={false} className={s.pick}>
-        <div className={s.pickImage}><DestinationPhoto key={offer.image} src={offer.image || regions.find(region => region.offerIds.includes(offer.id))?.image} service={service} /><span>{offer.scope === "domestic" ? "سفر در ایران" : "سفر به جهان"}</span></div>
+        <div className={s.pickImage}><DestinationPhoto key={offer.cardImage || offer.image} src={offer.cardImage || offer.image || regions.find(region => region.offerIds.includes(offer.id))?.image} service={service} /><span>{offer.scope === "domestic" ? "سفر در ایران" : "سفر به جهان"}</span></div>
         <div className={s.pickBody}><small>{offer.city}</small><h3>{offer.title}</h3>{offer.description && <p>{offer.description}</p>}<span className={s.pickAction}>مشاهده و بررسی <i aria-hidden="true">←</i></span></div>
       </Link>)}</div> : <div className={s.notice}><h3>سفر بعدی، به انتخاب تو</h3><p>هنوز پیشنهادی در این بخش منتشر نشده. می‌توانی از جست‌وجوی بالا یا مشاورهٔ سفر شروع کنی.</p><Link href="/contact">گفت‌وگو با کارشناس سفر ←</Link></div>}
     </section>

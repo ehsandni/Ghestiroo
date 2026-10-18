@@ -8,6 +8,7 @@ export type Band = { key: string; label: string; min_age: number; max_age: numbe
 export type BusScope = "domestic" | "international";
 export const scopeLabels: Record<BusScope, string> = { domestic: "داخلی", international: "خارجی" };
 export type BusOffer = {
+  discovery_image?: string;
   featured?: boolean;
   id: string; revision: string; title: string; scope: BusScope;
   company: { id: string; title: string; image?: string }; vehicle: { id: string; title: string; model: string; grade: string } | null;

@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% block content %}
+{% if kind in ['hotels','tours','tickets','trains'] %}<p class="notice">عکس پیشنهادهای منتخب را از فیلد «تصویر کارت منتخب» در بخش تصویر و گالری انتخاب کنید؛ عکس اصلی و گالری مستقل می‌مانند. <a href="/admin/catalog/travel-regions">مدیریت عکس کارت‌های استان و کشور</a></p>{% elif kind in ['travel-regions','countries','destinations'] %}<p class="notice">از فیلد «تصویر کارت مقصد» عکس این کارت را انتخاب کنید. تصویر محدودهٔ سفر اولویت دارد و در همهٔ صفحات مرتبط استفاده می‌شود.</p>{% endif %}
 <section class="panel">
   {% set entry_name='بلیط '+dict(TRANSPORTS).get(values.get('transport','flight'),'هواپیما') if kind=='tickets' else 'بلیط قطار' if kind=='trains' else config.singular %}
   <div class="section-heading"><h1>{{ 'ویرایش' if item else 'افزودن' }} {{ entry_name }}</h1><div class="row-actions">{% if can(user,'settings') %}<a class="button small" href="/admin/catalog-fields/{{ kind }}">تنظیم فیلدها</a>{% endif %}{% if item %}<a class="button small" href="/admin/catalog/{{ kind }}">مورد جدید</a>{% endif %}</div></div>
