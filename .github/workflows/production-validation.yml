@@ -4,12 +4,14 @@ on:
   pull_request:
     branches: [main, develop]
     paths:
+      - .github/actionlint.yaml
       - .github/workflows/production*.yml
       - scripts/production/**
       - tests/deployment/**
   push:
-    branches: [codex/production-actions-20261018]
+    branches-ignore: [main, develop]
     paths:
+      - .github/actionlint.yaml
       - .github/workflows/production*.yml
       - scripts/production/**
       - tests/deployment/**
@@ -25,6 +27,16 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Lint workflow triggers, permissions and runner labels
+        run: |
+          curl --fail --location --silent --show-error --max-time 60 \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+            --output "$RUNNER_TEMP/actionlint.tar.gz"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum --check --status
+          mkdir -p "$RUNNER_TEMP/actionlint"
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP/actionlint" actionlint
+          "$RUNNER_TEMP/actionlint/actionlint" -config-file .github/actionlint.yaml -shellcheck='' -pyflakes='' \
+            .github/workflows/production.yml .github/workflows/production-validation.yml
       - name: Test production data safeguards and recovery paths
         run: python3 -m unittest discover -s tests/deployment -v
       - name: Validate installer shell syntax

@@ -177,6 +177,36 @@ class Recovery(unittest.TestCase):
 
 
 class DeploymentOrder(unittest.TestCase):
+    def test_backups_keep_existing_credentials_and_all_data_volumes(self):
+        _, current = fixture()
+        calls = []
+        def command(args, **kwargs):
+            calls.append((args, kwargs))
+            if "pg_dump" in args:
+                kwargs["output"].write(b"PGDMP-test-archive")
+            elif "--mount" in args:
+                kwargs["output"].write(b"fake-volume-archive")
+            elif "pg_restore" in args:
+                self.assertEqual(kwargs["source"].read(5), b"PGDMP")
+            return ""
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "services/admin").mkdir(parents=True)
+            for name in (".env.compose.local", "compose.yaml", "Dockerfile", "services/admin/Dockerfile"):
+                (root / name).write_text("private-test-content", encoding="utf-8")
+            with patch.object(deploy, "ROOT", root), patch.object(deploy, "run", side_effect=command):
+                deploy.backup(current, root / "backup")
+            dump = next((args, kwargs) for args, kwargs in calls if "pg_dump" in args)
+            self.assertNotIn("placeholder-not-real", dump[0])
+            self.assertEqual(dump[1]["extra_env"]["PGPASSWORD"], "placeholder-not-real")
+            mounts = [args[args.index("--mount") + 1] for args, _ in calls if "--mount" in args]
+            self.assertEqual(len(mounts), 2)
+            self.assertTrue(any("existing-app-volume" in value for value in mounts))
+            self.assertTrue(any("existing-admin-volume" in value for value in mounts))
+            self.assertTrue(all(value.endswith(",readonly") for value in mounts))
+            self.assertEqual((root / "backup/.env.compose.local").read_text(), "private-test-content")
+            self.assertFalse(any("up" in args or "down" in args for args, _ in calls))
+
     def test_images_and_config_validate_before_writers_stop_and_backup_precedes_migration(self):
         config, current = fixture()
         events = []

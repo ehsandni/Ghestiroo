@@ -154,5 +154,6 @@ preservation, runtime recovery, fail-closed migration handling, secret-safe erro
 and backup-before-migration ordering with fake Docker metadata. It does not touch
 a running database. `production-validation.yml` also checks installer shell syntax,
 renders Compose with dummy values and builds both Dockerfiles on GitHub without
-deploying. Actual runner registration and the first production release still
+deploying. Workflow syntax/runner labels are checked using checksum-verified
+actionlint. Actual runner registration and the first production release still
 require verification after one-time server access is available.

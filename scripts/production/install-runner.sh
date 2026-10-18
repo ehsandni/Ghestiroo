@@ -59,7 +59,7 @@ if [[ ! -f $runner_dir/.runner ]]; then
   [[ -n $ACTIONS_RUNNER_INPUT_TOKEN ]] || { echo 'No registration token was provided.' >&2; exit 1; }
   export ACTIONS_RUNNER_INPUT_TOKEN
   # config.sh supports ACTIONS_RUNNER_INPUT_*; the token is never a command argument.
-  runuser --preserve-environment -u "$runner_user" -- ./config.sh --unattended \
+  runuser -u "$runner_user" -- ./config.sh --unattended \
     --url https://github.com/ehsandni/Ghestiroo --name ghestiroo-production \
     --labels ghestiroo-production --work _work
   unset ACTIONS_RUNNER_INPUT_TOKEN

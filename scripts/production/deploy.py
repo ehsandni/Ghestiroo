@@ -51,12 +51,13 @@ def private_write(path, value):
     path.chmod(0o600)
 
 
-def run(args, *, data=None, output=None, timeout=300):
+def run(args, *, data=None, source=None, output=None, extra_env=None, timeout=300):
     child_env = {key: value for key, value in os.environ.items()
                  if not key.startswith(("DOCKER_", "COMPOSE_", "GIT_CONFIG"))}
     child_env["PATH"] = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+    child_env.update(extra_env or {})
     try:
-        result = subprocess.run(args, input=data, stdout=output or subprocess.PIPE,
+        result = subprocess.run(args, input=data, stdin=source, stdout=output or subprocess.PIPE,
                                 stderr=subprocess.PIPE, timeout=timeout, check=False, env=child_env)
     except (OSError, subprocess.TimeoutExpired):
         raise DeployError(f"{args[0]} could not complete; no subprocess output was published.") from None
@@ -208,9 +209,10 @@ def check_config(config, current):
 
 def schema_heads(db):
     env = environment(db)
-    result = run(["docker", "exec", db["Id"], "psql", "-U", env.get("POSTGRES_USER", "ghestiroo"),
+    result = run(["docker", "exec", "-e", "PGPASSWORD", db["Id"], "psql", "-U", env.get("POSTGRES_USER", "ghestiroo"),
                   "-d", env.get("POSTGRES_DB", "ghestiroo"), "-At", "-v", "ON_ERROR_STOP=1", "-c",
-                  "SELECT version_num FROM alembic_version ORDER BY version_num"])
+                  "SELECT version_num FROM alembic_version ORDER BY version_num"],
+                 extra_env={"PGPASSWORD": env.get("POSTGRES_PASSWORD", "")})
     heads = result.split()
     require(heads and all(re.fullmatch(r"[A-Za-z0-9_]+", head) for head in heads), "Cannot determine the current database migration heads.")
     return sorted(heads)
@@ -238,10 +240,13 @@ def backup(current, destination):
     db = current["db"]
     env = environment(db)
     with (destination / "database.dump").open("wb") as output:
-        run(["docker", "exec", db["Id"], "pg_dump", "-U", env.get("POSTGRES_USER", "ghestiroo"),
-             "-d", env.get("POSTGRES_DB", "ghestiroo"), "-Fc"], output=output, timeout=1800)
+        run(["docker", "exec", "-e", "PGPASSWORD", db["Id"], "pg_dump", "-U", env.get("POSTGRES_USER", "ghestiroo"),
+             "-d", env.get("POSTGRES_DB", "ghestiroo"), "-Fc"], output=output,
+            extra_env={"PGPASSWORD": env.get("POSTGRES_PASSWORD", "")}, timeout=1800)
     with (destination / "database.dump").open("rb") as source:
         require(source.read(5) == b"PGDMP", "The PostgreSQL backup has no valid archive header.")
+    with (destination / "database.dump").open("rb") as archive:
+        run(["docker", "exec", "-i", db["Id"], "pg_restore", "--list"], source=archive, timeout=300)
     seen = set()
     for service in WRITERS:
         for mount in current[service]["Mounts"]:
