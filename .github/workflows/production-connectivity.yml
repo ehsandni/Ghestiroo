@@ -1,0 +1,37 @@
+name: Production connectivity (read only)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/production-actions-20261018]
+    paths: [.github/workflows/production-connectivity.yml]
+
+permissions: {}
+
+jobs:
+  connectivity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check public website and SSH reachability without credentials
+        env:
+          PRODUCTION_HOST: 193.105.234.51
+        run: |
+          python3 - <<'PY'
+          import os
+          import socket
+          import urllib.request
+
+          for path in ("/api/health", "/admin/health"):
+              with urllib.request.urlopen("https://ghestiroo.ir" + path, timeout=20) as response:
+                  print(f"HTTPS {path}: {response.status}")
+          try:
+              with socket.create_connection((os.environ["PRODUCTION_HOST"], 22), timeout=20) as connection:
+                  connection.settimeout(10)
+                  banner = connection.recv(256).decode("ascii", errors="replace").strip()
+                  if not banner.startswith("SSH-"):
+                      raise RuntimeError("The endpoint did not return an SSH banner")
+                  print("SSH reachable from GitHub-hosted runner: " + banner)
+          except (OSError, RuntimeError) as error:
+              raise SystemExit(f"SSH is not reachable from this GitHub-hosted runner: {type(error).__name__}")
+          PY
