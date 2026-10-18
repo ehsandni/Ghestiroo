@@ -11,7 +11,7 @@ import {
   useRef,
   useState
 } from "react";
-import logo from "../brand-logo-transparent.webp";
+import logo from "../brand-logo-header-transparent.png";
 import { appConfig } from "@/lib/config";
 import styles from "./site-header.module.css";
 
