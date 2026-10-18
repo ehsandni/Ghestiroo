@@ -107,7 +107,7 @@ def test_admin_room_fields_roundtrip_and_validation(client):
     assert client.post("/admin/login", data={"csrf": csrf(login), "username": "hoteltest", "password": "Hotel-test-only-password-9876"}).status_code == 303
     page = client.get("/admin/catalog/hotels")
     assert 'name="room_offers"' in page.text
-    data = dict(csrf=csrf(page), title="هتل ثبت از پنل", status="published", scope="domestic", city="تهران", province="تهران", address="نشانی آزمایشی", currency="IRT", price_source="PRIVATE-NEW", room_offers=json.dumps([room()]))
+    data = dict(csrf=csrf(page), external_id="HTL-admin-room-test", title="هتل ثبت از پنل", status="published", scope="domestic", city="تهران", province="تهران", address="نشانی آزمایشی", currency="IRT", price_source="PRIVATE-NEW", room_offers=json.dumps([room()]))
     response = client.post("/admin/catalog/hotels/save", data=data)
     assert response.status_code == 303, response.text
     hotel = next(row for row in client.get("/internal/hotels").json()["items"] if row["title"] == data["title"])

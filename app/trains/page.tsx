@@ -1,20 +1,18 @@
-import type { Metadata } from "next";
+import { travelMetadata } from "@/lib/travel-metadata";
 import { readTrains } from "./train-data";
 import { TrainBrowser } from "./train-browser";
-export const metadata: Metadata = {
-  title: "بلیط قطار با اقساط ۳ تا ۱۲ماهه",
-  description:
-    "مقایسه مسیرهای ریلی و انتخاب اقساط ۳، ۴، ۶، ۹ یا ۱۲ماهه با پیش‌فرض ۶ ماه.",
-};
+import { loadTravelDirectory } from "@/lib/travel-directory";
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) { return travelMetadata("trains", await searchParams); }
 export const dynamic = "force-dynamic";
 export default async function TrainsPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [params, data] = await Promise.all([
+  const [params, data, directory] = await Promise.all([
     searchParams,
     readTrains().catch(() => null),
+    loadTravelDirectory(),
   ]);
   const initial = Object.fromEntries(
     Object.entries(params).filter(
@@ -29,6 +27,8 @@ export default async function TrainsPage({
   }).format(new Date());
   return (
     <TrainBrowser
+      key={JSON.stringify(initial)}
+      directory={directory}
       catalog={data ?? { offers: [], content: [], today, car_transport: false, default_months: 6 }}
       initial={{ months: String(data?.default_months ?? 6), ...initial }}
       unavailable={!data}

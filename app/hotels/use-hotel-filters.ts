@@ -11,6 +11,8 @@ export function useHotelFilters(initial: HotelSearch, stay: HotelStay, scope?: H
   function setFilters(action: SetStateAction<HotelFilters>) {
     const next = typeof action === "function" ? action(filters) : action;
     const query = new URLSearchParams(hotelQuery(next, stay, search.get("room") || ""));
+    if (search.get("region") && next.scope === filters.scope) query.set("region", search.get("region")!);
+    if (search.get("results") === "1" && next.scope === filters.scope) query.set("results", "1");
     if (search.get("product") === "hotel") query.set("product", "hotel");
     // Next copies its router state itself; passing that state skips its URL sync.
     window.history.replaceState(null, "", `${pathname}?${query}${window.location.hash}`);

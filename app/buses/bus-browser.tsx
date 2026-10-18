@@ -1,6 +1,7 @@
 "use client";
 import Image from "next/image";
 import { HeroArtwork } from "@/components/hero-artwork";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePurchaseGuard } from "@/components/purchase-guard";
 import { recordTravelView, TravelViewTracker } from "@/components/travel-view-tracker";
@@ -13,6 +14,8 @@ import { compatibleReturn, returnFilters, searchError, availabilityLabels, compa
 import s from "@/components/buses/buses.module.css";
 import flightSearch from "@/app/flights/flights.module.css";
 import search from "@/components/buses/search.module.css";
+import { TravelDiscovery, DestinationResultsHeading, DestinationGuide } from "@/components/travel-discovery";
+import { buildTravelRegions, emptyTravelDirectory, hasTravelSearch, type TravelDirectory } from "@/lib/travel-discovery";
 
 function routeView(filters: Filters, offers: BusOffer[]) {
   const scoped = offers.filter(offer => offer.scope === filters.scope);
@@ -23,8 +26,10 @@ function routeView(filters: Filters, offers: BusOffer[]) {
   };
 }
 
-export function BusBrowser({ catalog, initial, today, unavailable }: { catalog:BusCatalog; initial:Record<string,string>; today:string; unavailable:boolean }) {
+export function BusBrowser({ catalog, initial, today, unavailable, directory = emptyTravelDirectory }: { catalog:BusCatalog; initial:Record<string,string>; today:string; unavailable:boolean; directory?: TravelDirectory }) {
   const [filters,setFilters]=useState(()=>restoreFilters(initial,catalog.offers)), [details,setDetails]=useState<BusOffer|null>(null), [selected,setSelected]=useState<BusOffer|null>(null), [error,setError]=useState("");
+  const [showResults, setShowResults] = useState(() => hasTravelSearch(initial));
+  const [regionId, setRegionId] = useState(initial.region || "");
   const [returnSelected,setReturnSelected]=useState<BusOffer|null>(null);
   const outbound=filters.trip === "round" ? catalog.offers.find(o=>o.id===filters.outbound && matchesRoute(o,filters) && !["closed","sold_out"].includes(o.availability)) : undefined;
   const results=useRef<HTMLHeadingElement>(null);
@@ -65,52 +70,60 @@ export function BusBrowser({ catalog, initial, today, unavailable }: { catalog:B
   const months=installmentMonths(filters.months);
   const scopeLabel=scopeLabels[filters.scope];
   const scoped=catalog.offers.filter(o=>o.scope === filters.scope);
+  const discoveryOffers = catalog.offers.filter(offer => !["closed", "sold_out"].includes(offer.availability)).map(offer => ({ id: offer.id, title: `${offer.origin.city} به ${offer.destination.city}`, city: offer.destination.city, cityId: offer.destination.city_id, country: offer.destination.country, province: offer.destination.province, scope: offer.scope, featured: offer.featured, image: catalog.content.find(item => item.section === "destination" && item.city === offer.destination.city_id)?.image ? `/api/catalog/media/${catalog.content.find(item => item.section === "destination" && item.city === offer.destination.city_id)!.image}` : "", href: `/buses?${new URLSearchParams({ scope: offer.scope, origin: "city:" + offer.origin.city_id, destination: "city:" + offer.destination.city_id, date: offer.departure_date, months: filters.months })}#bus-results`, description: offer.company.title }));
+  const regions = buildTravelRegions(discoveryOffers, directory);
+  const activeRegion = regions.find(region => region.id === regionId && region.scope === filters.scope);
+  const regionOffers = regionId ? catalog.offers.filter(offer => activeRegion?.offerIds.includes(offer.id)) : catalog.offers;
   const effectiveFilters=outbound ? returnFilters(filters,outbound) : filters;
   const routeScoped=scoped.filter(o=>matchesRoute(o,effectiveFilters) && (!outbound || compatibleReturn(outbound,o)));
-  const currency=comparisonCurrency(routeScoped), found=filterOffers(outbound ? scoped.filter(o=>compatibleReturn(outbound,o)) : catalog.offers,effectiveFilters);
-  const destinationsContent=content.filter(c=>c.section === "destination" && scoped.some(o=>o.destination.city_id===c.city));
-  const quick=destinationsContent.length ? destinationsContent.map(c=>({id:c.city,title:c.title,body:c.body,image:c.image,alt:c.alt})) : [...new Map(scoped.map(o=>[o.destination.city_id,{id:o.destination.city_id,title:o.destination.city,body:o.destination.title,image:"",alt:""}])).values()];
-  function commit(next:Filters) { if (["origin","destination","date","return_date","trip","travelers","scope"].some(key=>next[key as keyof Filters] !== filters[key as keyof Filters])) next={...next,outbound:""}; setFilters(next); setError(""); const query=new URLSearchParams(Object.entries(next).filter(([,v])=>!!v)); window.history.pushState(null,"",`/buses?${query}`); }
+  const currency=comparisonCurrency(routeScoped), found=filterOffers(outbound ? scoped.filter(o=>compatibleReturn(outbound,o)) : regionOffers,effectiveFilters);
+  function commit(next:Filters) { const changedRoute = ["origin", "destination", "date", "scope"].some(key => next[key as keyof Filters] !== filters[key as keyof Filters]); if (changedRoute) setRegionId(""); if (["origin","destination","date","return_date","trip","travelers","scope"].some(key=>next[key as keyof Filters] !== filters[key as keyof Filters])) next={...next,outbound:""}; setFilters(next); setError(""); const query=new URLSearchParams(Object.entries(next).filter(([,v])=>!!v)); if (regionId && !changedRoute) query.set("region", regionId); if (showResults) query.set("results", "1"); window.history.pushState(null,"",`/buses?${query}`); }
   function change<K extends keyof Filters>(key:K,value:Filters[K]) { commit({...filters,[key]:value}); }
   function selectScope(scope:BusScope) {
     if (scope===filters.scope) return;
+    setRegionId("");
     setSelected(null);
     setDetails(null);
-    commit(switchScope(filters,scope));
+    const next = switchScope(filters, scope);
+    setFilters(next); setError("");
+    const query = new URLSearchParams(Object.entries(next).filter(([,value]) => Boolean(value)));
+    if (showResults) query.set("results", "1");
+    window.history.pushState(null, "", `/buses?${query}`);
   }
   function clearSearch() { commit(initialFilters({scope:filters.scope,travelers:filters.travelers,months:filters.months,trip:filters.trip})); }
-  function selectDestination(cityId: string) {
-    const next = {...initialFilters({trip:filters.trip,return_date:filters.return_date,outbound:filters.outbound}),scope:filters.scope,destination:"city:"+cityId,date:filters.date,travelers:filters.travelers,months:filters.months};
-    commit(next);
-    recordRoute(next);
-  }
-  useEffect(()=>{ const restore=()=>{ setFilters(restoreFilters(Object.fromEntries(new URLSearchParams(window.location.search)),catalog.offers)); setError(""); setSelected(null); setDetails(null); }; window.addEventListener("popstate",restore); return()=>window.removeEventListener("popstate",restore); },[catalog.offers]);
+  useEffect(()=>{ const restore=()=>{ const query = Object.fromEntries(new URLSearchParams(window.location.search)); setShowResults(hasTravelSearch(query)); setRegionId(query.region || ""); setFilters(restoreFilters(Object.fromEntries(new URLSearchParams(window.location.search)),catalog.offers)); setError(""); setSelected(null); setDetails(null); }; window.addEventListener("popstate",restore); return()=>window.removeEventListener("popstate",restore); },[catalog.offers]);
   const options=(pairs:[string,string][])=>[...new Map(pairs).entries()];
   const selectFilter=(label:string,key:keyof Filters,values:[string,string][]) => <label>{label}<select value={filters[key]} onChange={e=>change(key,e.target.value)}><option value="">همه</option>{options(values).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>;
   return <>
     {initialView.destination && <TravelViewTracker {...initialView} />}
-    <section className={s.hero}>
+    <section className={s.hero} data-page-hero="buses">
       <div className={s.heroArt}>
-        <HeroArtwork src={intro?.image ? `/api/catalog/media/${intro.image}` : "/images/home-hero/hero-bus.webp"}
-          alt={intro?.alt || "اتوبوس در مسیر سفر"} fill sizes="100vw" />
+        <HeroArtwork loading="lazy" src={intro?.image ? `/api/catalog/media/${intro.image}` : "/images/home-hero/hero-bus.webp"}
+          alt={intro?.alt || "اتوبوس در مسیر سفر"} fill sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 1168px) calc(100vw - 48px), 1120px" />
       </div>
-      <div className={s.heroContainer}><h1 className={flightSearch.pageTitle}>{intro?.title || "بلیط اتوبوس"}</h1></div>
+      <div className={s.heroContainer}>
+        <nav className={s.breadcrumb} aria-label="مسیر صفحه"><Link href="/home">خانه</Link><span aria-hidden="true">/</span><span>اتوبوس</span></nav><h1 className={flightSearch.pageTitle}>{intro?.title || "بلیط اتوبوس داخلی و خارجی"}</h1>
+      </div>
     </section>
     <div className={flightSearch.container}>
     <section className={`${flightSearch.searchPanel} ${search.panel}`} aria-label="جست‌وجوی اتوبوس">
       <div className={flightSearch.searchTop}><h2>جست‌وجوی بلیط اتوبوس</h2><div className={flightSearch.scopeSwitch} role="group" aria-label="محدودهٔ سفر اتوبوس">{(Object.keys(scopeLabels) as BusScope[]).map(scope=><button key={scope} type="button" aria-pressed={filters.scope===scope} aria-controls="bus-results" onClick={()=>selectScope(scope)}>اتوبوس {scopeLabels[scope]}</button>)}</div></div>
-<BusSearchForm catalog={catalog} filters={filters} today={today} error={error} onChange={commit} onError={setError} onSubmit={() => { recordRoute(filters); results.current?.focus(); }} />
+<BusSearchForm catalog={catalog} filters={filters} today={today} error={error} onChange={commit} onError={setError} onSubmit={() => { setShowResults(true); setRegionId(""); const query = new URLSearchParams(window.location.search); query.delete("region"); query.set("results", "1"); window.history.replaceState(null, "", `/buses?${query}#bus-results`); recordRoute(filters); requestAnimationFrame(() => { results.current?.focus(); results.current?.scrollIntoView({ block: "start" }); }); }} />
     </section>
     </div>
     <div className={s.page}>
     {filters.trip==="round" && <div className={s.journeyProgress}><strong>{outbound?"۲. انتخاب اتوبوس برگشت":"۱. انتخاب اتوبوس رفت"}</strong><span>رفت و برگشت در یک درخواست، با شرایط و صندلی جداگانه</span>{outbound && <><Route offer={outbound}/><button type="button" className={s.textButton} onClick={()=>commit({...filters,outbound:""})}>تغییر سرویس رفت</button></>}</div>}
-    {quick.length>0 && <section className={s.quickSection}><div className={s.sectionTitle}><h2>مقصد بعدی کجاست؟</h2><span>مسیرهای {scopeLabel} منتشرشده</span></div><div className={s.quickScroll} tabIndex={0} aria-label="مقصدهای پیشنهادی؛ با لمس یا کلیدهای جهت پیمایش کنید">{quick.map(q=><button key={q.id} type="button" className={s.quickCard} onClick={()=>selectDestination(q.id)}>{q.image ? <Image quality={95} loading="lazy" src={`/api/catalog/media/${q.image}`} alt={q.alt} width={56} height={56}/> : <span className={s.quickIcon}><BusIcon/></span>}<span><strong>{q.title}</strong><small>{q.body || "مشاهده مسیرها"}</small></span><span aria-hidden="true">←</span></button>)}</div></section>}
+    {!showResults && <TravelDiscovery service="buses" scope={filters.scope} regions={regions} offers={discoveryOffers} unavailable={unavailable} />}
+    {showResults && <DestinationResultsHeading service="buses" scope={filters.scope} region={activeRegion} />}
+    {showResults && <>
     <div className={s.sectionTitle}><h2 ref={results} tabIndex={-1}>سرویس‌های اتوبوس {scopeLabel}{filters.trip==="round"?(outbound?" · برگشت":" · رفت"):""} <small role="status">{found.length.toLocaleString("fa-IR")} سرویس</small></h2><label className={s.sort}>مرتب‌سازی<select value={filters.sort} onChange={e=>change("sort",e.target.value)}><option value="departure">ساعت حرکت</option><option value="duration">مدت سفرِ معلوم</option><option disabled={!currency} value="monthly">کمترین قسط</option><option disabled={!currency} value="total">کمترین جمع کل</option></select></label></div>
     <div className={s.listing}><aside className={s.sidebar}><InstallmentPlan months={months} onChange={value=>change("months",String(value))}/><div className={s.filters}><details open><summary>فیلتر سرویس‌ها <span aria-hidden="true">☷</span></summary><div className={s.filterFields}>
       {selectFilter("شرکت یا تعاونی","company",scoped.map(o=>[o.company.id,o.company.title]))}{selectFilter("پایانه مبدأ","terminalFrom",scoped.map(o=>[o.origin.id,o.origin.city+"، "+o.origin.title]))}{selectFilter("پایانه مقصد","terminalTo",scoped.map(o=>[o.destination.id,o.destination.city+"، "+o.destination.title]))}
       {selectFilter("نوع اتوبوس","vehicle",scoped.flatMap(o=>o.vehicle?[[o.vehicle.id,o.vehicle.title]]:[]))}{selectFilter("رده خدمات","grade",scoped.flatMap(o=>o.vehicle?.grade?[[o.vehicle.grade,o.vehicle.grade]]:[]))}{selectFilter("ساعت حرکت","time",[["0","بامداد · ۰۰ تا ۰۶"],["1","صبح · ۰۶ تا ۱۲"],["2","بعدازظهر · ۱۲ تا ۱۸"],["3","شب · ۱۸ تا ۲۴"]])}{selectFilter("امکانات","amenity",scoped.flatMap(o=>o.amenities.map(a=>[a,a] as [string,string])))}{selectFilter("وضعیت عرضه","availability",Object.entries(availabilityLabels))}
       <label>سقف قسط هر صندلی<input inputMode="numeric" maxLength={13} value={filters.budget} disabled={!currency} placeholder="بدون محدودیت" onChange={e=>{const value=digits(e.target.value);if(/^\d*$/.test(value))change("budget",value);}}/><small>{currency ? ({IRT:"تومان",USD:"دلار",EUR:"یورو"}[currency] || currency) : "مقایسه مبلغ فقط بین سرویس‌های هم‌ارز"}</small></label><button type="button" className={s.textButton} onClick={()=>commit({...initialFilters({trip:filters.trip,return_date:filters.return_date,outbound:filters.outbound}),scope:filters.scope,origin:filters.origin,destination:filters.destination,destinationText:filters.destinationText,date:filters.date,travelers:filters.travelers,months:filters.months})}>پاک کردن فیلترها</button>
     </div></details></div></aside><section id="bus-results" className={s.results} aria-label={`نتایج اتوبوس ${scopeLabel}`}>{unavailable ? <div className={s.empty}><BusIcon/><h3>دریافت سرویس‌ها کامل نشد</h3><p>کمی بعد دوباره تلاش کنید.</p><a className={s.secondary} href={`/buses?${new URLSearchParams(Object.entries(filters).filter(([,value])=>!!value))}`}>تلاش دوباره</a></div> : !scoped.length ? <div className={s.empty}><BusIcon/><h3>هنوز سرویس اتوبوس {scopeLabel} منتشر نشده است</h3><p>پس از انتشار برنامهٔ حرکت و شرایط شرکت، سرویس‌های {scopeLabel} در همین بخش نمایش داده می‌شوند.</p></div> : !found.length ? <div className={s.empty}><BusIcon/><h3>سرویس {outbound?"برگشت ":""}{scopeLabel} برای این انتخاب پیدا نشد</h3><p>مسیر، تاریخ یا فیلترها را تغییر دهید؛ نبود سرویس به معنی تکمیل ظرفیت نیست.</p><button type="button" className={s.secondary} onClick={clearSearch}>مشاهده همه سرویس‌های {scopeLabel}</button></div> : found.map(o=><ServiceCard key={o.id} offer={o} months={months} details={()=>setDetails(o)} select={()=>selectService(o)}/>)}<p className={s.note}>ثبت درخواست، پس از بررسی شرکت و طی فرایند فعلی قسطی‌رو پیگیری می‌شود. رزرو یا صدور قطعی در این مرحله انجام نمی‌شود.</p></section></div>
+    </>}
+    <DestinationGuide service="buses" region={activeRegion} />
     {content.some(c=>c.section==="guide") && <section className={s.guides}>{content.filter(c=>c.section==="guide").map((c,i)=><article key={c.id}><span>{(i+1).toLocaleString("fa-IR")}</span><h3>{c.title}</h3><p>{c.body}</p></article>)}</section>}
     {content.some(c=>c.section==="faq") && <section className={s.faq}><h2>پرسش‌های سفر با اتوبوس {scopeLabel}</h2>{content.filter(c=>c.section==="faq").map(c=><details key={c.id}><summary>{c.title}</summary><p>{c.body}</p></details>)}</section>}
     {details && <><TravelViewTracker kind="ticket" transport="bus" itemId={details.id} /><ServiceDetails offer={details} months={months} onClose={()=>setDetails(null)} onSelect={()=>selectService(details)}/></>}

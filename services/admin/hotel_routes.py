@@ -33,7 +33,7 @@ def extra_fields(fields, details):
 def hotel_data(item, countries, destinations, stay, details, fields):
     destination = destinations.get(details.get("destination"))
     country = countries.get(details.get("country") or (destination.details.get("country") if destination else ""))
-    return dict(id=item.id, version=item.version, title=item.title, scope=details.get("scope"),
+    return dict(id=item.id, version=item.version, title=item.title, featured=details.get("featured") is True, scope=details.get("scope"),
         country=country.title if country else "", province=details.get("province", ""),
         city=details.get("city") or (destination.title if destination else ""),
         **{key: details.get(key, "") for key in ("latin_title", "district", "address", "stars", "summary", "body", "rules", "refund_rules", "amenities", "image", "alt", "gallery", "check_in", "check_out", "local_charges", "entry_requirements", "passport_notes", "reception_documents")},

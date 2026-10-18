@@ -713,7 +713,7 @@ async def import_preview(request:Request,db=Depends(session,scope="function")):
     user,data=await form_data(request,db,"catalog"); kind=str(data.get("kind")); upload=data.get("file")
     if kind not in CATALOG or not getattr(upload,"filename","").lower().endswith(".xlsx"): fail("فایل XLSX و نوع اطلاعات معتبر انتخاب کنید.")
     try:
-        sheets=await read_sheets(upload,locations=kind=="hotels")
+        sheets=await read_sheets(upload,locations=kind=="hotels",ignored_columns=hotel_import.IGNORED_COLUMNS if kind=="hotels" else ())
         if kind=="hotels" and "Hotels" in sheets:
             if set(sheets)-{"Hotels"}: fail("برای قالب فارسی هتل فقط شیت Hotels و شیت راهنما مجاز است؛ نرخ و اتاق را با قالب پیشرفته وارد کنید.")
             rows=await hotel_import.preview_rows(db,user,sheets["Hotels"])

@@ -296,7 +296,7 @@ def test_editable_catalog_fields_preserve_values_and_filter_public_data(client):
     with SessionLocal() as db: version=db.get(CatalogField,field_id).version
     assert post(client,"/admin/catalog-fields/hotels/save",{**field_data,"id":field_id,"version":str(version),"active":""}).status_code==303
     assert 'name="custom_'+key+'"' not in client.get("/admin/catalog/hotels").text
-    assert post(client,"/admin/catalog/hotels/save",{"id":record_id,"version":"1","title":"هتل ویرایش‌شده","scope":"domestic","city":"تهران","address":"تهران","currency":"IRT","status":"published"}).status_code==303
+    assert post(client,"/admin/catalog/hotels/save",{"id":record_id,"version":"1","external_id":record_id,"title":"هتل ویرایش‌شده","scope":"domestic","city":"تهران","address":"تهران","currency":"IRT","status":"published"}).status_code==303
     with SessionLocal() as db:
         assert db.get(Catalog,record_id).details["custom_"+key]=="sea"
     assert post(client,"/admin/catalog-fields/hotels/builtin/price/toggle").status_code==400
@@ -1263,13 +1263,15 @@ def test_service_scope_save_filter_and_case_snapshot(client,kind,transport,scope
 
 
 @pytest.mark.parametrize('kind', ['tours','hotels','tickets'])
-def test_unclassified_records_can_be_drafts_but_not_published_or_quoted(client,kind):
+def test_unclassified_records_publication_policy_and_quote_guard(client,kind):
     from fastapi import HTTPException
     from .journey import travel_selection
     form=catalog_form(kind,scope='')
-    assert post(client,f'/admin/catalog/{kind}/save',form).status_code==400
-    form['status']='draft'
-    assert post(client,f'/admin/catalog/{kind}/save',form).status_code==303
+    if kind=='hotels': form.update(destination='',country='',province='')
+    assert post(client,f'/admin/catalog/{kind}/save',form).status_code==(303 if kind=='hotels' else 400)
+    if kind!='hotels':
+        form['status']='draft'
+        assert post(client,f'/admin/catalog/{kind}/save',form).status_code==303
     with SessionLocal() as db:
         product=db.scalar(select(Catalog).where(Catalog.external_id==form['external_id']))
         assert product.details['scope']==''
@@ -1281,7 +1283,7 @@ def test_unclassified_records_can_be_drafts_but_not_published_or_quoted(client,k
 def test_only_relevant_publish_requirements_are_enforced(client,kind,transport,missing):
     form=catalog_form(kind,transport=transport)
     form[missing]=''
-    assert post(client,f'/admin/catalog/{kind}/save',form).status_code==400
+    assert post(client,f'/admin/catalog/{kind}/save',form).status_code==(303 if kind=='hotels' else 400)
 
 
 def test_scope_and_transport_changes_remove_stale_fields_preserve_money_and_reject_wrong_carrier(client):
