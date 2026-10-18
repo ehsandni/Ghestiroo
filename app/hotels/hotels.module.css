@@ -10,16 +10,16 @@
 .page input, .page select { display: block; width: 100%; min-width: 0; min-height: 48px; margin-top: 7px; padding: 10px 12px; border: 1px solid #d9dfe5; border-radius: 10px; background: #fff; color: var(--hotel-ink); font: inherit; font-size: 13px; }
 .page input[type="date"] { direction: ltr; }
 .page label > small { display: block; font-size: 10px; margin-top: 4px; }
-.hero { position: relative; isolation: isolate; overflow: hidden; min-height: 410px; background: #f3f4f1; }
+.hero { composes: banner from "../../components/hero-frame.module.css"; }
 .image { position: relative; overflow: hidden; background: #f0ece6; aspect-ratio: 1.8; }
 .image img { object-fit: cover; }
 .hero .heroVisual { position: absolute; inset: 0; aspect-ratio: auto; z-index: -1; }
-.heroVisual::after { content: ""; position: absolute; inset: 0; background: linear-gradient(270deg,#f3f4f1 0%,#f3f4f138 7%,transparent 28%),linear-gradient(0deg,#f3f4f1d1,transparent 14%); }
+.heroVisual img { object-position: right 46%; }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 .breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 24px; font-size: 12px; color: var(--hotel-muted); }
 .breadcrumb a { min-height: 36px; display: inline-flex; align-items: center; }
 .eyebrow { display: block; color: #a01947; font-size: 11px; font-weight: 650; margin-bottom: 8px; }
-.searchPanel { --hotel-ink: #071a33; --hotel-muted: #59687c; --hotel-berry: #b5164d; position: relative; width: min(1120px, calc(100% - 96px)); margin: -30px auto 0; border: 1px solid #071a330d; border-radius: 20px; background: #fff; padding: 24px; box-shadow: 0 12px 36px #071a3309; }
+.searchPanel { --hotel-ink: #071a33; --hotel-muted: #59687c; --hotel-berry: #b5164d; position: relative; width: min(1120px, calc(100% - 96px)); margin: 18px auto 0; border: 1px solid #071a330d; border-radius: 20px; background: #fff; padding: 24px; box-shadow: 0 12px 36px #071a3309; }
 .searchTop, .sectionHeading, .toolbar, .detailHeader { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .searchTop h2 { font-size: 17px; margin: 0; }
 .scopeSwitch { display: flex; padding: 5px; background: #f3f5f7; border-radius: 12px; gap: 5px; }
@@ -158,7 +158,7 @@
 .detailHeader { margin-block: 24px; }
 .detailHeader h1 { font-size: 32px; line-height: 1.8; margin: 8px 0; }
 .detailHeader .location { margin-bottom: 0; font-size: 12px; }
-.gallery { display: grid; height: 355px; grid-template-columns: 1fr; gap: 12px; border-radius: 20px; overflow: hidden; }
+.gallery { display: grid; height: 300px; grid-template-columns: 1fr; gap: 12px; border-radius: 20px; overflow: hidden; }
 .gallery[data-multiple="true"] { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; }
 .gallery .image { height: 100%; min-height: 0; aspect-ratio: auto; }
 .gallery .image:first-child { grid-row: 1 / -1; }
@@ -246,9 +246,6 @@
 }
 @media (max-width: 600px) {
   .container { width: calc(100% - 32px); }
-  .hero { min-height: 0; height: clamp(240px, 75vw, 420px); }
-  .hero .heroVisual { inset: 0; opacity: 1; }
-  .heroVisual::after { background: linear-gradient(270deg,#f3f4f11f,transparent 24%),linear-gradient(0deg,#f3f4f1bf,transparent 18%); }
   .breadcrumb { font-size: 10px; gap: 7px; padding-top: 14px; }
   .searchFields { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px 10px; }
   .searchFields > .searchControl:first-child { grid-column: 1 / -1; }
@@ -279,7 +276,7 @@
   .detailHeader { display: block; margin-top: 17px; }
   .detailHeader h1 { font-size: 25px; }
   .detailHeader > .primary { margin-top: 18px; }
-  .gallery { height: 250px; border-radius: 14px; gap: 6px; }
+  .gallery { height: 220px; border-radius: var(--radius-md); gap: 6px; }
   .detailNav { gap: 24px; }
   .detailNav a { font-size: 12px; }
   .stayPanel { padding: 18px 15px; }

@@ -1,6 +1,8 @@
 "use client";
+import Image from "next/image";
 import { HeroArtwork } from "@/components/hero-artwork";
 import { CompanyLogo, companyLogoUrl } from "@/components/company-logo";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { usePurchaseGuard } from "@/components/purchase-guard";
@@ -26,15 +28,19 @@ import {
   type Offer,
 } from "./train-model";
 import s from "./trains.module.css";
+import { TravelDiscovery, DestinationResultsHeading, DestinationGuide } from "@/components/travel-discovery";
+import { discoveryImage, buildTravelRegions, emptyTravelDirectory, hasTravelSearch, type TravelDirectory } from "@/lib/travel-discovery";
 
 export function TrainBrowser({
   catalog,
   initial,
   unavailable,
+  directory = emptyTravelDirectory,
 }: {
   catalog: Catalog;
   initial: Record<string, string>;
   unavailable: boolean;
+  directory?: TravelDirectory;
 }) {
   const router = useRouter(),
     { offers, content, today } = catalog;
@@ -65,24 +71,27 @@ export function TrainBrowser({
     [initialKey, selectedMonths],
   );
   const resultError = searchError(applied, today);
-  const shown = resultError ? [] : filterOffers(offers, applied);
+  const discoveryOffers = offers.filter(offer => !["closed", "sold_out"].includes(offer.availability)).map(offer => ({ id: offer.id, cardImage: discoveryImage(offer.discovery_image), title: `${offer.origin.city} به ${offer.destination.city}`, city: offer.destination.city, province: offer.destination.province, scope: "domestic" as const, featured: offer.featured, image: offer.image ? `/api/catalog/media/${offer.image}` : "", href: `/trains?${queryFor({ ...filtersFrom({}), origin: offer.origin.id, destination: offer.destination.id, date: offer.departure, months: selectedMonths })}#train-results`, description: `${offer.carrier.title} · ${offer.vehicle.title}` }));
+  const regions = buildTravelRegions(discoveryOffers, directory);
+  const regionId = initial.region || "";
+  const activeRegion = regions.find(region => region.id === regionId);
+  const showResults = hasTravelSearch(initial);
+  const shown = resultError ? [] : filterOffers(regionId ? offers.filter(offer => activeRegion?.offerIds.includes(offer.id)) : offers, applied);
   const outbound = offers.find((o) => o.id === applied.outbound),
     returning = applied.trip === "round" && Boolean(outbound);
   const intro = content.find((c) => c.placement === "intro");
   const stations = [...new Map(offers.flatMap((offer) => [offer.origin, offer.destination]).map((station) => [station.id, station])).values()];
   const viewedOrigin = stations.find((station) => station.id === applied.origin);
   const viewedDestination = stations.find((station) => station.id === applied.destination);
-  const routes = [
-    ...new Map(
-      offers.map((o) => [`${o.origin.id}:${o.destination.id}`, o]),
-    ).values(),
-  ];
   function change(patch: Partial<Filters>) {
     setFilters((f) => ({ ...f, ...patch, outbound: "" }));
   }
   function navigate(next: Filters) {
     setError("");
-    router.push(`/trains?${queryFor(next)}`, { scroll: false });
+    const query = queryFor(next);
+    query.set("results", "1");
+    if (regionId && next.origin === applied.origin && next.destination === applied.destination && next.date === applied.date) query.set("region", regionId);
+    router.push(`/trains?${query}#train-results`, { scroll: false });
   }
   async function choose(o: Offer) {
     const query = queryFor(applied);
@@ -159,9 +168,9 @@ export function TrainBrowser({
   return (
     <div className={s.page}>
       {!resultError && viewedDestination && <TravelViewTracker kind="ticket" transport="train" origin={viewedOrigin?.city || viewedOrigin?.title} destination={viewedDestination.city || viewedDestination.title} scope="domestic" />}
-      <section className={s.hero}>
+      <section className={s.hero} data-page-hero="trains">
         <div className={s.heroImage}>
-          <HeroArtwork
+          <HeroArtwork loading="lazy"
             src={
               intro?.image
                 ? `/api/catalog/media/${intro.image}`
@@ -170,10 +179,15 @@ export function TrainBrowser({
             className={intro?.image ? undefined : s.defaultHeroImage}
             alt={intro?.alt || "سفر با قطار"}
             fill
-            sizes="100vw"
+            sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 1168px) calc(100vw - 48px), 1120px"
           />
         </div>
         <div className={s.container}>
+          <nav className={s.breadcrumb} aria-label="مسیر صفحه">
+            <Link href="/home">خانه</Link>
+            <span aria-hidden="true">/</span>
+            <span>بلیط قطار</span>
+          </nav>
           <h1 className={s.srOnly}>بلیط قطار</h1>
         </div>
       </section>
@@ -184,53 +198,14 @@ export function TrainBrowser({
         >
           <TrainSearchForm catalog={catalog} filters={filters} onChange={change} onError={setError} onSubmit={navigate} />
         </section>
-        {(error || resultError) && (
+        {(error || showResults && resultError) && (
           <p role="alert" className={s.error}>
             {error || resultError}
           </p>
         )}
-        {routes.length > 0 && (
-          <section className={s.destinations}>
-            <div className={s.sectionHeading}>
-              <h2>
-                {content.find((c) => c.placement === "destinations")?.title ||
-                  "مسیر بعدی تو کجاست؟"}
-              </h2>
-              <span>از برنامه‌های منتشرشده</span>
-            </div>
-            <div
-              className={s.destinationStrip}
-              role="region"
-              aria-label="مسیرهای پیشنهادی قطار"
-              tabIndex={0}
-            >
-              {routes.map((o) => (
-                <button
-                  type="button"
-                  key={`${o.origin.id}:${o.destination.id}`}
-                  onClick={() =>
-                    navigate({
-                      ...applied,
-                      origin: o.origin.id,
-                      destination: o.destination.id,
-                      date: o.departure,
-                      outbound: "",
-                    })
-                  }
-                >
-                  <span className={s.routeGlyph}>
-                    <RailIcon />
-                  </span>
-                  <span>
-                    <b>{o.destination.city}</b>
-                    <small>از {o.origin.city}</small>
-                  </span>
-                  <span aria-hidden="true">←</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
+        {!showResults && <TravelDiscovery service="trains" scope="domestic" regions={regions} offers={discoveryOffers} unavailable={unavailable} />}
+        {showResults && <DestinationResultsHeading service="trains" scope="domestic" region={activeRegion} />}
+        {showResults && <>
         {returning && outbound && (
           <section className={s.selectedOutbound} aria-label="رفت انتخاب‌شده">
             <div>
@@ -257,7 +232,7 @@ export function TrainBrowser({
             <span className={s.eyebrow}>
               {returning ? "۲ · انتخاب برگشت" : "سفر با خیال روشن"}
             </span>
-            <h2>
+            <h2 id="train-results" tabIndex={-1}>
               {returning
                 ? "قطارهای برگشت"
                 : content.find((c) => c.placement === "results")?.title ||
@@ -556,6 +531,8 @@ export function TrainBrowser({
             )}
           </section>
         </div>
+        </>}
+        <DestinationGuide service="trains" region={activeRegion} />
         {content.filter((c) => ["guide", "faq"].includes(c.placement)).length >
           0 && (
           <section className={s.editorial}>

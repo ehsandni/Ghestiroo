@@ -7,7 +7,7 @@ def section(key, title, hint, keys):
     return dict(key=key, title=title, hint=hint, keys=keys.split())
 
 IDENTITY = section("identity", "معرفی و نوع خدمت", "نام و محدوده خدمت را مشخص کنید؛ فیلدهای بعدی متناسب با انتخاب شما نمایش داده می‌شوند.", "scope transport title latin_title summary trip_type")
-MEDIA = section("media", "تصویر و گالری", "تصویر اصلی و متن جایگزین را ثبت کنید. لوگوی بلیط از شرکت انتخاب‌شده می‌آید؛ تصویر مقصد جای لوگوی شرکت نیست.", "image alt gallery")
+MEDIA = section("media", "تصویر و گالری", "تصویر اصلی و متن جایگزین را ثبت کنید. لوگوی بلیط از شرکت انتخاب‌شده می‌آید؛ تصویر مقصد جای لوگوی شرکت نیست.", "image discovery_image alt gallery")
 PUBLISH = section("publish", "انتشار و تنظیمات داخلی", "پیش‌نویس در سایت دیده نمی‌شود. انتشار با تأیید موجودی و امکان درخواست تفاوت دارد. یادداشت و مرجع داخلی برای مشتری نمایش داده نمی‌شوند.", "status featured sort_order external_id internal_note price_source inventory_source")
 RULES = section("rules", "مدارک، خدمات و قوانین", "این اطلاعات در جزئیات خدمت استفاده می‌شوند. شرایط خارجی را بر اساس مسیر واقعی بنویسید.", "body services documents reception_documents passport_notes entry_requirements rules refund_rules change_rules installment_terms local_charges catering luggage station_rules amenities")
 SECTIONS = {

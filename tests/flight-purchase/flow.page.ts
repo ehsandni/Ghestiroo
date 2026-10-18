@@ -37,7 +37,7 @@ export class FlightPurchasePage {
   async continueToCheckout() {
     await this.page.getByRole("button", { name: /ادامه و بررسی شرایط خرید/ }).click();
     await expect(this.page).toHaveURL(/\/checkout\/[a-f0-9]{32}$/);
-    await expect(this.page.getByRole("heading", { name: "برنامهٔ پرداخت سفرتان را انتخاب کنید" })).toBeVisible();
+    await expect(this.page.getByRole("heading", { name: "تأیید خرید", exact: true })).toBeVisible();
     return new URL(this.page.url()).pathname.split("/").at(-1)!;
   }
 

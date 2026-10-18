@@ -69,6 +69,7 @@ def customer_overview(db, customer):
             if not demo: summary[key] += value
         records.append(dict(
             id=case.id, code=case.code, title=case.title, state=case.state, state_label=STATES[case.state],
+            buyer=dict(name=customer.name, phone=customer.phone),
             workflow="checkout_v1" if checkout else "legacy", stage=stage, is_unpaid=is_unpaid, demo=demo,
             requires_confirmation=requires_confirmation, request_id=case.checkout_snapshot.get("source_request_id") if checkout else None,
             checkout_snapshot=case.checkout_snapshot, activated_at=timestamp(case.activated_at),

@@ -8,8 +8,8 @@ export const transports: Record<string, string> = { flight: "هوایی", train:
 export const boards: Record<string, string> = { RO: "بدون وعده غذایی", BB: "صبحانه", HB: "صبحانه و یک وعده", FB: "سه وعده", ALL: "ALL", UALL: "UALL" };
 export type Payment = { total: number; down: number; monthly: number; currency: Currency; basis: string; validUntil: string };
 export type TourItem = {
-  id: string; title: string; scope: Scope; destination: string; country: string; origin: string;
-  summary: string; body: string; image: string; alt: string; gallery: string[];
+  id: string; title: string; scope: Scope; destination: string; country: string; province?: string; origin: string;
+  summary: string; body: string; image: string; discoveryImage?: string; alt: string; gallery: string[];
   days: number; nights: number; stars: string; board: string; carrier: string; transport: string;
   direct: boolean; featured: boolean; payment: Payment | null; sample?: boolean;
   departures: { date: string; returnDate: string; availability: string; capacity?: number }[];
@@ -74,8 +74,8 @@ export function normalizeTours(catalog: PublishedCatalog, related: PublishedReco
         ?? (typeof value === "boolean" ? value ? "بله" : "خیر" : typeof value === "number" ? value.toLocaleString("fa-IR") : String(value));
       return [{ label: field.label, value: display }];
     });
-    return [{ id: record.id, title: record.title, scope: d.scope, destination: name(d.destination), country: name(d.country), origin: text(d.origin),
-      summary: text(d.summary), body: text(d.body), image: media(d.image), alt: text(d.alt),
+    return [{ id: record.id, title: record.title, scope: d.scope, destination: name(d.destination), country: name(d.country), province: text(d.province), origin: text(d.origin),
+      summary: text(d.summary), body: text(d.body), image: media(d.image), discoveryImage: media(d.discovery_image), alt: text(d.alt),
       gallery: Array.isArray(d.gallery) ? d.gallery.map(media).filter(Boolean) : [],
       days: amount(d.duration), nights: amount(d.nights), stars: text(d.hotel_stars), board: text(d.board), carrier: name(d.airline), transport: text(d.transport),
       direct: d.direct_flight === true, featured: d.featured === true, payment: paymentFor(record, today), departures,
@@ -100,7 +100,7 @@ function queryNumber(value: string) {
 export function filtersFrom(query: Query) {
   const get = (key: string) => typeof query[key] === "string" ? query[key].slice(0, 160).trim() : "";
   const type = get("type") || get("scope");
-  const scope = type === "domestic" || type === "international" ? type : "all";
+  const scope: Scope | "all" = type === "domestic" || type === "international" ? type : "all";
   const currency = scope === "domestic" ? get("currency") === "IRT" ? "IRT" : "" : ["USD", "EUR"].includes(get("currency")) ? get("currency") : scope === "all" && get("currency") === "IRT" ? "IRT" : "";
   const sort = ["recommended", "departure", "monthly", "total", "shortest"].includes(get("sort")) ? get("sort") : "recommended";
   return { type: scope, destination: get("destination"), origin: get("origin"), date: dateValue(get("date")), until: dateValue(get("until")),

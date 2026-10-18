@@ -40,7 +40,7 @@ test("term selection requires fresh consent and persists into unpaid without a f
     return route.fulfill({ json: { ok: true, case_id: caseId } });
   });
   await page.goto(`/checkout/${requestId}`);
-  await expect(page.getByRole("heading", { name: "برنامهٔ پرداخت سفرتان را انتخاب کنید" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "تأیید خرید", exact: true })).toBeVisible();
   const confirmation = page.getByRole("button", { name: "تأیید خرید و ادامهٔ پیش‌پرداخت" });
   await expect(confirmation).toBeDisabled();
   await page.getByRole("checkbox").check();
@@ -161,4 +161,38 @@ test("an unaccepted staff proposal cannot bypass confirmation when checkout is u
   await page.getByRole("link", { name: "مرور شرایط و تأیید خرید ←" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText("ارتباط بخش مالی موقتاً برقرار نیست.");
   await expect(page.getByRole("button", { name: "تأیید خرید و ادامهٔ پیش‌پرداخت" })).toHaveCount(0);
+});
+
+test("compact checkout keeps details and full terms accessible without repeating its overview", async ({ page }) => {
+  await purchaseAccount(page, "complete");
+  await page.route(`**/api/finance/requests/${requestId}/checkout`, route => route.fulfill({ json: {
+    ...quote, request: { ...quote.request, service: "flight", title: "پرواز تهران به مشهد", destination: "مشهد" },
+    details: { scope: "domestic", flight: { origin: "تهران", destination_text: "مشهد", departure: "2030-01-15", time: "07:40", flight_number: "IR3496", class: "economy", luggage: 20 },
+      flight_intake: { passengers: [{ first_name: "مسافر", last_name: "آزمایشی", document_number: "PRIVATE_DOCUMENT" }] } },
+  } }));
+  await page.goto(`/checkout/${requestId}`);
+  const details = page.locator("details").filter({ has: page.locator("summary", { hasText: "جزئیات سفر و مسافران" }) });
+  const terms = page.locator("details").filter({ has: page.locator("summary", { hasText: "شرایط و قوانین خرید" }) });
+  await expect(details).not.toHaveAttribute("open");
+  await expect(terms).not.toHaveAttribute("open");
+  await expect(page.getByRole("region", { name: "خلاصهٔ انتخاب سفر" })).toContainText("۲ مسافر");
+  await expect(page.getByText("تعداد مسافران", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("مقصد", { exact: true })).toHaveCount(0);
+  await details.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(details.getByText("IR3496", { exact: true })).toBeVisible();
+  await expect(details.getByText("مسافر آزمایشی", { exact: true })).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("PRIVATE_DOCUMENT");
+  await terms.locator("summary").click();
+  await expect(terms).toContainText(plans[1].terms);
+  await details.locator("summary").click();
+  await terms.locator("summary").click();
+  for (const width of [1280, 390, 360]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.getByRole("heading", { name: "تأیید خرید", exact: true }).click();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect((await new AxeBuilder({ page }).include("#main-content").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);
+    await page.screenshot({ path: `test-results/checkout-compact-${width}.png`, fullPage: true });
+  }
 });

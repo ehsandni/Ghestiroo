@@ -3,11 +3,13 @@ export const INSTALLMENT_MONTHS = [3, 4, 6, 9] as const;
 export type InstallmentMonths = (typeof INSTALLMENT_MONTHS)[number];
 export const MAX_PASSENGERS = 20;
 export const DEFAULT_MONTHS: InstallmentMonths = 6;
-export type Place = { id: string; title: string; address: string; city_id: string; city: string; timezone: string; country: string };
+export type Place = { id: string; title: string; address: string; city_id: string; city: string; timezone: string; country: string; province?: string };
 export type Band = { key: string; label: string; min_age: number; max_age: number; seat: "yes" | "no"; fare_bps: number; companion: "yes" | "no" };
 export type BusScope = "domestic" | "international";
 export const scopeLabels: Record<BusScope, string> = { domestic: "داخلی", international: "خارجی" };
 export type BusOffer = {
+  discovery_image?: string;
+  featured?: boolean;
   id: string; revision: string; title: string; scope: BusScope;
   company: { id: string; title: string; image?: string }; vehicle: { id: string; title: string; model: string; grade: string } | null;
   origin: Place; destination: Place; boarding: { id: string; title: string; address: string } | null; alighting: { id: string; title: string; address: string } | null;

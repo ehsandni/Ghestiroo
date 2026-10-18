@@ -7,7 +7,7 @@ def configure(catalog, f, common, media, content):
     def item(title, fields):
         return dict(title=title, singular=title, group="سفر با قطار", icon="ticket", fields=deepcopy(fields))
     catalog["train-stations"] = item("ایستگاه‌های قطار", [*common,
-        f("city", "شهر", publish_required=True), f("code", "کد رسمی ایستگاه"),
+        f("city", "شهر", publish_required=True), f("province", "استان ایستگاه"), f("code", "کد رسمی ایستگاه"),
         f("aliases", "نام‌های دیگر برای جست‌وجو"), *media])
     catalog["train-vehicles"] = item("قطارها و واگن‌ها", [*common,
         f("carrier", "شرکت ریلی", "relation", target="airlines", publish_required=True, help="نام و لوگو از شرکت انتخاب‌شده خوانده می‌شود؛ نیازی به بارگذاری لوگو برای هر قطار نیست."),
@@ -54,7 +54,7 @@ def configure(catalog, f, common, media, content):
         f("extras", "خدمات جانبی اختیاری؛ مبلغ برای کل درخواست در این مسیر", "repeat", options=[("code", "شناسه پایدار", "text"), ("title", "عنوان", "text"), ("amount", "تومان", "number"), ("payment", "installments یا upfront", "text"), ("conditions", "شرایط", "text")])]),
         *section("جزئیات", [f("catering", "پذیرایی", "textarea"), f("luggage", "بار مجاز", "textarea"), f("documents", "مدارک ایرانیان و اتباع داخلی", "textarea"),
         f("station_rules", "حضور در ایستگاه", "textarea"), f("refund_rules", "استرداد", "textarea"), f("change_rules", "تغییر سفر", "textarea"),
-        f("body", "توضیحات", "textarea"), *media, f("sort_order", "ترتیب نمایش", "number")])])
+        f("body", "توضیحات", "textarea"), f("featured", "نمایش در پیشنهادهای منتخب", "checkbox"), *media, f("sort_order", "ترتیب نمایش", "number")])])
     catalog["train-content"] = item("متن و بخش‌های صفحه قطار", [f("placement", "بخش", "select", options=[("intro", "عنوان آغازین"), ("guide", "راهنما"), ("faq", "پرسش و پاسخ"), ("destinations", "عنوان مسیرها"), ("results", "عنوان نتایج")]), *content])
     for kind in ("train-stations", "train-vehicles", "train-policies", "trains"):
         for field in catalog[kind]["fields"]:

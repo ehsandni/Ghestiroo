@@ -1,3 +1,5 @@
+      {% from 'company-picker.html' import company_picker %}
+      {% if kind=='trains' and field.key=='vehicle' %}<div class="catalog-field">{{ company_picker('carrier_filter','شرکت ریلی',company_choices,train_carrier,'train',filter=true) }}</div>{% endif %}
       {% set value=values.get(field.key,'') %}
       {% set required=field_required(field,values) %}
       <div class="catalog-field {{ 'wide' if field.type in ['textarea','repeat','multirelation'] else '' }}" data-field="{{ field.key }}" data-when='{{ field.get("when",{})|tojson }}' data-always-required="{{ 'true' if field.required else 'false' }}" data-publish-required="{{ 'true' if field.get('publish_required') else 'false' }}" {% if not field_active(field,values) %}hidden{% endif %}>
@@ -7,17 +9,19 @@
           <label class="checkbox"><input type="checkbox" name="{{ field.key }}" {% if value %}checked{% endif %}>{{ field.label }}</label>
         {% elif field.type=='multirelation' %}
           <fieldset><legend>{{ field.label }}</legend><div class="choice-grid">{% for target in relations[field.target] %}<label class="checkbox"><input type="checkbox" name="{{ field.key }}" value="{{ target.id }}" {% if target.id in (value or []) %}checked{% endif %}>{{ target.title }} · {{ scope_label(target.details.get('scope')) }}</label>{% else %}<p class="muted">ابتدا {{ CATALOG[field.target].title }} را ثبت کنید.</p>{% endfor %}</div></fieldset>
+        {% elif field.type=='relation' and field.target=='airlines' %}
+          {{ company_picker(field.key,field.label,company_choices,value,'train' if kind=='train-vehicles' else 'flight' if field.key=='return_airline' else 'auto',required=required) }}
         {% else %}
           <label>{{ field.label }}<span class="required" data-required-mark {% if not required %}hidden{% endif %}>*</span>
             {% if field.type=='textarea' %}
               <textarea name="{{ field.key }}" rows="4" {% if required %}required{% endif %}>{{ value }}</textarea>
             {% elif field.type in ['select','relation'] %}
               <select name="{{ field.key }}" {% if required %}required{% endif %}>
-                {% if field.type=='relation' %}<option value="">انتخاب کنید…</option>{% for target in relations[field.target] if kind!='train-vehicles' or field.target!='airlines' or target.details.get('transport')=='train' %}<option value="{{ target.id }}" {% if field.target=='airlines' %}data-carrier-transport="{{ target.details.get('transport','flight') }}"{% endif %} {% if value==target.id %}selected{% endif %}>{{ target.title }}</option>{% endfor %}
+                {% if field.type=='relation' %}<option value="">انتخاب کنید…</option>{% for target in relations[field.target] %}<option value="{{ target.id }}" {% if field.target=='train-vehicles' %}data-company-id="{{ target.details.get('carrier','') }}"{% endif %} {% if value==target.id %}selected{% endif %}>{{ target.title }}</option>{% endfor %}
                 {% else %}{% for key,label in field.options %}<option value="{{ key }}" {% if value==key %}selected{% endif %}>{{ label }}</option>{% endfor %}{% endif %}
               </select>
             {% elif field.type in ['file','files'] %}
-              <span class="file-field"><input type="file" name="{{ field.key }}" accept="image/png,image/jpeg,image/webp" {% if field.type=='files' %}multiple{% endif %}><small>حداکثر ۸ مگابایت</small></span>{% if value and field.type=='file' %}<a href="/admin/files/{{ value }}" target="_blank" rel="noopener" class="text-link">تصویر فعلی</a>{% endif %}
+              <span class="file-field"><input type="file" name="{{ field.key }}" accept="image/png,image/jpeg,image/webp" {% if field.type=='files' %}multiple{% endif %}><small>حداکثر ۸ مگابایت</small></span>{% if value and field.type=='file' %}<a href="{{ value if value.startswith(('https://','http://')) else '/admin/files/'+value }}" target="_blank" rel="noopener noreferrer" class="text-link">تصویر فعلی</a>{% endif %}
             {% else %}
               <input name="{{ field.key }}" type="{{ field.type }}" value="{{ value }}" {% if required %}required{% endif %} {% if field.type=='number' %}min="{{ 1 if required else 0 }}" step="1"{% endif %}>
             {% endif %}

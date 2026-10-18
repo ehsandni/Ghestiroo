@@ -538,6 +538,12 @@
   }
 }
 
+/* Keep both 44px controls inside the viewport on small phones. */
+@media (max-width: 360px) {
+  .brand { width: 128px; }
+  .inner { gap: 8px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .header,
   .desktopMenu,

@@ -216,3 +216,13 @@ document.querySelectorAll('[data-users-directory]').forEach(directory=>{
  directory.querySelector('[data-users-auto-filter]').hidden=false;
  updateQueryHint();
 });
+
+document.querySelectorAll('[data-issuance-form]').forEach(form=>{
+ const choice=form.querySelector('[name="document_mode"]');
+ const update=()=>form.querySelectorAll('[data-issuance-mode]').forEach(section=>{
+  const active=section.dataset.issuanceMode===choice.value;
+  section.hidden=!active;
+  section.querySelectorAll('input').forEach(input=>{input.disabled=!active});
+ });
+ choice.addEventListener('change',update);update();
+});
