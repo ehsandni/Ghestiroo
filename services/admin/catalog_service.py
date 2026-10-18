@@ -31,6 +31,17 @@ def safe_link(value):
 async def save_record(db,user,kind,data,item=None):
     config=catalog_config(db,kind); details=dict(item.details) if item else {}; links=[]
     context=defaults(kind,dict(data))
+    if kind == "hotels" and context.get("destination"):
+        destination=db.get(Catalog,context["destination"])
+        if destination and destination.kind=="destinations":
+            country=db.get(Catalog,destination.details.get("country")) if destination.details.get("country") else None
+            if country and country.kind=="countries":
+                domestic=str(country.details.get("flag","")).upper()=="IR" or country.title.strip()=="ایران"
+                if not context.get("scope"): context["scope"]="domestic" if domestic else "international"
+                if context["scope"]=="international" and not context.get("country"): context["country"]=country.id
+            elif destination.details.get("province") and not context.get("scope"): context["scope"]="domestic"
+            if context.get("scope")=="domestic" and not context.get("province"):
+                context["province"]=destination.details.get("province","")
     if item and integer(data.get("version")) != item.version: raise HTTPException(409,"این محتوا هم‌زمان تغییر کرده؛ صفحه را تازه کنید.")
     values={}
     for field in config["fields"]:
@@ -39,6 +50,9 @@ async def save_record(db,user,kind,data,item=None):
             details.pop(key,None)
             continue
         if key in {"scope","transport","trip_type","availability","placement"}: raw=context.get(key,"")
+        if kind=="hotels" and key in {"country","province"}: raw=context.get(key,"")
+        if kind=="hotels" and typ=="select" and not field["required"] and not raw:
+            raw=context.get(key,"")
         if kind in {"tours", "tour-content"} and key in {"price_mode", "section", "scope", "hotel_stars", "board"}:
             raw=context.get(key, "")
         if typ in {"file","files"}:
@@ -110,6 +124,10 @@ async def save_record(db,user,kind,data,item=None):
                 except ValueError: fail("ساعت معتبر انتخاب کنید.")
         if field_required(field,context) and not value: fail(field["label"]+" برای انتشار الزامی است." if not field["required"] else field["label"]+" الزامی است.")
         if key=="stars" and value>5: fail("تعداد ستاره هتل بین صفر و پنج است.")
+        if kind=="hotels" and key=="service":
+            value=value.upper()
+            if value and value not in {"RO","BB","HB","FB","ALL","UALL"}:
+                fail("نوع خدمات هتل باید RO / BB / HB / FB / ALL / UALL باشد.")
         if key in {"title","external_id","status","price","currency","sort_order"}: values[key]=value
         else: details[key]=value
     if not values.get("title") or len(values["title"])>240: fail("عنوان باید بین ۱ تا ۲۴۰ نویسه باشد.")
@@ -201,7 +219,7 @@ def validate_tour_price(details, values):
 def validate_travel_record(db,kind,details,values,item):
     if kind not in SCOPED_KINDS: return
     scope=details.get("scope")
-    if values.get("status")=="published" and scope not in SCOPES: fail("پیش از انتشار، محدوده داخلی یا خارجی را تعیین کنید.")
+    if kind!="hotels" and values.get("status")=="published" and scope not in SCOPES: fail("پیش از انتشار، محدوده داخلی یا خارجی را تعیین کنید.")
     for key in ("origin_airport","destination_airport"):
         code=details.get(key,"").upper()
         if code and not re.fullmatch(r"[A-Z]{3}",code): fail("کد فرودگاه باید سه حرف انگلیسی باشد.")

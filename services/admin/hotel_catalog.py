@@ -1,5 +1,20 @@
 """Hotel-only form additions; legacy tour rates retain their original meaning."""
+from copy import deepcopy
+
 def configure(catalog, f):
+    # Common field dictionaries are shared with other catalogs.
+    catalog["hotels"]["fields"] = deepcopy(catalog["hotels"]["fields"])
+    # The hotel identity contract is shared by manual entry and Excel.
+    for field in catalog["hotels"]["fields"]:
+        field["required"] = field["key"] in {"external_id", "title", "status"}
+        field["publish_required"] = False
+        if field["key"] == "external_id":
+            field.update(label="شناسه هتل", help="شناسه یکتا برای همگام‌سازی؛ ترجیحاً انگلیسی و بدون فاصله. اتصال قیمت تور با نام هتل انجام می‌شود.")
+        elif field["key"] == "title": field["label"] = "نام هتل"
+        elif field["key"] in {"destination", "city"}:
+            field["help"] = "پیشنهادی؛ ثبت هتل بدون این مقدار نیز مجاز است."
+        elif field["key"] == "service":
+            field["help"] = "اختیاری؛ RO / BB / HB / FB / ALL / UALL"
     catalog["hotels"]["fields"] += [
         f("summary", "معرفی کوتاه هتل"),
         f("service_grade", "درجه خدمات؛ اقتصادی، استاندارد، لوکس یا متن دلخواه"),

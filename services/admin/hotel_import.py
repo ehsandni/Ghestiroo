@@ -3,12 +3,10 @@
 No remote URL is fetched by this importer. Preview savepoints are always rolled
 back; the same catalog validator runs again before final commit.
 """
-import ipaddress
 import json
 import re
 from collections import Counter
 from pathlib import Path
-from urllib.parse import urlsplit
 
 from fastapi import HTTPException
 from openpyxl import load_workbook
@@ -33,6 +31,7 @@ COLUMNS = {
     "وضعیت": "status", "پرفروش": "featured", "یادداشت": "internal_note",
 }
 STATUS = {"پیش‌نویس": "draft", "منتشرشده": "published"}
+IGNORED_COLUMNS = {"آدرس تصویر اصلی", "تصاویر گالری", "image", "gallery"}
 
 
 def normalize(value):
@@ -41,7 +40,7 @@ def normalize(value):
 
 def guide_rows():
     book = load_workbook(TEMPLATE, read_only=True)
-    try: return [list(row) for row in book["راهنما"].iter_rows(min_row=2, values_only=True)]
+    try: return [list(row) for row in book["راهنما"].iter_rows(min_row=2, values_only=True) if row[0] not in IGNORED_COLUMNS]
     finally: book.close()
 
 
@@ -56,26 +55,6 @@ def report(rows):
                 invalid=len(rows)-len(valid), warnings=sum(bool(row["warnings"]) for row in rows))
 
 
-def image_url(value):
-    """Only public HTTP(S) image links; never server-side download arbitrary URLs."""
-    try:
-        parts = urlsplit(value)
-        host = (parts.hostname or "").lower().rstrip(".")
-        if (parts.scheme not in {"https", "http"} or not host or parts.username or parts.password
-                or parts.port not in {None, 80, 443} or "\\" in value
-                or re.search(r"[\s\x00-\x1f]", value) or len(value) > 2048): raise ValueError()
-        try:
-            address = ipaddress.ip_address(host)
-        except ValueError:
-            if "." not in host or host.endswith((".local", ".localhost", ".internal", ".test")): raise ValueError()
-            if host.replace(".", "").isdigit(): raise ValueError()
-        else:
-            if not address.is_global: raise ValueError()
-        return value
-    except (ValueError, TypeError):
-        fail("نشانی کامل و عمومی http یا https وارد کنید؛ آدرس محلی، نام کاربری و گذرواژه مجاز نیست.")
-
-
 def find_hotel(db, identifier, *, lock=False):
     query = select(Catalog).where(Catalog.kind == "hotels", or_(Catalog.external_id == identifier, Catalog.id == identifier))
     if lock: query = query.with_for_update()
@@ -85,7 +64,8 @@ def find_hotel(db, identifier, *, lock=False):
 
 
 def prepare_row(db, raw, duplicate=False):
-    entry = dict(__hotel_import=1, row=raw["__excel_row"], raw=raw, values={}, media={},
+    raw={key:value for key,value in raw.items() if key not in IGNORED_COLUMNS}
+    entry = dict(__hotel_import=1, row=raw["__excel_row"], raw=raw, values={},
                  errors=list(raw.get("__excel_errors", [])), warnings=[], operation="create", expected_id=None, expected_version=0)
     values = entry["values"]
     def error(column, message): entry["errors"].append(column + ": " + message)
@@ -96,7 +76,7 @@ def prepare_row(db, raw, duplicate=False):
     for column, key in COLUMNS.items():
         if column in raw: values[key] = str(raw[column]).strip()
     identifier = values.get("external_id", "")
-    if len(identifier) > 120 or re.search(r"[\s\x00-\x1f]", identifier): error("شناسه هتل", "حداکثر ۱۲۰ نویسه و بدون فاصله باشد.")
+    if len(identifier) > 120 or re.search(r"[\x00-\x1f]", identifier): error("شناسه هتل", "حداکثر ۱۲۰ نویسه و بدون نویسه کنترلی باشد.")
     if duplicate: error("شناسه هتل", "در همین فایل تکرار شده است؛ تمام ردیف‌های تکراری را اصلاح کنید.")
     try: item = find_hotel(db, identifier)
     except HTTPException as exc:
@@ -119,16 +99,6 @@ def prepare_row(db, raw, duplicate=False):
         error("نوع خدمات", "یکی از RO / BB / HB / FB / ALL / UALL وارد کنید.")
     elif "service" in values: values["service"] = values["service"].upper()
     if "amenities" in values: values["amenities"] = "\n".join(part.strip() for part in values["amenities"].split("|") if part.strip())
-    for key in ("image", "gallery"):
-        if key not in values: continue
-        urls = [part.strip() for part in values.pop(key).split("|") if part.strip()]
-        if key == "image" and len(urls) > 1: error("آدرس تصویر اصلی", "فقط یک نشانی وارد کنید.")
-        if len(urls) > 30: error("تصاویر گالری", "حداکثر ۳۰ تصویر مجاز است.")
-        for url in urls:
-            try: image_url(url)
-            except HTTPException as exc: error("آدرس تصویر اصلی" if key == "image" else "تصاویر گالری", str(exc.detail))
-        # Empty image columns preserve existing uploaded images, not erase them.
-        if urls: entry["media"][key] = urls[0] if key == "image" else list(dict.fromkeys(urls))
     destination_name = values.get("destination", "")
     if destination_name:
         matches = [record for record in db.scalars(select(Catalog).where(Catalog.kind == "destinations", Catalog.status != "archived"))
@@ -148,9 +118,9 @@ def prepare_row(db, raw, duplicate=False):
             elif destination.details.get("province"):
                 values.update(scope="domestic", province=destination.details["province"])
             else:
-                error("مقصد", "کشور مقصد یا استان ایرانی آن را ابتدا در پنل تکمیل کنید؛ محدوده قابل تشخیص نیست.")
+                entry["warnings"].append("هتل قابل ثبت است؛ برای نمایش در فهرست داخلی/خارجی، کشور یا استان مقصد را تکمیل کنید.")
     elif not item or not item.details.get("scope"):
-        entry["warnings"].append("برای انتشار در سایت، مقصد و محدوده داخلی/خارجی را تکمیل کنید.")
+        entry["warnings"].append("هتل قابل ثبت است؛ برای نمایش در فهرست داخلی/خارجی، مقصد یا محدوده را تکمیل کنید.")
     if not item:
         entry["warnings"].append("این قالب مشخصات هتل است؛ قیمت و اتاق‌های قابل رزرو جداگانه در پنل ثبت می‌شوند.")
     return entry
@@ -207,8 +177,7 @@ async def apply_batch(db, user, batch):
             item = find_hotel(db, entry["values"]["external_id"], lock=True)
             if (item.id if item else None, item.version if item else 0) != (entry["expected_id"], entry["expected_version"]):
                 fail("این هتل هم‌زمان تغییر کرده است؛ فایل را دوباره بارگذاری کنید.")
-            saved = await save_record(db, user, "hotels", form_for(db, entry, item), item)
-            if entry["media"]: saved.details = {**saved.details, **entry["media"]}
+            await save_record(db, user, "hotels", form_for(db, entry, item), item)
         db.flush()
         nested.commit()
     except (HTTPException, IntegrityError, StaleDataError) as exc:
@@ -232,9 +201,8 @@ def export_workbook(db, items):
         values["destination"] = destinations.get(values.get("destination"), "")
         values["stars"] = values.get("stars") or ""
         values["amenities"] = "|".join(str(values.get("amenities", "")).splitlines())
-        # Managed-file URLs are exported as blank, so reimport preserves the originals.
-        values["image"] = values.get("image", "") if str(values.get("image", "")).startswith(("http://", "https://")) else ""
-        values["gallery"] = "|".join(url for url in values.get("gallery", []) if url.startswith(("http://", "https://")))
+        # Images are managed exclusively through the hotel form, never Excel.
+        values["image"], values["gallery"] = "", ""
         sheet.append([values.get(key, "") for key in COLUMNS.values()])
     for cells in sheet:
         for cell in cells:

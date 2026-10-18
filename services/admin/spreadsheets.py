@@ -5,7 +5,7 @@ from openpyxl import load_workbook
 from fastapi import HTTPException
 from .finance import fail
 
-async def read_sheets(upload, *, locations=False):
+async def read_sheets(upload, *, locations=False, ignored_columns=()):
     if not getattr(upload,"filename","").lower().endswith(".xlsx"): fail("فایل XLSX معتبر انتخاب کنید.")
     raw=await upload.read(5*1024*1024+1)
     if len(raw)>5*1024*1024: fail("حداکثر حجم فایل ۵ مگابایت است.")
@@ -23,9 +23,10 @@ async def read_sheets(upload, *, locations=False):
             rows=[]
             for index,cells in enumerate(iterator,2):
                 if index>1001: fail("هر شیت حداکثر ۱۰۰۰ ردیف داشته باشد.")
-                if not any(c.value is not None for c in cells): continue
+                cells=[(n,c) for n,c in enumerate(cells) if n<len(keys) and keys[n] not in ignored_columns]
+                if not any(c.value is not None for _,c in cells): continue
                 errors=[]
-                for cell in cells:
+                for _,cell in cells:
                     if cell.data_type in {"f", "e"}:
                         errors.append(f"ستون {cell.column_letter}: فرمول یا خطای Excel مجاز نیست؛ مقدار نهایی را وارد کنید.")
                 if errors and not locations: fail(f"ردیف {index}: "+" ".join(errors))
@@ -33,7 +34,7 @@ async def read_sheets(upload, *, locations=False):
                     if isinstance(cell.value,datetime): return cell.value.date().isoformat()
                     if isinstance(cell.value,date): return cell.value.isoformat()
                     return str(cell.value) if cell.value is not None else ""
-                row={keys[n]:value(c) for n,c in enumerate(cells) if n<len(keys)}
+                row={keys[n]:value(c) for n,c in cells}
                 if locations: row.update(__excel_row=index, __excel_errors=errors)
                 rows.append(row)
             sheets[sheet.title]=rows

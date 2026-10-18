@@ -129,10 +129,8 @@ def test_update_preserves_prices_rooms_images_and_identity(client):
 @pytest.mark.parametrize("changes,expected", [
     ({"تعداد ستاره":6},"تعداد ستاره"), ({"پرفروش":"yes"},"پرفروش"),
     ({"وضعیت":"فعال"},"وضعیت"), ({"نوع خدمات":"BAD"},"نوع خدمات"),
-    ({"مقصد":"ناموجود"},"مقصد"), ({"آدرس تصویر اصلی":"javascript:alert(1)"},"آدرس تصویر اصلی"),
-    ({"تصاویر گالری":"http://127.0.0.1/a.png"},"تصاویر گالری"),
+    ({"مقصد":"ناموجود"},"مقصد"),
     ({"نام هتل":"=1+1"},"فرمول"), ({"نام هتل":""},"نام هتل"),
-    ({"آدرس":""},"آدرس"),
 ])
 def test_row_errors_block_entire_batch(client, changes, expected):
     identifier,page=preview(client,[hotel("HTL-invalid",**changes),hotel("HTL-must-not-save")],blank_row=True)
@@ -169,11 +167,13 @@ def test_stale_preview_rolls_back_other_rows(client):
 def test_image_links_and_export_roundtrip(client):
     identifier,page=preview(client,[hotel("HTL-links",**{"آدرس تصویر اصلی":"https://images.example.com/main.webp","تصاویر گالری":"https://images.example.com/1.webp|https://images.example.com/2.webp"})])
     assert apply(client,identifier,page).status_code==303
-    assert record("HTL-links").details["image"]=="https://images.example.com/main.webp"
+    assert not record("HTL-links").details.get("image")
+    assert not record("HTL-links").details.get("gallery")
     response=client.get("/admin/imports/export/hotels?city=تهران")
     book=load_workbook(io.BytesIO(response.content))
     assert book.sheetnames==["Hotels","راهنما"]
     assert list(next(book["Hotels"].values))==list(COLUMNS)
+    assert all(row[13] is None and row[14] is None for row in list(book["Hotels"].values)[1:])
     _,page=preview(client,content=response.content)
     assert "نیازمند اصلاح" not in page.text
 
@@ -228,10 +228,17 @@ def test_apply_failure_is_atomic_including_audit_entries(client, monkeypatch):
 
 @pytest.mark.parametrize("url",["file:///etc/passwd","http://localhost/a.png","http://10.0.0.1/a.png",
     "http://[::1]/a.png","https://user:password@images.example.com/a.png","http://2130706433/a.png",
-    "https://images.example.com:8040/a.png","https://images.example.com/a b.png"])
-def test_image_urls_reject_local_credentials_and_non_web_links(url):
-    from services.admin.hotel_import import image_url
-    with pytest.raises(HTTPException): image_url(url)
+    "https://images.example.com:8040/a.png","https://images.example.com/a b.png","=SUM(1,2)","#REF!"])
+def test_image_columns_are_completely_ignored_and_preserve_manual_uploads(client, url):
+    identifier,page=preview(client,[hotel("HTL-domestic",**{"آدرس تصویر اصلی":url,"تصاویر گالری":"=1+1"})])
+    assert "نیازمند اصلاح" not in page.text
+    with SessionLocal() as db:
+        batch=db.get(ImportBatch,identifier)
+        assert "آدرس تصویر اصلی" not in batch.rows[0]["raw"]
+        assert "تصاویر گالری" not in batch.rows[0]["raw"]
+    assert apply(client,identifier,page).status_code==303
+    assert record("HTL-domestic").details["image"]=="uploaded-image-id"
+    assert record("HTL-domestic").details["gallery"]==["uploaded-gallery-id"]
 
 
 def test_file_size_and_row_limits_report_in_panel(client):
@@ -245,3 +252,47 @@ def test_file_size_and_row_limits_report_in_panel(client):
     stream=io.BytesIO(); book.save(stream)
     response=client.post("/admin/imports/preview",data=dict(csrf=csrf(page),kind="hotels"),files={"file":("many.xlsx",stream.getvalue())})
     assert response.status_code==400 and "۱۰۰۰" in response.text
+
+
+def test_only_identity_name_and_status_are_required_for_excel(client):
+    identifier,page=preview(client,[{"شناسه هتل":"هتل ساده ۱","نام هتل":"هتل بدون نشانی","وضعیت":"منتشرشده"}])
+    assert "نیازمند اصلاح" not in page.text
+    assert apply(client,identifier,page).status_code==303
+    item=record("هتل ساده ۱")
+    assert item.status=="published" and item.title=="هتل بدون نشانی"
+    assert not item.details.get("address") and not item.details.get("scope")
+
+
+def test_optional_location_and_address_do_not_block_published_hotel(client):
+    identifier,page=preview(client,[hotel("HTL-no-address",**{"آدرس":"","شهر":""})])
+    assert "نیازمند اصلاح" not in page.text
+    assert apply(client,identifier,page).status_code==303
+    assert record("HTL-no-address").details["scope"]=="domestic"
+
+
+def test_destination_without_country_is_warning_not_error(client):
+    with SessionLocal.begin() as db:
+        db.add(Catalog(id="dest-basic",kind="destinations",title="مقصد پایه",status="published",details={}))
+    identifier,page=preview(client,[hotel("HTL-basic-dest",**{"مقصد":"مقصد پایه","آدرس":"","شهر":""})])
+    assert "نیازمند اصلاح" not in page.text
+    assert apply(client,identifier,page).status_code==303
+    assert record("HTL-basic-dest").details["destination"]=="dest-basic"
+
+
+def test_manual_form_shares_the_three_required_fields(client):
+    from services.admin.catalog_fields import catalog_config
+    with SessionLocal() as db:
+        fields=catalog_config(db,"hotels")["fields"]
+        assert {f["key"] for f in fields if f["required"]}=={"external_id","title","status"}
+        assert not any(f.get("publish_required") for f in fields)
+    page=client.get("/admin/catalog/hotels")
+    data=dict(csrf=csrf(page),external_id="HTL-minimal-manual",title="هتل ثبت دستی پایه",status="published")
+    assert client.post("/admin/catalog/hotels/save",data=data).status_code==303
+    assert record("HTL-minimal-manual").status=="published"
+    assert client.post("/admin/catalog/hotels/save",data=data|{"external_id":""}).status_code==400
+    assert client.post("/admin/catalog/hotels/save",data=data).status_code==409
+    data.update(external_id="HTL-manual-infer",destination="dest-istanbul",service="uall")
+    assert client.post("/admin/catalog/hotels/save",data=data).status_code==303
+    item=record("HTL-manual-infer")
+    assert item.details["scope"]=="international" and item.details["country"]=="country-tr"
+    assert item.details["service"]=="UALL"
