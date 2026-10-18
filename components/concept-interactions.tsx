@@ -149,7 +149,7 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
   const search = (
     <section className={styles.searchShell} aria-label="جست‌وجوی سفر">
       <div className={styles.searchTopline}>
-        <div><span>جست‌وجوی سریع</span><strong>سفر مناسب را از همین‌جا پیدا کن</strong></div>
+        {!withHero && <div><span>جست‌وجوی سریع</span><strong>سفر مناسب را از همین‌جا پیدا کن</strong></div>}
         {showScopeSelector ? <div className={styles.searchControls}>
           <div className={styles.searchScope} role="group" aria-label="محدودهٔ سفر">
             <button type="button" aria-pressed={scope === "international"} onClick={() => selectScope("international")}><HomeSearchIcon name="international" />خارجی</button>
