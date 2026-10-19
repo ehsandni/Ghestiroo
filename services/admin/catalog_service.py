@@ -145,8 +145,8 @@ async def save_record(db,user,kind,data,item=None):
         validate_tour_price(details, values)
         from .tour_rules import validate_configuration
         validate_configuration(db, details, values.get("currency"), values.get("status") == "published")
-        if details.get("price_mode") == "configurable":
-            if values.get("status") == "published" and details.get("price_valid_until", "") < datetime.now(ZoneInfo("Asia/Tehran")).date().isoformat():
+        if details.get("price_mode") in {"configurable", "dated"}:
+            if details.get("price_mode") == "configurable" and values.get("status") == "published" and details.get("price_valid_until", "") < datetime.now(ZoneInfo("Asia/Tehran")).date().isoformat():
                 fail("تاریخ اعتبار قیمت تور انتخابی نگذشته باشد.")
             details["installment_months"] = 12
             values["price"] = 0

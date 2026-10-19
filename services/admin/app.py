@@ -190,7 +190,8 @@ def catalog_page(request:Request,kind:str,db=Depends(session,scope="function")):
     if kind == "trains":
         preview_rows += list(db.scalars(select(Catalog).where(Catalog.kind == "airlines", Catalog.status != "archived")))
     vehicle = db.get(Catalog, values.get("vehicle")) if kind == "trains" and values.get("vehicle") else None
-    return render(request,db,"catalog.html",title=config["title"],active=kind,kind=kind,config=config,items=items,item=item,values=defaults(kind,values),relations=relations,q=q,page=page,total=total,scoped=kind in SCOPED_KINDS,scope_filter=scope_filter,transport_filter=transport_filter,editor=editor,preview_relations=editor_relations(preview_rows),company_choices=company_choices(db, [v for v in [values.get("airline"),values.get("return_airline"),values.get("carrier"),vehicle.details.get("carrier") if vehicle else None] if v]) if kind in {"tickets","tours","train-vehicles","trains"} else [],train_carrier=vehicle.details.get("carrier", "") if vehicle else "")
+    from .dated_tours import hotel_tours
+    return render(request,db,"catalog.html",linked_tour_rates=hotel_tours(db,item.id) if kind=="hotels" and item else [],title=config["title"],active=kind,kind=kind,config=config,items=items,item=item,values=defaults(kind,values),relations=relations,q=q,page=page,total=total,scoped=kind in SCOPED_KINDS,scope_filter=scope_filter,transport_filter=transport_filter,editor=editor,preview_relations=editor_relations(preview_rows),company_choices=company_choices(db, [v for v in [values.get("airline"),values.get("return_airline"),values.get("carrier"),vehicle.details.get("carrier") if vehicle else None] if v]) if kind in {"tickets","tours","train-vehicles","trains"} else [],train_carrier=vehicle.details.get("carrier", "") if vehicle else "")
 
 @app.get("/admin/catalog-fields/{kind}",response_class=HTMLResponse)
 def catalog_fields_page(request:Request,kind:str,db=Depends(session,scope="function")):
@@ -637,10 +638,37 @@ def imports(request:Request,db=Depends(session,scope="function")):
     return import_page(request,db,batch)
 
 def import_page(request,db,batch=None,error=""):
+    from . import tour_price_import
     cities=sorted({city for city in db.scalars(select(Catalog.details["city"].as_string()).where(Catalog.kind=="hotels",Catalog.status!="archived")) if city})
     hotel_batch=hotel_import.is_hotel_batch(batch)
     return render(request,db,"imports.html",title="ورود و خروج Excel",active="imports",batch=batch,sources=list(db.scalars(select(Integration).order_by(Integration.created_at.desc()))),cities=cities,
-                  hotel_batch=hotel_batch,hotel_report=hotel_import.report(batch.rows) if hotel_batch else None,hotel_guide=hotel_import.guide_rows(),import_error=error)
+                  hotel_batch=hotel_batch,hotel_report=hotel_import.report(batch.rows) if hotel_batch else None,hotel_guide=hotel_import.guide_rows(),import_error=error,
+                  tour_batch=tour_price_import.is_batch(batch),tour_price_guide=tour_price_import.guide_rows(),
+                  tours=list(db.scalars(select(Catalog).where(Catalog.kind=="tours",Catalog.status!="archived").order_by(Catalog.title))))
+
+@app.get("/admin/imports/tour-prices/template")
+def tour_price_template(request:Request,db=Depends(session,scope="function")):
+    from .tour_price_import import TEMPLATE
+    require(request,db,"catalog")
+    return FileResponse(TEMPLATE,filename="tour-price-by-date-template.xlsx",media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+@app.post("/admin/imports/tour-prices/preview")
+async def tour_price_preview(request:Request,db=Depends(session,scope="function")):
+    from . import tour_price_import
+    user,data=await form_data(request,db,"catalog")
+    try:
+        sheets=await read_sheets(data.get("file"),locations=True)
+        if set(sheets)!={"قیمت تور"}: fail("فقط شیت «قیمت تور» و «راهنما» را در قالب نگه دارید.")
+        raw=sheets["قیمت تور"]
+        if raw and set(raw[0])-{"__excel_row","__excel_errors"} != set(tour_price_import.COLUMNS): fail("ستون‌های قالب قیمت تور را حذف یا تغییر نام ندهید.")
+        rows=tour_price_import.prepare(db,str(data.get("tour_id","")),raw)
+        batch=ImportBatch(kind="tours",actor=user.id,rows=rows,status="invalid" if any(r["errors"] for r in rows) else "preview")
+        db.add(batch); db.flush()
+        audit(db,user.username,"tour_prices.preview",batch.id,str(len(rows)))
+        return redirect("/admin/imports?batch="+batch.id)
+    except HTTPException as exc:
+        response=import_page(request,db,error=str(exc.detail)); response.status_code=exc.status_code
+        return response
 
 def workbook_response(book,name):
     stream=io.BytesIO(); book.save(stream); stream.seek(0)
@@ -756,6 +784,10 @@ async def import_apply(request:Request,batch_id:str,db=Depends(session,scope="fu
     user,data=await form_data(request,db,"catalog")
     batch=db.scalar(select(ImportBatch).where(ImportBatch.id==batch_id).with_for_update())
     if not batch or batch.status!="preview" or batch.actor!=user.id: fail("این پیش‌نمایش قابل ثبت نیست.")
+    from . import tour_price_import
+    if tour_price_import.is_batch(batch):
+        success=tour_price_import.apply(db,user,batch)
+        return redirect("/admin/imports?batch="+batch.id,"قیمت‌ها ثبت شدند؛ ظرفیت، وضعیت نوبت‌ها و نرخ شبانه هتل‌ها حفظ شدند." if success else "اطلاعات تغییر کرده است؛ فایل را دوباره بررسی کنید. هیچ قیمتی ثبت نشد.")
     if hotel_import.is_hotel_batch(batch):
         success=await hotel_import.apply_batch(db,user,batch)
         result=hotel_import.report(batch.rows)
@@ -910,6 +942,14 @@ def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="f
             except HTTPException: plan = None
             details["starting_plan"] = plan
             display_price = plan["price"] if plan else 0
+        if kind == "tours" and i.details.get("price_mode") == "dated":
+            from .dated_tours import configuration
+            try:
+                config = configuration(db, i)
+                option = next(iter(config["hotels"]), None)
+                details["dated_starting_price"] = next((c["components"] for c in option["categories"] if c["group"]=="double"), []) if option else []
+            except HTTPException: details["dated_starting_price"] = []
+            display_price = 0
         result.append({"id":i.id,"version":i.version,"title":i.title,"price":display_price,"currency":i.currency,"details":details})
     return result
 

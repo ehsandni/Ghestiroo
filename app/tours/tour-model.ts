@@ -1,4 +1,5 @@
 import type { PublishedCatalog, PublishedRecord } from "@/lib/public-catalog";
+import { componentSchema, type MoneyComponent } from "@/lib/dated-tour";
 
 export type Scope = "domestic" | "international";
 export type Currency = "IRT" | "USD" | "EUR";
@@ -11,7 +12,7 @@ export type TourItem = {
   id: string; title: string; scope: Scope; destination: string; country: string; province?: string; origin: string;
   summary: string; body: string; image: string; discoveryImage?: string; alt: string; gallery: string[];
   days: number; nights: number; stars: string; board: string; carrier: string; transport: string;
-  direct: boolean; featured: boolean; payment: Payment | null; sample?: boolean;
+  direct: boolean; featured: boolean; payment: Payment | null; sample?: boolean; nativePrice?: MoneyComponent[];
   departures: { date: string; returnDate: string; availability: string; capacity?: number }[];
   itinerary: { title: string; city: string; body: string; days: number }[];
   hotels: string[]; services: string[]; documents: string; terms: string; refund: string;
@@ -78,7 +79,7 @@ export function normalizeTours(catalog: PublishedCatalog, related: PublishedReco
       summary: text(d.summary), body: text(d.body), image: media(d.image), discoveryImage: media(d.discovery_image), alt: text(d.alt),
       gallery: Array.isArray(d.gallery) ? d.gallery.map(media).filter(Boolean) : [],
       days: amount(d.duration), nights: amount(d.nights), stars: text(d.hotel_stars), board: text(d.board), carrier: name(d.airline), transport: text(d.transport),
-      direct: d.direct_flight === true, featured: d.featured === true, payment: paymentFor(record, today), departures,
+      direct: d.direct_flight === true, featured: d.featured === true, payment: paymentFor(record, today), nativePrice: componentSchema.array().max(4).safeParse(d.dated_starting_price).success ? d.dated_starting_price as MoneyComponent[] : [], departures,
       itinerary: rows(d.itinerary).map((row) => ({ title: text(row.title), city: text(row.city), body: text(row.body), days: amount(row.days) })),
       hotels: Array.isArray(d.hotels) ? d.hotels.map(name).filter(Boolean) : [], services: text(d.services).split(/\r?\n/).filter(Boolean),
       documents: [text(d.documents), text(d.passport_notes), text(d.entry_requirements)].filter(Boolean).join("\n\n"),
@@ -136,10 +137,10 @@ export function selectTours(items: TourItem[], filters: Filters, pageSize = 9) {
       && (!filters.featured || item.featured) && (!filters.direct || item.direct)
       && (!filters.stars || item.stars === filters.stars) && (!filters.board || item.board === filters.board)
       && (!filters.carrier || item.carrier === filters.carrier) && (!filters.transport || item.transport === filters.transport)
-      && (!filters.currency || item.payment?.currency === filters.currency)
+      && (!filters.currency || item.payment?.currency === filters.currency || !!item.nativePrice?.some(p=>p.currency===filters.currency))
       && (!filters.budget || !!item.payment && item.payment.monthly <= filters.budget)
       && (!filters.downBudget || !!item.payment && item.payment.down <= filters.downBudget)
-      && (!filters.priced || !!item.payment)
+      && (!filters.priced || !!item.payment || !!item.nativePrice?.length)
       && (!filters.duration || item.days > 0 && (filters.duration === "short" ? item.days <= 4 : filters.duration === "week" ? item.days >= 5 && item.days <= 8 : item.days >= 9))
       && (!(filters.date || filters.until || filters.available || item.departures.length) || departures.length > 0);
   }).map(item => ({ ...item, departures: eligibleDepartures(item) }));

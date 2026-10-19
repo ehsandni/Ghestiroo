@@ -34,7 +34,7 @@ export function HotelBrowser({ catalog, content, initial, directory = emptyTrave
   function apply(stay: HotelStay) { setSubmitted(true); startTransition(() => router.push(`/hotels?${hotelQuery(filters, stay)}&results=1#hotel-results`)); }
   function scope(value: HotelFilters["scope"]) { setSubmitted(false); startTransition(() => router.push(`/hotels?scope=${value}&months=${filters.months}${showResults ? "&results=1" : ""}`)); }
 
-  return <div className={styles.page}>
+  return <div className={`${styles.page} ${styles.listingPage}`}>
     <section className={styles.hero} data-page-hero="hotels"><HotelImage hero id={intro?.image} className={styles.heroVisual} /><div className={styles.container}>
       <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/home">خانه</Link><span aria-hidden="true">/</span><span>هتل‌ها</span></nav>
       <h1 className={styles.srOnly}>هتل‌های داخلی و خارجی</h1>
@@ -70,11 +70,12 @@ function HotelCard({ hotel, filters, stay }: { hotel: Hotel; filters: HotelFilte
   const baseRoom = startingRoom(hotel, filters);
   const href = `/hotels/${encodeURIComponent(hotel.id)}?${hotelQuery(filters, stay)}`;
   const mixed = !baseRoom && hotel.rooms.some(room => room.plans.length > 0);
+  const latinTitle = hotel.latin_title?.trim();
   return <article className={styles.hotelCard} aria-label={hotel.title}>
-    <Link href={href} className={styles.cardImageLink} aria-label={`مشاهده ${hotel.title}`}><HotelImage id={hotel.image} alt={hotel.alt || hotel.title} /><span className={styles.imageBadge}>{hotel.city || hotel.country}</span></Link>
-    <div className={styles.cardBody}><div className={styles.location}><HotelIcon kind="pin" />{[hotel.city, hotel.scope === "domestic" ? hotel.province : hotel.country].filter(Boolean).join("، ")}</div><h3><Link href={href}><bdi>{hotel.title}</bdi></Link></h3>{hotel.latin_title && <p className={styles.latin} dir="ltr">{hotel.latin_title}</p>}<p className={styles.cardSummary}>{hotel.summary || hotel.district || hotel.address}</p><div className={styles.cardFacts}><HotelStars stars={hotel.stars} /><span><HotelIcon kind="bed" />{fa(hotel.rooms.length)} گزینهٔ اتاق</span></div>
-      {mixed ? <div className={styles.inquiry}><strong>قیمت‌ها با ارزهای متفاوت</strong><p>برای مقایسه، ارز را انتخاب کن یا اتاق‌ها را ببین.</p></div> : <PaymentSummary starting plan={baseRoom && roomPlan(baseRoom, filters.months)} currency={baseRoom?.currency || "IRT"} stay={stay} />}
-      <div className={styles.cardActions}><Link href={href} className={styles.secondary}>جزئیات هتل</Link><Link href={`${href}#rooms`} className={styles.primary}>انتخاب اتاق و رزرو <HotelIcon kind="arrow" /></Link></div>
+    <Link href={href} className={styles.cardImageLink} aria-label={`مشاهده ${hotel.title}`}><HotelImage id={hotel.image} alt={hotel.alt || hotel.title} /><span className={styles.imageBadge}>{hotel.scope === "domestic" ? "هتل داخلی" : "هتل خارجی"}</span></Link>
+    <div className={styles.cardBody}><div className={styles.location}><HotelIcon kind="pin" />{[hotel.city, hotel.scope === "domestic" ? hotel.province : hotel.country].filter(Boolean).join(" · ")}</div><h3><Link href={href}><bdi>{hotel.title}</bdi></Link></h3>{latinTitle && latinTitle.toLocaleLowerCase() !== hotel.title.trim().toLocaleLowerCase() && <p className={styles.latin} dir="ltr">{latinTitle}</p>}<p className={styles.cardSummary}>{hotel.summary || hotel.district || hotel.address}</p><div className={styles.cardFacts}><HotelStars stars={hotel.stars} /></div>
+      {mixed ? <div className={styles.inquiry}><strong>قیمت‌ها با ارزهای متفاوت</strong><p>برای مقایسه، ارز را انتخاب کن یا اتاق‌ها را ببین.</p></div> : <PaymentSummary compact starting plan={baseRoom && roomPlan(baseRoom, filters.months)} currency={baseRoom?.currency || "IRT"} stay={stay} />}
+      <div className={styles.cardActions}><Link href={href} className={styles.primary} aria-label={`بررسی هتل ${hotel.title}`}>بررسی هتل <HotelIcon kind="arrow" /></Link></div>
     </div>
   </article>;
 }

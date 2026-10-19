@@ -61,7 +61,7 @@ document.querySelectorAll('[data-repeat]').forEach(fieldset=>{
    const rules=JSON.parse(fieldset.dataset.columnRules||'{}');label.dataset.columnWhen=JSON.stringify(rules[key]||{});
    const choices=choicesFor(key,type),input=document.createElement(choices?'select':'input');
    if(choices){fillChoices(input,choices,value[key]??choices[0]?.[0]??'');if(type==='tour-departure'||type==='tour-transport')input.addEventListener('focus',()=>fillChoices(input,choicesFor(key,type),input.value))}
-   else{input.type=type;input.value=value[key]??''}
+   else{input.type=type==='money'?'text':type;input.value=value[key]??'';if(type==='money'){input.dir='ltr';input.placeholder='€850 / 32000000 IRT'}}
    input.dataset.key=key;if(type==='number'){input.min='0';input.step='1'}
    input.addEventListener('input',sync);label.append(input);row.append(label);
   }

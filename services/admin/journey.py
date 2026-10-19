@@ -76,7 +76,14 @@ def passenger_payload(db, case):
         snapshot = case.travel_snapshot or {}
         source = snapshot.get("flight_intake") or snapshot.get("train") or snapshot.get("bus") or {}
         initial = source.get("passengers", []) or request_passengers(lead)
+        if not initial: initial = [{"fare_group": group, "fare_label": label} for group, label in tour_passenger_groups(case)]
     return {"count":case.traveler_count,"passport_required":case.passport_required,"revision":item.revision if item else 0,"status":item.status if item else "missing","note":item.note if item else "","passengers":item.passengers if item else initial,"can_edit_before_payment": bool((case.checkout_snapshot or {}).get("booking_flow") and case.state=="awaiting_deposit"),"issuance":issuance_payload(db, case)}
+
+def tour_passenger_groups(case):
+    from .occupancy_pricing import GROUPS
+    tour = (case.travel_snapshot or {}).get("tour", {})
+    if tour.get("mode") != "dated": return []
+    return [(key, label) for key, label in GROUPS.items() for _ in range(tour["party"].get(key, 0))]
 
 async def submit_passengers(db, case, data, actor):
     from .booking_review import booking_flow
@@ -101,6 +108,14 @@ async def submit_passengers(db, case, data, actor):
         born=iso_date(row.get("birth_date"),True)
         if born>date.today() or born.year<1900: fail("تاریخ تولد مسافر معتبر نیست.")
         entry["birth_date"]=born.isoformat()
+        groups = tour_passenger_groups(case)
+        if groups:
+            group, label = groups[index]
+            travel_day = iso_date(case.travel_date)
+            age = travel_day.year-born.year-((travel_day.month, travel_day.day)<(born.month,born.day))
+            if age < 0 or (group == "infant" and age >= 2) or (group.startswith("child_") and not 2 <= age < 12) or (group in {"double","single","extra"} and age < 12):
+                fail("سن مسافر با گروه خریداری‌شده «"+label+"» در تاریخ حرکت یکسان نیست.")
+            entry.update(fare_group=group, fare_label=label, passenger_type="infant" if group=="infant" else "child" if group.startswith("child_") else "adult")
         gender = str(row.get("gender", "")).strip()
         if gender:
             if gender not in {"male", "female"}: fail("جنسیت مسافر معتبر نیست.")
