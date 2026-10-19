@@ -1,3 +1,4 @@
+import { componentSchema, mixedMoney } from "./dated-tour";
 type ObjectValue = Record<string, unknown>;
 export type PurchaseDetail = { label: string; value: string };
 const object = (value: unknown): ObjectValue => value && typeof value === "object" && !Array.isArray(value) ? value as ObjectValue : {};
@@ -64,6 +65,13 @@ export function purchaseDetails(value: unknown, request?: { travelers?: unknown;
     add("ساعت رفت و برگشت", [text(transport.outbound_time), text(transport.return_time)].filter(Boolean).join(" / "));
     add("شمارهٔ سرویس رفت", transport.outbound_number); add("شرکت و شمارهٔ سرویس برگشت", [text(transport.return_carrier), text(transport.return_number)].filter(Boolean).join(" · "));
     add("هتل تور", room.title || room.hotel_title); add("اتاق", room.room); add("خدمات پذیرایی", room.board); add("تعداد شب", room.nights);
+    if(tour.mode==="dated") {
+      const price=(v:unknown)=>{const parsed=componentSchema.array().safeParse(v);return parsed.success?mixedMoney(parsed.data):"";};
+      add("قیمت اصلی پکیج",price(tour.components));
+      list(tour.lines).forEach(v=>{const line=object(v);add(`${text(line.count)} × ${text(line.label)}`,price(line.total));});
+      Object.values(object(tour.exchange_rates)).forEach(v=>{const rate=object(v);if(rate.currency!=="IRT"){add(`نرخ هر ${text(rate.currency)} به تومان`,rate.rate);add("زمان ثبت نرخ ارز",date(rate.updated_at));}});
+      if(object(tour.settlement).cash)add("معادل پایه به تومان",object(tour.settlement).cash);
+    }
   }
   if (Object.keys(hotel).length) {
     const room = object(hotel.room), stay = object(hotel.stay);

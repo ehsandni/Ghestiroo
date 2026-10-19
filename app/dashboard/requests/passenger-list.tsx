@@ -9,6 +9,7 @@ export function PassengerList({ passengers }: { passengers: Record<string, strin
       ["تاریخ تولد", person.birth_date], ["ملیت", person.nationality],
       [person.document_type === "passport" ? "شماره گذرنامه" : "شماره مدرک ملی", person.document_number],
       ["انقضای گذرنامه", person.expiry],
+      ["تعرفه اقامت", person.fare_label],
       ["گروه مسافر", ({ adult: "بزرگسال", child: "کودک", infant: "نوزاد" } as Record<string, string>)[person.passenger_type]],
       ["صندلی درخواستی", person.seat],
     ].filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd><bdi>{value}</bdi></dd></div>)}</dl>

@@ -60,6 +60,9 @@ def register_hotels(app):
         fields = definitions(db, "hotels")
         items = [hotel_data(row, countries, destinations, stay, public_details(db, "hotels", row.details, fields), fields)
                  for row in records if row.kind == "hotels" and row.details.get("scope") in {"domestic", "international"}]
+        from .dated_tours import hotel_rate_map
+        linked_rates = hotel_rate_map(db)
+        for item in items: item["tour_rates"] = linked_rates.get(item["id"], [])
         return {"items": items, "stay": stay, "today": today().isoformat()}
 
     @app.post("/internal/customer/hotel-requests")

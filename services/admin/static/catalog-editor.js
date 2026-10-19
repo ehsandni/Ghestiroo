@@ -132,7 +132,7 @@ document.querySelectorAll('[data-travel-editor]').forEach(form => {
     } else if (kind === 'tickets' && transport === 'flight' && !expired && Number(value('price')) > 0 && Number(value('down_payment')) > 0 && Number(value('monthly_installment')) > 0 && !field('currency')?.validationMessage) {
       quote = {total:value('price'), down_payment:value('down_payment'), monthly_installment:value('monthly_installment'), months:Number(value('cash_price')) > 0 ? 6 : 12};
     } else if (['trains','buses'].includes(kind) || kind === 'tours' && value('price_mode') === 'configurable') quote = quoteState?.quote || null;
-    if (kind === 'tours' && field('price')) field('price').readOnly = ['installments','configurable'].includes(value('price_mode'));
+    if (kind === 'tours' && field('price')) field('price').readOnly = ['installments','configurable','dated'].includes(value('price_mode'));
     if (kind === 'tours' && value('price_mode') === 'configurable') field('price').value = quote?.total ?? '';
     const state = quoteState?.availability || value('availability');
     for (const preview of previews) {
@@ -174,7 +174,7 @@ document.querySelectorAll('[data-travel-editor]').forEach(form => {
       chips.filter(Boolean).forEach(chip => { const span = document.createElement('span'); span.textContent = chip; facts.append(span); });
       show(preview, 'payment', kind !== 'destinations');
       text(preview, 'price-label', kind === 'tours' && value('price_mode') === 'configurable' ? 'پیشنهاد پایه ۱۲ماهه از (هر نفر)' : kind === 'buses' ? 'جمع اقساط نرخ کامل یک صندلی' : kind === 'trains' ? 'جمع اقساط یک بزرگسال' : 'مبلغ کل برای هر نفر');
-      text(preview, 'total', quotePending ? 'در حال بررسی…' : quote ? money(quote.total) : 'استعلام قیمت و اقساط');
+      text(preview, 'total', kind === 'tours' && value('price_mode') === 'dated' ? 'انتخاب تاریخ، اتاق و گروه مسافر در سایت' : quotePending ? 'در حال بررسی…' : quote ? money(quote.total) : 'استعلام قیمت و اقساط');
       show(preview, 'down-row', !!quote); show(preview, 'monthly-row', !!quote);
       text(preview, 'down', quote ? money(quote.down_payment) : '—'); text(preview, 'monthly', quote ? money(quote.monthly_installment) : '—');
       text(preview, 'months', quote ? `هر یک از ${number.format(quote.months)} قسط` : 'هر قسط');

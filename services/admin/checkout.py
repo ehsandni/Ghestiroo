@@ -166,7 +166,7 @@ def tour_quotes(db, lead, deposit_percent=None):
     plans, snapshots = [], {}
     for months in INSTALLMENT_MONTHS:
         result = quote(db, product, {"departure_id": source["departure"]["id"], "transport_id": source["transport"]["id"],
-                                    "hotel_option_id": source["hotel"]["id"], "travelers": lead.travelers, "installment_months": months, "deposit_percent": deposit_percent})
+                                    "hotel_option_id": source["hotel"]["id"], "travelers": lead.travelers, "installment_months": months, "deposit_percent": deposit_percent, "party": source.get("party")})
         # The parent catalog row is locked. Concurrent confirmations therefore
         # cannot both consume the same finite allocation in this catalog.
         if not plans:

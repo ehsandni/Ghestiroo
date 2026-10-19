@@ -54,6 +54,9 @@ def visible(row, day):
 
 def validate_configuration(db, details, currency, published=True):
     """Also runs on reads so old/imported malformed records cannot yield prices."""
+    if details.get("price_mode") == "dated":
+        from .dated_tours import validate
+        return validate(db, details, published)
     if details.get("price_mode") != "configurable":
         return
     scope = details.get("scope")
@@ -133,6 +136,9 @@ def require_tour(db, identifier):
 
 
 def configuration(db, tour):
+    if tour.details.get("price_mode") == "dated":
+        from .dated_tours import configuration as dated_configuration
+        return dated_configuration(db, tour)
     details, day = tour.details, today()
     mode = "configurable" if details.get("price_mode") == "configurable" else "legacy"
     if mode == "configurable":
@@ -174,6 +180,9 @@ def configuration(db, tour):
 
 
 def quote(db, tour, selection):
+    if tour.details.get("price_mode") == "dated":
+        from .dated_tours import quote as dated_quote
+        return dated_quote(db, tour, selection, settle=True)
     config = configuration(db, tour)
     if config["mode"] != "configurable":
         raise HTTPException(409, "این تور هنوز نرخ انتخابی ندارد؛ قیمت آن باید استعلام شود.")

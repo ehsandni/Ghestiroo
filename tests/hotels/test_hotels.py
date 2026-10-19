@@ -47,6 +47,17 @@ def test_public_destinations_and_private_data(client):
     assert hotel["country"] == "ترکیه" and hotel["city"] == "استانبول"
     assert hotel["extra_fields"] == [dict(key="custom_view", label="نمای اتاق", value="رو به باغ")]
 
+
+def test_room_stock_is_private_in_both_public_catalogs(client):
+    for path in ("/internal/hotels", "/internal/catalog/hotels"):
+        response = client.get(path)
+        assert response.status_code == 200, response.text
+        assert "rooms_available" not in response.text
+    with SessionLocal() as db:
+        offers = db.get(Catalog, "hotel-kish").details["room_offers"]
+        assert offers[0]["rooms_available"] == 4
+        assert offers[2]["rooms_available"] == 0
+
 def test_all_periods_quote_entire_stay_once_and_capacity(client):
     hotel = quote(client)
     room = hotel["rooms"][0]

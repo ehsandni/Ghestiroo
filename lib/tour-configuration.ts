@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { partySchema, type Party } from "./dated-tour";
 
 /** Public, server-priced tour configuration. Amounts use the catalog currency; no FX conversion. */
 export type TourCurrency = "IRT" | "USD" | "EUR";
@@ -43,6 +44,7 @@ export type TourQuote = {
 export type TourRequestPayload = {
   tour_id: string; departure_id: string; transport_id: string; hotel_option_id: string;
   installment_months: TourMonths; travelers: number; accepted_fingerprint: string; submission_key: string; deposit_percent?: number;
+  party?: Party;
 };
 
 const identifier = z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/);
@@ -103,6 +105,7 @@ const requestSchema = z.object({
   installment_months: months, travelers: z.number().int().min(1).max(9),
   accepted_fingerprint: z.string().regex(/^[a-f0-9]{64}$/), submission_key: z.string().regex(/^[a-zA-Z0-9-]{16,64}$/),
   deposit_percent: z.number().int().min(30).max(90).optional(),
+  party: partySchema.optional(),
 });
 
 export const isTourIdentifier = (value: string) => identifier.safeParse(value).success;

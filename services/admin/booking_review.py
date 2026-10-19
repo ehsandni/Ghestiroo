@@ -19,7 +19,7 @@ def selection_source(db, lead):
         transport = next((row for row in tour.details.get("transport_options", []) if row["external_id"] == source["transport"]["id"]), {})
         ids.update(transport.get(key) for key in ("carrier_id", "return_carrier_id") if transport.get(key))
         return {"tour_id": source["tour_id"], "departure": source["departure"]["id"], "transport": source["transport"]["id"],
-                "hotel": source["hotel"]["id"], "travelers": lead.travelers,
+                "hotel": source["hotel"]["id"], "travelers": lead.travelers, "party": source.get("party"),
                 "versions": [(tour.id, tour.version)] + [(i, db.get(Catalog, i).version) for i in sorted(ids) if db.get(Catalog, i)]}
     if lead.service == "hotel":
         event = db.scalar(select(Activity).where(Activity.target == lead.id, Activity.action == "hotel.requested").order_by(Activity.created_at))
@@ -82,7 +82,7 @@ def register_booking_review(app, redirect, render):
         if data.get("decision") == "approved" and lead.service == "tour":
             from .tour_rules import quote, require_tour
             selected = lead.tour_details
-            quote(db, require_tour(db, selected["tour_id"]), {"departure_id": selected["departure"]["id"], "transport_id": selected["transport"]["id"], "hotel_option_id": selected["hotel"]["id"], "travelers": lead.travelers})
+            quote(db, require_tour(db, selected["tour_id"]), {"departure_id": selected["departure"]["id"], "transport_id": selected["transport"]["id"], "hotel_option_id": selected["hotel"]["id"], "travelers": lead.travelers, "party": selected.get("party")})
         decision, note = data.get("decision"), str(data.get("note", "")).strip()
         if decision not in {"approved", "rejected"} or not 5 <= len(note) <= 1000: fail("نتیجه و توضیح بررسی ظرفیت را ثبت کنید.")
         payload = {"source": digest(source), "note": note, "expires_at": (now() + timedelta(hours=24)).isoformat()}
