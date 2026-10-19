@@ -43,8 +43,15 @@ def client():
         names = ", ".join(engine.dialect.identifier_preparer.quote(table.name) for table in Base.metadata.tables.values())
         with engine.begin() as connection: connection.execute(text("TRUNCATE TABLE " + names + " RESTART IDENTITY CASCADE"))
     else:
-        Base.metadata.drop_all(engine)
-        Base.metadata.create_all(engine)
+        # Issued documents create valid case/file/passenger cycles. Disable FK checks
+        # only while rebuilding this newly-created disposable SQLite database.
+        assert Path(engine.url.database).resolve() == (Path(TEMP.name) / "checkout.db").resolve()
+        with engine.connect() as connection:
+            connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+            Base.metadata.drop_all(connection)
+            Base.metadata.create_all(connection)
+            connection.commit()
+            connection.exec_driver_sql("PRAGMA foreign_keys=ON")
     with SessionLocal.begin() as db:
         db.add_all(Policy(name=f"طرح {months}", months=months, terms="شرایط قطعی آزمون", original_required=True) for months in (3, 4, 6, 9, 12))
     client = TestClient(app, follow_redirects=False)
@@ -91,6 +98,18 @@ def checkout(client, headers, identifier):
 def confirm(client, headers, identifier, quote, months=6, **changes):
     return client.post(f"/internal/customer/requests/{identifier}/confirm", headers=headers,
                        data={"months": months, "fingerprint": quote["fingerprint"], "accepted": "yes", **changes})
+
+
+
+def approve_capacity(identifier):
+    from services.admin.booking_review import selection_source
+    from services.admin.tour_rules import digest
+    from services.admin.models import now
+    from datetime import timedelta
+    with SessionLocal.begin() as db:
+        lead = db.get(TravelRequest, identifier)
+        db.add(Activity(actor="test-sales", action="availability.approved", target=identifier,
+                        detail=json.dumps({"source": digest(selection_source(db, lead)), "note": "capacity checked for test", "expires_at": (now()+timedelta(hours=24)).isoformat()})))
 
 
 def test_authoritative_checkout_idempotency_consent_and_access(client):
@@ -205,6 +224,8 @@ def test_hotel_group_stay_quote_and_foreign_inquiry(client):
     response = client.post("/internal/customer/hotel-requests", headers=headers, json=payload)
     assert response.status_code == 200, response.text
     identifier = response.json()["id"]
+    assert checkout(client, headers, identifier)["status"] == "needs_quote"
+    approve_capacity(identifier)
     quote = checkout(client, headers, identifier)
     assert quote["status"] == "ready" and quote["plans"][2]["cash"] == 18_000_000
     assert quote["details"]["hotel"]["stay"]["nights"] == 3
@@ -276,10 +297,12 @@ def test_tour_quotes_all_periods_preserve_per_person_group_rounding(client):
                 accepted_fingerprint=priced.json()["fingerprint"], submission_key=uuid4().hex)
     response = client.post("/internal/customer/tour-requests", headers=headers, json=data)
     assert response.status_code == 200, response.text
+    assert checkout(client, headers, response.json()["id"])["status"] == "needs_quote"
+    approve_capacity(response.json()["id"])
     quote = checkout(client, headers, response.json()["id"])
     assert quote["status"] == "ready" and quote["default_months"] == 9, quote
-    assert quote["plans"][3]["total"] == priced.json()["total"]["price"]
-    assert quote["plans"][3]["monthly_installment"] == priced.json()["per_person"]["monthly_installment"] * 2
+    assert quote["plans"][3]["total"] == priced.json()["settlement"]["total"]
+    assert quote["plans"][3]["monthly_installment"] == priced.json()["settlement"]["monthly_installment"]
     assert confirm(client, headers, response.json()["id"], quote, months=4).status_code == 200
 
 
@@ -386,3 +409,147 @@ def test_postgres_concurrent_confirm_creates_exactly_one_case(client, conflictin
         assert db.scalar(select(func.count()).select_from(Case)) == 1
         lead = db.get(TravelRequest, identifier)
         assert lead.case_id == next(r.json()["case_id"] for r in results if r.status_code == 200)
+
+
+# The booking flow retains the existing deposit -> cheque -> activation gate.
+def booking_tour(client, headers, currency="EUR", capacity=9):
+    details = dict(scope="international" if currency != "IRT" else "domestic", transport="flight", price_mode="configurable",
+        deposit_percent=30, monthly_interest_percent=2, default_months=12, price_basis="each person", price_source="synthetic",
+        price_valid_until="2030-12-31", service_amount=155, visa_mode="separate" if currency != "IRT" else "not_required",
+        visa_amount=80 if currency != "IRT" else 0, hotels=["booking-hotel"],
+        departures=[dict(external_id="D1", departure="2030-03-01", return_date="2030-03-08", capacity=capacity, availability="on_request")],
+        transport_options=[dict(external_id="T1", departure_id="D1", transport="flight", title="roundtrip", carrier_id="booking-carrier", amount=450, capacity=capacity, availability="available")],
+        hotel_options=[dict(external_id="H1", departure_id="D1", hotel_id="booking-hotel", room="double", nights=7, amount=595, capacity=capacity, availability="available")])
+    with SessionLocal.begin() as db:
+        db.add_all([Catalog(id="booking-hotel", kind="hotels", title="Synthetic hotel", status="published", details={"scope":details["scope"]}),
+                    Catalog(id="booking-carrier", kind="airlines", title="Synthetic carrier", status="published", details={"transport":"flight"}),
+                    Catalog(id="booking-tour", kind="tours", title="Synthetic tour", status="published", currency=currency, details=details)])
+    params = dict(departure="D1", transport="T1", hotel="H1", travelers=2, months=12)
+    priced = client.get("/api/public/tours/booking-tour/quote", params=params)
+    assert priced.status_code == 200, priced.text
+    response = client.post("/internal/customer/tour-requests", headers=headers, json=dict(tour_id="booking-tour", departure_id="D1", transport_id="T1", hotel_option_id="H1", travelers=2,
+        installment_months=12, accepted_fingerprint=priced.json()["fingerprint"], submission_key=uuid4().hex))
+    assert response.status_code == 200, response.text
+    return response.json()["id"], params
+
+
+def staff_session(client, role="owner"):
+    from services.admin.models import Staff, LoginSession, now
+    from services.admin.security import hash_token, COOKIE
+    from datetime import timedelta
+    token, csrf = uuid4().hex, uuid4().hex
+    with SessionLocal.begin() as db:
+        staff = Staff(username=uuid4().hex, name="Synthetic staff", role=role, password_hash="unused")
+        db.add(staff); db.flush()
+        db.add(LoginSession(token_hash=hash_token(token), staff_id=staff.id, csrf=csrf, expires_at=now()+timedelta(hours=1)))
+    client.cookies.set(COOKIE, token)
+    return csrf
+
+
+def test_booking_fx_capacity_custom_deposit_and_complete_issuance(client):
+    from services.admin.models import GatewayAttempt, Guarantee, ManagedFile, PassengerSubmission, now
+    headers = account()
+    identifier, params = booking_tour(client, headers)
+    assert checkout(client, headers, identifier)["capacity_review"]["status"] == "pending"
+    assert client.post(f"/admin/requests/{identifier}/availability", data={"decision":"approved"}).headers.get("location", "").startswith("/admin/login")
+    csrf = staff_session(client)
+    with SessionLocal() as db: version = db.get(TravelRequest, identifier).version
+    path = f"/admin/requests/{identifier}/availability"
+    body = dict(csrf=csrf, version=str(version), decision="approved", note="Supplier checked the exact selected rooms and flights")
+    assert client.post(path, data={**body, "csrf":"invalid"}).status_code == 403
+    assert client.post(path, data={**body, "version":"999"}).status_code == 409
+    assert client.post(path, data=body).status_code == 303
+    assert "نرخ" in checkout(client, headers, identifier)["message"]
+    with SessionLocal.begin() as db: db.add(Setting(key="exchange", value={"EUR":100_000, "USD":90_000, "TRY":3000, "updated_at":now().isoformat()}))
+    quotes = [client.get(f"/api/public/tours/booking-tour/quote", params={**params, "months":m, "deposit_percent":50}).json() for m in (3,4,6,9,12)]
+    assert len({q["settlement"]["monthly_installment"] for q in quotes}) == 5
+    for q in quotes:
+        value = q["settlement"]
+        assert value["total"] == value["down_payment"] + q["installment_months"] * value["monthly_installment"]
+    for percent in (30, 90):
+        result = client.get(f"/internal/customer/requests/{identifier}/checkout?deposit_percent={percent}", headers=headers).json()
+        assert result["status"] == "ready" and len(result["plans"]) == 5
+        for plan in result["plans"]:
+            assert plan["down_payment"] == 256_000_000 * percent // 100
+            assert plan["down_payment"] + plan["months"] * plan["monthly_installment"] == plan["total"]
+    response = client.get(f"/internal/customer/requests/{identifier}/checkout?deposit_percent=50", headers=headers)
+    quote = response.json()
+    assert quote["booking_flow"] and quote["status"] == "ready"
+    assert quote["plans"][2]["cash"] == 256_000_000
+    assert quote["plans"][2]["down_payment"] == 128_000_000
+    assert confirm(client, headers, identifier, quote, deposit_percent=29).status_code == 400
+    assert confirm(client, headers, identifier, quote, deposit_percent=91).status_code == 400
+    with SessionLocal.begin() as db: db.get(Setting,"exchange").value={"EUR":110_000,"updated_at":now().isoformat()}
+    assert confirm(client, headers, identifier, quote, deposit_percent=50).status_code == 409
+    quote=client.get(f"/internal/customer/requests/{identifier}/checkout?deposit_percent=50",headers=headers).json()
+    confirmed=confirm(client,headers,identifier,quote,deposit_percent=50)
+    assert confirmed.status_code == 200, confirmed.text
+    case_id=confirmed.json()["case_id"]
+    with SessionLocal() as db: total=db.get(Case,case_id).total
+    with SessionLocal.begin() as db: db.get(Setting,"exchange").value={"EUR":120_000,"updated_at":now().isoformat()}
+    assert checkout(client,headers,identifier)["status"] == "confirmed"
+    with SessionLocal() as db:
+        case=db.get(Case,case_id)
+        assert case.total==total and case.checkout_snapshot["service"]["tour"]["exchange"]["rate"]==110_000
+    assert client.post(f"/internal/customer/cases/{case_id}/passengers",headers=account(),data={}).status_code == 404
+    from services.admin.booking_review import passengers_before_payment
+    from fastapi import HTTPException
+    with SessionLocal() as db:
+        with pytest.raises(HTTPException): passengers_before_payment(db,db.get(Case,case_id))
+    people=[dict(person(),document_type="passport",document_number="X123450"+str(i),expiry="2031-01-01",latin_first_name="Guest",latin_last_name="Test") for i in range(2)]
+    pdf=b"%PDF-1.4\nsynthetic test document\n%%EOF"
+    response=client.post(f"/internal/customer/cases/{case_id}/passengers",headers=headers,data={"revision":"0","passengers":json.dumps(people)},
+        files=[("document_0",("guest0.pdf",pdf,"application/pdf")),("document_1",("guest1.pdf",pdf,"application/pdf"))])
+    assert response.status_code==200,response.text
+    with SessionLocal.begin() as db:
+        case=db.get(Case,case_id); passengers_before_payment(db,case)
+        payment=Payment(case_id=case_id,kind="deposit",amount=case.down_payment,reference=uuid4().hex,status="approved",approved_at=now())
+        db.add(payment);db.flush()
+        from datetime import timedelta
+        db.add(GatewayAttempt(case_id=case_id,submission_key=uuid4().hex,provider="test-verified",status="verified",amount=case.down_payment,expires_at=now()+timedelta(minutes=10),payment_id=payment.id))
+        case.state="awaiting_guarantee"
+        file_id=db.scalar(select(ManagedFile.id).where(ManagedFile.case_id==case_id))
+        guarantee=Guarantee(case_id=case_id,holder="Synthetic",national_id="0123456789",bank="test",sayad="1234567890123456",active_sayad="1234567890123456",amount=case.guarantee_amount,due="2030-04-01",beneficiary="test",file_id=file_id)
+        db.add(guarantee);db.flush();guarantee_id=guarantee.id;case.state="guarantee_review"
+    review_url=f"/admin/guarantees/{guarantee_id}/review"
+    form=dict(csrf=csrf,decision="approved",note="synthetic cheque verified",original="on",registry="on")
+    assert client.post(review_url,data=form).status_code==400
+    with SessionLocal() as db: case_version=db.get(Case,case_id).version
+    assert client.get("/admin/bookings").status_code==200
+    fulfilled=client.post(f"/admin/cases/{case_id}/fulfillment-review",data={"csrf":csrf,"version":case_version,"decision":"approved","note":"Hotel and return flights secured for these travelers"})
+    assert fulfilled.status_code==303,fulfilled.text
+    approved=client.post(review_url,data=form)
+    assert approved.status_code==303,approved.text
+    result=client.post(f"/admin/cases/{case_id}/passengers/review",data={"csrf":csrf,"revision":"1","decision":"approved","note":"Identity documents matched each named traveler"})
+    assert result.status_code==303,result.text
+    issued=client.post(f"/admin/cases/{case_id}/issue",data={"csrf":csrf,"passenger_revision":"1","reference":"TEST-BOOKING-1","document_mode":"group"},files={"file":("voucher.pdf",pdf,"application/pdf")})
+    assert issued.status_code==303,issued.text
+    portal=client.get("/internal/customer/cases",headers=headers).json()["cases"][0]
+    assert portal["booking_state"]=="issued" and len(portal["installments"])==6
+    assert portal["passenger_submission"]["issuance"]["issued"]
+    assert sum(i["amount"] for i in portal["installments"])+portal["down_payment"]==portal["total"]
+
+
+def test_booking_capacity_approval_expires_on_catalog_change(client):
+    headers=account(); identifier,_=booking_tour(client,headers,currency="IRT")
+    approve_capacity(identifier)
+    assert checkout(client,headers,identifier)["status"]=="ready"
+    with SessionLocal.begin() as db:
+        hotel=db.get(Catalog,"booking-hotel");hotel.details={**hotel.details,"body":"changed conditions"}
+    assert checkout(client,headers,identifier)["capacity_review"]["status"]=="expired"
+
+
+def test_booking_confirmed_capacity_cannot_be_sold_twice(client):
+    headers=account(); identifier,params=booking_tour(client,headers,currency="IRT",capacity=2)
+    approve_capacity(identifier)
+    prepared=checkout(client,headers,identifier)
+    first=confirm(client,headers,identifier,prepared)
+    assert first.status_code==200,first.text
+    second_headers=account()
+    price=client.get("/api/public/tours/booking-tour/quote",params=params).json()
+    response=client.post("/internal/customer/tour-requests",headers=second_headers,json=dict(tour_id="booking-tour",departure_id="D1",transport_id="T1",hotel_option_id="H1",travelers=2,installment_months=12,accepted_fingerprint=price["fingerprint"],submission_key=uuid4().hex))
+    assert response.status_code==200,response.text
+    second_id=response.json()["id"]
+    approve_capacity(second_id)
+    assert checkout(client,second_headers,second_id)["status"]=="needs_quote"
+    with SessionLocal() as db: assert db.scalar(select(func.count()).select_from(Case))==1

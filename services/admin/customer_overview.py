@@ -67,6 +67,8 @@ def customer_overview(db, customer):
                                pending_payments=pending, refunded=refunded,
                                pending_refunds=sum(r.amount for r in refunds if r.status in {"pending", "approved"})).items():
             if not demo: summary[key] += value
+        people = passenger_payload(db, case)
+        people_ready = not (case.checkout_snapshot or {}).get("booking_flow") or people["status"] not in {"missing", "correction"}
         records.append(dict(
             id=case.id, code=case.code, title=case.title, state=case.state, state_label=STATES[case.state],
             buyer=dict(name=customer.name, phone=customer.phone),
@@ -75,7 +77,7 @@ def customer_overview(db, customer):
             checkout_snapshot=case.checkout_snapshot, activated_at=timestamp(case.activated_at),
             service_details=service_details(case),
             gateway={**gateway_metadata(), "status": "review" if gateway_review else attempts[0].status if attempts else None},
-            can_pay_deposit=checkout and not requires_confirmation and case.state == "awaiting_deposit" and not received and not gateway_review,
+            can_pay_deposit=checkout and not requires_confirmation and case.state == "awaiting_deposit" and not received and not gateway_review and people_ready,
             can_upload_guarantee=case.state in {"awaiting_guarantee", "correction", "guarantee_rejected"} and received >= case.down_payment,
             created_at=timestamp(case.created_at), contract_accepted_at=timestamp(case.contract_accepted_at),
             total=case.total, down_payment=case.down_payment, fee=case.fee, months=case.months,
@@ -93,7 +95,7 @@ def customer_overview(db, customer):
             refunds=[dict(amount=r.amount, status=r.status, reason=r.reason, reference=r.reference,
                           created_at=timestamp(r.created_at)) for r in refunds],
             files=[dict(id=f.id, name=f.name) for f in grouped[ManagedFile][case.id]],
-            travel_date=case.travel_date, travel_snapshot=case.travel_snapshot, passenger_submission=passenger_payload(db, case)))
+            travel_date=case.travel_date, travel_snapshot=case.travel_snapshot, passenger_submission=people))
     summary["cases"] = len(cases)
     summary["next_due"] = min(future_due, default=None)
     bank = db.get(Setting, "bank")

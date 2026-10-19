@@ -23,6 +23,8 @@ def simulate_deposit(db, case, actor, accepted):
     case = lock_case(db, case.id)
     if not is_checkout_case(case) or not case.checkout_snapshot.get("accepted_at") or case.checkout_snapshot.get("awaiting_consent"):
         fail("ابتدا مشتری باید شرایط خرید را تأیید کند.")
+    from .booking_review import passengers_before_payment
+    passengers_before_payment(db, case)
     identifier = hashlib.sha256(("demo-deposit:"+case.id).encode()).hexdigest()[:32]
     existing = db.get(GatewayAttempt, identifier)
     if existing and existing.status == "simulated" and existing.payment_id:

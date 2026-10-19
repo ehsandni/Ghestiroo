@@ -155,27 +155,35 @@ def bus_quotes(db, lead):
     return plans, snapshots, legs[0]["offer"]["id"], source["quote"].get("months", 6)
 
 
-def tour_quotes(db, lead):
+def tour_quotes(db, lead, deposit_percent=None):
     from .tour_rules import quote, require_tour
     source = lead.tour_details
     locked_catalog(db, [source["tour_id"]])
     product = require_tour(db, source["tour_id"])
-    if product.currency != "IRT": fail("قیمت تور ارزی باید ابتدا به پیشنهاد قطعی تومانی تبدیل شود.")
     identifiers = list(product.details.get("hotels", []))
     identifiers += [row[key] for row in product.details.get("transport_options", []) for key in ("carrier_id", "return_carrier_id") if row.get(key)]
     locked_catalog(db, identifiers)
     plans, snapshots = [], {}
     for months in INSTALLMENT_MONTHS:
         result = quote(db, product, {"departure_id": source["departure"]["id"], "transport_id": source["transport"]["id"],
-                                    "hotel_option_id": source["hotel"]["id"], "travelers": lead.travelers, "installment_months": months})
-        if result["availability"] != "available": fail("ظرفیت تور انتخابی باید ابتدا توسط کارشناس تأیید شود.")
+                                    "hotel_option_id": source["hotel"]["id"], "travelers": lead.travelers, "installment_months": months, "deposit_percent": deposit_percent})
+        # The parent catalog row is locked. Concurrent confirmations therefore
+        # cannot both consume the same finite allocation in this catalog.
+        if not plans:
+            held = list(db.scalars(select(Case).where(Case.product_id == product.id, Case.state != "cancelled")))
+            for key in ("departure", "transport", "hotel"):
+                capacity = result[key]["capacity"]
+                used = sum(case.traveler_count for case in held if (case.travel_snapshot or {}).get("tour", {}).get(key, {}).get("id") == result[key]["id"])
+                if capacity is not None and used + lead.travelers > capacity:
+                    fail("ظرفیت این گزینه در خریدهای دیگر استفاده شده است؛ بررسی دوباره ظرفیت لازم است.")
         require_same_itinerary(source["departure"], result["departure"], ("date", "return_date"))
-        plans.append(normalized({**result["total"], "months": months}, cash=result["total"]["cash_price"]))
+        if not result["settlement"]: fail("ابتدا نرخ تبدیل ارز به تومان در پنل ثبت شود.")
+        plans.append(normalized(result["settlement"]))
         snapshots[months] = {"scope": product.details["scope"], "transport": result["transport"]["transport"], "tour": result}
     return plans, snapshots, product.id, source["installment_months"]
 
 
-def hotel_quotes(db, lead):
+def hotel_quotes(db, lead, deposit_percent=None):
     from .hotel_rules import public_rooms, stay_values
     event = db.scalar(select(Activity).where(Activity.target == lead.id, Activity.action == "hotel.requested").order_by(Activity.created_at))
     if not event: fail("انتخاب هتل نیازمند پیشنهاد قطعی کارشناس است.")
@@ -185,12 +193,25 @@ def hotel_quotes(db, lead):
     product = rows[0]
     stay = stay_values(**{key: source["stay"][key] for key in ("checkin", "checkout", "rooms", "guests")})
     room = next((row for row in public_rooms(product.details, stay) if row["external_id"] == source["room"]["external_id"]), None)
-    if not room or not room["requestable"] or room["availability"] != "available" or not room["plans"] or room["currency"] != "IRT":
-        fail("اتاق انتخابی به تأیید ظرفیت یا پیشنهاد قطعی تومانی نیاز دارد.")
-    plans = [normalized(plan) for plan in room["plans"]]
+    if not room or not room["requestable"] or not room["plans"]:
+        fail("اتاق انتخابی به تأیید ظرفیت یا نرخ قطعی نیاز دارد.")
+    offer = next(row for row in product.details["room_offers"] if row["external_id"] == room["external_id"])
+    if offer.get("availability") == "available":
+        used = 0
+        for case in db.scalars(select(Case).where(Case.product_id == product.id, Case.state != "cancelled")):
+            previous = (case.travel_snapshot or {}).get("hotel", {})
+            dates = previous.get("stay", {})
+            if previous.get("room", {}).get("external_id") == room["external_id"] and dates.get("checkin", "9999") < stay["checkout"] and dates.get("checkout", "") > stay["checkin"]:
+                used += dates.get("rooms", 0)
+        if used + stay["rooms"] > offer.get("rooms_available", 0): fail("اتاق کافی در این بازه در خریدهای دیگر باقی نمانده است.")
+    from .exchange import deposit, settlement
+    percent = deposit(deposit_percent, product.details.get("deposit_percent", 30))
+    settlements = {row["months"]: settlement(db, row["cash"], room["currency"], percent, product.details.get("monthly_interest_percent", 6), row["months"]) for row in room["plans"]}
+    plans = [normalized(row) for row in settlements.values()]
     snapshot = {"scope": product.details["scope"], "hotel": {"id": product.id, "title": product.title, "version": product.version,
-                "room": room, "stay": stay, "rules": product.details.get("rules", ""), "refund_rules": product.details.get("refund_rules", ""), "local_charges": product.details.get("local_charges", "")}}
-    return plans, {p["months"]: snapshot for p in plans}, product.id, (source.get("quote") or {}).get("months", 6)
+                "room": room, "stay": stay, "rules": product.details.get("rules", ""), "refund_rules": product.details.get("refund_rules", ""), "local_charges": product.details.get("local_charges", "")},
+                "settlement": settlement(db, room["plans"][0]["cash"], room["currency"], percent, product.details.get("monthly_interest_percent", 6), plans[0]["months"])}
+    return plans, {p["months"]: {**snapshot, "settlement": settlements[p["months"]]} for p in plans}, product.id, (source.get("quote") or {}).get("months", 6)
 
 
 def request_info(lead):
@@ -228,7 +249,7 @@ def original_selection(db, lead):
     return {}
 
 
-def build_checkout(db, lead):
+def build_checkout(db, lead, deposit_percent=None):
     response = {"request": request_info(lead), "status": "needs_quote", "plans": [], "default_months": 6, "currency": "IRT", "fingerprint": ""}
     snapshots, product_id = {}, None
     if lead.kind != "travel" or lead.status == "closed":
@@ -257,11 +278,21 @@ def build_checkout(db, lead):
         response.update(status="ready", case_id=case.id, plans=[plan], default_months=case.months, details=service_snapshot)
         response["fingerprint"] = digest({"response": response, "case_version": case.version, "request_version": lead.version})
         return response, {case.months: service_snapshot}, case.product_id
+    from .booking_review import review
+    db.scalar(select(Setting).where(Setting.key == "exchange").with_for_update().execution_options(populate_existing=True))
+    capacity_review = review(db, lead)
+    if capacity_review and capacity_review["status"] != "approved":
+        return {**response, "capacity_review": capacity_review, "message": "ظرفیت و امکان تأمین سفر باید ابتدا توسط کارشناس تأیید شود. نتیجه از همین صفحه و درخواست‌های من قابل پیگیری است."}, {}, None
+    if capacity_review:
+        from .exchange import deposit
+        response["deposit_percent"] = deposit(deposit_percent)
+        response["capacity_review"] = capacity_review
+        response["booking_flow"] = True
     calculator = {"flight": flight_quotes, "train": train_quotes, "bus": bus_quotes, "tour": tour_quotes, "hotel": hotel_quotes}.get(lead.service)
     if not calculator or (lead.service != "hotel" and not getattr(lead, lead.service + "_details", None)):
         return {**response, "message": "کارشناس باید قیمت و شرایط قطعی تومانی این درخواست را ثبت کند؛ پس از آماده‌شدن پیشنهاد، تأیید خرید از همین صفحه انجام می‌شود."}, snapshots, product_id
     try:
-        plans, snapshots, product_id, default_months = calculator(db, lead)
+        plans, snapshots, product_id, default_months = calculator(db, lead, response["deposit_percent"]) if capacity_review else calculator(db, lead)
     except HTTPException as error:
         if error.status_code not in {400, 404, 409, 410}: raise
         return {**response, "message": str(error.detail)}, {}, None
@@ -289,15 +320,18 @@ def build_checkout(db, lead):
         return {**response, "message": "طرح اقساط فعال برای این انتخاب وجود ندارد؛ با پشتیبانی تماس بگیرید."}, {}, None
     selected = default_months if any(p["months"] == default_months for p in accepted) else accepted[0]["months"]
     response.update(status="ready", plans=accepted, default_months=selected, details=snapshots[selected])
+    if capacity_review:
+        travel = snapshots[selected]
+        response["exchange"] = travel.get("tour", {}).get("exchange") or travel.get("settlement", {}).get("exchange")
     response["fingerprint"] = digest({"response": response, "request_version": lead.version, "snapshots": snapshots, "config": config})
     return response, snapshots, product_id
 
 
-def confirm_checkout(db, customer, lead, months, fingerprint, accepted):
+def confirm_checkout(db, customer, lead, months, fingerprint, accepted, deposit_percent=None):
     # The owned request is locked by the caller. Its unique case_id mapping and
     # versioned update make network retries converge on the same purchase.
     if accepted != "yes": fail("پیش از تأیید، شرایط خرید و چک ضمانت را مطالعه و قبول کنید.")
-    response, snapshots, product_id = build_checkout(db, lead)
+    response, snapshots, product_id = build_checkout(db, lead, deposit_percent)
     if response["status"] == "confirmed":
         case = db.get(Case, response["case_id"])
         previous = case.checkout_snapshot or {}
@@ -312,7 +346,9 @@ def confirm_checkout(db, customer, lead, months, fingerprint, accepted):
     actor = "customer:" + customer.external_user_id
     snapshot = {"version": 1, "source_request_id": lead.id, "accepted_at": now().isoformat(), "quote": deepcopy(plan),
                 "terms": plan["terms"], "request": request_info(lead), "first_due_rule": FIRST_DUE_RULE,
-                "fingerprint": fingerprint, "service": deepcopy(snapshots[months])}
+                "fingerprint": fingerprint, "service": deepcopy(snapshots[months]),
+                "booking_flow": response.get("booking_flow", False), "deposit_percent": response.get("deposit_percent"),
+                "capacity_review": response.get("capacity_review")}
     if lead.case_id:
         case = db.get(Case, lead.case_id)
         # Record the original manual due date for audit without pretending it
@@ -344,17 +380,19 @@ def confirm_checkout(db, customer, lead, months, fingerprint, accepted):
 
 def register_checkout_routes(app):
     @app.get("/internal/customer/requests/{request_id}/checkout")
-    def checkout(request_id: str, request: Request, db=Depends(session, scope="function")):
+    def checkout(request_id: str, request: Request, deposit_percent: int | None = None, db=Depends(session, scope="function")):
         customer = portal_customer(request, db)
         lead = owned_request(db, customer, request_id)
-        return build_checkout(db, lead)[0]
+        return build_checkout(db, lead, deposit_percent)[0]
 
     @app.post("/internal/customer/requests/{request_id}/confirm")
     async def confirm(request_id: str, request: Request, db=Depends(session, scope="function")):
         customer = portal_customer(request, db)
         lead = owned_request(db, customer, request_id)
-        data = await request.form(max_files=0, max_fields=3, max_part_size=4096)
-        if set(data) - {"months", "fingerprint", "accepted"}: fail("فیلد تأیید خرید معتبر نیست.")
+        data = await request.form(max_files=0, max_fields=4, max_part_size=4096)
+        if set(data) - {"months", "fingerprint", "accepted", "deposit_percent"}: fail("فیلد تأیید خرید معتبر نیست.")
         try: months = int(data.get("months", ""))
         except (TypeError, ValueError): fail("دوره اقساط معتبر انتخاب کنید.")
-        return confirm_checkout(db, customer, lead, months, data.get("fingerprint"), data.get("accepted"))
+        try: percent = int(data["deposit_percent"]) if data.get("deposit_percent") else None
+        except (TypeError, ValueError): fail("درصد پیش‌پرداخت معتبر نیست.")
+        return confirm_checkout(db, customer, lead, months, data.get("fingerprint"), data.get("accepted"), percent)

@@ -8,6 +8,7 @@ from fastapi import HTTPException
 from .models import Catalog
 from .finance import fail
 from .flight_pricing import FLIGHT_PERIODS, MAX_AMOUNT, flight_plans
+from .exchange import deposit, conversion, settlement
 
 IDENTIFIER = re.compile(r"[A-Za-z0-9_-]{1,100}")
 STATES = {"available", "on_request", "sold_out", "closed"}
@@ -191,13 +192,19 @@ def quote(db, tour, selection):
     breakdown = dict(hotel=hotel["amount"], transport=transport["amount"], services=tour.details.get("service_amount", 0), visa=config["visa"]["amount"])
     cash = amount(sum(breakdown.values()), True)
     breakdown["cash_price"] = cash
-    plan = next(p for p in flight_plans(dict(cash_price=cash, deposit_percent=tour.details["deposit_percent"], monthly_interest_percent=tour.details["monthly_interest_percent"])) if p["months"] == months)
+    percent = deposit(selection.get("deposit_percent"), tour.details["deposit_percent"])
+    plan = next(p for p in flight_plans(dict(cash_price=cash, deposit_percent=percent, monthly_interest_percent=tour.details["monthly_interest_percent"])) if p["months"] == months)
     person = dict(cash_price=cash, **{key: plan[key] for key in ("down_payment", "monthly_installment", "price")})
     total = {key: amount(value * travelers, True) for key, value in person.items()}
     result = dict(tour_id=tour.id, version=tour.version, currency=tour.currency, departure=departure, transport=transport, hotel=hotel,
                   travelers=travelers, installment_months=months, price_basis=config["price_basis"], valid_until=config["valid_until"],
                   availability="available" if all(row["availability"] == "available" for row in (departure, transport, hotel)) else "on_request",
-                  breakdown=breakdown, per_person=person, total=total)
+                  breakdown=breakdown, per_person=person, total=total, deposit_percent=percent,
+                  exchange=conversion(db, tour.currency), settlement=None)
+    if result["exchange"]:
+        result["settlement"] = settlement(db, cash * travelers, tour.currency, percent, tour.details["monthly_interest_percent"], months)
+        if tour.currency == "IRT":
+            result["settlement"].update(cash=total["cash_price"], down_payment=total["down_payment"], monthly_installment=total["monthly_installment"], total=total["price"])
     # Include linked versions in the fingerprint, but never publish internal sources.
     linked_ids = [hotel["hotel_id"]]
     selected_transport = next(row for row in tour.details["transport_options"] if row["external_id"] == transport["id"])

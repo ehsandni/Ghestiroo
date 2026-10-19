@@ -17,8 +17,8 @@ export class TourDetailPage {
     this.periods = page.getByRole("group", { name: "۴. برنامه اقساط", exact: true });
     this.travelers = page.getByLabel("تعداد مسافران تور", { exact: true });
     this.quote = page.getByLabel("خلاصه قیمت تور", { exact: true });
-    this.request = page.getByRole("button", { name: "ثبت درخواست این تور", exact: true });
-    this.acceptance = page.getByRole("checkbox", { name: "انتخاب‌ها و برنامه پرداخت نمایش‌داده‌شده را بررسی کردم.", exact: true });
+    this.request = page.getByRole("button", { name: "بررسی ظرفیت و ادامه خرید", exact: true });
+    this.acceptance = page.getByRole("checkbox", { name: "انتخاب‌های سفر و برآورد پرداخت را بررسی کردم.", exact: true });
   }
 
   async open(id = "tour-10", query = "") {
