@@ -4,11 +4,12 @@ import styles from "./requests.module.css";
 import { PassengerList } from "./passenger-list";
 
 export type PassengerSubmission = { count: number; passport_required: boolean; revision: number; status: string; note: string; passengers: Record<string, string>[];
+  can_edit_before_payment?: boolean;
   issuance?: { issued: boolean; reference: string; issued_at?: string; documents: { passenger_index: number; passenger: Record<string, string>; reference: string; file_id: string | null; shared: boolean }[] } };
 type Props = { id: string; state: string; bookingState: string; data: PassengerSubmission; busy: boolean; submit: (event: FormEvent<HTMLFormElement>, id: string, action: string) => Promise<void> };
 
 export function PassengerDetails({ id, state, bookingState, data, busy, submit }: Props) {
-  const canEdit = ["approved", "contracted", "settled"].includes(state) && bookingState === "pending" && ["missing", "correction"].includes(data.status);
+  const canEdit = (data.can_edit_before_payment || ["approved", "contracted", "settled"].includes(state)) && bookingState === "pending" && ["missing", "correction"].includes(data.status);
   const labels: Record<string, string> = { missing: "اطلاعات هنوز ارسال نشده", pending: "منتظر بررسی واحد عملیات", approved: "اطلاعات مسافران تأیید شد", correction: "نیازمند اصلاح اطلاعات" };
   function send(event: FormEvent<HTMLFormElement>) {
     const form = event.currentTarget, fields = new FormData(form);

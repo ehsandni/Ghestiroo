@@ -383,6 +383,8 @@ async def issue(request:Request,case_id:str,db=Depends(session,scope="function")
     user,data=await form_data(request,db,"operations"); case=lock_case(db,case_id)
     if is_demo_case(case): fail("پرونده آزمایشی است؛ صدور واقعی بلیط یا واچر مجاز نیست.")
     if not case.financial_approved_by or not case.contract_accepted_at or case.booking_state!="pending" or case.state not in {"contracted","settled"}: fail("صدور به تأیید مالی و پذیرش قرارداد توسط خود مشتری نیاز دارد.")
+    from .booking_review import final_review_required
+    final_review_required(case)
     passengers=latest_passengers(db,case)
     if not passengers or passengers.status!="approved" or len(passengers.passengers)!=case.traveler_count: fail("اطلاعات و مدارک تمام مسافران باید توسط عملیات تأیید شود.")
     reference=await record_issuance(db,case,passengers,data)
@@ -618,6 +620,7 @@ async def pricing_save(request:Request,db=Depends(session,scope="function")):
     user,data=await form_data(request,db,"finance")
     if data.get("section")=="currency":
         value={key:integer(data.get(key)) for key in ["USD","EUR","TRY"]}
+        if any(n > 1_000_000_000 for n in value.values()): fail("نرخ ارز خارج از محدوده مجاز است.")
         value["updated_at"]=now().isoformat(); item=db.get(Setting,"exchange")
         if item: item.value=value
         else: db.add(Setting(key="exchange",value=value))
@@ -951,3 +954,10 @@ register_editor(app)
 from .checkout import register_checkout_routes
 register_checkout_routes(app)
 register_companies(app, redirect)
+from .booking_review import register_booking_review, review as capacity_review
+register_booking_review(app, redirect, render)
+from .exchange import rates as exchange_rates
+
+@app.get("/api/public/exchange-rates")
+def public_exchange(db=Depends(session,scope="function")):
+    return JSONResponse(exchange_rates(db), headers={"Cache-Control":"no-store"})

@@ -84,6 +84,8 @@ async def start_payment(db, case, submission_key, actor):
         fail("ابتدا خلاصه خرید و شرایط اقساط را تأیید کنید.")
     if not isinstance(submission_key, str) or not re.fullmatch(r"[A-Za-z0-9-]{16,64}", submission_key):
         fail("شناسه تلاش پرداخت معتبر نیست.")
+    from .booking_review import passengers_before_payment
+    passengers_before_payment(db, case)
     provider = get_provider()
     if not provider.available: raise HTTPException(503, UNAVAILABLE)
     if case.state != "awaiting_deposit" or deposited(db, case):

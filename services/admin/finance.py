@@ -41,6 +41,8 @@ def activate_checkout(db, user, case):
     from .catalog import PERMISSIONS
     if "approve" not in PERMISSIONS.get(user.role, set()):
         raise HTTPException(403, "تأیید نهایی خرید به دسترسی تأیید مالی نیاز دارد.")
+    from .booking_review import final_review_required
+    final_review_required(case)
     snapshot = case.checkout_snapshot
     if snapshot.get("first_due_rule") != "one_calendar_month_after_guarantee_approval":
         fail("قاعده سررسید این خرید ثبت نشده است.")

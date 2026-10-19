@@ -75,3 +75,8 @@
   .terms dd { font-size: 12px; max-width: 60%; }
   .months { gap: 8px; }
 }
+.depositChoice { margin-block: 24px; padding: 20px; background: #faf4f6; border: 1px solid #ecdfe4; border-radius: 16px; }
+.depositChoice label { display: flex; align-items: center; justify-content: space-between; gap: 15px; font-weight: 650; }
+.depositChoice input[type="number"] { max-width: 90px; min-height: 44px; border: 1px solid #d8c5cc; border-radius: 9px; background: white; padding: 10px; font: inherit; }
+.depositChoice input[type="range"] { width: 100%; direction: ltr; margin-top: 20px; accent-color: #a70a43; min-height: 25px; }
+.depositChoice p { font-size: 12px; color: #657084; line-height: 1.9; }.depositChoice strong { font-size: 14px; color: #9c1949; }

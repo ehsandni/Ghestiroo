@@ -1,0 +1,8 @@
+{% if case.checkout_snapshot and case.checkout_snapshot.get('booking_flow') %}{% set review=case.checkout_snapshot.get('fulfillment_review',{}) %}
+<section class="panel"><h2>بررسی تأمین سفر پس از پیش‌پرداخت</h2>
+<span class="badge">{{ {'approved':'تأمین تأیید شد','rejected':'تأمین تأیید نشد؛ تعیین تکلیف وجه لازم است'}.get(review.get('status'),'منتظر بررسی عملیات') }}</span>{% if review.note %}<p>{{ review.note }}</p>{% endif %}
+{% if received>=case.down_payment and can(user,'operations') and case.booking_state=='pending' and not case.activated_at and case.state!='cancelled' %}<form method="post" action="/admin/cases/{{ case.id }}/fulfillment-review" class="form-grid spaced">{{ token() }}<input type="hidden" name="version" value="{{ case.version }}"><label class="wide">نتیجه تطبیق و تأمین هتل و سفر<textarea name="note" required minlength="5" maxlength="1000" rows="3"></textarea></label><div class="wide row-actions"><button class="button success" name="decision" value="approved">تأیید تأمین برای ادامه مالی</button><button class="button danger" name="decision" value="rejected">عدم امکان تأمین؛ ارجاع برای تعیین تکلیف</button></div></form>{% elif received<case.down_payment %}<p class="muted">پس از ثبت پیش‌پرداخت، بررسی تأمین نهایی باز می‌شود.</p>{% endif %}
+</section>
+{% set fx=case.travel_snapshot.get('tour',{}).get('exchange') or case.travel_snapshot.get('settlement',{}).get('exchange') %}
+{% if fx and fx.currency!='IRT' %}<section class="panel"><h3>نرخ ارز ثابت این خرید</h3><p>هر {{ fx.currency }} = {{ fx.rate|money }} تومان · زمان نرخ {{ fx.updated_at }}</p><p class="muted">این نرخ در لحظه تأیید خرید ثبت شده؛ تغییر نرخ کاتالوگ مبلغ پرونده را عوض نمی‌کند.</p></section>{% endif %}
+{% endif %}

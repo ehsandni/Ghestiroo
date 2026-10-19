@@ -11,7 +11,8 @@ export function selectionFor(config: TourConfiguration, query: Query): TourSelec
   const hotels = config.hotels.filter(h => h.departure_id === departure && (!h.transport_id || h.transport_id === transport) && eligible(h));
   const hotel = transport ? hotels.find(h => h.id === query.hotel)?.id || (hotels.length === 1 ? hotels[0].id : "") : "";
   const months = config.months.find(m => String(m) === query.months) || config.default_months;
-  return { departure, transport, hotel, months, travelers: count };
+  const percent = Number(query.deposit_percent);
+  return { departure, transport, hotel, months, travelers: count, ...(Number.isInteger(percent) && percent >= 30 && percent <= 90 ? { deposit_percent: percent } : {}) };
 }
 
 export function selectionQuery(selection: TourSelection) {
