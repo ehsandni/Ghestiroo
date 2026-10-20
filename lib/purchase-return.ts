@@ -7,7 +7,7 @@ const searchKeys = new Set([
   "company", "terminalFrom", "terminalTo", "vehicle", "time", "availability", "service", "months", "return_service",
   "type", "currency", "page", "date_until", "nights", "stars", "board", "down_budget",
   "until", "downBudget", "available", "priced", "duration", "direct",
-  "rooms", "room", "deposit_percent",
+  "rooms", "room", "deposit_percent", "deposit_amount", "deposit_cash", "payment_mode",
 ]);
 
 /** Retain travel choices, never credentials, personal fields or an external destination. */

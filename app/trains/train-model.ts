@@ -45,6 +45,7 @@ export type Extra = {
   conditions: string;
 };
 export type Offer = {
+  interest_bps?: number;
   discovery_image?: string;
   featured?: boolean;
   id: string;

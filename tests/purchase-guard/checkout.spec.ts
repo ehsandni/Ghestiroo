@@ -15,7 +15,7 @@ const plans = [3, 6, 12].map(months => {
     terms: "اولین قسط یک ماه پس از تأیید چک سررسید می‌شود. اصل چک باید تحویل داده شود. تأیید خرید به معنی صدور قطعی بلیط نیست." };
 });
 const quote = { request: { id: requestId, title: "خرید آزمایشی تور کیش", service: "tour", destination: "کیش", travel_date: "2030-01-15", travelers: 2 },
-  status: "ready", plans, default_months: 6, fingerprint: "approved-quote-fingerprint", currency: "IRT" };
+  status: "ready", payment_choice_enabled:true, deposit_adjustable:true, plans, default_months: 6, fingerprint: "approved-quote-fingerprint", currency: "IRT" };
 function purchase(): FinanceCase {
   return { id: caseId, code: "QR-TEST-CHECKOUT", title: quote.request.title, state: "awaiting_deposit", state_label: "در انتظار پیش‌پرداخت",
     total: plans[2].total, down_payment: 3_000_000, fee: 0, months: 12, guarantee_amount: plans[2].guarantee_amount,
@@ -31,7 +31,7 @@ test("term selection requires fresh consent and persists into unpaid without a f
   await purchaseAccount(page, "complete");
   let cases: FinanceCase[] = [];
   await finance(page, () => cases);
-  await page.route(`**/api/finance/requests/${requestId}/checkout`, route => route.fulfill({ json: quote }));
+  await page.route(`**/api/finance/requests/${requestId}/checkout?*`, route => route.fulfill({ json: quote }));
   await page.route(`**/api/finance/requests/${requestId}/confirm`, route => {
     expect(route.request().postData()).toContain('name="months"\r\n\r\n12');
     expect(route.request().postData()).toContain(quote.fingerprint);
@@ -44,7 +44,7 @@ test("term selection requires fresh consent and persists into unpaid without a f
   const confirmation = page.getByRole("button", { name: "تأیید خرید و ادامهٔ پیش‌پرداخت" });
   await expect(confirmation).toBeDisabled();
   await page.getByRole("checkbox").check();
-  await page.locator('input[name="months"][value="12"]').check();
+  await page.getByRole("button",{name:"۱۲ ماه",exact:true}).click();
   await expect(page.getByRole("checkbox")).not.toBeChecked();
   await expect(page.getByRole("complementary", { name: "خلاصهٔ مبلغ خرید" })).toContainText("۱۳٬۸۰۰٬۰۰۰ تومان");
   await page.getByRole("checkbox").check();
@@ -103,7 +103,7 @@ test("verified payment permits cheque upload, correction remains unpaid, approva
 test("missing or changed quotes cannot be confirmed and exact manual quotes handle null cash", async ({ page }) => {
   await purchaseAccount(page, "complete");
   let stale = false;
-  await page.route(`**/api/finance/requests/${requestId}/checkout`, route => route.fulfill({ json: stale ? { ...quote, status: "needs_quote", plans: [], message: "قیمت باید توسط کارشناس تعیین شود." }
+  await page.route(`**/api/finance/requests/${requestId}/checkout?*`, route => route.fulfill({ json: stale ? { ...quote, status: "needs_quote", plans: [], message: "قیمت باید توسط کارشناس تعیین شود." }
     : { ...quote, plans: [{ ...plans[1], cash: null, last_installment: plans[1].monthly_installment + 1 }], default_months: 6 } }));
   await page.route(`**/api/finance/requests/${requestId}/confirm`, route => { stale = true; return route.fulfill({ status: 409, json: { detail: "قیمت تغییر کرده است؛ دوباره بررسی کنید." } }); });
   await page.goto(`/checkout/${requestId}`);
@@ -154,7 +154,7 @@ test("an unaccepted staff proposal cannot bypass confirmation when checkout is u
   const current = purchase();
   Object.assign(current, { stage: "confirmation", requires_confirmation: true, request_id: requestId, can_pay_deposit: false });
   await finance(page, () => [current]);
-  await page.route(`**/api/finance/requests/${requestId}/checkout`, route => route.fulfill({ status: 503, json: { detail: "ارتباط بخش مالی موقتاً برقرار نیست." } }));
+  await page.route(`**/api/finance/requests/${requestId}/checkout?*`, route => route.fulfill({ status: 503, json: { detail: "ارتباط بخش مالی موقتاً برقرار نیست." } }));
   await page.goto("/dashboard?section=unpaid");
   await expect(page.getByRole("button", { name: "ورود به درگاه و پرداخت پیش‌پرداخت" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "پذیرش قرارداد و درخواست رزرو" })).toHaveCount(0);
@@ -165,7 +165,7 @@ test("an unaccepted staff proposal cannot bypass confirmation when checkout is u
 
 test("compact checkout keeps details and full terms accessible without repeating its overview", async ({ page }) => {
   await purchaseAccount(page, "complete");
-  await page.route(`**/api/finance/requests/${requestId}/checkout`, route => route.fulfill({ json: {
+  await page.route(`**/api/finance/requests/${requestId}/checkout?*`, route => route.fulfill({ json: {
     ...quote, request: { ...quote.request, service: "flight", title: "پرواز تهران به مشهد", destination: "مشهد" },
     details: { scope: "domestic", flight: { origin: "تهران", destination_text: "مشهد", departure: "2030-01-15", time: "07:40", flight_number: "IR3496", class: "economy", luggage: 20 },
       flight_intake: { passengers: [{ first_name: "مسافر", last_name: "آزمایشی", document_number: "PRIVATE_DOCUMENT" }] } },

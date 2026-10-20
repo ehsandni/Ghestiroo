@@ -18,6 +18,11 @@ export async function readTourPublicResponse(id: string, kind: "configuration" |
         if (values.length !== 1 || values[0].length > 100) return tourReply("انتخاب‌های سفر کامل یا معتبر نیست.", 400);
         url.searchParams.set(key, values[0]);
       }
+      if (search.has("deposit_amount")) {
+        const amount = search.get("deposit_amount") || "";
+        if (search.getAll("deposit_amount").length !== 1 || !/^[1-9]\d{0,12}$/.test(amount) || Number(amount)>9_000_000_000_000) return tourReply("مبلغ پیش‌پرداخت معتبر نیست.", 400);
+        url.searchParams.set("deposit_amount", amount);
+      }
       if (search.has("deposit_percent")) {
         if (search.getAll("deposit_percent").length !== 1 || !/^(?:[3-8]\d|90)$/.test(search.get("deposit_percent") || "")) return tourReply("پیش‌پرداخت باید بین ۳۰ تا ۹۰ درصد باشد.", 400);
         url.searchParams.set("deposit_percent", search.get("deposit_percent")!);
@@ -29,7 +34,7 @@ export async function readTourPublicResponse(id: string, kind: "configuration" |
         url.searchParams.set("party",JSON.stringify(result.data));
       }
     }
-    const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(8000), redirect: "error" });
+    const response = await fetch(url, { headers:{Accept:"application/json"}, cache: "no-store", signal: AbortSignal.timeout(8000), redirect: "error" });
     const payload: unknown = await response.json();
     if (!response.ok) {
       if (![400, 404, 409, 410, 422, 429].includes(response.status)) return tourReply("دریافت اطلاعات تور موقتاً انجام نشد. دوباره تلاش کنید.", 503);

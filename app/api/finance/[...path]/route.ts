@@ -41,7 +41,13 @@ async function forward(request: Request, context: { params: Promise<{ path: stri
         if (!["cash", "installments"].includes(mode)) return Response.json({ detail: "روش پرداخت معتبر نیست." }, { status: 400 });
         target.searchParams.set("payment_mode", mode);
       }
-      const percent = new URL(request.url).searchParams.get("deposit_percent");
+      const search = new URL(request.url).searchParams;
+      const amount = search.get("deposit_amount");
+      if (amount !== null) {
+        if (search.getAll("deposit_amount").length !== 1 || !/^[1-9]\d{0,12}$/.test(amount) || Number(amount) > 9_000_000_000_000) return Response.json({ detail: "مبلغ پیش‌پرداخت معتبر نیست." }, { status: 400 });
+        target.searchParams.set("deposit_amount", amount);
+      }
+      const percent = search.get("deposit_percent");
       if (percent !== null) {
         if (!/^(?:[3-8]\d|90)$/.test(percent)) return Response.json({ detail: "پیش‌پرداخت باید بین ۳۰ تا ۹۰ درصد باشد." }, { status: 400 });
         target.searchParams.set("deposit_percent", percent);

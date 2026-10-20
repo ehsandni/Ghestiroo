@@ -84,7 +84,7 @@ describe("tour public adapters", () => {
     const [url, options] = mocks.fetch.mock.calls[0];
     expect(String(url)).toBe("http://private.test/api/public/tours/tour-1/configuration");
     expect(options).toMatchObject({ cache: "no-store", redirect: "error" });
-    expect(options.headers).toBeUndefined();
+    expect(options.headers).toEqual({Accept:"application/json"});
   });
   it("rejects unsafe identifiers and separates absent from unavailable records", async () => {
     expect((await configurationGET(publicRequest("configuration"), context("../private"))).status).toBe(404);
@@ -102,7 +102,7 @@ describe("tour public adapters", () => {
     expect(await response.json()).toEqual(quote);
     const [url, options] = mocks.fetch.mock.calls[0];
     expect(String(url)).toBe("http://private.test/api/public/tours/tour-1/quote?departure=d1&transport=t1&hotel=h1&months=12&travelers=3");
-    expect(options.headers).toBeUndefined();
+    expect(options.headers).toEqual({Accept:"application/json"});
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(mocks.user).not.toHaveBeenCalled();
   });

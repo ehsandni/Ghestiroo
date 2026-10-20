@@ -64,7 +64,7 @@ def plans_for(row, details, nights, rooms):
     for months in INSTALLMENT_MONTHS:
         quote = installment_quote(cash, deposit*100, interest*100, months=months)
         if not quote["down_payment"] or not quote["monthly_installment"]: fail("مبلغ اقساط معتبر نیست.")
-        result.append(quote)
+        result.append({**quote, "interest_bps": interest * 100})
     return result
 
 def public_rooms(details, stay):

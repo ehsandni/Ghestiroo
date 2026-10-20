@@ -1,4 +1,5 @@
 "use client";
+import { PaymentEstimate } from "@/components/payment-choice";
 import {
   displayDate,
   fa,
@@ -14,30 +15,13 @@ import s from "./trains.module.css";
 export function PriceSummary({
   quote,
   label,
+  interestBps,
 }: {
   quote: Money;
+  interestBps?: number;
   label: string;
 }) {
-  return (
-    <div className={s.priceSummary}>
-      <span className={s.note}>{label}</span>
-      <strong>جمع کل {money(quote.total)}</strong>
-      <div>
-        <span>
-          پیش‌پرداخت <b>{money(quote.down_payment)}</b>
-        </span>
-        <span>
-          هر یک از {fa(quote.months)} قسط <b>{money(quote.monthly_installment)}</b>
-        </span>
-      </div>
-      {quote.upfront_extras > 0 && (
-        <small>
-          {money(quote.upfront_extras)} خدمات خارج از اقساط، در پیش‌پرداخت
-          محاسبه شده است.
-        </small>
-      )}
-    </div>
-  );
+  return <div className={s.priceSummary}><span className={s.note}>{label}</span><PaymentEstimate cash={quote.principal} interestBps={interestBps} currency={quote.currency} months={quote.months} upfront={quote.upfront_extras} /></div>;
 }
 export function RouteLine({ offer: o }: { offer: Offer }) {
   return (
@@ -124,7 +108,7 @@ export function TrainDetails({
       )}
       {o.adult_quote && (
         <PriceSummary
-          quote={o.adult_quote}
+          quote={o.adult_quote} interestBps={o.interest_bps}
           label="برای یک بزرگسال، یک مسیر، بدون خدمات اختیاری"
         />
       )}

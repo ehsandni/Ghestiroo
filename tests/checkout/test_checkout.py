@@ -241,6 +241,10 @@ def test_hotel_group_stay_quote_and_foreign_inquiry(client):
     assert quote["status"] == "ready" and quote["plans"][2]["cash"] == 18_000_000
     assert quote["details"]["hotel"]["stay"]["nights"] == 3
     assert cash_checkout(client, headers, identifier)["plans"][0]["cash"] == 18_000_000
+    amount_quote = client.get(f"/internal/customer/requests/{identifier}/checkout", headers=headers, params={"deposit_amount":6_123_457}).json()
+    assert amount_quote["status"] == "ready", amount_quote
+    assert all(p["down_payment"] == 6_123_457 for p in amount_quote["plans"])
+    assert amount_quote["details"]["settlement"]["down_payment"] == 6_123_457
     with SessionLocal.begin() as db:
         row = db.get(Catalog, "hotel"); row.details = {**row.details, "scope": "international", "room_offers": [{**room, "currency": "USD"}]}
     assert checkout(client, headers, identifier)["status"] == "needs_quote"
@@ -695,3 +699,89 @@ def test_booking_confirmed_capacity_cannot_be_sold_twice(client):
     approve_capacity(second_id)
     assert checkout(client,second_headers,second_id)["status"]=="needs_quote"
     with SessionLocal() as db: assert db.scalar(select(func.count()).select_from(Case))==1
+
+
+@pytest.mark.parametrize("service", ["flight", "train", "bus"])
+@pytest.mark.parametrize("percent", [30, 60, 90])
+def test_service_payment_choice_requotes_deposit_and_retains_upfront_costs(client, service, percent):
+    headers = account()
+    upfront = 0
+    if service == "flight":
+        identifier, _ = flight(client, headers)
+    elif service == "train":
+        with SessionLocal.begin() as db:
+            records = runpy.run_path(str(ROOT / "tests/trains/fixtures.py"))["seed"](db)
+        payload = dict(legs=[records["out"].id, records["back"].id], counts=dict(adults=1,children=0,infants=0,infant_seats=0),private=False,
+            passengers=[person()],birth_dates=[person()["birth_date"]],months=6,extras={records["out"].id:["meal"]},submission_key=uuid4().hex)
+        priced = client.post("/internal/trains/quote",json=payload).json()
+        payload["accepted_fingerprint"] = priced["fingerprint"]
+        created = client.post("/internal/customer/train-requests",headers=headers,json=payload)
+        assert created.status_code == 200, created.text
+        identifier = created.json()["id"]
+        upfront = priced["quote"]["upfront_extras"]
+    else:
+        with SessionLocal.begin() as db: runpy.run_path(str(ROOT / "tests/buses/fixtures.py"))["seed"](db)
+        offer = next(o for o in client.get("/internal/buses/catalog").json()["offers"] if o["id"] == "bus-snapshot")
+        payload = dict(service_id=offer["id"],revision=offer["revision"],passengers=[person()],months=6,extras=["cash-extra"],seats=["1"],submission_key=uuid4().hex)
+        priced = client.post("/internal/buses/quote",json=payload).json()
+        payload["quote_token"] = priced["token"]
+        created = client.post("/internal/customer/bus-requests",headers=headers,json=payload)
+        assert created.status_code == 200, created.text
+        identifier = created.json()["id"]
+        upfront = priced["money"]["upfront_extra"]
+    path = f"/internal/customer/requests/{identifier}/checkout"
+    quote = client.get(path,headers=headers,params={"deposit_percent":percent}).json()
+    assert quote["status"] == "ready", quote
+    plan = next(p for p in quote["plans"] if p["months"] == 6)
+    assert plan["down_payment"] == (plan["cash"] - upfront) * percent // 100 + upfront
+    assert plan["total"] == plan["down_payment"] + plan["months"] * plan["monthly_installment"]
+    low, high = (plan["cash"] * 30 + 99) // 100, plan["cash"] * 90 // 100
+    for boundary in (low, high):
+        allowed = client.get(path,headers=headers,params={"deposit_amount":boundary}).json()
+        assert allowed["status"] == "ready" and allowed["plans"][0]["down_payment"] == boundary, allowed
+    for invalid in (low - 1, high + 1):
+        rejected = client.get(path,headers=headers,params={"deposit_amount":invalid}).json()
+        assert rejected["status"] == "needs_quote" and "تومان" in rejected["message"], rejected
+    exact = low + 1 if percent == 30 else high - 1 if percent == 90 else plan["cash"] * 60 // 100 + 123
+    amount_quote = client.get(path,headers=headers,params={"deposit_amount":exact}).json()
+    assert amount_quote["status"] == "ready", amount_quote
+    exact_plan = next(p for p in amount_quote["plans"] if p["months"] == 6)
+    assert exact_plan["down_payment"] == exact
+    assert exact_plan["total"] == exact + 6 * exact_plan["monthly_installment"]
+    assert confirm(client,headers,identifier,amount_quote,deposit_amount=exact+1).status_code == 409
+    different = 90 if percent != 90 else 30
+    assert confirm(client,headers,identifier,quote,deposit_percent=different).status_code == 409
+    response = confirm(client,headers,identifier,amount_quote,deposit_amount=exact)
+    assert response.status_code == 200, response.text
+    with SessionLocal() as db:
+        case = db.get(Case,response.json()["case_id"])
+        assert case.checkout_snapshot["deposit_amount"] == exact
+        assert case.down_payment == exact and case.total == exact_plan["total"]
+
+
+@pytest.mark.parametrize("currency", ["IRT", "EUR"])
+def test_tour_exact_money_is_quoted_and_preserved_in_confirmed_purchase(client, currency):
+    if currency == "EUR":
+        with SessionLocal.begin() as db: db.add(Setting(key="exchange", value={"EUR":100_000}))
+    headers = account()
+    identifier, params = booking_tour(client, headers, currency=currency)
+    priced = client.get("/api/public/tours/booking-tour/quote", params=params).json()
+    cash = priced["settlement"]["cash"]
+    low, high = (cash*30+99)//100, cash*90//100
+    exact = low + 1
+    for invalid in (low-1, high+1):
+        rejected = client.get("/api/public/tours/booking-tour/quote", params={**params,"deposit_amount":invalid}, headers={"Accept":"application/json"})
+        assert rejected.status_code == 400, rejected.text
+        assert "تومان" in rejected.json()["detail"]
+    changed = client.get("/api/public/tours/booking-tour/quote", params={**params,"deposit_amount":exact}).json()
+    assert changed["settlement"]["down_payment"] == changed["deposit_amount"] == exact
+    assert changed["fingerprint"] != priced["fingerprint"]
+    approve_capacity(identifier)
+    prepared = client.get(f"/internal/customer/requests/{identifier}/checkout",headers=headers,params={"deposit_amount":exact}).json()
+    assert prepared["status"] == "ready", prepared
+    response = confirm(client,headers,identifier,prepared,deposit_amount=exact)
+    assert response.status_code == 200, response.text
+    with SessionLocal() as db:
+        case = db.get(Case,response.json()["case_id"])
+        assert case.down_payment == case.checkout_snapshot["deposit_amount"] == exact
+        assert case.travel_snapshot["payment_plan"]["down_payment"] == exact

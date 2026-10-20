@@ -23,3 +23,9 @@ export function TomanEquivalent({ amount, currency, rate }: { amount: number; cu
     {value && Number.isSafeInteger(amount * value) ? `حدود ${(amount * value).toLocaleString("fa-IR")} تومان` : data ? "نرخ تومانی هنوز اعلام نشده" : "دریافت معادل تومان…"}
   </small>;
 }
+
+export function useTomanRate(currency: string) {
+  const [rates, setRates] = useState<Record<string, number>>({});
+  useEffect(() => { let active = true; if (currency !== "IRT") void load().then(value => { if (active) setRates(value.rates); }); return () => { active = false; }; }, [currency]);
+  return currency === "IRT" ? 1 : rates[currency] || null;
+}

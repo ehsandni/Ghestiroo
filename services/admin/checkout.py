@@ -265,8 +265,10 @@ def original_selection(db, lead):
     return {}
 
 
-def build_checkout(db, lead, deposit_percent=None, mode="installments"):
+def build_checkout(db, lead, deposit_percent=None, mode="installments", deposit_amount=None):
     mode = payment_mode(mode)
+    from .exchange import deposit
+    if deposit_percent is not None: deposit(deposit_percent)
     response = {"request": request_info(lead), "status": "needs_quote", "plans": [], "default_months": 6, "currency": "IRT", "fingerprint": "", "payment_mode": mode}
     snapshots, product_id = {}, None
     if lead.kind != "travel" or lead.status == "closed":
@@ -310,7 +312,15 @@ def build_checkout(db, lead, deposit_percent=None, mode="installments"):
     if not calculator or (lead.service != "hotel" and not getattr(lead, lead.service + "_details", None)):
         return {**response, "message": "کارشناس باید قیمت و شرایط قطعی تومانی این درخواست را ثبت کند؛ پس از آماده‌شدن پیشنهاد، تأیید خرید از همین صفحه انجام می‌شود."}, snapshots, product_id
     try:
-        plans, snapshots, product_id, default_months = calculator(db, lead, response["deposit_percent"]) if capacity_review else calculator(db, lead)
+        plans, snapshots, product_id, default_months = calculator(db, lead, deposit_percent) if lead.service in {"tour", "hotel"} else calculator(db, lead)
+        if mode == "installments":
+            from .payment_choices import reprice, upfront_cost
+            if deposit_amount is None and plans and type(plans[0].get("cash")) is int:
+                from .deposit_amounts import bounds
+                low, high = bounds(plans[0]["cash"], upfront_cost(db, snapshots[plans[0]["months"]], lead.service))
+                if any(not low <= p["down_payment"] <= high for p in plans):
+                    deposit_amount = max(low, min(high, plans[0]["down_payment"]))
+            plans, snapshots = reprice(db, lead, plans, snapshots, deposit_percent, deposit_amount)
     except HTTPException as error:
         if error.status_code not in {400, 404, 409, 410}: raise
         return {**response, "message": str(error.detail)}, {}, None
@@ -318,6 +328,16 @@ def build_checkout(db, lead, deposit_percent=None, mode="installments"):
         # Legacy request snapshots do not necessarily contain the typed intake
         # fields; never guess missing quantity, service or pricing parameters.
         return {**response, "message": "اطلاعات قیمت این درخواست کامل نیست؛ پیشنهاد قطعی کارشناس لازم است."}, {}, None
+    response["deposit_amount"] = deposit_amount
+    if plans and type(plans[0].get("cash")) is int:
+        from .deposit_amounts import bounds
+        from .payment_choices import upfront_cost
+        response["deposit_upfront"] = upfront_cost(db, snapshots[plans[0]["months"]], lead.service)
+        low, high = bounds(plans[0]["cash"], response["deposit_upfront"])
+        response["deposit_min"], response["deposit_max"] = low, high
+    response["payment_choice_enabled"] = True
+    response["deposit_adjustable"] = all(type(plan.get("cash")) is int for plan in plans)
+    response["deposit_percent"] = deposit_percent if deposit_percent is not None else response.get("deposit_percent", 30)
     if mode == "cash":
         try:
             selected = next((p for p in plans if p["months"] == default_months), plans[0])
@@ -360,11 +380,11 @@ def build_checkout(db, lead, deposit_percent=None, mode="installments"):
     return response, snapshots, product_id
 
 
-def confirm_checkout(db, customer, lead, months, fingerprint, accepted, deposit_percent=None, mode="installments"):
+def confirm_checkout(db, customer, lead, months, fingerprint, accepted, deposit_percent=None, mode="installments", deposit_amount=None):
     # The owned request is locked by the caller. Its unique case_id mapping and
     # versioned update make network retries converge on the same purchase.
     if accepted != "yes": fail("پیش از تأیید، شرایط روش پرداخت انتخاب‌شده را مطالعه و قبول کنید.")
-    response, snapshots, product_id = build_checkout(db, lead, deposit_percent, mode)
+    response, snapshots, product_id = build_checkout(db, lead, deposit_percent, mode, deposit_amount)
     if response["status"] == "confirmed":
         case = db.get(Case, response["case_id"])
         previous = case.checkout_snapshot or {}
@@ -380,7 +400,7 @@ def confirm_checkout(db, customer, lead, months, fingerprint, accepted, deposit_
     snapshot = {"version": 1, "source_request_id": lead.id, "accepted_at": now().isoformat(), "quote": deepcopy(plan),
                 "terms": plan["terms"], "request": request_info(lead), "first_due_rule": plan.get("first_due_rule"), "payment_mode": mode,
                 "fingerprint": fingerprint, "service": deepcopy(snapshots[months]),
-                "booking_flow": response.get("booking_flow", False), "deposit_percent": response.get("deposit_percent"),
+                "booking_flow": response.get("booking_flow", False), "deposit_percent": response.get("deposit_percent"), "deposit_amount": plan["down_payment"],
                 "capacity_review": response.get("capacity_review")}
     if lead.case_id:
         case = db.get(Case, lead.case_id)
@@ -417,19 +437,22 @@ def confirm_checkout(db, customer, lead, months, fingerprint, accepted, deposit_
 
 def register_checkout_routes(app):
     @app.get("/internal/customer/requests/{request_id}/checkout")
-    def checkout(request_id: str, request: Request, deposit_percent: int | None = None, payment_mode: str = "installments", db=Depends(session, scope="function")):
+    def checkout(request_id: str, request: Request, deposit_percent: int | None = None, payment_mode: str = "installments", deposit_amount: int | None = None, db=Depends(session, scope="function")):
         customer = portal_customer(request, db)
         lead = owned_request(db, customer, request_id)
-        return build_checkout(db, lead, deposit_percent, payment_mode)[0]
+        return build_checkout(db, lead, deposit_percent, payment_mode, deposit_amount)[0]
 
     @app.post("/internal/customer/requests/{request_id}/confirm")
     async def confirm(request_id: str, request: Request, db=Depends(session, scope="function")):
         customer = portal_customer(request, db)
         lead = owned_request(db, customer, request_id)
-        data = await request.form(max_files=0, max_fields=5, max_part_size=4096)
-        if set(data) - {"months", "fingerprint", "accepted", "deposit_percent", "payment_mode"}: fail("فیلد تأیید خرید معتبر نیست.")
+        data = await request.form(max_files=0, max_fields=6, max_part_size=4096)
+        if set(data) - {"months", "fingerprint", "accepted", "deposit_percent", "payment_mode", "deposit_amount"}: fail("فیلد تأیید خرید معتبر نیست.")
         try: months = int(data.get("months", ""))
         except (TypeError, ValueError): fail("دوره اقساط معتبر انتخاب کنید.")
         try: percent = int(data["deposit_percent"]) if data.get("deposit_percent") else None
         except (TypeError, ValueError): fail("درصد پیش‌پرداخت معتبر نیست.")
-        return confirm_checkout(db, customer, lead, months, data.get("fingerprint"), data.get("accepted"), percent, payment_mode(data.get("payment_mode", "installments")))
+        try: amount = int(data["deposit_amount"]) if data.get("deposit_amount") else None
+        except (TypeError, ValueError): fail("مبلغ پیش‌پرداخت معتبر نیست.")
+        if any(len(data.getlist(k)) != 1 for k in data): fail("فیلد تکراری معتبر نیست.")
+        return confirm_checkout(db, customer, lead, months, data.get("fingerprint"), data.get("accepted"), percent, payment_mode(data.get("payment_mode", "installments")), amount)

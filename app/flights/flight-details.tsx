@@ -1,4 +1,5 @@
 "use client";
+import { PaymentEstimate } from "@/components/payment-choice";
 
 import { flightDate, flightMoney, type FlightLeg, type FlightOffer } from "@/lib/flights";
 import { FlightDialog } from "./flight-dialog";
@@ -26,7 +27,7 @@ export function FlightDetails({ offer, onClose, onSelect }: { offer: FlightOffer
       <section className={styles.detailSection}><h3>اطلاعات تکمیلی</h3>{offer.body && <p>{offer.body}</p>}<p>بار دستی: {offer.cabinBaggage.toLocaleString("fa-IR")} کیلوگرم</p>{offer.aircraft && <p>هواپیما: {offer.aircraft}</p>}{offer.custom.map(field => <p key={field.label}><strong>{field.label}:</strong> {field.value}</p>)}</section>
       <section className={styles.detailSection}><h3>استرداد و تغییر تاریخ</h3><p>{offer.refund || "برای اطلاع از شرایط استرداد، با کارشناس سفر هماهنگ کن."}</p>{offer.changes && <p>{offer.changes}</p>}</section>
       {(offer.documents || offer.entry) && <section className={styles.detailSection}><h3>مدارک و شرایط سفر</h3>{offer.documents && <p>{offer.documents}</p>}{offer.entry && <p>{offer.entry}</p>}</section>}
-    </div><aside className={styles.detailPayment}><span className={styles.eyebrow}>برنامهٔ پرداخت هر مسافر</span><h3>یک پیش‌پرداخت + {offer.months.toLocaleString("fa-IR")} قسط</h3><dl className={styles.paymentFacts}><div><dt>پیش‌پرداخت</dt><dd>{flightMoney(offer.downPayment, offer.currency)}</dd></div><div><dt>مبلغ هر قسط</dt><dd>{flightMoney(offer.monthly, offer.currency)}</dd></div><div><dt>جمع کل</dt><dd>{flightMoney(offer.price, offer.currency)}</dd></div></dl>{offer.terms && <p>{offer.terms}</p>}{offer.validity && <p>اعتبار قیمت تا {flightDate(offer.validity)}</p>}<p>{offer.availability === "on_request" ? "ظرفیت این پرواز نیازمند استعلام است." : offer.capacity ? `ظرفیت اعلام‌شده: ${offer.capacity.toLocaleString("fa-IR")} نفر` : "ظرفیت هنگام ثبت درخواست بررسی می‌شود."}</p></aside></div>
+    </div><aside className={styles.detailPayment}><span className={styles.eyebrow}>برنامهٔ پرداخت هر مسافر</span><PaymentEstimate fixed={{total:offer.price,down:offer.downPayment,monthly:offer.monthly}} cash={offer.cashPrice} interestBps={offer.interestBps} currency={offer.currency} months={offer.months} />{offer.terms && <p>{offer.terms}</p>}{offer.validity && <p>اعتبار قیمت تا {flightDate(offer.validity)}</p>}<p>{offer.availability === "on_request" ? "ظرفیت این پرواز نیازمند استعلام است." : offer.capacity ? `ظرفیت اعلام‌شده: ${offer.capacity.toLocaleString("fa-IR")} نفر` : "ظرفیت هنگام ثبت درخواست بررسی می‌شود."}</p></aside></div>
     <footer className={styles.dialogFooter}><span>{onSelect ? "مسیر را انتخاب کن؛ در قدم بعد تعداد مسافران را مشخص کن." : "شرایط پرواز انتخابی را پیش از ثبت اطلاعات بررسی کن."}</span><button className={styles.primary} onClick={onSelect || onClose}>{onSelect ? "انتخاب این پرواز ←" : "بازگشت به فرم مسافران"}</button></footer>
   </FlightDialog>;
 }

@@ -250,6 +250,25 @@ def test_native_totals_fx_purchase_and_fixed_debt(client):
     assert page.status_code==200 and "تعرفه مسافران و نرخ ارز هنگام خرید" in page.text
 
 
+def test_dated_tour_money_input_keeps_exact_irt_amount_and_rejects_outside_bounds(client):
+    details = install(client,[row(departure_date="2027-02-01")])
+    selected = details["dated_rates"][0]
+    with SessionLocal.begin() as db: db.add(Setting(key="exchange",value={"EUR":100_000}))
+    params = dict(departure=selected["departure_id"],transport="priced-flight",hotel=selected["external_id"],months=6,travelers=1)
+    base = client.get("/api/public/tours/tour/quote",params=params).json()
+    cash = base["settlement"]["cash"]
+    low, high = (cash*30+99)//100, cash*90//100
+    for valid in (low,low+1,high):
+        response=client.get("/api/public/tours/tour/quote",params={**params,"deposit_amount":valid})
+        assert response.status_code==200,response.text
+        result=response.json()
+        assert result["deposit_amount"]==result["settlement"]["down_payment"]==valid
+        assert result["settlement"]["total"]==valid+6*result["settlement"]["monthly_installment"]
+    for invalid in (low-1,high+1):
+        response=client.get("/api/public/tours/tour/quote",params={**params,"deposit_amount":invalid},headers={"Accept":"application/json"})
+        assert response.status_code==400 and "تومان" in response.json()["detail"],response.text
+
+
 def test_missing_groups_and_invalid_counts(client):
     details=install(client,[row(SGL="",EXTRA="",**{"CHD W BED":""})])
     rate=details["dated_rates"][0]
