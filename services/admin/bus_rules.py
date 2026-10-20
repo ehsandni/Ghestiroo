@@ -181,7 +181,7 @@ def public_offer(item, rows, clock=None):
         def point(key):
             p = ref(key, "points") if d.get(key) else None
             return dict(id=p.id, title=p.title, address=p.details["address"]) if p else None
-        result = dict(id=item.id, title=item.title, discovery_image=d.get("discovery_image", ""), featured=d.get("featured") == "yes", scope=d["scope"], company=dict(id=company.id, title=company.title, image=company.details.get("image", "")), vehicle=dict(id=vehicle.id, title=vehicle.title, **vehicle.details) if vehicle else None,
+        result = dict(id=item.id, title=item.title, interest_bps=d.get("interest_bps"), discovery_image=d.get("discovery_image", ""), featured=d.get("featured") == "yes", scope=d["scope"], company=dict(id=company.id, title=company.title, image=company.details.get("image", "")), vehicle=dict(id=vehicle.id, title=vehicle.title, **vehicle.details) if vehicle else None,
                       origin=place(origin, oc), destination=place(destination, dc), boarding=point("boarding"), alighting=point("alighting"), departure=d["departure"], departure_date=depart_date,
                       arrival=d.get("arrival"), arrival_approximate=d.get("arrival_approximate") == "yes", duration_minutes=d.get("duration_minutes"), availability=availability, capacity=capacity,
                       inventory_mode="snapshot" if seat_mode else "manual", inventory_updated=d.get("inventory_updated") if inventory_valid else None, inventory_until=d.get("inventory_until") if inventory_valid else None,

@@ -1,5 +1,6 @@
 "use client";
 
+import { PaymentChoiceBox, PaymentEstimate } from "@/components/payment-choice";
 import Image from "next/image";
 import { HeroArtwork } from "@/components/hero-artwork";
 import { CompanyLogo } from "@/components/company-logo";
@@ -135,20 +136,7 @@ export function FlightBrowser({ offers, content, unavailable, initial, today, de
         <div className={styles.sectionHeading}><div><span className={styles.eyebrow}>{filters.scope === "domestic" ? "پروازهای داخلی" : "پروازهای خارجی"}</span><h2 id="flight-results-title" tabIndex={-1} ref={resultsRef}>{resultsCopy?.title || "پرواز مناسب تو، با پرداخت ماهانه"}</h2><p>{resultsCopy?.summary || "مسیر، زمان و شرایط پرواز را کنار مبلغ پرداختت مقایسه کن."}</p></div></div>
         <div className={styles.resultsLayout}>
           <aside className={styles.filters} aria-label="فیلترهای پرواز">
-            <section className={styles.installmentPanel} aria-labelledby="flight-installment-title">
-              <span className={styles.installmentEyebrow}>پرداخت، به انتخاب تو</span>
-              <h3 id="flight-installment-title">چند ماهه پرداخت می‌کنی؟</h3>
-              <p>پیش‌پرداخت ثابت است؛ با انتخاب دوره، مبلغ هر قسط و جمع کل بلیط به‌روز می‌شود.</p>
-              <div className={styles.installmentOptions} role="group" aria-label="دوره اقساط پرواز">
-                {FLIGHT_PERIODS.map(months => <button type="button" key={months} aria-pressed={filters.months === months} aria-label={`اقساط ${months.toLocaleString("fa-IR")} ماهه`} onClick={() => setFilters(current => ({ ...current, months, maxMonthly: "" }))}>
-                  <span className={styles.installmentCheck} aria-hidden="true">{filters.months === months ? "✓" : ""}</span>
-                  <strong>{months.toLocaleString("fa-IR")}</strong><span>ماهه</span>
-                  {months === defaultMonths && <small>پیش‌فرض</small>}
-                </button>)}
-              </div>
-              <div className={styles.installmentStatus} role="status">انتخاب شما: <b>{filters.months.toLocaleString("fa-IR")} قسط ماهانه</b></div>
-              {scoped.some(isLegacyFlightPlan) && <small className={styles.legacyNote}>بلیط‌های «طرح ثابت ۱۲ماهه» با شرایط قبلی نمایش داده می‌شوند.</small>}
-            </section>
+            <PaymentChoiceBox months={filters.months} onMonthsChange={months => setFilters(current => ({ ...current, months: months as FlightMonths, maxMonthly: "" }))} />
             <details open={filtersOpen} onToggle={event => setFiltersOpen(event.currentTarget.open)}><summary><span><FlightIcon kind="filter" />فیلتر پروازها</span><span className={styles.filterChevron} aria-hidden="true">⌄</span></summary><div className={styles.filterBody}>
             {comparisonCurrency && <label>حداکثر مبلغ هر قسط<small> ({flightCurrencyLabels[comparisonCurrency]})</small><input type="number" min="0" step="1" inputMode="numeric" placeholder="بدون محدودیت" value={filters.maxMonthly} onChange={event => set("maxMonthly", event.target.value)} /></label>}
             <label>شرکت هواپیمایی<select value={filters.airline} onChange={event => set("airline", event.target.value)}><option value="">همه ایرلاین‌ها</option>{options(scoped.map(offer => offer.outbound.airline)).map(name => <option key={name}>{name}</option>)}</select></label>
@@ -190,7 +178,7 @@ function FlightCard({ offer, onSelect, onDetails }: { offer: FlightOffer; onSele
         <Leg offer={offer} leg={offer.outbound} />{offer.inbound && <Leg offer={offer} leg={offer.inbound} returning />}
         <div className={styles.flightFacts}><span><FlightIcon kind="bag" />{offer.outbound.luggage.toLocaleString("fa-IR")} کیلوگرم بار</span>{offer.outbound.number && <span>شماره پرواز <bdi>{offer.outbound.number}</bdi></span>}{offer.availability === "on_request" && <span>نیازمند استعلام ظرفیت</span>}</div>
       </div>
-      <div className={styles.payment}><span className={styles.priceLabel}>مبلغ کل برای هر نفر</span><strong className={styles.total}>{flightMoney(offer.price, offer.currency)}</strong><div className={styles.paymentLine}><span>پیش‌پرداخت</span><b>{flightMoney(offer.downPayment, offer.currency)}</b></div><div className={styles.monthly}><span>{isLegacyFlightPlan(offer) ? "طرح ثابت ۱۲ماهه؛ هر قسط" : `${offer.months.toLocaleString("fa-IR")} قسط ماهانه، هر قسط`}</span><strong>{flightMoney(offer.monthly, offer.currency)}</strong></div><button className={styles.primary} onClick={onSelect}>انتخاب پرواز <FlightIcon kind="arrow" /></button>{offer.validity && <small>اعتبار قیمت تا {flightDate(offer.validity)}</small>}</div>
+      <div className={styles.payment}><PaymentEstimate fixed={{total:offer.price,down:offer.downPayment,monthly:offer.monthly}} cash={offer.cashPrice} interestBps={offer.interestBps} currency={offer.currency} months={offer.months} /><button className={styles.primary} onClick={onSelect}>انتخاب پرواز <FlightIcon kind="arrow" /></button>{offer.validity && <small>اعتبار قیمت تا {flightDate(offer.validity)}</small>}</div>
     </div>
     <button className={styles.cardDetails} type="button" aria-haspopup="dialog" onClick={onDetails}><span>جزئیات پرواز و شرایط پرداخت</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
   </article>;

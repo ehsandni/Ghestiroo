@@ -130,6 +130,16 @@ def quote(db, tour, selection, *, settle=False):
               "hotel": {**hotel, "capacity": None, "nights": (date.fromisoformat(dep["return_date"])-date.fromisoformat(dep["date"])).days},
               "installment_months": months, "deposit_percent": percent, "availability": dep["availability"],
               "price_basis": "نرخ هر نفر برای تمام شب‌های تور؛ هزینه پرواز مطابق گروه مسافر", **values}
+    if selection.get("deposit_amount") is not None and not result["settlement"]: fail("ابتدا نرخ تبدیل به تومان باید ثبت شود.")
+    if result["settlement"]:
+        from .deposit_amounts import quote as amount_quote, bounds
+        low, high = bounds(result["settlement"]["cash"])
+        selected_down = selection.get("deposit_amount")
+        if selected_down is None and not low <= result["settlement"]["down_payment"] <= high:
+            selected_down = max(low, min(high, result["settlement"]["down_payment"]))
+        if selected_down is not None:
+            result["settlement"].update(amount_quote(result["settlement"]["cash"], selected_down, tour.details.get("monthly_interest_percent", 6) * 100, months))
+        if selection.get("deposit_amount") is not None: result["deposit_amount"] = selected_down
     linked = db.get(Catalog, hotel["hotel_id"])
     carrier_ids = {source_dep.get("carrier_id") or tour.details.get("airline"), source_dep.get("return_carrier_id")}
     carrier_versions = {cid: db.get(Catalog, cid).version for cid in carrier_ids if cid and db.get(Catalog, cid)}

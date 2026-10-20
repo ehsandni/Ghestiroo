@@ -1,4 +1,5 @@
 "use client";
+import { PaymentChoiceBox, PaymentEstimate } from "@/components/payment-choice";
 import Image from "next/image";
 import { HeroArtwork } from "@/components/hero-artwork";
 import { CompanyLogo, companyLogoUrl } from "@/components/company-logo";
@@ -243,33 +244,7 @@ export function TrainBrowser({
         </div>
         <div className={s.resultsLayout}>
           <aside className={s.sidebar}>
-            <section className={s.installmentPanel} aria-labelledby="rail-installment-heading">
-              <div className={s.installmentHeading}>
-                <span className={s.installmentIcon} aria-hidden="true">◷</span>
-                <div><span className={s.installmentKicker}>پرداخت به سبک تو</span><h3 id="rail-installment-heading">چند ماهه بپردازی؟</h3></div>
-              </div>
-              <p>مدت دلخواهت را انتخاب کن و مبلغ قسط بلیط‌ها را ببین.</p>
-              <div className={s.installmentOptions} role="group" aria-label="مدت اقساط">
-                {installmentMonths.map((months) => (
-                  <button type="button" key={months} aria-pressed={selectedMonths === months}
-                    aria-label={`اقساط ${fa(months)} ماهه`}
-                    onClick={() => {
-                      setSelectedMonths(months);
-                      setFilters((f) => ({ ...f, months }));
-                      setJourney(null);
-                      setDetail(null);
-                      navigate({ ...applied, months });
-                    }}>
-                    <strong>{fa(months)}</strong><span>ماهه</span>
-                    {months === catalog.default_months && <small>مبنا</small>}
-                  </button>
-                ))}
-              </div>
-              <div className={s.installmentSelected} role="status" aria-live="polite">
-                <span aria-hidden="true">✓</span> قیمت‌ها با {fa(selectedMonths)} قسط ماهانه
-              </div>
-              <small className={s.installmentFootnote}>پیش‌پرداخت و جمع کل را روی هر بلیط ببین.</small>
-            </section>
+            <PaymentChoiceBox months={selectedMonths} onMonthsChange={months => { setSelectedMonths(months); setFilters(f => ({ ...f, months })); setJourney(null); setDetail(null); navigate({ ...applied, months }); }} />
             <div className={s.filters}>
             <details
               open={filtersOpen}
@@ -480,14 +455,7 @@ export function TrainBrowser({
                       {o.adult_quote ? (
                         <>
                           <small>برای یک بزرگسال · یک مسیر</small>
-                          <b>جمع کل {money(o.adult_quote.total)}</b>
-                          <span>
-                            پیش‌پرداخت {money(o.adult_quote.down_payment)}
-                          </span>
-                          <strong>
-                            {money(o.adult_quote.monthly_installment)}
-                            <small>هر یک از {fa(o.adult_quote.months)} قسط</small>
-                          </strong>
+                          <PaymentEstimate cash={o.adult_quote.principal} interestBps={o.interest_bps} months={selectedMonths} upfront={o.adult_quote.upfront_extras || 0} />
                         </>
                       ) : (
                         <p>
@@ -583,7 +551,7 @@ export function TrainBrowser({
           ))}
           {journey.quote ? (
             <PriceSummary
-              quote={journey.quote}
+              quote={journey.quote} interestBps={journey.legs[0]?.offer.interest_bps}
               label={`جمع ${fa(countTotal(journey.counts))} مسافر و ${fa(journey.legs.length)} مسیر${journey.private ? " با کوپه دربست" : ""}`}
             />
           ) : (

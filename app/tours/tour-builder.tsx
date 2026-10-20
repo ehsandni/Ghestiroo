@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { DepositAmount } from "@/components/deposit-amount";
+import { usePaymentChoice } from "@/components/payment-choice";
 import { TomanEquivalent } from "@/components/toman-equivalent";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -23,6 +25,8 @@ export function TourBuilder({ configuration: config, tour, initial }: { configur
   const router = useRouter();
   const [paymentMode,setPaymentMode] = useState<PaymentMode>("installments");
   const cash = paymentMode === "cash";
+  const [,remember] = usePaymentChoice();
+  const [amountValid,setAmountValid] = useState(true);
   const [selection, setSelection] = useState(() => selectionFor(config, initial));
   const [quote, setQuote] = useState<{ key: string; value: TourQuote } | null>(null);
   const [loading, setLoading] = useState(false);
@@ -45,8 +49,10 @@ export function TourBuilder({ configuration: config, tour, initial }: { configur
   const departure = config.departures.find(d => d.id === selection.departure);
 
   function change(values: Partial<TourSelection>) {
+    const priceChanged = ["departure","transport","hotel","travelers"].some(key=>key in values);
+    if(priceChanged) values={...values,deposit_amount:undefined};
     const next = selectionFor(config, Object.fromEntries(Object.entries({ ...selection, ...values }).map(([key, value]) => [key, String(value)])));
-    setSelection(next); setAccepted(""); setError(""); setQuote(null); setLoading(false); submissionKey.current = "";
+    setSelection(next); setAccepted(""); setError(""); if(priceChanged) setQuote(null); setAmountValid(true); setLoading(false); submissionKey.current = "";
     if (values.departure || values.transport) { setHotelSearch(""); setStars(""); }
     window.history.replaceState(null, "", `/tours/${encodeURIComponent(config.id)}?${selectionQuery(next)}#choose-tour`);
   }
@@ -77,12 +83,12 @@ export function TourBuilder({ configuration: config, tour, initial }: { configur
   }, [config.id, config.version, config.currency, query, selection.departure, selection.transport, selection.hotel, selection.months, selection.travelers, revision, success]);
 
   async function submit() {
-    if (!currentQuote || accepted !== currentQuote.fingerprint || sending || success) return;
+    if (!currentQuote || accepted !== currentQuote.fingerprint || (!cash && !amountValid) || sending || success) return;
     setSending(true); setError("");
     try {
       submissionKey.current ||= createSubmissionKey();
       const payload: TourRequestPayload = { tour_id: config.id, departure_id: selection.departure, transport_id: selection.transport, hotel_option_id: selection.hotel,
-        installment_months: selection.months, travelers: selection.travelers, deposit_percent: selection.deposit_percent, accepted_fingerprint: currentQuote.fingerprint, submission_key: submissionKey.current };
+        installment_months: selection.months, travelers: selection.travelers, deposit_percent: selection.deposit_percent, deposit_amount:selection.deposit_amount, accepted_fingerprint: currentQuote.fingerprint, submission_key: submissionKey.current };
       const response = await fetch("/api/tours/requests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const data = await response.json();
       if (!response.ok) {
@@ -90,6 +96,7 @@ export function TourBuilder({ configuration: config, tour, initial }: { configur
         throw new Error(typeof data.detail === "string" ? data.detail : "ثبت درخواست کامل نشد؛ دوباره تلاش کن.");
       }
       if (data.ok !== true || typeof data.id !== "string" || !data.id) throw new Error("تأیید ثبت دریافت نشد؛ دوباره تلاش کن.");
+      remember({months:selection.months,amount:currentQuote.settlement?.down_payment,cash:currentQuote.settlement?.cash});
       const next = checkoutPath(data.id, paymentMode);
       setSuccess(data.id);
       router.push(next);
@@ -134,7 +141,7 @@ export function TourBuilder({ configuration: config, tour, initial }: { configur
       <noscript>برای انتخاب گزینه‌ها و محاسبه قیمت، جاوااسکریپت مرورگر را فعال کن یا با پشتیبانی در ارتباط باش.</noscript>
     </div>
     <aside className={styles.summary} aria-label="خلاصه قیمت تور"><PaymentModeChoice value={paymentMode} onChange={mode=>{setPaymentMode(mode);setAccepted("");}} disabled={sending || !!success}/>
-      {!cash&&<fieldset className={styles.installments} disabled={sending || !!success}><legend>۴. برنامه اقساط</legend><p>برآورد پرداخت؛ قابل تنظیم پس از تأیید ظرفیت</p><div className={styles.months}>{config.months.map(months => <label key={months} data-selected={selection.months === months}><input type="radio" name="months" value={months} checked={selection.months === months} onChange={() => change({ months })} /><b>{months.toLocaleString("fa-IR")}</b><span>ماه</span></label>)}</div><label className={styles.depositControl}>پیش‌پرداخت دلخواه <strong>{(selection.deposit_percent || 30).toLocaleString("fa-IR")}٪</strong><input aria-label="درصد پیش‌پرداخت تور" type="range" min="30" max="90" step="1" value={selection.deposit_percent || 30} onChange={e => change({ deposit_percent: Number(e.target.value) })} /><span>۳۰٪ حداقل <b>۹۰٪ حداکثر</b></span></label><p className={styles.hint}>سود فقط روی مانده پس از پیش‌پرداخت محاسبه می‌شود.</p></fieldset>}
+      {!cash&&<fieldset className={styles.installments} disabled={sending || !!success}><legend>۴. برنامه اقساط</legend><div className={styles.months}>{config.months.map(months => <label key={months} data-selected={selection.months === months}><input type="radio" name="months" value={months} checked={selection.months === months} onChange={() => change({ months })} /><b>{months.toLocaleString("fa-IR")}</b><span>ماه</span></label>)}</div>{quote?.value.settlement ? <DepositAmount cash={quote.value.settlement.cash} value={selection.deposit_amount ?? quote.value.settlement.down_payment} onValidityChange={setAmountValid} onChange={amount=>{remember({amount,cash:quote.value.settlement!.cash,months:selection.months});change({deposit_amount:amount});}}/> : <p>پس از انتخاب سفر و تعیین قیمت نقدی، مبلغ پیش‌پرداخت را وارد کنید.</p>}</fieldset>}
       <div className={styles.summaryBody}>
         <h3>خلاصهٔ انتخاب شما</h3><p className={styles.summaryDate}>{departure ? `${persianDate(departure.date)} · ${selection.travelers.toLocaleString("fa-IR")} مسافر` : "تاریخ سفر را انتخاب کن"}</p>
         <div aria-live="polite" aria-busy={loading}>
@@ -143,14 +150,14 @@ export function TourBuilder({ configuration: config, tour, initial }: { configur
               {config.scope === "international" && <div><dt>هزینه ویزای هر نفر</dt><dd>{config.visa.mode === "not_required" ? "نیاز نیست" : config.visa.mode === "included" ? "در خدمات پکیج" : money(currentQuote.breakdown.visa, currentQuote.currency)}</dd></div>}
               <div className={styles.cashTotal}><dt>مبنای قیمت هر نفر</dt><dd>{money(currentQuote.per_person.cash_price, currentQuote.currency)}</dd></div></dl>
             <p className={styles.hint}>{currentQuote.price_basis}</p></details>
-            {cash ? <div className={styles.payment}><span>پرداخت کامل نقدی · بدون سود و چک</span><strong>{money(currentQuote.per_person.cash_price * selection.travelers, currentQuote.currency)}</strong>{currentQuote.settlement&&currentQuote.currency!=="IRT"&&<p>{money(currentQuote.settlement.cash,"IRT")}</p>}</div> : <div className={styles.payment}><span>برنامه پرداخت برای {selection.travelers.toLocaleString("fa-IR")} نفر</span><dl><div><dt>پیش‌پرداخت</dt><dd>{money(currentQuote.currency !== "IRT" && currentQuote.settlement && currentQuote.exchange ? Math.round(currentQuote.settlement.down_payment / currentQuote.exchange.rate * 100) / 100 : currentQuote.total.down_payment, currentQuote.currency)}{currentQuote.settlement && currentQuote.currency !== "IRT" && <small>{money(currentQuote.settlement.down_payment, "IRT")}</small>}</dd></div><div><dt>هر یک از {selection.months.toLocaleString("fa-IR")} قسط</dt><dd>{money(currentQuote.currency !== "IRT" && currentQuote.settlement && currentQuote.exchange ? Math.round(currentQuote.settlement.monthly_installment / currentQuote.exchange.rate * 100) / 100 : currentQuote.total.monthly_installment, currentQuote.currency)}{currentQuote.settlement && currentQuote.currency !== "IRT" && <small>{money(currentQuote.settlement.monthly_installment, "IRT")}</small>}</dd></div></dl><div className={styles.finalTotal}><span>جمع کل اقساطی</span><strong>{money(currentQuote.currency !== "IRT" && currentQuote.settlement && currentQuote.exchange ? Math.round(currentQuote.settlement.total / currentQuote.exchange.rate * 100) / 100 : currentQuote.total.price, currentQuote.currency)}{currentQuote.settlement && currentQuote.currency !== "IRT" && <small>{money(currentQuote.settlement.total, "IRT")}</small>}</strong></div></div>}
+            {cash ? <div className={styles.payment}><span>پرداخت کامل نقدی · بدون سود و چک</span><strong>{money(currentQuote.per_person.cash_price * selection.travelers, currentQuote.currency)}</strong>{currentQuote.settlement&&currentQuote.currency!=="IRT"&&<p>{money(currentQuote.settlement.cash,"IRT")}</p>}</div> : <div className={styles.payment}><span>برنامه پرداخت برای {selection.travelers.toLocaleString("fa-IR")} نفر</span><dl><div><dt>پیش‌پرداخت</dt><dd>{money(currentQuote.settlement && currentQuote.exchange ? Math.round(currentQuote.settlement.down_payment / currentQuote.exchange.rate * 100) / 100 : currentQuote.total.down_payment, currentQuote.currency)}{currentQuote.settlement && currentQuote.currency !== "IRT" && <small>{money(currentQuote.settlement.down_payment, "IRT")}</small>}</dd></div><div><dt>هر یک از {selection.months.toLocaleString("fa-IR")} قسط</dt><dd>{money(currentQuote.settlement && currentQuote.exchange ? Math.round(currentQuote.settlement.monthly_installment / currentQuote.exchange.rate * 100) / 100 : currentQuote.total.monthly_installment, currentQuote.currency)}{currentQuote.settlement && currentQuote.currency !== "IRT" && <small>{money(currentQuote.settlement.monthly_installment, "IRT")}</small>}</dd></div></dl><div className={styles.finalTotal}><span>جمع کل اقساطی</span><strong>{money(currentQuote.settlement && currentQuote.exchange ? Math.round(currentQuote.settlement.total / currentQuote.exchange.rate * 100) / 100 : currentQuote.total.price, currentQuote.currency)}{currentQuote.settlement && currentQuote.currency !== "IRT" && <small>{money(currentQuote.settlement.total, "IRT")}</small>}</strong></div></div>}
             <p className={styles.validity}>{currentQuote.currency !== "IRT" && (currentQuote.exchange ? `هر ${currentQuote.currency} = ${money(currentQuote.exchange.rate, "IRT")}؛ نرخ نهایی در تأیید خرید ثبت می‌شود. ` : "نرخ تومانی هنوز ثبت نشده؛ پرداخت تا اعلام نرخ فعال نمی‌شود. ")}اعتبار قیمت تا {persianDate(currentQuote.valid_until)}{currentQuote.availability === "on_request" && " · ظرفیت نیازمند استعلام"}</p>
           </div> : <p className={styles.quoteEmpty}>{loading && selection.hotel ? "در حال محاسبهٔ قیمت این انتخاب…" : "با انتخاب تاریخ، رفت‌وبرگشت و هتل، ریزقیمت و مبلغ اقساط اینجا نمایش داده می‌شود."}</p>}
         </div>
-        {error && <div className={styles.error} role="alert"><p>{error}</p><button type="button" onClick={() => { setQuote(null); setAccepted(""); setRevision(n => n + 1); router.refresh(); }}>دریافت آخرین قیمت و گزینه‌ها</button></div>}
+        {error && <div className={styles.error} role="alert"><p>{error}</p><button type="button" onClick={() => { change({deposit_amount:undefined}); setQuote(null); setAccepted(""); setRevision(n => n + 1); router.refresh(); }}>دریافت آخرین قیمت و گزینه‌ها</button></div>}
         {success ? <div className={styles.success} role="status"><strong>درخواست تور ثبت شد</strong><p>انتخاب‌ها برای بررسی به کارشناس ارسال شدند.</p><Link href={`/dashboard/requests#request-${encodeURIComponent(success)}`}>پیگیری درخواست ←</Link></div> : <>
           <label className={styles.accept}><input type="checkbox" disabled={!currentQuote || sending} checked={!!currentQuote && accepted === currentQuote.fingerprint} onChange={e => setAccepted(e.target.checked && currentQuote ? currentQuote.fingerprint : "")} />انتخاب‌های سفر و برآورد پرداخت را بررسی کردم.</label>
-          <PurchaseButton className={styles.primary} disabled={!currentQuote || accepted !== currentQuote.fingerprint || sending} returnTo={returnTo} onEligible={submit}>{sending ? "در حال ثبت درخواست…" : "بررسی ظرفیت و ادامه خرید"}</PurchaseButton>
+          <PurchaseButton className={styles.primary} disabled={!currentQuote || accepted !== currentQuote.fingerprint || (!cash && !amountValid) || sending} returnTo={returnTo} onEligible={submit}>{sending ? "در حال ثبت درخواست…" : "بررسی ظرفیت و ادامه خرید"}</PurchaseButton>
           <p className={styles.hint}>ابتدا ظرفیت توسط مجموعه تأیید می‌شود؛ سپس مشخصات مسافران و پیش‌پرداخت را تکمیل می‌کنی.</p>
         </>}
         <Link className={styles.support} href="/contact">برای انتخاب نیاز به راهنمایی داری؟</Link>

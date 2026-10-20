@@ -214,6 +214,16 @@ def quote(db, tour, selection):
         result["settlement"] = settlement(db, cash * travelers, tour.currency, percent, tour.details["monthly_interest_percent"], months)
         if tour.currency == "IRT":
             result["settlement"].update(cash=total["cash_price"], down_payment=total["down_payment"], monthly_installment=total["monthly_installment"], total=total["price"])
+    if selection.get("deposit_amount") is not None and not result["settlement"]: fail("ابتدا نرخ تبدیل به تومان باید ثبت شود.")
+    if result["settlement"]:
+        from .deposit_amounts import quote as amount_quote, bounds
+        low, high = bounds(result["settlement"]["cash"])
+        selected_down = selection.get("deposit_amount")
+        if selected_down is None and not low <= result["settlement"]["down_payment"] <= high:
+            selected_down = max(low, min(high, result["settlement"]["down_payment"]))
+        if selected_down is not None:
+            result["settlement"].update(amount_quote(result["settlement"]["cash"], selected_down, tour.details["monthly_interest_percent"] * 100, months))
+        if selection.get("deposit_amount") is not None: result["deposit_amount"] = selected_down
     # Include linked versions in the fingerprint, but never publish internal sources.
     linked_ids = [hotel["hotel_id"]]
     selected_transport = next(row for row in tour.details["transport_options"] if row["external_id"] == transport["id"])

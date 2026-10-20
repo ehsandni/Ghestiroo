@@ -452,7 +452,7 @@ export function TrainPassengerForm({
                     </p>
                   ))}
                   {journey.quote ? (cash ? <div className={s.notice}><strong>پرداخت نقدی: {money(journey.quote.principal + journey.quote.upfront_extras)}</strong><p>پرداخت کامل؛ بدون سود و چک</p></div> : <PriceSummary
-                      quote={journey.quote}
+                      quote={journey.quote} interestBps={journey.legs[0]?.offer.interest_bps}
                       label={`جمع کل ${fa(people.length)} مسافر، ${fa(offers.length)} مسیر و خدمات انتخاب‌شده`}
                     />
                   ) : (

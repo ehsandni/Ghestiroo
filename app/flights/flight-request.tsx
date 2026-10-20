@@ -1,4 +1,5 @@
 "use client";
+import { PaymentEstimate } from "@/components/payment-choice";
 
 import { useState } from "react";
 import { PurchaseButton } from "@/app/account/purchase-button";
@@ -16,7 +17,7 @@ export function FlightRequest({ offer, passengers, onClose }: { offer: FlightOff
     <p>{offer.outbound.airline} · {flightDate(offer.outbound.date)} · <bdi>{offer.outbound.time}</bdi></p>
     <div className={styles.chooseCount}><strong>چند نفر همراهت هستند؟</strong><p>برای هر نفر، در قدم بعد فرم جداگانه‌ای می‌بینی.</p></div>
     <FlightPassengerCounters value={group} maxSeats={maximum} onChange={setGroup} />
-    <div className={styles.requestSummary} aria-live="polite"><span>مبلغ هر مسافر<strong>{flightMoney(offer.price, offer.currency)}</strong></span><span>پیش‌پرداخت برای {count.toLocaleString("fa-IR")} نفر<strong>{flightMoney(offer.downPayment * count, offer.currency)}</strong></span><span>{offer.months.toLocaleString("fa-IR")} قسط، مبلغ هر قسط مجموع مسافران<strong>{flightMoney(offer.monthly * count, offer.currency)}</strong></span><span>جمع کل {count.toLocaleString("fa-IR")} مسافر<strong>{flightMoney(offer.price * count, offer.currency)}</strong></span></div>
+    <PaymentEstimate fixed={{total:offer.price * count,down:offer.downPayment * count,monthly:offer.monthly * count}} cash={offer.cashPrice ? offer.cashPrice * count : undefined} interestBps={offer.interestBps} currency={offer.currency} months={offer.months} />
     <PurchaseButton className={styles.primary} disabled={!validPassengers(group, maximum)} href={`/flights/${encodeURIComponent(offer.id)}/passengers?${passengerQuery(group)}&months=${offer.months}`}>ادامه و تکمیل اطلاعات مسافران ←</PurchaseButton>
   </FlightDialog>;
 }

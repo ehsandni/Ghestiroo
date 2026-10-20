@@ -28,7 +28,7 @@ export type TourConfiguration = {
   visa: { mode: "not_required" | "included" | "separate" | "inquiry"; amount: number };
   departures: TourDeparture[]; transports: TourTransport[]; hotels: TourHotel[];
 } & ({ mode: "configurable"; currency: TourCurrency } | { mode: "legacy"; currency: string });
-export type TourSelection = { departure: string; transport: string; hotel: string; months: TourMonths; travelers: number; deposit_percent?: number };
+export type TourSelection = { departure: string; transport: string; hotel: string; months: TourMonths; travelers: number; deposit_percent?: number; deposit_amount?: number };
 export type TourAmounts = { cash_price: number; down_payment: number; monthly_installment: number; price: number };
 export type TourQuote = {
   tour_id: string; version: number; currency: TourCurrency;
@@ -37,13 +37,13 @@ export type TourQuote = {
   availability: TourAvailability;
   breakdown: { hotel: number; transport: number; services: number; visa: number; cash_price: number };
   per_person: TourAmounts; total: TourAmounts; fingerprint: string;
-  deposit_percent?: number;
+  deposit_percent?: number; deposit_amount?: number;
   exchange?: { currency: string; rate: number; updated_at: string; revision: string } | null;
   settlement?: { cash: number; down_payment: number; monthly_installment: number; total: number; months: number; currency: string } | null;
 };
 export type TourRequestPayload = {
   tour_id: string; departure_id: string; transport_id: string; hotel_option_id: string;
-  installment_months: TourMonths; travelers: number; accepted_fingerprint: string; submission_key: string; deposit_percent?: number;
+  installment_months: TourMonths; travelers: number; accepted_fingerprint: string; submission_key: string; deposit_percent?: number; deposit_amount?: number;
   party?: Party;
 };
 
@@ -88,6 +88,7 @@ const quoteSchema = z.object({
   travelers: z.number().int().min(1).max(9), installment_months: months, price_basis: label, valid_until: day, availability,
   breakdown: z.object({ hotel: positiveAmount, transport: positiveAmount, services: amount, visa: amount, cash_price: positiveAmount }),
   per_person: amountsSchema, total: amountsSchema, fingerprint: z.string().regex(/^[a-f0-9]{64}$/),
+  deposit_amount: positiveAmount.optional(),
   deposit_percent: z.number().int().min(30).max(90).optional(),
   exchange: z.object({ currency: z.string(), rate: positiveAmount, updated_at: z.string(), revision: z.string() }).nullable().optional(),
   settlement: z.object({ cash: positiveAmount, down_payment: positiveAmount, monthly_installment: positiveAmount, total: positiveAmount, months, currency: z.literal("IRT") }).nullable().optional(),
@@ -104,6 +105,7 @@ const requestSchema = z.object({
   tour_id: identifier, departure_id: identifier, transport_id: identifier, hotel_option_id: identifier,
   installment_months: months, travelers: z.number().int().min(1).max(9),
   accepted_fingerprint: z.string().regex(/^[a-f0-9]{64}$/), submission_key: z.string().regex(/^[a-zA-Z0-9-]{16,64}$/),
+  deposit_amount: positiveAmount.optional(),
   deposit_percent: z.number().int().min(30).max(90).optional(),
   party: partySchema.optional(),
 });
