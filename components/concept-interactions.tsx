@@ -18,6 +18,7 @@ import { HomeTourSearch } from "./home-tour-search";
 import { HomeHotelSearch } from "./home-hotel-search";
 import { HomeTrainSearch } from "./home-train-search";
 import { HomeBusSearch } from "./home-bus-search";
+import { HomeServiceResults } from "./home-service-results";
 
 type ConceptEvent =
   | "theme_variant_viewed"
@@ -66,6 +67,7 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
   const started = useRef(false);
   const [scope, setScope] = useState<TravelScope>("international");
   const [product, setProduct] = useState<ProductType>("tour");
+  const [homeSearch, setHomeSearch] = useState<string>();
   const [destinations, setDestinations] = useState<Record<TravelScope, string>>({ international: "ترکیه", domestic: "مشهد" });
   const [busDestinations, setBusDestinations] = useState<Record<TravelScope, string>>({ international: "", domestic: "" });
   const [date, setDate] = useState("مهر ۱۴۰۵");
@@ -86,6 +88,7 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
   function selectProduct(nextProduct: ProductType) {
     registerStart();
     setProduct(nextProduct);
+    setHomeSearch(undefined);
     if (nextProduct === "visa") setBudget("ویزای توریستی");
     else if (product === "visa") setBudget(defaultBudget);
   }
@@ -94,10 +97,20 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
     if (scope === nextScope) return;
     registerStart();
     setScope(nextScope);
+    setHomeSearch(undefined);
     if (nextScope === "domestic" && product === "visa") {
       setProduct("tour");
       setBudget(defaultBudget);
     }
+  }
+
+  function showHomeResults(href?: string) {
+    setHomeSearch(href);
+    requestAnimationFrame(() => {
+      const results = document.getElementById("home-service-results");
+      results?.focus({ preventScroll: true });
+      results?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
+    });
   }
 
   function navigateProducts(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -115,6 +128,10 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (product === "smart") return;
+    if (withHero && product === "visa") {
+      showHomeResults(`/visas?${new URLSearchParams({ destination })}`);
+      return;
+    }
     if (product === "bus") {
       track("search_submitted", { variant, product, destination, scope });
       router.push(busSearchHref(scope, destination, travellers));
@@ -160,10 +177,10 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
       </div>
       <div role="tabpanel" id={`${searchId}-panel`} aria-labelledby={`${searchId}-${product}`}>
       {showScopeSelector && serviceSearch && <>
-      <div hidden={product !== "tour"} data-service-search="tour"><HomeTourSearch scope={scope} data={serviceSearch.tour} onStart={registerStart} onSearch={() => track("search_submitted", { variant, product: "tour", scope })} /></div>
-      <div hidden={product !== "hotel"} data-service-search="hotel"><HomeHotelSearch scope={scope} data={serviceSearch.hotel} onStart={registerStart} onSearch={() => track("search_submitted", { variant, product: "hotel", scope })} /></div>
-      <div hidden={product !== "train"} data-service-search="train"><HomeTrainSearch scope={scope} {...serviceSearch.train} /></div>
-      <div hidden={product !== "bus"} data-service-search="bus"><HomeBusSearch scope={scope} {...serviceSearch.bus} /></div>
+      <div hidden={product !== "tour"} data-service-search="tour"><HomeTourSearch scope={scope} data={serviceSearch.tour} onStart={registerStart} onNavigate={withHero ? showHomeResults : undefined} onSearch={() => track("search_submitted", { variant, product: "tour", scope })} /></div>
+      <div hidden={product !== "hotel"} data-service-search="hotel"><HomeHotelSearch scope={scope} data={serviceSearch.hotel} onStart={registerStart} onNavigate={withHero ? showHomeResults : undefined} onSearch={() => track("search_submitted", { variant, product: "hotel", scope })} /></div>
+      <div hidden={product !== "train"} data-service-search="train"><HomeTrainSearch scope={scope} {...serviceSearch.train} onNavigate={withHero ? showHomeResults : undefined} /></div>
+      <div hidden={product !== "bus"} data-service-search="bus"><HomeBusSearch scope={scope} {...serviceSearch.bus} onNavigate={withHero ? showHomeResults : undefined} /></div>
       <div hidden={product !== "flight"} data-service-search="flight"><HomeFlightSearch
         key={scope}
         scope={scope}
@@ -175,7 +192,7 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
         onStart={registerStart}
         onSubmit={href => {
           track("search_submitted", { variant, product, scope, destination: flightDrafts[scope].destination });
-          router.push(href);
+          if (withHero) showHomeResults(href); else router.push(href);
         }}
       /></div>
       </>}
@@ -197,6 +214,7 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
   return withHero ? <>
     <HomeServiceHero product={product} scope={scope} />
     <div className={`${styles.container} ${styles.searchWrap}`}>{search}</div>
+    {product !== "smart" && <HomeServiceResults key={`${product}:${scope}:${homeSearch || "destinations"}`} service={product} scope={scope} search={homeSearch} onSearch={showHomeResults} />}
   </> : search;
 }
 

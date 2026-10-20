@@ -3,8 +3,6 @@ import Link from "next/link";
 import { FooterContent } from "./site-footer";
 import { hotelSamples, travelArticles, travelServices } from "@/lib/travel-content";
 import { ConceptSearch, ConceptViewTracker, TrackedLink } from "./concept-interactions";
-import { HomeTourBrowser } from "./home-tour-browser";
-import { HomeHotelBrowser } from "./home-hotel-browser";
 import type { HomeServiceSearchData } from "@/lib/home-service-search";
 import styles from "./concept-home.module.css";
 
@@ -95,14 +93,14 @@ export function ConceptHome({ variant, preview = true, serviceSearch }: { varian
           </div>
         </section>
 
-        <section className={`${styles.section} ${styles.tourSection}`} id="featured-tours">
+        {preview && <section className={`${styles.section} ${styles.tourSection}`} id="featured-tours">
           <div className={styles.container}>
             <div className={styles.sectionHeader}><SectionTitle eyebrow="پکیج‌های منتخب" /><Link href="/tours">مشاهدهٔ همهٔ تورها ←</Link></div>
             {preview ? (
             <div className={styles.tourGrid}>{tours.map((tour, index) => <article className={`${styles.tourCard} ${index === 0 ? styles.featuredTour : ""}`} key={tour.title}><div className={styles.tourImage}><Image quality={95} loading="lazy" alt={tour.title} fill sizes="(max-width: 760px) 100vw, 33vw" src={tour.image} /><span>{index === 0 ? "پیشنهاد طراحی" : "پکیج کامل"}</span></div><div className={styles.tourBody}><small>{tour.destination}</small><h3>{tour.title}</h3><p>{tour.duration} · {tour.hotel}</p><ul><li>پرواز</li><li>هتل</li><li>ترانسفر</li><li>بیمه</li></ul><div className={styles.priceGrid}><div><span>قیمت کل</span><strong>{tour.total} <small>تومان</small></strong></div><div><span>نمونهٔ پرداخت ماهانه</span><strong>{tour.monthly} <small>تومان</small></strong></div></div><TrackedLink className={styles.cardAction} event="tour_card_opened" href="/tours" variant={variant}>مشاهدهٔ جزئیات <span aria-hidden="true">←</span></TrackedLink></div></article>)}</div>
-            ) : <HomeTourBrowser variant={variant} />}
+            ) : null}
           </div>
-        </section>
+        </section>}
 
         {preview ? <section className={`${styles.section} ${styles.budgetSection}`}>
           <div className={`${styles.container} ${styles.budgetLayout}`}>
@@ -111,12 +109,12 @@ export function ConceptHome({ variant, preview = true, serviceSearch }: { varian
           </div>
         </section> : null}
 
-        <section className={`${styles.section} ${styles.hotelSection}`} id="featured-hotels">
+        {preview && <section className={`${styles.section} ${styles.hotelSection}`} id="featured-hotels">
           <div className={styles.container}>
             <div className={styles.sectionHeader}><SectionTitle eyebrow="اقامت در مقصد" title={preview ? "هتل را مستقل یا داخل پکیج ببین" : undefined} description={preview ? "موقعیت، سطح هتل و نوع اقامت پیش از استعلام ظرفیت روشن است." : undefined} /><Link href="/hotels">همهٔ هتل‌ها ←</Link></div>
-            {preview ? <div className={styles.hotelGrid}>{hotelSamples.slice(0, 3).map((hotel, index) => <article className={styles.hotelCard} key={hotel.name}><div className={styles.hotelImage}><Image quality={95} loading="lazy" alt={`هتل نمونه در ${hotel.city}`} fill sizes="(max-width: 760px) 100vw, 33vw" src={destinations[index].image} /></div><div><small>{hotel.city}، {hotel.country}</small><h3 dir="ltr">{hotel.name}</h3><p>{hotel.feature}</p><footer><span>{hotel.stars} ستاره</span><strong>{hotel.price}</strong></footer><Link href="/hotels">بررسی هتل ←</Link></div></article>)}</div> : <HomeHotelBrowser />}
+            {preview ? <div className={styles.hotelGrid}>{hotelSamples.slice(0, 3).map((hotel, index) => <article className={styles.hotelCard} key={hotel.name}><div className={styles.hotelImage}><Image quality={95} loading="lazy" alt={`هتل نمونه در ${hotel.city}`} fill sizes="(max-width: 760px) 100vw, 33vw" src={destinations[index].image} /></div><div><small>{hotel.city}، {hotel.country}</small><h3 dir="ltr">{hotel.name}</h3><p>{hotel.feature}</p><footer><span>{hotel.stars} ستاره</span><strong>{hotel.price}</strong></footer><Link href="/hotels">بررسی هتل ←</Link></div></article>)}</div> : null}
           </div>
-        </section>
+        </section>}
 
         <section className={`${styles.section} ${styles.installmentSection}`}>
           <div className={`${styles.container} ${styles.installmentLayout}`}>
