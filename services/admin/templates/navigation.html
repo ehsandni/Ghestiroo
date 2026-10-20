@@ -22,6 +22,7 @@
 {% call nav_group('finance','خرید و امور مالی','wallet',active in ['cases','deposits','guarantees','installments','pricing','reports']) %}
   {{ nav('cases','پرونده‌های خرید','/admin/cases','document') }}
   {{ nav('deposits','تأیید پیش‌پرداخت','/admin/queue/deposits','wallet','finance') }}
+  {{ nav('cash-review','تأیید خرید نقدی','/admin/cases?state=cash_review','check','approve') }}
   {{ nav('guarantees','بررسی چک ضمانت','/admin/queue/guarantees','shield','finance') }}
   {{ nav('installments','اقساط و مطالبات','/admin/installments','wallet','finance') }}
   {{ nav('pricing','نرخ ارز و قیمت‌ها','/admin/pricing','chart','finance') }}

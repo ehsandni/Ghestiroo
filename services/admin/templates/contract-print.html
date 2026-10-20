@@ -3,19 +3,19 @@
 <section class="panel print-document">{% if is_demo_case(case) %}<h2>نمونهٔ آزمایشی؛ بدون پرداخت واقعی و فاقد اعتبار برای صدور خدمت</h2>{% endif %}
   <img class="document-logo" src="/admin/assets/logo.webp" alt="قسطی‌رو">
   <p>محدوده خدمت: {{ scope_label(case.travel_snapshot.get('scope')) }}</p>
-  <h1>قرارداد خرید اقساطی خدمات سفر</h1><p>{{ case.code }} · {{ case.title }}</p>
+  <h1>قرارداد خرید {{ "نقدی" if case.payment_mode=="cash" else "اقساطی" }} خدمات سفر</h1><p>{{ case.code }} · {{ case.title }}</p>
   <div class="facts">
     <span>مشتری <b>{{ customer.name }}</b></span><span>موبایل <b>{{ customer.phone }}</b></span>
     {% for label,value in finance_facts(case) %}<span>{{ label }} <b>{{ value|money }} تومان</b></span>{% endfor %}
-    <span>پیش‌پرداخت <b>{{ case.down_payment|money }} تومان</b></span><span>مدت <b>{{ case.months|fa }} ماه</b></span>
+    {% if case.payment_mode!="cash" %}<span>پیش‌پرداخت <b>{{ case.down_payment|money }} تومان</b></span><span>مدت <b>{{ case.months|fa }} ماه</b></span>
     <span>چک ضمانت <b>{{ case.guarantee_amount|money }} تومان</b></span>
     <span>{{ 'برآورد اولین سررسید' if is_checkout_case(case) and not case.activated_at else 'اولین سررسید' }} <b data-date="{{ case.first_due }}">{{ case.first_due }}</b></span>
-  </div>
+  {% endif %}</div>
   <h2>جزئیات توافق سفر</h2>
   <p>{{ case.traveler_count|fa }} مسافر{% if case.travel_date %} · تاریخ رفت: <span data-date="{{ case.travel_date }}">{{ case.travel_date }}</span>{% endif %}</p>
   {% include 'case-service-summary.html' %}
   <h2>شرایط توافق</h2><p class="preserve">{{ case.terms }}</p>
-  {% if case.contract_accepted_at %}<p>این قرارداد توسط مشتری پذیرفته شده و برنامهٔ اقساط فعال است. صدور سند سفر مرحله‌ای مستقل است.</p>
+  {% if case.payment_mode=="cash" %}<p>خرید نقدی با پرداخت کامل؛ بدون سود، ضمانت و برنامه اقساط. صدور پس از تأیید مالی و عملیات انجام می‌شود.</p>{% elif case.contract_accepted_at %}<p>این قرارداد توسط مشتری پذیرفته شده و برنامهٔ اقساط فعال است. صدور سند سفر مرحله‌ای مستقل است.</p>
   {% elif is_checkout_case(case) and case.checkout_snapshot.get('accepted_at') %}<p>مشتری شرایط این خرید را پذیرفته است؛ این نسخه تا تکمیل پیش‌پرداخت و تأیید ضمانت، پیش‌نویس است و برنامهٔ اقساط فعال نشده است.</p>
   {% else %}<p>پیش‌نویس — شرایط هنوز توسط مشتری پذیرفته نشده است.</p>{% endif %}
   {% if installments %}<table><thead><tr><th>قسط</th><th>سررسید</th><th>مبلغ به تومان</th></tr></thead><tbody>{% for i in installments %}<tr><td>{{ i.number|fa }}</td><td data-date="{{ i.due }}">{{ i.due }}</td><td>{{ i.amount|money }}</td></tr>{% endfor %}</tbody></table>{% endif %}

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { PaymentModeChoice, type PaymentMode } from "@/components/payment-mode-choice";
 import { checkoutPath } from "@/lib/checkout-path";
 import { createSubmissionKey } from "@/lib/submission-key";
 import { useRef, useState } from "react";
@@ -70,6 +71,8 @@ export function TrainPassengerForm({
   signedIn: boolean;
 }) {
   const router = useRouter();
+  const [paymentMode,setPaymentMode] = useState<PaymentMode>("installments");
+  const cash = paymentMode === "cash";
   const { run, show, pending: checking } = usePurchaseGuard();
   const [people, setPeople] = useState(() =>
       Array.from({ length: countTotal(counts) }, emptyPerson),
@@ -157,7 +160,7 @@ export function TrainPassengerForm({
         if (response.status === 409) setJourney(null);
         throw new Error(result.detail || "ثبت درخواست کامل نشد.");
       }
-      const next = checkoutPath(result.id);
+      const next = checkoutPath(result.id, paymentMode);
       setSuccess(true);
       router.push(next);
     } catch (e) {
@@ -448,8 +451,7 @@ export function TrainPassengerForm({
                         : ""}
                     </p>
                   ))}
-                  {journey.quote ? (
-                    <PriceSummary
+                  {journey.quote ? (cash ? <div className={s.notice}><strong>پرداخت نقدی: {money(journey.quote.principal + journey.quote.upfront_extras)}</strong><p>پرداخت کامل؛ بدون سود و چک</p></div> : <PriceSummary
                       quote={journey.quote}
                       label={`جمع کل ${fa(people.length)} مسافر، ${fa(offers.length)} مسیر و خدمات انتخاب‌شده`}
                     />
@@ -481,7 +483,7 @@ export function TrainPassengerForm({
                 )}
               </div>
             </form>
-            <aside className={s.passengerAside}>
+            <aside className={s.passengerAside}><PaymentModeChoice value={paymentMode} onChange={setPaymentMode} disabled={busy || checking}/>
               <h2>انتخاب تو</h2>
               {offers.map((o, i) => (
                 <section key={o.id}>
@@ -506,7 +508,7 @@ export function TrainPassengerForm({
                 </section>
               ))}
               <p className={s.note}>
-                {fa(people.length)} مسافر · پیش‌پرداخت و {fa(months)} قسط
+                {fa(people.length)} مسافر · {cash ? "پرداخت کامل نقدی" : `پیش‌پرداخت و ${fa(months)} قسط`}
                 <br />
                 قیمت و قواعد در لحظه ثبت دوباره بررسی می‌شوند.
               </p>

@@ -67,7 +67,7 @@ document.querySelectorAll('[data-travel-editor]').forEach(form => {
     text(preview, 'hint', internal ? 'تنظیمات این بخش روی انتشار و ترتیب نمایش اثر دارند؛ اطلاعات داخلی روی کارت مشتری نوشته نمی‌شوند.'
       : extra ? 'نمایش عمومی این فیلدها تابع تنظیمات «ساختار اطلاعات» است؛ این پیش‌نمایش آن‌ها را عمومی فرض نمی‌کند.'
       : kind === 'destinations' ? 'پیش‌نمایش محتوای مقصد و تصویر آن؛ مقصد در تورها و هتل‌های مرتبط استفاده می‌شود.'
-      : kind === 'hotels' ? 'هتل در سایت فعلی به شکل جدول مقایسه نمایش داده می‌شود. اطلاعات اتاق و قوانین را نیز اینجا مرور کنید.'
+      : kind === 'hotels' ? 'مشخصات اتاق، نرخ و شرایط اقامت را اینجا مرور کنید.'
       : kind === 'tickets' && value('transport') !== 'flight' ? 'این فرم عمومی قدیمی است. برای نمایش بلیط در صفحه اختصاصی قطار یا اتوبوس، از فرم تخصصی همان خدمت استفاده کنید.'
       : 'نام شرکت، مسیر، زمان و قیمت را در جایگاه کارت ببینید؛ توضیحات و قوانین در بخش جزئیات قرار می‌گیرند.');
     const dl = preview.querySelector('[data-preview-detail-fields]');
@@ -82,14 +82,14 @@ document.querySelectorAll('[data-travel-editor]').forEach(form => {
         const columns = JSON.parse(repeat.dataset.fields);
         const rules = JSON.parse(repeat.dataset.columnRules || '{}');
         const active = key => Object.entries(rules[key] || {}).every(([field, choices]) => choices.includes(value(field)));
-        const display = (entry, type) => type === 'date' ? day(entry) : type === 'availability' ? ({available:'قابل درخواست',on_request:'نیازمند استعلام',sold_out:'تکمیل ظرفیت',closed:'بسته'})[entry] || entry : entry;
+        const display = (entry, type) => type === 'number' && entry !== '' ? number.format(Number(entry)) : type === 'money' ? String(entry).replace(/\d+/g, n => n.replace(/\B(?=(\d{3})+(?!\d))/g,'٬')) : type === 'date' ? day(entry) : type === 'availability' ? ({available:'قابل درخواست',on_request:'نیازمند استعلام',sold_out:'تکمیل ظرفیت',closed:'بسته'})[entry] || entry : entry;
         shown = rows(name).slice(0, 3).map((row, index) => `${number.format(index+1)}. ` + columns.filter(([k]) => active(k) && !['external_id','price_set_id'].includes(k) && row[k] !== '' && row[k] !== undefined).map(([k, title, type]) => `${title}: ${display(row[k], type)}`).join(' · ')).join('\n');
         if (rows(name).length > 3) shown += `\nو ${number.format(rows(name).length - 3)} ردیف دیگر`;
       } else if (checks.length > 1 || name === 'hotels') {
         shown = [...checks].filter(c => c.checked).map(c => relations[c.value]?.title || c.value).join('، ');
       } else if (field(name)?.type === 'checkbox') shown = value(name) ? 'بله' : 'خیر';
       else if (field(name)?.tagName === 'SELECT') shown = value(name) ? choice(name) : '';
-      else shown = value(name);
+      else shown = field(name)?.hasAttribute('data-money-input') && value(name) !== '' ? number.format(Number(value(name))) : value(name);
       if (shown === '' || shown === undefined) continue;
       const div = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
       dt.textContent = label(wrapper); dd.textContent = String(shown); div.append(dt, dd); dl.append(div);

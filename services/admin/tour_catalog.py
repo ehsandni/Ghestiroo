@@ -2,6 +2,14 @@
 
 
 def configure(catalog, f):
+    for field in catalog["tours"]["fields"]:
+        if field["key"] == "departures":
+            field["row_relations"] = {"carrier_id": "airlines", "return_carrier_id": "airlines"}
+            field["options"] += [("carrier_id", "شرکت رفت این نوبت؛ خالی یعنی شرکت اصلی تور", "select"),
+                                 ("return_carrier_id", "شرکت برگشت؛ خالی یعنی شرکت رفت", "select"),
+                                 ("travel_class", "کلاس سفر", "text"), ("luggage", "بار مجاز (کیلوگرم)", "number")]
+            for key in ("carrier_id", "return_carrier_id", "travel_class", "luggage"):
+                field.setdefault("column_rules", {})[key] = {"price_mode": ["dated"]}
     active = {"price_mode": ["configurable"]}
     for field in catalog["tours"]["fields"]:
         if field["key"] == "price_mode":

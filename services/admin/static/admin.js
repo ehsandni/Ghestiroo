@@ -78,11 +78,12 @@ document.querySelectorAll('[data-catalog-form]').forEach(form=>{
   form.querySelectorAll('[data-field]').forEach(wrapper=>{
    const active=matches(JSON.parse(wrapper.dataset.when));
    wrapper.hidden=!active;
-   const required=active&&(wrapper.dataset.alwaysRequired==='true'||wrapper.dataset.publishRequired==='true'&&values.status==='published');
+   const requiredWhen=JSON.parse(wrapper.dataset.requiredWhen||'{}');
+   const required=active&&(wrapper.dataset.alwaysRequired==='true'||wrapper.dataset.publishRequired==='true'&&values.status==='published'||Object.keys(requiredWhen).length>0&&matches(requiredWhen));
    wrapper.querySelector('[data-required-mark]')?.toggleAttribute('hidden',!required);
    wrapper.querySelectorAll('input,select,textarea,button').forEach(input=>{
     input.disabled=!active;
-    if(input.name&&input.type!=='hidden')input.required=required;
+    if(input.name&&(input.type!=='hidden'||input.hasAttribute('data-catalog-value')))input.required=required;
     if(input.type==='number'&&input.name)input.min=required?'1':'0';
    });
   });

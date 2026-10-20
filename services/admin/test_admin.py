@@ -1234,7 +1234,7 @@ def test_service_scope_save_filter_and_case_snapshot(client,kind,transport,scope
         product=db.scalar(select(Catalog).where(Catalog.external_id==form['external_id']))
         pid=product.id
         assert product.details['scope']==scope
-        assert ('entry_requirements' in product.details)==(scope=='international')
+        assert ('entry_requirements' in product.details)==(scope=='international' and kind!='tours')
         if kind=='tickets':
             for mode,key in [('flight','origin_airport'),('train','origin_station'),('bus','origin_terminal')]:
                 assert (key in product.details)==(mode==transport)
@@ -2241,3 +2241,92 @@ def test_checkout_postgres_concurrent_callbacks_and_approval_are_exactly_once(cl
         installments = list(db.scalars(select(Installment).where(Installment.case_id == case_id)))
         assert len(installments) == 6 and sum(i.amount for i in installments) == 701001
         assert db.get(Case,case_id).state == "contracted"
+
+
+def test_catalog_json_error_identifies_field_without_creating_partial_record(client):
+    form=catalog_form('hotels',title='عنوان محفوظ',status='draft',stars='9')
+    response=client.post('/admin/catalog/hotels/save',data={'csrf':csrf(client.get('/admin')),**form},headers={'Accept':'application/json'})
+    assert response.status_code==400
+    assert response.json()['errors'][0]['field']=='stars'
+    with SessionLocal() as db:
+        assert not db.scalar(select(Catalog.id).where(Catalog.external_id==form['external_id']))
+    fallback=post(client,'/admin/catalog/hotels/save',form)
+    assert fallback.status_code==400 and 'value="عنوان محفوظ"' in fallback.text
+    assert 'data-form-feedback' in fallback.text
+
+
+def test_catalog_repeated_error_pinpoints_row_and_column(client):
+    form=catalog_form('hotels',status='draft',rates=json.dumps([dict(starts='2030-05-05',ends='2030-01-01',amount=1234567,currency='IRT')]))
+    response=client.post('/admin/catalog/hotels/save',data={'csrf':csrf(client.get('/admin')),**form},headers={'Accept':'application/json'})
+    assert response.status_code==400,response.text
+    error=response.json()['errors'][0]
+    assert (error['field'],error['row'],error['column'])==('rates',0,'ends')
+
+
+def test_catalog_json_save_uses_raw_amount_and_saved_identity(client):
+    form=catalog_form('hotels',title='ذخیره بدون پاک شدن فرم',status='draft',price='12,345,678')
+    response=client.post('/admin/catalog/hotels/save',data={'csrf':csrf(client.get('/admin')),**form},headers={'Accept':'application/json'})
+    assert response.status_code==200,response.text
+    with SessionLocal() as db:
+        item=db.scalar(select(Catalog).where(Catalog.external_id==form['external_id']))
+        assert item.price==12345678 and '?edit='+item.id in response.json()['redirect']
+
+
+def test_catalog_city_choices_airport_and_removed_tour_fields(client):
+    form=catalog_form('destinations',title='شهر انتخابی نمونه',status='draft',airport='abc')
+    assert post(client,'/admin/catalog/destinations/save',form).status_code==303
+    with SessionLocal() as db:
+        city=db.scalar(select(Catalog).where(Catalog.external_id==form['external_id']))
+        assert city.details['airport']=='ABC'
+    page=client.get('/admin/catalog/tours')
+    for key in ('latin_title','passport_notes','entry_requirements'):
+        assert 'name="'+key+'"' not in page.text
+    assert 'data-city-picker="title"' in page.text and 'data-airport-picker' in page.text
+    assert 'شهر انتخابی نمونه' in page.text and 'ABC' in page.text
+    assert post(client,'/admin/catalog/destinations/save',form|{'external_id':uuid4().hex,'airport':'not-a-code'}).status_code==400
+
+
+def test_catalog_delete_restore_preserves_links_and_defaults_to_draft(client):
+    from .models import CatalogLink
+    form=catalog_form('hotels',title='آزمون حذف قابل بازیابی',status='draft')
+    assert post(client,'/admin/catalog/hotels/save',form).status_code==303
+    with SessionLocal.begin() as db:
+        item=db.scalar(select(Catalog).where(Catalog.external_id==form['external_id']))
+        identifier=item.id
+        parent=Catalog(kind='tours',title='تور مرتبط',status='draft',details={})
+        db.add(parent);db.flush();parent_id=parent.id
+        db.add(CatalogLink(source_id=parent.id,field='hotels',target_id=identifier))
+    assert post(client,'/admin/catalog/hotels/'+identifier+'/archive').status_code==303
+    assert form['title'] not in client.get('/admin/catalog/hotels').text
+    assert form['title'] in client.get('/admin/catalog/hotels?view=deleted').text
+    assert post(client,'/admin/catalog/hotels/'+identifier+'/restore').status_code==303
+    with SessionLocal() as db:
+        assert db.get(Catalog,identifier).status=='draft'
+        assert db.scalar(select(CatalogLink).where(CatalogLink.source_id==parent_id,CatalogLink.target_id==identifier))
+
+
+def test_tour_nights_field_is_visible_saved_and_conditionally_required(client):
+    from .catalog import field_required
+    from .catalog_fields import protected
+    field=next(f for f in CATALOG['tours']['fields'] if f['key']=='nights')
+    assert field_required(field,{'price_mode':'dated','status':'draft'})
+    assert not field_required(field,{'price_mode':'inquiry','status':'draft'})
+    assert protected(field)
+    page=client.get('/admin/catalog/tours')
+    assert 'تعداد شب اقامت تور' in page.text
+    assert 'name="nights" type="number"' in page.text and 'max="90"' in page.text
+    form=catalog_form('tours',status='draft',price_mode='inquiry',nights='۶')
+    assert post(client,'/admin/catalog/tours/save',form).status_code==303
+    with SessionLocal() as db:
+        item=db.scalar(select(Catalog).where(Catalog.external_id==form['external_id']))
+        assert item.details['nights']==6
+
+
+@pytest.mark.parametrize('mode,nights',[('dated',''),('dated','0'),('inquiry','91')])
+def test_tour_nights_error_marks_only_its_field(client,mode,nights):
+    form=catalog_form('tours',status='draft',price_mode=mode,nights=nights)
+    response=client.post('/admin/catalog/tours/save',data={'csrf':csrf(client.get('/admin')),**form},headers={'Accept':'application/json'})
+    assert response.status_code==400,response.text
+    assert response.json()['errors'][0]['field']=='nights'
+    with SessionLocal() as db:
+        assert not db.scalar(select(Catalog.id).where(Catalog.external_id==form['external_id']))

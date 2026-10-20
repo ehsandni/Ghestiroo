@@ -94,6 +94,17 @@ def checkout(client, headers, identifier):
     assert response.status_code == 200, response.text
     return response.json()
 
+def cash_checkout(client, headers, identifier):
+    response = client.get(f"/internal/customer/requests/{identifier}/checkout?payment_mode=cash", headers=headers)
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["status"] == "ready", result
+    plan = result["plans"][0]
+    assert plan["total"] == plan["cash"] == plan["down_payment"] > 0
+    assert plan["months"] == plan["monthly_installment"] == plan["guarantee_amount"] == plan["fee"] == 0
+    assert plan["first_due"] is None and not plan["original_required"]
+    return result
+
 
 def confirm(client, headers, identifier, quote, months=6, **changes):
     return client.post(f"/internal/customer/requests/{identifier}/confirm", headers=headers,
@@ -229,6 +240,7 @@ def test_hotel_group_stay_quote_and_foreign_inquiry(client):
     quote = checkout(client, headers, identifier)
     assert quote["status"] == "ready" and quote["plans"][2]["cash"] == 18_000_000
     assert quote["details"]["hotel"]["stay"]["nights"] == 3
+    assert cash_checkout(client, headers, identifier)["plans"][0]["cash"] == 18_000_000
     with SessionLocal.begin() as db:
         row = db.get(Catalog, "hotel"); row.details = {**row.details, "scope": "international", "room_offers": [{**room, "currency": "USD"}]}
     assert checkout(client, headers, identifier)["status"] == "needs_quote"
@@ -250,6 +262,7 @@ def test_train_roundtrip_extras_and_original_rounding(client):
     assert prepared["plans"][2]["total"] == quote["quote"]["total"]
     assert prepared["plans"][2]["down_payment"] == 1_400_000
     assert prepared["plans"][2]["cash"] == 4_200_000
+    assert cash_checkout(client, headers, response.json()["id"])["plans"][0]["cash"] == 4_200_000
 
 
 def test_bus_extras_final_quote_overrides_and_seat_changes(client):
@@ -273,6 +286,7 @@ def test_bus_extras_final_quote_overrides_and_seat_changes(client):
     assert quote["plans"][2]["monthly_installment"] == 150_000
     assert quote["plans"][2]["down_payment"] == priced["money"]["down_payment"] + 20_000
     assert quote["plans"][2]["cash"] == 1_120_000
+    assert cash_checkout(client, headers, identifier)["plans"][0]["cash"] == 1_120_000
     with SessionLocal.begin() as db:
         row = db.get(Catalog, "bus-snapshot"); changed = deepcopy(row.details)
         changed["seat_states"][0]["status"] = "reserved"; row.details = changed
@@ -444,6 +458,134 @@ def staff_session(client, role="owner"):
         db.add(LoginSession(token_hash=hash_token(token), staff_id=staff.id, csrf=csrf, expires_at=now()+timedelta(hours=1)))
     client.cookies.set(COOKIE, token)
     return csrf
+
+
+class CashProvider:
+    name, available = "cash-test-provider", True
+    def __init__(self): self.orders, self.delta = {}, 0
+    async def create(self, *, merchant_order_id, amount, currency):
+        from services.admin.gateway import PaymentSession
+        self.orders[merchant_order_id] = amount
+        return PaymentSession("test-"+merchant_order_id, "https://cash.test/pay/"+merchant_order_id)
+    def allows_redirect(self, url): return url.startswith("https://cash.test/pay/")
+    async def verify(self, *, merchant_order_id, authority):
+        from services.admin.gateway import Verification
+        return Verification(True, merchant_order_id, authority, self.orders[merchant_order_id]+self.delta, "IRT", "ref-"+merchant_order_id)
+
+
+def verify_cash_payment(client, headers, case_id, monkeypatch, *, mismatch=False):
+    import asyncio
+    from services.admin import gateway
+    from services.admin.models import GatewayAttempt
+    provider = CashProvider()
+    monkeypatch.setattr(gateway, "get_provider", lambda: provider)
+    result = client.post(f"/internal/customer/cases/{case_id}/gateway", headers=headers, data={"submission_key":uuid4().hex})
+    assert result.status_code == 200, result.text
+    attempt_id = result.json()["attempt_id"]
+    if mismatch: provider.delta = -1
+    with SessionLocal.begin() as db:
+        attempt = db.get(GatewayAttempt, attempt_id)
+        verified = asyncio.run(gateway.verify_attempt(db, attempt_id, attempt.authority))
+        assert verified["status"] == ("review" if mismatch else "verified")
+        if not mismatch: assert asyncio.run(gateway.verify_attempt(db, attempt_id, attempt.authority))["ok"]
+
+
+def test_cash_consent_mode_replay_policy_independence_and_demo(client, monkeypatch):
+    from services.admin.models import Guarantee
+    headers = account()
+    identifier, _ = flight(client, headers)
+    installment = checkout(client, headers, identifier)
+    with SessionLocal.begin() as db:
+        for policy in db.scalars(select(Policy)): policy.active = False
+    cash = cash_checkout(client, headers, identifier)
+    assert cash["plans"][0]["total"] == 10_000_000
+    assert cash["fingerprint"] != installment["fingerprint"]
+    assert client.get(f"/internal/customer/requests/{identifier}/checkout?payment_mode=forged", headers=headers).status_code == 400
+    assert confirm(client,headers,identifier,installment,months=0,payment_mode="cash").status_code == 409
+    result = confirm(client,headers,identifier,cash,months=0,payment_mode="cash")
+    assert result.status_code == 200, result.text
+    case_id = result.json()["case_id"]
+    assert confirm(client,headers,identifier,cash,months=0,payment_mode="cash").json()["case_id"] == case_id
+    assert confirm(client,headers,identifier,cash,months=0,payment_mode="installments").status_code == 409
+    assert client.post(f"/internal/customer/cases/{case_id}/guarantee",headers=headers,data={}).status_code == 400
+    assert client.post(f"/internal/customer/cases/{case_id}/payment",headers=headers,data={"terms_accepted":"yes","kind":"installment"}).status_code == 400
+    monkeypatch.setenv("ADMIN_DEMO_PAYMENTS", "true")
+    url=f"/internal/customer/cases/{case_id}/demo-deposit"
+    assert client.post(url,headers=headers,data={"demo_accepted":"yes"}).status_code == 200
+    assert client.post(url,headers=headers,data={"demo_accepted":"yes"}).status_code == 200
+    csrf = staff_session(client)
+    page = client.get(f"/admin/cases/{case_id}")
+    assert page.status_code == 200 and "تأیید خرید نقدی" in page.text
+    assert "<h2>چک ضمانت</h2>" not in page.text
+    assert client.post(f"/admin/cases/{case_id}/approve",data={"csrf":csrf}).status_code == 303
+    portal = client.get("/internal/customer/cases",headers=headers).json()
+    row = portal["cases"][0]
+    assert row["stage"] == "paid" and row["state"] == "settled" and not row["is_unpaid"]
+    assert row["payment_mode"] == "cash" and not row["installments"] and not row["can_upload_guarantee"]
+    assert row["received"] == row["total"] and row["first_due"] is None
+    assert row["demo"] and portal["summary"]["paid"] == portal["summary"]["outstanding"] == 0
+    assert client.get(f"/admin/contract/{case_id}").status_code == 200
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count()).select_from(Payment)) == 1
+        assert db.scalar(select(func.count()).select_from(Installment)) == db.scalar(select(func.count()).select_from(Guarantee)) == 0
+
+
+@pytest.mark.parametrize("mismatch", [False, True])
+def test_cash_gateway_server_verification_and_finance_gate(client, monkeypatch, mismatch):
+    headers=account(); identifier,_=flight(client,headers)
+    cash=cash_checkout(client,headers,identifier)
+    result=confirm(client,headers,identifier,cash,months=0,payment_mode="cash")
+    case_id=result.json()["case_id"]
+    csrf=staff_session(client)
+    assert client.post(f"/admin/cases/{case_id}/approve",data={"csrf":csrf}).status_code==400
+    verify_cash_payment(client,headers,case_id,monkeypatch,mismatch=mismatch)
+    portal=client.get("/internal/customer/cases",headers=headers).json()["cases"][0]
+    assert portal["received"]==(0 if mismatch else 10_000_000)
+    if mismatch:
+        assert portal["gateway"]["status"]=="review" and not portal["can_pay_deposit"]
+        assert client.post(f"/admin/cases/{case_id}/approve",data={"csrf":csrf}).status_code==400
+    else:
+        assert portal["stage"]=="review" and portal["state"]=="cash_review"
+        assert client.post(f"/admin/cases/{case_id}/approve",data={"csrf":csrf}).status_code==303
+        overview=client.get("/internal/customer/cases",headers=headers).json()
+        assert overview["summary"]["paid"]==10_000_000 and overview["summary"]["outstanding"]==0
+        assert not overview["cases"][0]["installments"]
+
+
+def test_cash_tour_fx_passengers_fulfillment_financial_approval_and_issuance(client,monkeypatch):
+    from services.admin.models import now, Guarantee
+    headers=account(); identifier,_=booking_tour(client,headers)
+    approve_capacity(identifier)
+    with SessionLocal.begin() as db: db.add(Setting(key="exchange",value={"EUR":100_000,"updated_at":now().isoformat()}))
+    cash=cash_checkout(client,headers,identifier)
+    assert cash["plans"][0]["cash"]==256_000_000
+    confirmed=confirm(client,headers,identifier,cash,months=0,payment_mode="cash")
+    assert confirmed.status_code==200,confirmed.text
+    case_id=confirmed.json()["case_id"]
+    with SessionLocal.begin() as db: db.get(Setting,"exchange").value={"EUR":200_000,"updated_at":now().isoformat()}
+    assert client.post(f"/internal/customer/cases/{case_id}/gateway",headers=headers,data={"submission_key":uuid4().hex}).status_code==400
+    people=[dict(person(),document_type="passport",document_number="X123450"+str(i),expiry="2031-01-01",latin_first_name="Guest",latin_last_name="Test") for i in range(2)]
+    pdf=b"%PDF-1.4\nsynthetic test document\n%%EOF"
+    submitted=client.post(f"/internal/customer/cases/{case_id}/passengers",headers=headers,data={"revision":"0","passengers":json.dumps(people)},files=[("document_0",("guest0.pdf",pdf,"application/pdf")),("document_1",("guest1.pdf",pdf,"application/pdf"))])
+    assert submitted.status_code==200,submitted.text
+    verify_cash_payment(client,headers,case_id,monkeypatch)
+    csrf=staff_session(client)
+    assert client.post(f"/admin/cases/{case_id}/approve",data={"csrf":csrf}).status_code==400
+    with SessionLocal() as db:
+        case=db.get(Case,case_id); version=case.version
+        assert case.total==256_000_000 and case.checkout_snapshot["service"]["tour"]["exchange"]["rate"]==100_000
+    fulfilled=client.post(f"/admin/cases/{case_id}/fulfillment-review",data={"csrf":csrf,"version":version,"decision":"approved","note":"Supplier secured all rooms and flights"})
+    assert fulfilled.status_code==303,fulfilled.text
+    assert client.post(f"/admin/cases/{case_id}/approve",data={"csrf":csrf}).status_code==303
+    assert client.post(f"/admin/cases/{case_id}/passengers/review",data={"csrf":csrf,"revision":"1","decision":"approved","note":"Every document matched its passenger"}).status_code==303
+    issued=client.post(f"/admin/cases/{case_id}/issue",data={"csrf":csrf,"passenger_revision":"1","reference":"CASH-TEST-1","document_mode":"group"},files={"file":("voucher.pdf",pdf,"application/pdf")})
+    assert issued.status_code==303,issued.text
+    result=client.get("/internal/customer/cases",headers=headers).json()
+    row=result["cases"][0]
+    assert row["booking_state"]=="issued" and row["state"]=="settled" and row["stage"]=="paid"
+    assert row["passenger_submission"]["issuance"]["issued"] and len(row["passenger_submission"]["passengers"])==2
+    assert not row["installments"] and result["summary"]["outstanding"]==0
+    with SessionLocal() as db: assert db.scalar(select(func.count()).select_from(Guarantee))==0
 
 
 def test_booking_fx_capacity_custom_deposit_and_complete_issuance(client):

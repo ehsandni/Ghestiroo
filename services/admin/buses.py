@@ -9,6 +9,7 @@ from sqlalchemy import select, func
 from .db import session
 from .models import Catalog, TravelRequest, RequestMessage, now
 from .security import require, form_data
+from .catalog_form_rules import field_location
 from .journey import portal_customer
 from .finance import audit, fail
 from .storage import save_upload
@@ -140,7 +141,8 @@ def register_buses(app, render, redirect):
         if item: values.update(item.details)
         if kind == "services":
             values["final_quotes"] = [dict(row, months=row.get("months", 12)) for row in values.get("final_quotes", [])]
-        listed = [r for r in rows.values() if r.kind == "bus-"+kind]
+        archived=request.query_params.get("view")=="deleted"
+        listed = [r for r in rows.values() if r.kind == "bus-"+kind and (r.status=="archived")==archived]
         if scope_filter:
             listed = [r for r in listed if r.details.get("scope") == scope_filter or
                       (kind == "page-content" and r.details.get("scope") in {None, "", "all"})]
@@ -157,7 +159,7 @@ def register_buses(app, render, redirect):
             preview = group_money(values, values["cash_price"], 1, 1)
             previews = {months:group_money(values, values["cash_price"], 1, 1, months=months) for months in INSTALLMENT_MONTHS}
         from .transport_companies import company_choices
-        return render(request, db, "buses.html", title=SCHEMA[kind][0], active="buses", schema=SCHEMA, kind=kind, fields=SCHEMA[kind][1], values=values, item=item, preview=preview, editor_groups=bus_sections(SCHEMA[kind][1]), preview_relations=editor_relations(rows.values()) if kind=='services' else {}, company_choices=company_choices(db, [values.get("company")] if values.get("company") else []) if kind=='services' else [],
+        return render(request, db, "buses.html", title=SCHEMA[kind][0], archived=archived, active="buses", schema=SCHEMA, kind=kind, fields=SCHEMA[kind][1], values=values, item=item, preview=preview, editor_groups=bus_sections(SCHEMA[kind][1]), preview_relations=editor_relations(rows.values()) if kind=='services' else {}, company_choices=company_choices(db, [values.get("company")] if values.get("company") else []) if kind=='services' else [],
                       previews=previews, default_months=DEFAULT_MONTHS, installment_months=INSTALLMENT_MONTHS, scope_filter=scope_filter, relation_labels=relation_labels, items=sorted(listed, key=lambda r:(r.sort_order, r.title)), relations={k:[r for r in rows.values() if (r.kind == "bus-"+k or (k == "companies" and r.kind == "airlines")) and r.status != "archived"] for k in SCHEMA})
 
     @app.post("/admin/buses/{kind}/save")
@@ -174,34 +176,35 @@ def register_buses(app, render, redirect):
         details = {}
         for field in SCHEMA[kind][1]:
             key, typ = field["key"], field["type"]
-            raw = data.get(key, "")
-            if typ == "file":
-                details[key] = await save_upload(db, raw, False) or (item.details.get(key, "") if item else "")
-                continue
-            if typ == "repeat":
-                try: value = json.loads(raw or "[]")
-                except (ValueError, TypeError): fail("ردیف‌ها معتبر نیستند.")
-                if not isinstance(value, list) or len(value) > 100 or any(not isinstance(r, dict) for r in value): fail("حداکثر ۱۰۰ ردیف معتبر وارد کنید.")
-                allowed = {r[0]:r[2] for r in field["options"]}
-                for row in value:
-                    if set(row)-set(allowed): fail("ستون ناشناخته در ردیف‌ها وجود دارد.")
-                    for col, coltype in allowed.items():
-                        entry = str(row.get(col, "")).strip()
-                        if len(entry) > 1000: fail("متن ردیف طولانی است.")
-                        if coltype == "number":
-                            try: entry = int(digits(entry))
-                            except ValueError: fail("مقدار عددی ردیف را کامل کنید.")
-                        row[col] = entry
-            elif typ == "number":
-                try: value = int(digits(raw)) if str(raw).strip() else None
-                except ValueError: fail("مقدار عددی معتبر نیست.")
-            else:
-                value = str(raw).strip()
-                if len(value) > 8000: fail("متن بیش از حد مجاز است.")
-                if typ == "url" and value:
-                    safe_link(value)
-                    if not value.startswith("https://"): fail("منبع قواعد باید نشانی https معتبر باشد.")
-            details[key] = value
+            with field_location(key):
+                raw = data.get(key, "")
+                if typ == "file":
+                    details[key] = await save_upload(db, raw, False) or (item.details.get(key, "") if item else "")
+                    continue
+                if typ == "repeat":
+                    try: value = json.loads(raw or "[]")
+                    except (ValueError, TypeError): fail("ردیف‌ها معتبر نیستند.")
+                    if not isinstance(value, list) or len(value) > 100 or any(not isinstance(r, dict) for r in value): fail("حداکثر ۱۰۰ ردیف معتبر وارد کنید.")
+                    allowed = {r[0]:r[2] for r in field["options"]}
+                    for row in value:
+                        if set(row)-set(allowed): fail("ستون ناشناخته در ردیف‌ها وجود دارد.")
+                        for col, coltype in allowed.items():
+                            entry = str(row.get(col, "")).strip()
+                            if len(entry) > 1000: fail("متن ردیف طولانی است.")
+                            if coltype == "number":
+                                try: entry = int(digits(entry))
+                                except ValueError: fail("مقدار عددی ردیف را کامل کنید.")
+                            row[col] = entry
+                elif typ == "number":
+                    try: value = int(digits(raw)) if str(raw).strip() else None
+                    except ValueError: fail("مقدار عددی معتبر نیست.")
+                else:
+                    value = str(raw).strip()
+                    if len(value) > 8000: fail("متن بیش از حد مجاز است.")
+                    if typ == "url" and value:
+                        safe_link(value)
+                        if not value.startswith("https://"): fail("منبع قواعد باید نشانی https معتبر باشد.")
+                details[key] = value
         validate(kind, details, status, rows)
         if kind == "page-content" and not details.get("scope"): details["scope"] = "all"
         if not item:
@@ -214,6 +217,16 @@ def register_buses(app, render, redirect):
         audit(db, user.username, "bus.saved", item.id, "kind="+kind+"; status="+status)
         scope_query = "&scope="+details["scope"] if kind in {"services", "page-content"} and details.get("scope") in {"domestic", "international"} else ""
         return redirect("/admin/buses/"+kind+"?edit="+item.id+scope_query, "ذخیره شد؛ پیشنهادهای صفحه از سرویس‌های معتبر منتشرشده ساخته می‌شوند.")
+
+    @app.post("/admin/buses/{kind}/{item_id}/{action}")
+    async def remove_or_restore(request: Request, kind: str, item_id: str, action: str, db=Depends(session, scope="function")):
+        user,data=await form_data(request,db,"catalog")
+        item=db.get(Catalog,item_id)
+        if kind not in SCHEMA or not item or item.kind!="bus-"+kind or action not in {"archive","restore"}: raise HTTPException(404)
+        if str(item.version)!=data.get("version"): raise HTTPException(409,"این رکورد تغییر کرده است؛ فهرست را تازه کنید.")
+        item.status="draft" if action=="restore" else "archived"
+        audit(db,user.username,"bus."+action,item.id,item.title)
+        return redirect("/admin/buses/"+kind,"به‌صورت پیش‌نویس بازیابی شد." if action=="restore" else "حذف شد؛ سوابق مرتبط حفظ شدند.")
 
     @app.get("/internal/buses/catalog")
     def catalog(db=Depends(session, scope="function")):

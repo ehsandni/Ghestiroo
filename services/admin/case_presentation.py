@@ -3,6 +3,7 @@ from .finance import is_checkout_case
 
 
 def finance_facts(case):
+    if case.payment_mode == "cash": return [("قیمت نقدی خدمت", case.total), ("سود خرید", 0), ("مبلغ نهایی خرید", case.total)]
     if not is_checkout_case(case):
         return [("قیمت خدمت", case.total), ("هزینه اقساط", case.fee), ("کل تعهد", case.total+case.fee)]
     quote = (case.checkout_snapshot or {}).get("quote", {})
