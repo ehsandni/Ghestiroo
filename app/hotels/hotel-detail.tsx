@@ -1,4 +1,5 @@
 "use client";
+import { PaymentModeChoice, type PaymentMode } from "@/components/payment-mode-choice";
 import { checkoutPath } from "@/lib/checkout-path";
 import { createSubmissionKey } from "@/lib/submission-key";
 
@@ -8,7 +9,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { useHotelFilters } from "./use-hotel-filters";
 import { usePurchaseGuard } from "@/components/purchase-guard";
-import { fa, hotelDate, hotelQuery, roomPlan, type Hotel, type HotelCatalog, type HotelMonths, type HotelRoom, type HotelSearch, type HotelStay } from "./hotel-model";
+import { currencyLabels, fa, hotelDate, hotelQuery, roomPlan, type Hotel, type HotelCatalog, type HotelMonths, type HotelRoom, type HotelSearch, type HotelStay } from "./hotel-model";
 import { CatalogError, HotelDialog, HotelIcon, HotelImage, HotelStars, InstallmentPicker, PaymentSummary, StaySearch } from "./hotel-ui";
 import styles from "./hotels.module.css";
 
@@ -52,6 +53,7 @@ export function HotelDetail({ hotel, catalog, initial }: { hotel?: Hotel; catalo
 }
 
 function HotelRequest({ hotel, room, months, stay, returnTo, onClose }: { hotel: Hotel; room: HotelRoom; months: HotelMonths; stay: HotelStay; returnTo: string; onClose: () => void }) {
+  const [paymentMode,setPaymentMode]=useState<PaymentMode>("installments");
   const [sending, setSending] = useState(false), [error, setError] = useState(""), [stale, setStale] = useState(false), [result, setResult] = useState("");
   const key = useRef<string | null>(null), inFlight = useRef(false);
   const { run } = usePurchaseGuard(), router = useRouter();
@@ -65,11 +67,11 @@ function HotelRequest({ hotel, room, months, stay, returnTo, onClose }: { hotel:
       const body = await response.json();
       if (!response.ok) { setStale(response.status === 409 || response.status === 410); throw new Error(typeof body.detail === "string" ? body.detail : "ثبت درخواست انجام نشد."); }
       if (!body.ok || typeof body.id !== "string") throw new Error("تأیید ثبت دریافت نشد؛ دوباره تلاش کن.");
-      const next = checkoutPath(body.id);
+      const next = checkoutPath(body.id, paymentMode);
       setResult(body.id);
       router.push(next);
     } catch (error) { setError(error instanceof Error ? error.message : "ارتباط کامل نشد؛ دوباره تلاش کن."); }
     finally { inFlight.current = false; setSending(false); }
   }
-  return <HotelDialog title={result ? "درخواست اقامت ثبت شد" : "خلاصهٔ درخواست رزرو"} onClose={onClose}>{result ? <div className={styles.success} role="status"><span aria-hidden="true">✓</span><h3>انتخابت به کارشناس سفر رسید.</h3><p>پاسخ و ادامهٔ مراحل رزرو را در درخواست‌های حساب خودت پیگیری کن.</p><p className={styles.muted}>ثبت درخواست به معنی رزرو قطعی یا پرداخت نیست.</p><Link className={styles.primary} href="/dashboard/requests">پیگیری درخواست</Link></div> : <><h3><bdi>{hotel.title}</bdi> · {room.room}</h3><p>{hotelDate(stay.checkin)} تا {hotelDate(stay.checkout)}</p><p className={styles.muted}>{room.board}</p><PaymentSummary plan={plan} currency={room.currency} stay={stay} /><p className={styles.preserve}>{room.conditions}</p><p className={styles.preserve}>{room.refund_rules || hotel.refund_rules || "شرایط لغو باید از کارشناس تأیید شود."}</p>{hotel.local_charges && <p>{hotel.local_charges}</p>}<p className={styles.requestNote}>درخواست برای بررسی ظرفیت و هماهنگی رزرو ارسال می‌شود. تأیید نهایی پس از بررسی شرایط و طی مراحل قرارداد است.</p>{error && <p className={styles.error} role="alert">{error}</p>}{stale ? <button type="button" className={styles.primary} onClick={() => { onClose(); router.refresh(); }}>دریافت قیمت و شرایط تازه</button> : <button type="button" className={styles.primary} disabled={sending} onClick={() => void run(submit, { returnTo })}>{sending ? "در حال ثبت درخواست…" : plan ? "تأیید و ارسال درخواست رزرو" : "ارسال درخواست استعلام و رزرو"}</button>}</>}</HotelDialog>;
+  return <HotelDialog title={result ? "درخواست اقامت ثبت شد" : "خلاصهٔ درخواست رزرو"} onClose={onClose}>{result ? <div className={styles.success} role="status"><span aria-hidden="true">✓</span><h3>انتخابت به کارشناس سفر رسید.</h3><p>پاسخ و ادامهٔ مراحل رزرو را در درخواست‌های حساب خودت پیگیری کن.</p><p className={styles.muted}>ثبت درخواست به معنی رزرو قطعی یا پرداخت نیست.</p><Link className={styles.primary} href="/dashboard/requests">پیگیری درخواست</Link></div> : <><h3><bdi>{hotel.title}</bdi> · {room.room}</h3><p>{hotelDate(stay.checkin)} تا {hotelDate(stay.checkout)}</p><p className={styles.muted}>{room.board}</p><PaymentModeChoice value={paymentMode} onChange={setPaymentMode} disabled={sending}/>{paymentMode==="cash" ? <p>{plan ? `قیمت نقدی ${plan.cash.toLocaleString("fa-IR")} ${currencyLabels[room.currency]||room.currency}` : "قیمت نقدی پس از تأیید کارشناس"} · بدون سود و چک</p> : <PaymentSummary plan={plan} currency={room.currency} stay={stay} />}<p className={styles.preserve}>{room.conditions}</p><p className={styles.preserve}>{room.refund_rules || hotel.refund_rules || "شرایط لغو باید از کارشناس تأیید شود."}</p>{hotel.local_charges && <p>{hotel.local_charges}</p>}<p className={styles.requestNote}>درخواست برای بررسی ظرفیت و هماهنگی رزرو ارسال می‌شود. تأیید نهایی پس از بررسی شرایط و طی مراحل قرارداد است.</p>{error && <p className={styles.error} role="alert">{error}</p>}{stale ? <button type="button" className={styles.primary} onClick={() => { onClose(); router.refresh(); }}>دریافت قیمت و شرایط تازه</button> : <button type="button" className={styles.primary} disabled={sending} onClick={() => void run(submit, { returnTo })}>{sending ? "در حال ثبت درخواست…" : plan ? "تأیید و ارسال درخواست رزرو" : "ارسال درخواست استعلام و رزرو"}</button>}</>}</HotelDialog>;
 }

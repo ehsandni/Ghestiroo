@@ -41,4 +41,15 @@ describe("dated tour contract",()=>{
     expect(rows.some(r=>r.label==="قیمت اصلی پکیج"&&r.value.includes(" + "))).toBe(true);
     expect(rows.some(r=>r.label==="نرخ هر EUR به تومان")).toBe(true);
   });
+  it("keeps the operator's fixed round trip and accepts more than 200 hotel tariffs",async()=>{
+    const transport={id:"priced-flight",title:"رفت‌وبرگشت ثابت",transport:"flight",carrier:"Company",return_carrier:"Company",carrier_image:"/admin/files/logo",return_carrier_image:"/admin/files/logo",origin:"تهران",destination:"کوش آداسی",origin_airport:"IKA",destination_airport:"ADB",outbound_number:"TEST101",return_number:"TEST102",outbound_time:"04:45",outbound_arrival_time:"07:45",return_time:"08:45",return_arrival_time:"11:45",travel_class:"اکونومی",luggage:30,capacity:null};
+    const payload={...configuration,departures:[{...departure,transport},{...departure,id:"closed",availability:"sold_out"}],hotels:Array.from({length:250},(_,i)=>({...hotel,id:`rate${i}`}))};
+    vi.spyOn(globalThis,"fetch").mockResolvedValue(Response.json(payload));
+    const response=await readTourPublicResponse("tour1","configuration");
+    expect(response.status).toBe(200);
+    const result=await response.json();
+    expect(result.hotels).toHaveLength(250);
+    expect(result.departures[0].transport).toEqual(transport);
+    expect(result.departures[1].availability).toBe("sold_out");
+  });
 });

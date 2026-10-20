@@ -57,7 +57,7 @@ def passengers_before_payment(db, case):
 
 def final_review_required(case):
     if booking_flow(case) and (case.checkout_snapshot or {}).get("fulfillment_review", {}).get("status") != "approved":
-        fail("پس از پیش‌پرداخت، قابلیت تأمین هتل و سفر باید توسط عملیات تأیید شود.")
+        fail("پس از پرداخت، قابلیت تأمین هتل و سفر باید توسط عملیات تأیید شود.")
 
 
 def register_booking_review(app, redirect, render):
@@ -105,5 +105,5 @@ def register_booking_review(app, redirect, render):
         if decision not in {"approved", "rejected"} or not 5 <= len(note) <= 1000: fail("نتیجه و شرح تأیید تأمین را وارد کنید.")
         case.checkout_snapshot = {**case.checkout_snapshot, "fulfillment_review": {"status": decision, "note": note, "actor": user.id, "at": now().isoformat()}}
         audit(db, user.username, "booking.fulfillment." + decision, case.id, note)
-        notify(db, case, "نتیجه بررسی تأمین سفر پس از پیش‌پرداخت: " + ("تأیید شد. " if decision == "approved" else "نیازمند پیگیری و تعیین تکلیف وجه. ") + note)
+        notify(db, case, "نتیجه بررسی تأمین سفر پس از پرداخت: " + ("تأیید شد. " if decision == "approved" else "نیازمند پیگیری و تعیین تکلیف وجه. ") + note)
         return redirect("/admin/cases/" + case.id, "نتیجه بررسی تأمین ثبت شد.")

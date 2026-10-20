@@ -4,7 +4,7 @@ import os
 from fastapi import HTTPException
 from sqlalchemy import select
 from .models import GatewayAttempt, Payment, now
-from .finance import audit, deposited, fail, is_checkout_case, lock_case, notify
+from .finance import audit, deposited, fail, is_checkout_case, lock_case, notify, payment_kind, payment_received
 
 DEMO_NOTE = "آزمایشی؛ بدون انتقال وجه. این ثبت، تأیید بانک یا وصول واقعی نیست."
 
@@ -29,14 +29,14 @@ def simulate_deposit(db, case, actor, accepted):
     existing = db.get(GatewayAttempt, identifier)
     if existing and existing.status == "simulated" and existing.payment_id:
         return dict(ok=True, demo=True, attempt_id=existing.id, case_id=case.id)
-    if case.state != "awaiting_deposit" or deposited(db, case):
+    if case.state not in {"awaiting_deposit", "awaiting_payment"} or deposited(db, case):
         fail("مرحله پیش‌پرداخت این پرونده بسته است.")
     if db.scalar(select(GatewayAttempt.id).where(GatewayAttempt.case_id == case.id, GatewayAttempt.status != "failed").limit(1)):
         fail("تلاش پرداخت تعیین‌تکلیف‌نشده وجود دارد؛ ابتدا نتیجه آن را بررسی کنید.")
-    if db.scalar(select(Payment.id).where(Payment.case_id == case.id, Payment.kind == "deposit").limit(1)):
+    if db.scalar(select(Payment.id).where(Payment.case_id == case.id, Payment.kind == payment_kind(case)).limit(1)):
         fail("این پرونده سابقه پیش‌پرداخت دارد؛ امکان تبدیل آن به پرداخت آزمایشی نیست.")
     stamp = now()
-    payment = Payment(case_id=case.id, kind="deposit", amount=case.down_payment,
+    payment = Payment(case_id=case.id, kind=payment_kind(case), amount=case.down_payment,
                       reference="demo:"+identifier, status="approved", approved_at=stamp, note=DEMO_NOTE)
     db.add(payment); db.flush()
     # Distinct provider AND status keep this out of actual bank verification records.
@@ -45,7 +45,7 @@ def simulate_deposit(db, case, actor, accepted):
         reference="DEMO-"+identifier, expires_at=stamp, payment_id=payment.id)
     db.add(attempt)
     case.checkout_snapshot = {**case.checkout_snapshot, "demo_payment": True, "demo_payment_at": stamp.isoformat()}
-    case.state = "awaiting_guarantee"
-    audit(db, actor, "demo.deposit.simulated", case.id, DEMO_NOTE+" attempt="+identifier)
-    notify(db, case, "پیش‌پرداخت آزمایشی ثبت شد؛ هیچ وجهی منتقل نشده است. اکنون می‌توانید مسیر ارسال و بررسی چک را آزمایش کنید.")
+    payment_received(db, case)
+    audit(db, actor, "demo."+payment_kind(case)+".simulated", case.id, DEMO_NOTE+" attempt="+identifier)
+    notify(db, case, "پرداخت آزمایشی ثبت شد؛ هیچ وجهی منتقل نشده است. ادامه مراحل از پرونده خرید قابل پیگیری است.")
     return dict(ok=True, demo=True, attempt_id=identifier, case_id=case.id)

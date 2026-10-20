@@ -48,6 +48,8 @@ def register_tours(app):
         tour = require_tour(db, tour.id)
         ids = set(tour.details.get("hotels", []))
         ids.update(row.get(key) for row in tour.details.get("transport_options", []) for key in ("carrier_id", "return_carrier_id") if row.get(key))
+        ids.update(row.get(key) for row in tour.details.get("departures", []) for key in ("carrier_id", "return_carrier_id") if row.get(key))
+        if tour.details.get("airline"): ids.add(tour.details["airline"])
         list(db.scalars(select(Catalog).where(Catalog.id.in_(sorted(ids))).order_by(Catalog.id).with_for_update().execution_options(populate_existing=True)))
         result = quote(db, tour, data)
         if data.get("accepted_fingerprint") != result["fingerprint"]:

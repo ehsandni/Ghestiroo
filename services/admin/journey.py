@@ -77,7 +77,7 @@ def passenger_payload(db, case):
         source = snapshot.get("flight_intake") or snapshot.get("train") or snapshot.get("bus") or {}
         initial = source.get("passengers", []) or request_passengers(lead)
         if not initial: initial = [{"fare_group": group, "fare_label": label} for group, label in tour_passenger_groups(case)]
-    return {"count":case.traveler_count,"passport_required":case.passport_required,"revision":item.revision if item else 0,"status":item.status if item else "missing","note":item.note if item else "","passengers":item.passengers if item else initial,"can_edit_before_payment": bool((case.checkout_snapshot or {}).get("booking_flow") and case.state=="awaiting_deposit"),"issuance":issuance_payload(db, case)}
+    return {"count":case.traveler_count,"passport_required":case.passport_required,"revision":item.revision if item else 0,"status":item.status if item else "missing","note":item.note if item else "","passengers":item.passengers if item else initial,"can_edit_before_payment": bool((case.checkout_snapshot or {}).get("booking_flow") and case.state in {"awaiting_deposit", "awaiting_payment"}),"issuance":issuance_payload(db, case)}
 
 def tour_passenger_groups(case):
     from .occupancy_pricing import GROUPS
@@ -87,7 +87,7 @@ def tour_passenger_groups(case):
 
 async def submit_passengers(db, case, data, actor):
     from .booking_review import booking_flow
-    early = booking_flow(case) and case.state == "awaiting_deposit" and case.checkout_snapshot.get("accepted_at")
+    early = booking_flow(case) and case.state in {"awaiting_deposit", "awaiting_payment"} and case.checkout_snapshot.get("accepted_at")
     if (not early and (not case.financial_approved_by or case.state not in {"approved","contracted","settled"})) or case.booking_state!="pending":
         fail("ثبت اطلاعات مسافران پس از تأیید نهایی مالی و پیش از صدور مجاز است.")
     previous=latest_passengers(db,case)

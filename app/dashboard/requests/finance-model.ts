@@ -3,13 +3,14 @@ import type { PassengerSubmission } from "./passenger-details";
 
 export type FinanceView = "all" | "unpaid" | "installments" | "orders";
 export type FinanceCase = {
+  payment_mode?: "cash" | "installments";
   id: string; code: string; title: string; state: string; state_label: string;
   buyer?: { name: string; phone: string };
   total: number; down_payment: number; fee: number; months: number; guarantee_amount: number;
-  original_required: boolean; terms: string; received: number; first_due: string;
+  original_required: boolean; terms: string; received: number; first_due: string | null;
   contract_accepted: boolean; booking_state: string; guarantee_note: string;
   workflow?: "checkout_v1" | "legacy"; is_unpaid?: boolean; activated_at?: string | null; demo?: boolean;
-  stage?: "confirmation" | "deposit" | "guarantee" | "review" | "installments" | "cancelled" | "legacy";
+  stage?: "confirmation" | "deposit" | "guarantee" | "review" | "installments" | "paid" | "cancelled" | "legacy";
   requires_confirmation?: boolean; request_id?: string | null;
   checkout_snapshot?: { service?: unknown; request?: { travelers?: number; destination?: string; travel_date?: string }; quote?: { cash?: number | null } } | null;
   gateway?: { available: boolean; reason: string; demo_available?: boolean; status?: string | null }; can_pay_deposit?: boolean; can_upload_guarantee?: boolean;
@@ -21,6 +22,7 @@ export type FinanceCase = {
 };
 
 export function activeInstallments(item: FinanceCase) {
+  if (item.payment_mode === "cash") return false;
   if (!["contracted", "active", "settled"].includes(item.state)) return false;
   return item.workflow === "checkout_v1" ? Boolean(item.activated_at) && item.stage === "installments" : item.contract_accepted;
 }

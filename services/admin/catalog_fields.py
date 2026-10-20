@@ -12,7 +12,7 @@ PROTECTED = {"title", "status", "external_id", "price", "currency", "scope", "tr
 
 
 def protected(field):
-    return field["key"] in PROTECTED or field.get("rail_core") or field.get("required") or field.get("publish_required") or field["type"] in {"relation", "multirelation", "repeat"}
+    return field["key"] in PROTECTED or field.get("rail_core") or field.get("required") or field.get("publish_required") or bool(field.get("required_when")) or field["type"] in {"relation", "multirelation", "repeat"}
 
 
 def definitions(db, kind):

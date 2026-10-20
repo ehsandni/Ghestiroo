@@ -11,6 +11,14 @@ const base: FinanceCase = {
 };
 
 describe("purchase dashboard state separation", () => {
+  it("keeps cash purchases out of installments even after payment and issuance", () => {
+    const paid: FinanceCase = { ...base, payment_mode: "cash", state: "settled", stage: "paid", activated_at: "2030-01-01T12:00:00Z", contract_accepted: true, is_unpaid: false, booking_state: "issued", months: 0, first_due: null };
+    expect(activeInstallments(paid)).toBe(false);
+    expect(matchesFinanceView(paid, "installments")).toBe(false);
+    expect(matchesFinanceView(paid, "orders")).toBe(true);
+    expect(matchesFinanceView(paid, "unpaid")).toBe(false);
+    expect(matchesFinanceView({ ...paid, state: "cash_review", stage: "review", is_unpaid: true }, "unpaid")).toBe(true);
+  });
   it.each(["confirmation", "deposit", "guarantee", "review"] as const)("keeps %s in unpaid even after the full deposit is received", stage => {
     const item = { ...base, stage, received: base.down_payment };
     expect(matchesFinanceView(item, "unpaid")).toBe(true);

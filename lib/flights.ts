@@ -16,6 +16,7 @@ export type FlightLeg = {
   cabin: string; luggage: number;
 };
 export type FlightOffer = {
+  cashPrice?: number;
   id: string; version: number; title: string; scope: FlightScope; tripType: "one-way" | "round-trip";
   origin: string; destination: string; originCode: string; destinationCode: string;
   outbound: FlightLeg; inbound: FlightLeg | null; aircraft: string; cabinBaggage: number;
@@ -91,7 +92,7 @@ export function mapFlightOffers(catalog: PublishedCatalog, airlines: PublishedRe
     });
     return [{ id: item.id, version: number(item.version), title: item.title, scope: d.scope, tripType, origin: text(d.origin), destination: text(d.destination_text),
       originCode: text(d.origin_airport), destinationCode: text(d.destination_airport), outbound: leg(false), inbound: tripType === "round-trip" ? leg(true) : null,
-      aircraft: text(d.vehicle), cabinBaggage: number(d.cabin_baggage), price: item.price, currency, downPayment, monthly, months: baseMonths, plans,
+      aircraft: text(d.vehicle), cabinBaggage: number(d.cabin_baggage), cashPrice: number(d.cash_price) || undefined, price: item.price, currency, downPayment, monthly, months: baseMonths, plans,
       availability: d.availability === "on_request" ? "on_request" : "available", capacity: number(d.capacity), validity: text(d.price_valid_until),
       refund: text(d.refund_rules), changes: text(d.change_rules), terms: text(d.installment_terms), body: text(d.body),
       documents: text(d.passport_notes), entry: text(d.entry_requirements), image: flightMedia(d.image), imageAlt: text(d.alt), custom }];

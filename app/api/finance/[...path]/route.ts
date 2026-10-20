@@ -36,6 +36,11 @@ async function forward(request: Request, context: { params: Promise<{ path: stri
     if (purchase && !getProfileCompletion(await getProfile(user.id)).isComplete) return Response.json({ detail: "ابتدا اطلاعات حساب خود را تکمیل کنید.", code: "PROFILE_REQUIRED" }, { status: 403, headers: { "Cache-Control": "no-store" } });
     const target = new URL(`${backend}/internal/customer/${path.join("/")}`);
     if (request.method === "GET" && path.at(-1) === "checkout") {
+      const mode = new URL(request.url).searchParams.get("payment_mode");
+      if (mode !== null) {
+        if (!["cash", "installments"].includes(mode)) return Response.json({ detail: "روش پرداخت معتبر نیست." }, { status: 400 });
+        target.searchParams.set("payment_mode", mode);
+      }
       const percent = new URL(request.url).searchParams.get("deposit_percent");
       if (percent !== null) {
         if (!/^(?:[3-8]\d|90)$/.test(percent)) return Response.json({ detail: "پیش‌پرداخت باید بین ۳۰ تا ۹۰ درصد باشد." }, { status: 400 });
