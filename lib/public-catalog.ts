@@ -1,6 +1,6 @@
 import "server-only";
 
-export const publicCatalogKinds = ["hotels", "tours", "tickets", "visas", "destinations", "countries", "airlines", "banners", "tour-content", "flight-content", "train-content", "bus-content", "hotel-content", "about", "articles", "guide", "faq", "terms", "links"] as const;
+export const publicCatalogKinds = ["hotels", "tours", "tickets", "visas", "destinations", "countries", "travel-regions", "airlines", "banners", "tour-content", "flight-content", "train-content", "bus-content", "hotel-content", "about", "articles", "guide", "faq", "terms", "links"] as const;
 export type PublicCatalogKind = typeof publicCatalogKinds[number];
 export type PublishedRecord = { id: string; version?: number; title: string; price: number; currency: string; details: Record<string, unknown> };
 export type PublishedField = { key: string; label: string; type: string; options: [string, string][]; custom: boolean };

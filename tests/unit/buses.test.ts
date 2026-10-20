@@ -64,7 +64,7 @@ describe("bus installment selection", () => {
     expect(quoteForMonths(service("legacy", { unit_quote: price(12, 100333) }), 6)).toBeNull();
   });
   it.each([3, 6])("renders the selected %i-month plan and its amount without client-side recalculation", months => {
-    const html = renderToStaticMarkup(createElement(BusBrowser, { catalog: { offers: [offers[0]], content: [] }, initial: { months: String(months) }, today: "2026-10-11", unavailable: false }));
+    const html = renderToStaticMarkup(createElement(BusBrowser, { catalog: { offers: [offers[0]], content: [] }, initial: { results: "1", months: String(months) }, today: "2026-10-11", unavailable: false }));
     const radios = html.match(/<input[^>]*type="radio"[^>]*>/g) ?? [];
     expect(radios).toHaveLength(4);
     const checked = radios.filter(input => input.includes('checked=""'));
@@ -82,7 +82,7 @@ describe("domestic and international bus journeys", () => {
   const offers = [domestic, international];
 
   it.each([{ offers: [] }, { offers: [domestic] }])("always renders both scope choices, including when no foreign service is published (%j)", ({ offers: available }) => {
-    const html = renderToStaticMarkup(createElement(BusBrowser, { catalog: { offers: available, content: [] }, initial: { scope: "international" }, today: "2026-10-10", unavailable: false }));
+    const html = renderToStaticMarkup(createElement(BusBrowser, { catalog: { offers: available, content: [] }, initial: { results: "1", scope: "international" }, today: "2026-10-10", unavailable: false }));
     expect(html).toMatch(/aria-pressed="false"[^>]*>اتوبوس داخلی<\/button>/);
     expect(html).toMatch(/aria-pressed="true"[^>]*>اتوبوس خارجی<\/button>/);
     expect(html).toContain("هنوز سرویس اتوبوس خارجی منتشر نشده است");
@@ -90,10 +90,10 @@ describe("domestic and international bus journeys", () => {
   });
 
   it("keeps the requested scope and query in a retry after a catalog failure", () => {
-    const html = renderToStaticMarkup(createElement(BusBrowser, { catalog: { offers: [], content: [] }, initial: { scope: "international", travelers: "3", destinationText: "استانبول" }, today: "2026-10-10", unavailable: true }));
+    const html = renderToStaticMarkup(createElement(BusBrowser, { catalog: { offers: [], content: [] }, initial: { results: "1", scope: "international", travelers: "3", destinationText: "استانبول" }, today: "2026-10-10", unavailable: true }));
     expect(html).toContain("دریافت سرویس‌ها کامل نشد");
     expect(html).toMatch(/aria-pressed="true"[^>]*>اتوبوس خارجی<\/button>/);
-    const retry = html.match(/href="(\/buses\?[^\"]+)"/);
+    const retry = html.match(/href="(\/buses\?[^\"]+)"[^>]*>تلاش دوباره/);
     expect(retry).not.toBeNull();
     const query = new URL(retry![1].replaceAll("&amp;", "&"), "https://example.invalid").searchParams;
     expect(query.get("scope")).toBe("international");
@@ -139,7 +139,7 @@ describe("domestic and international bus journeys", () => {
     const content = (id: string, scope?: BusContent["scope"], section: BusContent["section"] = "intro"): BusContent => ({ id, title: id, scope, section, body: "", city: "", image: "", alt: "" });
     const entries = [content("shared"), content("domestic-only", "domestic"), content("international-only", "international"), content("common-faq", "all", "faq")];
     expect(contentForScope(entries, "international").map(c => c.id)).toEqual(["shared", "international-only", "common-faq"]);
-    const html = renderToStaticMarkup(createElement(BusBrowser, { catalog: { offers: [], content: entries }, initial: { scope: "international" }, today: "2026-10-10", unavailable: false }));
+    const html = renderToStaticMarkup(createElement(BusBrowser, { catalog: { offers: [], content: entries }, initial: { results: "1", scope: "international" }, today: "2026-10-10", unavailable: false }));
     expect(html).toMatch(/<h1[^>]*>international-only<\/h1>/);
     expect(html).not.toContain("domestic-only");
   });

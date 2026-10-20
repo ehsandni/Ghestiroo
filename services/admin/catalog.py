@@ -9,9 +9,10 @@ price = [f("price", "قیمت پایه", "number"), f("currency", "واحد پو
 media = [f("image", "تصویر اصلی", "file"), f("alt", "متن جایگزین تصویر"), f("gallery", "گالری تصاویر", "files")]
 content = [f("title", "تیتر یا عنوان بخش", required=True), f("summary", "توضیح کوتاه زیر عنوان"), f("body", "متن کامل بخش", "textarea"), *media, f("sort_order", "ترتیب نمایش", "number"), f("status", "وضعیت", "select", options=STATUS)]
 CATALOG = {
- "countries": dict(title="کشورها و پرچم‌ها", singular="کشور", group="اطلاعات سفر", icon="globe", fields=[f("title","نام کشور",required=True),f("flag","کد دوحرفی کشور؛ مانند TR"),f("sort_order","ترتیب نمایش","number"),common[-1]]),
+ "countries": dict(title="کشورها و پرچم‌ها", singular="کشور", group="اطلاعات سفر", icon="globe", fields=[f("title","نام کشور",required=True),f("flag","کد دوحرفی کشور؛ مانند TR"),*media,f("sort_order","ترتیب نمایش","number"),common[-1]]),
+ "travel-regions": dict(title="استان‌ها و کشورهای صفحات سفر", singular="محدوده سفر", group="اطلاعات سفر", icon="globe", fields=[*common,f("scope","نوع محدوده","select",options=[("domestic","استان ایران"),("international","کشور خارجی")],publish_required=True),f("cities","شهرهای این محدوده؛ هر شهر در یک خط","textarea",publish_required=True),f("summary","معرفی کوتاه روی کارت"),f("body","راهنمای مقصد در صفحه نتایج","textarea"),*media,f("sort_order","ترتیب نمایش","number")]),
  "airlines": dict(title="شرکت‌های حمل‌ونقل", singular="شرکت حمل‌ونقل", group="اطلاعات سفر", icon="plane", fields=[*common, f("transport","نوع شرکت","select",options=[("flight","هواپیما"),("train","قطار"),("bus","اتوبوس")]), f("image","لوگوی شرکت","file",help="یک بار بارگذاری کنید؛ نام و لوگوی این شرکت در تمام بلیط‌های مرتبط نمایش داده می‌شود."), *media[1:]]),
- "destinations": dict(title="مقصدها",singular="مقصد",group="اطلاعات سفر",icon="pin",fields=[*common,f("country","کشور","relation",target="countries"),f("airport","کد فرودگاه مقصد"),f("summary","خلاصه"),f("body","توضیحات کامل مقصد","textarea"),f("featured","نمایش در شهرهای محبوب","checkbox"),f("sort_order","ترتیب نمایش","number"),*media]),
+ "destinations": dict(title="مقصدها",singular="مقصد",group="اطلاعات سفر",icon="pin",fields=[*common,f("country","کشور","relation",target="countries"),f("province","استان؛ برای شهرهای ایران"),f("airport","کد فرودگاه مقصد"),f("summary","خلاصه"),f("body","توضیحات کامل مقصد","textarea"),f("featured","نمایش در شهرهای محبوب","checkbox"),f("sort_order","ترتیب نمایش","number"),*media]),
  "hotels": dict(title="هتل‌ها",singular="هتل",group="خدمات سفر",icon="hotel",fields=[*common,f("destination","مقصد","relation",target="destinations"),f("city","شهر"),f("district","منطقه"),f("address","آدرس کامل"),f("stars","تعداد ستاره","number"),f("latitude","عرض جغرافیایی"),f("longitude","طول جغرافیایی"),f("service","خدمات پیش‌فرض؛ BB / ALL / UALL"),f("room","نوع اتاق پیش‌فرض"),*price,f("child_bed","قیمت کودک با تخت","number"),f("child_no_bed","قیمت کودک بدون تخت","number"),f("infant","قیمت نوزاد","number"),f("rates","بازه‌های زمانی قیمت","repeat",options=[("starts","شروع بازه","date"),("ends","پایان بازه","date"),("amount","مبلغ","number"),("currency","ارز؛ IRT / USD / EUR","text")]),f("body","توضیحات هتل","textarea"),f("rules","قوانین عمومی هتل","textarea"),f("refund_rules","قوانین لغو و استرداد","textarea"),f("amenities","امکانات؛ هر مورد یک خط","textarea"),f("internal_note","یادداشت داخلی مدیر","textarea"),*media,f("featured","نمایش در پرفروش‌ترین هتل‌ها","checkbox")]),
  "tours": dict(title="تورها",singular="تور",group="خدمات سفر",icon="plane",fields=[*common,f("summary","خلاصه تور"),f("body","معرفی و توضیحات کلی","textarea"),f("documents","مدارک لازم","textarea"),f("services","خدمات تور","textarea"),f("installment_terms","شرایط اقساط","textarea"),f("refund_rules","قوانین استرداد","textarea"),f("destination","مقصد","relation",target="destinations"),f("origin","مبدأ"),f("origin_airport","کد فرودگاه مبدأ"),f("duration","مدت سفر به روز","number"),f("scope","محدوده","select",options=[("international","خارجی"),("domestic","داخلی")]),f("airline","ایرلاین","relation",target="airlines"),f("flight_included","بلیط در پکیج محاسبه شده","checkbox"),f("transfer","ترانسفر فرودگاهی دارد","checkbox"),*price,f("flight_price","هزینه جداگانه پرواز","number"),f("departures","نوبت‌های برگزاری تور","repeat",options=[("external_id","شناسه نوبت","text"),("departure","تاریخ رفت","date"),("return_date","تاریخ برگشت","date"),("capacity","ظرفیت","number"),("flight_number","شماره پرواز","text"),("departure_time","ساعت حرکت","time")]),f("itinerary","برنامه سفر و رویدادها","repeat",options=[("title","عنوان مرحله","text"),("city","شهر / محل","text"),("days","مدت اقامت","number"),("time","ساعت","time"),("body","توضیحات","text")]),f("hotels","هتل‌های قابل انتخاب","multirelation",target="hotels"),f("packages","پکیج‌های ترکیبی هتل","repeat",options=[("title","نام پکیج","text"),("hotels","شناسه هتل‌ها با کاما","text"),("nights","تعداد شب","number"),("price","مبلغ پکیج","number")]),f("internal_note","یادداشت داخلی مدیر","textarea"),*media,f("featured","نمایش در پیشنهادهای ویژه","checkbox")]),
  "tickets": dict(title="بلیط هواپیما، قطار و اتوبوس",singular="بلیط",group="خدمات سفر",icon="ticket",fields=[*common,f("transport","نوع بلیط","select",options=[("flight","هواپیما"),("train","قطار"),("bus","اتوبوس")]),f("airline","شرکت حمل‌ونقل","relation",target="airlines"),f("origin","مبدأ",required=True),f("destination_text","مقصد",required=True),f("origin_airport","کد فرودگاه / پایانه مبدأ"),f("destination_airport","کد فرودگاه / پایانه مقصد"),f("departure","تاریخ حرکت","date"),f("time","ساعت حرکت","time"),f("arrival","ساعت رسیدن","time"),f("vehicle","مدل هواپیما / نوع قطار یا اتوبوس"),f("class","کلاس سفر"),f("luggage","بار مجاز به کیلوگرم","number"),f("capacity","ظرفیت","number"),*price,f("refund_rules","قوانین استرداد","textarea"),f("featured","نمایش در پرفروش‌ها","checkbox")]),
@@ -51,7 +52,7 @@ def field_active(field, values):
     return matches(field.get("when"), values)
 
 def field_required(field, values):
-    return field_active(field, values) and (field["required"] or bool(field.get("publish_required") and values.get("status")=="published"))
+    return field_active(field, values) and (field["required"] or bool(field.get("publish_required") and values.get("status")=="published") or bool(field.get("required_when") and matches(field["required_when"], values)))
 
 def defaults(kind, values=None):
     # No inferred scope for old records: the operator must classify them explicitly.
@@ -105,6 +106,7 @@ CATALOG["tickets"]["fields"]=[*classification_fields(),
     f("origin", "شهر مبدأ", required=True), f("destination_text", "شهر مقصد", required=True),
     f("origin_country", "کشور مبدأ", "relation", target="countries", when=INTERNATIONAL, publish_required=True),
     f("destination_country", "کشور مقصد", "relation", target="countries", when=INTERNATIONAL, publish_required=True),
+    f("destination_province", "استان مقصد پرواز", when={"scope": ["domestic"], "transport": ["flight"]}),
     f("departure", "تاریخ حرکت", "date", publish_required=True), f("time", "ساعت حرکت (محلی مبدأ)", "time", publish_required=True),
     f("arrival_date", "تاریخ رسیدن", "date"), f("arrival", "ساعت رسیدن (محلی مقصد)", "time"),
     f("origin_timezone", "منطقه زمانی مبدأ؛ مانند Asia/Tehran", when=INTERNATIONAL),
@@ -130,7 +132,8 @@ CATALOG["tickets"]["fields"]=[*classification_fields(),
 # Tour listing and its editorial sections use the existing versioned CMS records.
 TOUR_PAYMENT = {"price_mode": ["installments"]}
 CATALOG["tours"]["fields"] += [
-    f("nights", "تعداد شب اقامت", "number"),
+    f("nights", "تعداد شب اقامت تور", "number", max=90, required_when={"price_mode":["dated"]}, inline_help=True,
+      help="مبنای تاریخ برگشت نوبت‌های جدید Excel."),
     f("hotel_stars", "درجه هتل در پیشنهاد پایه", "select", options=[("", "تعیین نشده"), *[(str(n), f"{n} ستاره") for n in range(1, 6)]]),
     f("board", "خدمات هتل در پیشنهاد پایه", "select", options=[("", "تعیین نشده"), ("RO", "بدون وعده غذایی"), ("BB", "صبحانه"), ("HB", "صبحانه و یک وعده"), ("FB", "سه وعده"), ("ALL", "ALL"), ("UALL", "UALL")]),
     f("direct_flight", "پرواز مستقیم", "checkbox", when={"transport": ["flight", "mixed"]}),
@@ -216,6 +219,10 @@ from .tour_catalog import configure as configure_tours
 configure_tours(CATALOG, f)
 from .hotel_catalog import configure as configure_hotels
 configure_hotels(CATALOG, f)
+from .discovery_catalog import configure as configure_discovery
+configure_discovery(CATALOG, f)
+from .catalog_form_rules import configure as configure_forms
+configure_forms(CATALOG, f)
 
 ROLES = {"owner":"مدیر کل", "finance":"مدیر مالی", "reviewer":"کارشناس مالی", "sales":"کارشناس فروش", "operations":"عملیات سفر", "content":"مدیر محتوا", "support":"پشتیبانی", "auditor":"ناظر"}
 PERMISSIONS = {
@@ -226,4 +233,4 @@ PERMISSIONS = {
  "operations": {"users","operations","catalog","support"},
  "content": {"catalog"}, "support": {"users","support"}, "auditor": {"users","reports"}
 }
-STATES = {"awaiting_deposit":"در انتظار پیش‌پرداخت","deposit_review":"بررسی پیش‌پرداخت","awaiting_guarantee":"در انتظار چک ضمانت","guarantee_review":"بررسی چک ضمانت","correction":"نیازمند اصلاح چک","guarantee_rejected":"ضمانت رد شده","ready":"آماده تأیید نهایی","approved":"تأیید مالی؛ منتظر مشتری","contracted":"قرارداد پذیرفته شده","active":"رزرو صادر شده","settled":"تسویه شده","cancelled":"لغوشده"}
+STATES = {"awaiting_payment":"در انتظار پرداخت کامل", "cash_review":"بررسی خرید نقدی", "awaiting_deposit":"در انتظار پیش‌پرداخت","deposit_review":"بررسی پیش‌پرداخت","awaiting_guarantee":"در انتظار چک ضمانت","guarantee_review":"بررسی چک ضمانت","correction":"نیازمند اصلاح چک","guarantee_rejected":"ضمانت رد شده","ready":"آماده تأیید نهایی","approved":"تأیید مالی؛ منتظر مشتری","contracted":"قرارداد پذیرفته شده","active":"رزرو صادر شده","settled":"تسویه شده","cancelled":"لغوشده"}

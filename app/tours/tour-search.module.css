@@ -3,12 +3,12 @@
 .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .top h2 { margin: 0; font-size: 17px; }
 .scopes { display: flex; gap: 5px; padding: 5px; border-radius: 12px; background: var(--surface-soft); }
-.scopes a { display: grid; place-items: center; min-height: 44px; padding: 8px 24px; border-radius: 9px; color: var(--muted); font-size: 13px; font-weight: 650; white-space: nowrap; }
+.scopes a { display: grid; place-items: center; min-height: 44px; padding: 8px 24px; border-radius: 9px; color: var(--muted); font-size:14px; font-weight: 650; white-space: nowrap; }
 .scopes a[aria-current] { color: #fff; background: var(--navy); box-shadow: 0 3px 10px #071a3319; }
 .mainFields { display: grid; grid-template-columns: 1fr 1.15fr 1fr 1.25fr 1fr; align-items: start; gap: 10px; margin-top: 22px; }
 .field, .dateField { min-width: 0; }
-.caption { display: block; min-height: 19px; margin-bottom: 6px; color: var(--muted); font-size: 11px; }
-.field input, .field select, .dateValue { display: block; width: 100%; min-width: 0; min-height: 48px; padding: 10px; border: 1px solid #071a3324; border-radius: 9px; color: var(--navy); background-color: #fff; font-size: 12px; }
+.caption { display: block; min-height: 19px; margin-bottom: 6px; color: var(--muted); font-size:13px; }
+.field input, .field select, .dateValue { display: block; width: 100%; min-width: 0; min-height: 48px; padding: 10px; border: 1px solid #071a3324; border-radius: 9px; color: var(--navy); background-color: #fff; font-size:13px; }
 .field input::placeholder { color: #687584; opacity: 1; }
 /* The same one-pixel, offset rose outline used by flight inputs and native selects. */
 .dateField > summary:focus-visible { outline: none; }
@@ -18,8 +18,8 @@
 .travelers select { padding-inline-start: 36px; }
 .money { display: flex; min-width: 0; min-height: 48px; border: 1px solid #071a3324; border-radius: 9px; background: #fff; }
 .money input { flex: 1; width: 0; min-height: 46px; border: 0; border-radius: 8px; }
-.money select { width: 90px; flex: 0 0 90px; min-height: 46px; border: 0; border-inline-start: 1px solid #071a3319; border-radius: 8px 0 0 8px; font-size: 11px; }
-.submit { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; margin-top: 25px; padding: 10px 16px; border: 0; border-radius: 10px; background: var(--pink); color: #fff; font-weight: 650; font-size: 12px; transition: background .15s ease; }
+.money select { width: 90px; flex: 0 0 90px; min-height: 46px; border: 0; border-inline-start: 1px solid #071a3319; border-radius: 8px 0 0 8px; font-size:13px; }
+.submit { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; margin-top: 25px; padding: 10px 16px; border: 0; border-radius: 10px; background: var(--pink); color: #fff; font-weight: 650; font-size:13px; transition: background .15s ease; }
 .submit:hover { background: var(--pink-dark); }
 .submit:disabled { opacity: .65; cursor: wait; }
 .submit svg { width: 19px; height: 19px; flex-shrink: 0; }
@@ -31,23 +31,23 @@
 .dateValue svg { width: 17px; height: 17px; flex-shrink: 0; color: var(--muted); }
 .datePanel { position: absolute; top: calc(100% + 10px); inset-inline-start: 0; z-index: 3; width: 330px; max-width: calc(100vw - 64px); padding: 18px; border: 1px solid #dce0e5; border-radius: 13px; background: #fff; box-shadow: 0 16px 40px rgb(7 26 51 / 14%); }
 .dateInputs { display: grid; gap: 14px; }
-.dateInputs label, .advancedFields label { display: grid; gap: 6px; color: var(--muted); font-size: 11px; }
-.dateInputs input, .advancedFields input, .advancedFields select { width: 100%; min-width: 0; min-height: 48px; padding: 10px; border: 1px solid #071a3324; border-radius: 9px; background: #fff; color: var(--navy); font-size: 12px; }
+.dateInputs label, .advancedFields label { display: grid; gap: 6px; color: var(--muted); font-size:13px; }
+.dateInputs input, .advancedFields input, .advancedFields select { width: 100%; min-width: 0; min-height: 48px; padding: 10px; border: 1px solid #071a3324; border-radius: 9px; background: #fff; color: var(--navy); font-size:13px; }
 .dateInputs input { direction: ltr; }
-.dateInputs small { font-size: 11px; color: var(--navy); }
-.datePanel p { margin: 12px 0; color: var(--muted); font-size: 11px; line-height: 1.9; }
+.dateInputs small { font-size:13px; color: var(--navy); }
+.datePanel p { margin: 12px 0; color: var(--muted); font-size:13px; line-height: 1.9; }
 .dateActions { display: flex; justify-content: space-between; gap: 12px; }
-.dateActions button { min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: var(--surface-soft); color: var(--navy); font-size: 12px; }
+.dateActions button { min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: var(--surface-soft); color: var(--navy); font-size:13px; }
 .dateActions button:last-child { background: var(--navy); color: #fff; }
 .advanced { margin-top: 18px; border-top: 1px solid #edf0f2; }
-.advanced > summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; list-style: none; cursor: pointer; color: var(--navy); font-size: 12px; }
+.advanced > summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; list-style: none; cursor: pointer; color: var(--navy); font-size:13px; }
 .advanced > summary > span:first-child { display: flex; align-items: center; gap: 8px; }
 .advanced summary svg { width: 18px; height: 18px; color: var(--muted); }
-.advanced summary b { display: grid; place-items: center; width: 23px; height: 23px; border-radius: 50%; background: #faedf1; color: var(--pink-dark); font-size: 11px; }
+.advanced summary b { display: grid; place-items: center; width: 23px; height: 23px; border-radius: 50%; background: #faedf1; color: var(--pink-dark); font-size:13px; }
 .advanced[open] > summary > span:last-child { transform: rotate(180deg); }
 .advancedFields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; padding-top: 10px; }
 .checks { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 17px; }
-.checks label { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 11px; }
+.checks label { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size:13px; }
 .checks input { width: 17px; height: 17px; accent-color: var(--pink); }
 @media (max-width: 900px) {
   .mainFields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -65,7 +65,7 @@
   .top h2 { font-size: 15px; }
   .scopes a { padding: 7px 12px; }
   .mainFields { gap: 12px 10px; }
-  .money input { padding-inline: 7px; font-size: 11px; }
+  .money input { padding-inline: 7px; font-size:13px; }
   .money select { width: 76px; flex-basis: 76px; padding-inline-start: 7px; }
   .checks { flex-direction: column; gap: 0; }
   .advancedFields { gap: 14px 10px; }

@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from uuid import uuid4
 from sqlalchemy import String, Text, Integer, BigInteger, Boolean, DateTime, Date, ForeignKey, JSON, UniqueConstraint, CheckConstraint, Uuid, Index
 from sqlalchemy.orm import Mapped, mapped_column
@@ -154,7 +154,11 @@ class Policy(Record, Base):
 
 class Case(Record, Base):
     __tablename__ = "installment_cases"
-    __table_args__ = (CheckConstraint("total > 0 AND down_payment > 0 AND down_payment < total"), CheckConstraint("months > 0 AND fee >= 0 AND guarantee_amount > 0"))
+    __table_args__ = (
+        CheckConstraint("payment_mode IN ('installments', 'cash')", name="ck_case_payment_mode"),
+        CheckConstraint("total > 0 AND ((payment_mode = 'installments' AND down_payment > 0 AND down_payment < total AND months > 0 AND fee >= 0 AND guarantee_amount > 0 AND first_due IS NOT NULL) OR (payment_mode = 'cash' AND down_payment = total AND months = 0 AND fee = 0 AND guarantee_amount = 0 AND first_due IS NULL AND original_required = false))", name="ck_case_payment_terms"),
+    )
+    payment_mode: Mapped[str] = mapped_column(String(20), default="installments", server_default="installments")
     code: Mapped[str] = mapped_column(String(40), unique=True)
     customer_id: Mapped[str] = mapped_column(ForeignKey("finance_customers.id"), index=True)
     product_id: Mapped[str | None] = mapped_column(ForeignKey("travel_records.id"), nullable=True)
@@ -168,7 +172,7 @@ class Case(Record, Base):
     state: Mapped[str] = mapped_column(String(30), default="awaiting_deposit")
     booking_state: Mapped[str] = mapped_column(String(30), default="pending")
     travel_date: Mapped[str] = mapped_column(String(30), default="")
-    first_due: Mapped[datetime] = mapped_column(Date)
+    first_due: Mapped[date | None] = mapped_column(Date, nullable=True)
     terms: Mapped[str] = mapped_column(Text)
     contract_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     financial_approved_by: Mapped[str | None] = mapped_column(ForeignKey("admin_staff.id"), nullable=True)

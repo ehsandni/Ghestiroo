@@ -1,0 +1,384 @@
+"""Workbook and purchase contracts in a disposable database; run as its own process."""
+import io
+import json
+import os
+import tempfile
+from copy import deepcopy
+from datetime import timedelta
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+from openpyxl import load_workbook
+
+TEMP = tempfile.TemporaryDirectory(prefix="ghestiroo-tariff-test-", ignore_cleanup_errors=True)
+BRIDGE = "tariff-test-only-bridge-secret-at-least-32-characters"
+os.environ.update(ADMIN_DATABASE_URL="sqlite:///"+str(Path(TEMP.name)/"test.db"), ADMIN_DATA_DIR=TEMP.name,
+                  ADMIN_REQUIRE_POSTGRES="false", ADMIN_AUTO_MIGRATE="false", ADMIN_BRIDGE_SECRET=BRIDGE,
+                  WEBSITE_PROFILE_DIR=str(Path(TEMP.name)/"profiles"))
+from fastapi import HTTPException
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from services.admin.app import app
+from services.admin.db import Base, SessionLocal, engine
+from services.admin.models import Catalog, CatalogLink, Departure, ImportBatch, Staff, LoginSession, Policy, Setting, TravelRequest, WebsiteUser, Case, now
+from services.admin.security import COOKIE, hash_token
+from services.admin.occupancy_pricing import money, parts, aggregate, basket
+from services.admin.persian_dates import departure_date
+from services.admin.tour_price_import import TEMPLATE, COLUMNS
+from services.admin.tour_rules import quote
+
+
+@pytest.fixture
+def client():
+    assert Path(engine.url.database).resolve()==(Path(TEMP.name)/"test.db").resolve()
+    with engine.connect() as db:
+        db.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        Base.metadata.drop_all(db); Base.metadata.create_all(db); db.commit()
+        db.exec_driver_sql("PRAGMA foreign_keys=ON")
+    with SessionLocal.begin() as db:
+        db.add_all([Catalog(id="hotel",kind="hotels",title="هتل آزمون",status="published",details={"scope":"international","room_offers":[{"nightly_price":888}]}),
+                    Catalog(id="tour",kind="tours",title="تور آزمون",status="published",currency="EUR",details={"scope":"international","price_mode":"inquiry","nights":7,"transport":"flight","departures":[{"external_id":"D1","departure":"2030-01-10","return_date":"2030-01-17","capacity":9,"availability":"sold_out","booking_deadline":"2030-01-08"}]})])
+        db.add_all(Policy(name=f"test {m}",months=m,terms="test",original_required=True) for m in (3,4,6,9,12))
+    client=TestClient(app,follow_redirects=False)
+    token,csrf=uuid4().hex,uuid4().hex
+    with SessionLocal.begin() as db:
+        staff=Staff(username="tarifftest",name="Test",role="owner",password_hash="unused")
+        db.add(staff);db.flush()
+        db.add(LoginSession(token_hash=hash_token(token),staff_id=staff.id,csrf=csrf,expires_at=now()+timedelta(hours=1)))
+    client.cookies.set(COOKIE,token)
+    client.csrf=csrf
+    yield client
+    client.close()
+
+
+def row(**values):
+    return {"departure_date":"2030-02-01","hotel_name":"  هتل   آزمون ","loc":"LARA","room":"Standard","service":"5* UALL","DBL":"€850","SGL":"€1000","CHD W BED":"€400","child no bed":"2000000","infant":"500000","flight per person":"10000000","flight child w bed":"8000000","EXTRA":"€600",**values}
+
+
+def workbook(rows):
+    book=load_workbook(TEMPLATE);sheet=book["قیمت تور"]
+    for value in rows: sheet.append([value.get(c,"") for c in COLUMNS])
+    data=io.BytesIO();book.save(data);book.close();return data.getvalue()
+
+
+def preview(client,rows):
+    response=client.post("/admin/imports/tour-prices/preview",data={"csrf":client.csrf,"tour_id":"tour"},files={"file":("rates.xlsx",workbook(rows))})
+    assert response.status_code==303,response.text
+    identifier=response.headers["location"].split("batch=")[1]
+    page=client.get(response.headers["location"])
+    assert page.status_code==200,page.text
+    return identifier,page
+
+
+def apply(client,identifier):
+    return client.post(f"/admin/imports/{identifier}/apply",data={"csrf":client.csrf})
+
+
+def install(client,rows=None):
+    identifier,_=preview(client,rows or [row()])
+    response=apply(client,identifier)
+    assert response.status_code==303,response.text
+    with SessionLocal() as db:
+        batch=db.get(ImportBatch,identifier)
+        assert batch.status=="applied",batch.rows
+        return deepcopy(db.get(Catalog,"tour").details)
+
+
+def test_hotel_popup_uses_live_public_hotel_record_without_inventory(client):
+    with SessionLocal.begin() as db:
+        hotel=db.get(Catalog,"hotel")
+        hotel.details={**hotel.details,"body":"Full hotel description","summary":"Short description","amenities":"Pool\nBeach","rules":"Hotel rules","refund_rules":"Cancellation rules","gallery":["photo-one","photo-two"],"check_in":"14:00","check_out":"12:00","address":"Hotel address","price_source":"PRIVATE-SUPPLIER","rooms_available":88,"private_notes":"PRIVATE-NOTES"}
+    result=client.get("/internal/hotels/hotel/profile")
+    assert result.status_code==200,result.text
+    profile=result.json()
+    assert profile["body"]=="Full hotel description" and profile["refund_rules"]=="Cancellation rules"
+    assert profile["gallery"]==["photo-one","photo-two"] and profile["check_in"]=="14:00"
+    assert "rooms_available" not in result.text and "room_offers" not in result.text and "PRIVATE" not in result.text
+    with SessionLocal.begin() as db:
+        hotel=db.get(Catalog,"hotel");hotel.details={**hotel.details,"body":"Updated description"}
+    assert client.get("/internal/hotels/hotel/profile").json()["body"]=="Updated description"
+    with SessionLocal.begin() as db: db.get(Catalog,"hotel").status="draft"
+    assert client.get("/internal/hotels/hotel/profile").status_code==404
+
+
+@pytest.mark.parametrize("value,expected",[("€۸۵۰.۵۰",("850.5","EUR")),("32,000,000",("32000000","IRT")),("0",("0","IRT")),("₺120",("120","TRY")),("$12.25",("12.25","USD"))])
+def test_money(value,expected):
+    result=money(value); assert (result["amount"],result["currency"])==expected
+
+
+@pytest.mark.parametrize("value",["-1","1e4","1,23","1.5 IRT","$20 EUR",True,"=2+3","NaN","9000000000001"])
+def test_invalid_money(value):
+    with pytest.raises(HTTPException):money(value)
+
+
+def test_dates_and_missing_zero():
+    assert departure_date("۱۴۰۵/۰۵/۱۰")=="2026-08-01"
+    assert departure_date("1403/12/30")=="2025-03-20"
+    with pytest.raises(HTTPException):departure_date("1404/12/30")
+    assert money("") is None and money("0")["amount"]=="0"
+
+
+def test_tariff_rules():
+    value=dict(double="€850",single="$950",extra="2000000",child_bed="€400",child_no_bed="1000000",infant="€50",flight_adult="10000000",flight_child="0")
+    assert aggregate(parts(value,"double"))==[{"currency":"EUR","amount":"850"},{"currency":"IRT","amount":"10000000"}]
+    assert aggregate(parts(value,"extra"))==[{"currency":"IRT","amount":"2000000"}]
+    assert aggregate(parts(value,"child_no_bed"))==[{"currency":"IRT","amount":"1000000"}]
+    assert aggregate(parts(value,"infant"))==[{"currency":"EUR","amount":"50"}]
+    assert aggregate(parts(value,"child_bed"))[1]["amount"]=="0"
+    value.update(extra="€600",child_no_bed="€100",flight_child="")
+    assert aggregate(parts(value,"extra"))[1]["amount"]=="10000000"
+    assert aggregate(parts(value,"child_no_bed"))[1]["amount"]=="10000000"
+    assert parts(value,"double",nights=7)==parts(value,"double",nights=1)
+    assert parts({},"extra") is None
+
+
+def test_template_preview_apply_and_preservation(client):
+    assert client.get("/admin/imports/tour-prices/template").content==TEMPLATE.read_bytes()
+    identifier,page=preview(client,[row(),row(departure_date="2030-01-10",EXTRA="2000000")])
+    assert "قیمت تور" in page.text and "EUR" in page.text
+    with SessionLocal() as db:
+        assert db.get(Catalog,"tour").details["price_mode"]=="inquiry"
+        hotel_before=deepcopy(db.get(Catalog,"hotel").details)
+    assert apply(client,identifier).status_code==303
+    with SessionLocal() as db:
+        tour=db.get(Catalog,"tour")
+        assert tour.details["departures"][0]["availability"]=="sold_out"
+        assert tour.details["departures"][0]["capacity"]==9
+        assert tour.details["departures"][0]["booking_deadline"]=="2030-01-08"
+        new=tour.details["departures"][1]
+        assert (new["return_date"],new["capacity"],new["availability"])==("2030-02-08",0,"on_request")
+        assert db.get(Catalog,"hotel").details==hotel_before
+        assert len(tour.details["dated_rates"])==2
+        assert db.get(CatalogLink,("tour","hotels","hotel"))
+        assert db.scalar(select(Departure).where(Departure.tour_id=="tour"))
+    assert apply(client,identifier).status_code==400
+    # Re-import only this row: retain the other date and preserve the stable ID.
+    details=install(client,[row(DBL="€900")])
+    assert len(details["dated_rates"])==2
+    assert details["dated_rates"][0]["double"]=="900 EUR"
+    config=client.get("/api/public/tours/tour/configuration").json()
+    assert config["mode"]=="dated" and len(config["departures"])==2
+    assert config["departures"][0]["availability"]=="sold_out"
+    assert all(d["capacity"] is None for d in config["departures"])
+    hotels=client.get("/internal/hotels").json()
+    assert hotels["items"][0]["tour_rates"][0]["categories"][0]["components"][0]["amount"]=="900"
+    assert client.get("/admin/catalog/tours?edit=tour").status_code==200
+    assert client.get("/admin/catalog/hotels?edit=hotel").status_code==200
+
+
+@pytest.mark.parametrize("rows",[[row(hotel_name="missing")],[row(),row()],[row(DBL="=1+2")],[row(service="bad")],[row(DBL="")]])
+def test_invalid_batches_never_apply(client,rows):
+    identifier,_=preview(client,rows)
+    with SessionLocal() as db: assert db.get(ImportBatch,identifier).status=="invalid"
+    assert apply(client,identifier).status_code==400
+    with SessionLocal() as db:assert db.get(Catalog,"tour").details["price_mode"]=="inquiry"
+
+
+def test_stale_and_csrf(client):
+    identifier,_=preview(client,[row()])
+    assert client.post(f"/admin/imports/{identifier}/apply",data={"csrf":"wrong"}).status_code==403
+    with SessionLocal.begin() as db: db.get(Catalog,"hotel").title="changed"
+    assert apply(client,identifier).status_code==303
+    with SessionLocal() as db:
+        assert db.get(ImportBatch,identifier).status=="invalid"
+        assert db.get(Catalog,"tour").details["price_mode"]=="inquiry"
+
+
+def test_native_totals_fx_purchase_and_fixed_debt(client):
+    details=install(client,[row(departure_date="2027-02-01")])
+    selected=details["dated_rates"][0]
+    party=dict(double=1,single=1,extra=0,child_bed=1,child_no_bed=1,infant=1)
+    params=dict(departure=selected["departure_id"],transport="priced-flight",hotel=selected["external_id"],months=12,travelers=5,party=json.dumps(party),deposit_percent=50)
+    response=client.get("/api/public/tours/tour/quote",params=params)
+    assert response.status_code==200,response.text
+    q=response.json();assert q["settlement"] is None and q["missing_rates"]==["EUR"]
+    assert q["components"]==[{"currency":"EUR","amount":"2250"},{"currency":"IRT","amount":"30500000"}]
+    with SessionLocal.begin() as db:
+        db.add(Setting(key="exchange",value={"EUR":100000,"updated_at":now().isoformat()}))
+        uid=str(uuid4());db.add(WebsiteUser(id=uid,email="test@example.invalid",name="test",phone="09120000000",password_hash="unused"))
+    headers={"Authorization":"Bearer "+BRIDGE,"x-customer-id":uid}
+    q=client.get("/api/public/tours/tour/quote",params=params).json()
+    assert q["settlement"]["cash"]==255500000
+    assert q["settlement"]["down_payment"]==127750000
+    payload=dict(tour_id="tour",departure_id=params["departure"],transport_id="priced-flight",hotel_option_id=params["hotel"],installment_months=12,travelers=5,party=party,deposit_percent=50,accepted_fingerprint=q["fingerprint"],submission_key=uuid4().hex)
+    r=client.post("/internal/customer/tour-requests",headers=headers,json=payload)
+    assert r.status_code==200,r.text
+    rid=r.json()["id"]
+    assert client.get(f"/admin/requests/{rid}").status_code==200
+    with SessionLocal() as db: version=db.get(TravelRequest,rid).version
+    r=client.post(f"/admin/requests/{rid}/availability",data=dict(csrf=client.csrf,version=version,decision="approved",note="Supplier confirmed"))
+    assert r.status_code==303,r.text
+    url=f"/internal/customer/requests/{rid}/checkout"
+    c=client.get(url,headers=headers,params={"deposit_percent":50}).json()
+    assert c["status"]=="ready",c
+    assert c["details"]["tour"]["party"]==party
+    # Changed FX invalidates acceptance and requires the fresh amount/rate to be shown.
+    with SessionLocal.begin() as db:db.get(Setting,"exchange").value={"EUR":110000,"updated_at":now().isoformat()}
+    body=dict(months=12,fingerprint=c["fingerprint"],accepted="yes",deposit_percent=50)
+    confirm=f"/internal/customer/requests/{rid}/confirm"
+    assert client.post(confirm,headers=headers,data=body).status_code==409
+    c=client.get(url,headers=headers,params={"deposit_percent":50}).json()
+    body["fingerprint"]=c["fingerprint"]
+    r=client.post(confirm,headers=headers,data=body);assert r.status_code==200,r.text
+    case_id=r.json()["case_id"]
+    from services.admin.journey import passenger_payload
+    with SessionLocal() as db:
+        case=db.get(Case,case_id);total=case.total
+        initial=passenger_payload(db,case)
+        assert [p["fare_group"] for p in initial["passengers"]]==["double","single","child_bed","child_no_bed","infant"]
+        assert case.travel_snapshot["tour"]["exchange_rates"]["EUR"]["rate"]==110000
+    with SessionLocal.begin() as db:db.get(Setting,"exchange").value={"EUR":500000}
+    with SessionLocal() as db:assert db.get(Case,case_id).total==total
+    people=[dict(first_name="Test",last_name="Passenger",nationality="IR",gender="female",birth_date=born,
+                 document_type="passport",document_number=f"TEST000{i}",expiry="2031-03-01",latin_first_name="Test",latin_last_name="Passenger",fare_group="double")
+            for i,born in enumerate(["2000-01-01","2001-01-01","2022-01-01","2023-01-01","2025-03-01"])]
+    wrong=deepcopy(people);wrong[2]["birth_date"]="2000-01-01"
+    def send(passengers):
+        return client.post(f"/internal/customer/cases/{case_id}/passengers",headers=headers,
+            data={"revision":"0","passengers":json.dumps(passengers)},files={f"document_{i}":(f"test-{i}.pdf",b"%PDF-1.4\nSynthetic test document only","application/pdf") for i in range(5)})
+    rejected=send(wrong)
+    assert rejected.status_code==400 and "سن" in rejected.text
+    accepted=send(people)
+    assert accepted.status_code==200,accepted.text
+    with SessionLocal() as db:
+        case=db.get(Case,case_id)
+        actual=passenger_payload(db,case)
+        assert [p["fare_group"] for p in actual["passengers"]]==["double","single","child_bed","child_no_bed","infant"]
+        assert actual["passengers"][2]["passenger_type"]=="child"
+    page=client.get(f"/admin/cases/{case_id}")
+    assert page.status_code==200 and "تعرفه مسافران و نرخ ارز هنگام خرید" in page.text
+
+
+def test_missing_groups_and_invalid_counts(client):
+    details=install(client,[row(SGL="",EXTRA="",**{"CHD W BED":""})])
+    rate=details["dated_rates"][0]
+    with SessionLocal() as db:
+        for party in ({"single":1},{"child_no_bed":1},{"double":True},{"double":10}):
+            with pytest.raises(HTTPException):quote(db,db.get(Catalog,"tour"),dict(departure_id=rate["departure_id"],hotel_option_id=rate["external_id"],party=party))
+
+
+def test_owner_legacy_workbook_optional_extra_and_default_room(client):
+    from openpyxl import Workbook
+    with SessionLocal.begin() as db:
+        hotel=db.get(Catalog,"hotel");hotel.details={**hotel.details,"room":"Double"}
+    book=Workbook();sheet=book.active;sheet.title="قیمت تور"
+    columns=[c for c in COLUMNS if c!="EXTRA"]
+    sheet.append(columns)
+    values=row(room="",service="24H ALL",SGL=1218,DBL="$840")
+    sheet.append([values.get(c,"") for c in columns]);sheet.cell(2,columns.index("SGL")+1).number_format='[$$-2809]#,##0'
+    stream=io.BytesIO();book.save(stream)
+    response=client.post("/admin/imports/tour-prices/preview",data={"csrf":client.csrf,"tour_id":"tour"},files={"file":("legacy.xlsx",stream.getvalue())})
+    assert response.status_code==303,response.text
+    identifier=response.headers["location"].split("batch=")[1]
+    with SessionLocal() as db:
+        batch=db.get(ImportBatch,identifier)
+        assert batch.status=="preview",batch.rows
+        assert batch.rows[0]["values"]["room"]=="Double"
+        assert batch.rows[0]["values"]["single"]=="1218 USD"
+        assert batch.rows[0]["values"]["extra"]==""
+        assert batch.rows[0]["warnings"]
+    assert apply(client,identifier).status_code==303
+    with SessionLocal() as db:
+        assert db.get(Catalog,"tour").details["dated_rates"][0]["single"]=="1218 USD"
+
+
+def test_empty_price_file_error_is_next_to_price_form_and_keeps_tour(client):
+    response=client.post("/admin/imports/tour-prices/preview",data={"csrf":client.csrf,"tour_id":"tour"},files={"file":("empty.xlsx",workbook([]))})
+    assert response.status_code==400
+    assert "فایل فقط سرستون دارد" in response.text
+    assert response.text.index("فایل فقط سرستون دارد")<response.text.index("ورود گروهی هتل‌ها")
+    assert 'value="tour" selected' in response.text
+    with SessionLocal() as db:
+        assert db.get(Catalog,"tour").details["price_mode"]=="inquiry"
+
+
+def test_import_validation_failure_returns_report_without_partial_save(client):
+    identifier,_=preview(client,[row()])
+    # A legacy inconsistent plan makes final validation fail after rates are built.
+    with SessionLocal.begin() as db:
+        tour=db.get(Catalog,"tour");tour.details={**tour.details,"deposit_percent":10}
+    # Re-preview against the new version so the final domain validation is reached.
+    identifier,_=preview(client,[row()])
+    assert apply(client,identifier).status_code==303
+    page=client.get("/admin/imports?batch="+identifier)
+    assert page.status_code==200 and "۳۰ تا ۹۰" in page.text
+    with SessionLocal() as db:
+        assert db.get(Catalog,"tour").details["price_mode"]=="inquiry"
+        assert db.get(ImportBatch,identifier).status=="invalid"
+        assert not list(db.scalars(select(Departure)))
+
+
+def test_dated_roundtrip_is_fixed_per_date_and_frozen_in_quote(client):
+    install(client)
+    with SessionLocal.begin() as db:
+        db.add(Catalog(id="carrier",kind="airlines",title="شرکت پرواز نمونه",status="published",details={"transport":"flight","image":"/admin/files/logo"}))
+        tour=db.get(Catalog,"tour");details=deepcopy(tour.details)
+        details["origin"]="تهران";details["origin_airport"]="IKA"
+        details["departures"][1].update(carrier_id="carrier",flight_number="TEST101",return_flight_number="TEST102",departure_time="04:45",return_departure_time="08:45",capacity=5,availability="available")
+        tour.details=details
+    config=client.get("/api/public/tours/tour/configuration").json()
+    dep=next(d for d in config["departures"] if d["availability"]=="available")
+    hotel=next(h for h in config["hotels"] if h["departure_id"]==dep["id"])
+    assert dep["capacity"] is None
+    assert dep["transport"]["outbound_number"]=="TEST101"
+    assert dep["transport"]["carrier"]=="شرکت پرواز نمونه"
+    params=dict(departure=dep["id"],hotel=hotel["id"],transport="priced-flight",months=6,travelers=1)
+    response=client.get("/api/public/tours/tour/quote",params=params)
+    assert response.status_code==200,response.text
+    assert response.json()["transport"]==dep["transport"]
+    assert client.get("/api/public/tours/tour/quote",params={**params,"transport":"other-flight"}).status_code==400
+    assert client.get("/api/public/tours/tour/quote",params={**params,"travelers":6}).status_code==400
+
+
+def test_more_than_200_hotel_tariffs_apply_atomically(client):
+    rows=[row(room=f"Room {i}") for i in range(205)]
+    details=install(client,rows)
+    assert len(details["dated_rates"])==205
+    response=client.get("/api/public/tours/tour/configuration")
+    assert response.status_code==200 and len(response.json()["hotels"])==205
+
+
+@pytest.mark.parametrize("fmt,expected",[('[$$-2809]#,##0','USD'),('[$€-2]\\ #,##0','EUR'),('[$-409]#,##0',''),('#,##0',''),('"₺" #,##0','TRY')])
+def test_excel_currency_number_format(fmt,expected):
+    from services.admin.spreadsheets import formatted_currency
+    assert formatted_currency(fmt)==expected
+
+
+def test_unique_single_character_hotel_match_but_not_ambiguous(client):
+    identifier,_=preview(client,[row(hotel_name="هتل آزموx")])
+    with SessionLocal() as db:
+        batch=db.get(ImportBatch,identifier)
+        assert batch.status=="preview"
+        assert batch.rows[0]["hotel_id"]=="hotel" and "یک‌حرفی" in batch.rows[0]["warnings"][0]
+    with SessionLocal.begin() as db:
+        db.add(Catalog(id="other",kind="hotels",title="هتل آزموس",status="published",details={"scope":"international"}))
+    identifier,_=preview(client,[row(hotel_name="هتل آزموx")])
+    with SessionLocal() as db: assert db.get(ImportBatch,identifier).status=="invalid"
+
+
+def test_explicit_tour_nights_define_new_return_but_never_multiply_prices(client):
+    from services.admin.tour_price_import import prepare
+    with SessionLocal.begin() as db:
+        tour=db.get(Catalog,"tour")
+        tour.details={**tour.details,"nights":6,"duration":99}
+        parsed=prepare(db,tour.id,[row()])[0]
+        assert not parsed["errors"]
+        assert parsed["values"]["return_date"]=="2030-02-07"
+        assert parsed["values"]["double"]=="850 EUR"
+        assert parsed["prices"][0]["components"]==[{"currency":"EUR","amount":"850"},{"currency":"IRT","amount":"10000000"}]
+        # Explicit existing return dates survive changing the tour's default nights.
+        existing=prepare(db,tour.id,[row(departure_date="2030-01-10")])[0]
+        assert not existing["errors"] and not existing["new_date"]
+        assert "return_date" not in existing["values"]
+        assert tour.details["departures"][0]["return_date"]=="2030-01-17"
+
+
+@pytest.mark.parametrize("nights",[None,0,91,True])
+def test_import_does_not_guess_nights_from_duration(client,nights):
+    from services.admin.tour_price_import import prepare
+    with SessionLocal.begin() as db:
+        tour=db.get(Catalog,"tour");tour.details={**tour.details,"nights":nights,"duration":8}
+        parsed=prepare(db,tour.id,[row()])[0]
+        assert "تعداد شب اقامت تور" in parsed["errors"][0]
+        assert tour.details["price_mode"]=="inquiry"

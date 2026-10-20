@@ -13,8 +13,8 @@ export type TourSearchOptions = { destinations: string[]; origins: string[]; car
 const entries = (values: Record<string, string>): SearchChoice[] => Object.entries(values).map(([value, label]) => ({ value, label }));
 const all = (label: string, choices: SearchChoice[]) => [{ value: "", label }, ...choices];
 
-export function TourSearch({ filters, title, options, today, embedded = false, onStart, onSearch }: {
-  filters: Filters; title: string; options: TourSearchOptions; today: string; embedded?: boolean;
+export function TourSearch({ filters, title, options, today, embedded = false, resultsMode = false, onStart, onSearch }: {
+  filters: Filters; title: string; options: TourSearchOptions; today: string; embedded?: boolean; resultsMode?: boolean;
   onStart?: () => void; onSearch?: (href: string) => void;
 }) {
   const headingId = useId();
@@ -30,7 +30,7 @@ export function TourSearch({ filters, title, options, today, embedded = false, o
   return <section className={`${styles.panel}${embedded ? ` ${styles.embedded}` : ""}`} aria-labelledby={embedded ? undefined : headingId} aria-label={embedded ? title : undefined}>
     {!embedded && <div className={styles.top}><h2 id={headingId}>{title}</h2>
       <nav className={styles.scopes} aria-label="نوع تور">{[["all", "همه تورها"], ["international", "تور خارجی"], ["domestic", "تور داخلی"]].map(([type, label]) =>
-        <Link key={type} href={tourUrl(filtersFrom({ type }))} aria-current={filters.type === type ? "page" : undefined}>{label}</Link>)}</nav>
+        <Link key={type} href={`${tourUrl(filtersFrom({ type }))}${resultsMode ? `${type === "all" ? "?" : "&"}results=1` : ""}`} aria-current={filters.type === type ? "page" : undefined}>{label}</Link>)}</nav>
     </div>}
     <Form action="/tours" scroll={embedded} aria-label={title} onFocus={onStart} onSubmit={event => {
       if (!onSearch) return;
@@ -38,6 +38,7 @@ export function TourSearch({ filters, title, options, today, embedded = false, o
       new FormData(event.currentTarget).forEach((value, name) => { if (typeof value === "string") query.append(name, value); });
       onSearch(`/tours?${query}`);
     }}>
+      <input type="hidden" name="results" value="1" />
       <input type="hidden" name="type" value={filters.type} />
       <div className={styles.mainFields}>
         <ChoicePicker name="origin" label="مبدأ" value={fields.origin} onChange={change("origin")} options={all("همه مبدأها", choices(options.origins, fields.origin))} searchable />

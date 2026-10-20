@@ -22,6 +22,7 @@ export type Station = {
   title: string;
   city: string;
   aliases: string;
+  province?: string;
 };
 export type RailPolicy = {
   infant_months: number;
@@ -44,6 +45,8 @@ export type Extra = {
   conditions: string;
 };
 export type Offer = {
+  discovery_image?: string;
+  featured?: boolean;
   id: string;
   version: number;
   title: string;

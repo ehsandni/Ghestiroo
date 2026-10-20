@@ -2,10 +2,19 @@
 
 
 def configure(catalog, f):
+    for field in catalog["tours"]["fields"]:
+        if field["key"] == "departures":
+            field["row_relations"] = {"carrier_id": "airlines", "return_carrier_id": "airlines"}
+            field["options"] += [("carrier_id", "شرکت رفت این نوبت؛ خالی یعنی شرکت اصلی تور", "select"),
+                                 ("return_carrier_id", "شرکت برگشت؛ خالی یعنی شرکت رفت", "select"),
+                                 ("travel_class", "کلاس سفر", "text"), ("luggage", "بار مجاز (کیلوگرم)", "number")]
+            for key in ("carrier_id", "return_carrier_id", "travel_class", "luggage"):
+                field.setdefault("column_rules", {})[key] = {"price_mode": ["dated"]}
     active = {"price_mode": ["configurable"]}
     for field in catalog["tours"]["fields"]:
         if field["key"] == "price_mode":
             field["options"].append(("configurable", "انتخاب تاریخ، رفت‌وبرگشت و هتل با اقساط انتخابی"))
+            field["options"].append(("dated", "قیمت تاریخ‌دار هتل و پرواز از Excel / تعرفه مسافران"))
             field["help"] = "طرح دستی قبلی ۱۲ماهه حفظ می‌شود. در حالت انتخابی، نرخ کامل اقامت و رفت‌وبرگشت هر نفر را برای هر تاریخ ثبت کنید."
         if field["key"] in {"price_basis", "price_valid_until", "price_source"}:
             field["when"] = {"price_mode": ["installments", "configurable"]}
@@ -42,3 +51,16 @@ def configure(catalog, f):
                    ("nights", "تعداد شب", "number"), ("amount", "مبلغ کل اقامت هر نفر", "number"),
                    ("availability", "وضعیت عرضه", "availability"), ("capacity", "ظرفیت مسافر", "number")]),
     ]
+    for field in catalog["tours"]["fields"]:
+        if field["key"] in {"deposit_percent", "monthly_interest_percent", "default_months"}:
+            field["when"] = {"price_mode": ["configurable", "dated"]}
+    catalog["tours"]["fields"].append(f("dated_rates", "قیمت تاریخ‌دار هر نفر برای تمام شب‌های تور", "repeat",
+        when={"price_mode": ["dated"]}, row_relations={"hotel_id": "hotels"},
+        help="خالی یعنی نرخ اعلام نشده؛ صفر یعنی رایگان. بدون علامت: تومان؛ نمونه: €850 یا 32000000 IRT. پرواز به دبل، سینگل و کودک با تخت اضافه می‌شود؛ EXTRA و کودک بدون تخت فقط اگر ارزی باشند پرواز می‌گیرند. نوزاد قیمت نهایی است.",
+        options=[("external_id", "شناسه یکتا", "text"), ("departure_id", "نوبت حرکت", "tour-departure"),
+                 ("hotel_id", "هتل", "select"), ("location", "منطقه", "text"), ("room", "نوع اتاق", "text"),
+                 ("board", "خدمات؛ RO / BB / HB / FB / ALL / UALL", "text"),
+                 ("double", "دوتخته؛ هر نفر", "money"), ("single", "یک‌تخته؛ هر نفر", "money"),
+                 ("child_bed", "کودک با تخت", "money"), ("child_no_bed", "کودک بدون تخت؛ تومان نهایی", "money"),
+                 ("infant", "نوزاد؛ نهایی", "money"), ("extra", "تخت اضافه؛ تومان نهایی", "money"),
+                 ("flight_adult", "پرواز بزرگسال", "money"), ("flight_child", "پرواز کودک؛ خالی یعنی پرواز بزرگسال", "money")]))

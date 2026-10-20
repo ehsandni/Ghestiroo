@@ -61,7 +61,7 @@ document.querySelectorAll('[data-repeat]').forEach(fieldset=>{
    const rules=JSON.parse(fieldset.dataset.columnRules||'{}');label.dataset.columnWhen=JSON.stringify(rules[key]||{});
    const choices=choicesFor(key,type),input=document.createElement(choices?'select':'input');
    if(choices){fillChoices(input,choices,value[key]??choices[0]?.[0]??'');if(type==='tour-departure'||type==='tour-transport')input.addEventListener('focus',()=>fillChoices(input,choicesFor(key,type),input.value))}
-   else{input.type=type;input.value=value[key]??''}
+   else{input.type=type==='money'?'text':type;input.value=value[key]??'';if(type==='money'){input.dir='ltr';input.placeholder='€850 / 32000000 IRT'}}
    input.dataset.key=key;if(type==='number'){input.min='0';input.step='1'}
    input.addEventListener('input',sync);label.append(input);row.append(label);
   }
@@ -78,11 +78,12 @@ document.querySelectorAll('[data-catalog-form]').forEach(form=>{
   form.querySelectorAll('[data-field]').forEach(wrapper=>{
    const active=matches(JSON.parse(wrapper.dataset.when));
    wrapper.hidden=!active;
-   const required=active&&(wrapper.dataset.alwaysRequired==='true'||wrapper.dataset.publishRequired==='true'&&values.status==='published');
+   const requiredWhen=JSON.parse(wrapper.dataset.requiredWhen||'{}');
+   const required=active&&(wrapper.dataset.alwaysRequired==='true'||wrapper.dataset.publishRequired==='true'&&values.status==='published'||Object.keys(requiredWhen).length>0&&matches(requiredWhen));
    wrapper.querySelector('[data-required-mark]')?.toggleAttribute('hidden',!required);
    wrapper.querySelectorAll('input,select,textarea,button').forEach(input=>{
     input.disabled=!active;
-    if(input.name&&input.type!=='hidden')input.required=required;
+    if(input.name&&(input.type!=='hidden'||input.hasAttribute('data-catalog-value')))input.required=required;
     if(input.type==='number'&&input.name)input.min=required?'1':'0';
    });
   });

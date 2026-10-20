@@ -1,11 +1,13 @@
 import { installmentDurations } from "@/lib/installment-options";
+import type { DatedConfiguration } from "@/lib/dated-tour";
+export type HotelTourRate = DatedConfiguration["hotels"][number] & {tour_id:string;tour_title:string;departure:DatedConfiguration["departures"][number]};
 
 export const HOTEL_PERIODS = installmentDurations;
 export type HotelMonths = typeof HOTEL_PERIODS[number];
 export type HotelScope = "domestic" | "international";
 export type HotelPlan = { cash: number; down_payment: number; monthly_installment: number; months: HotelMonths; upfront_extra: number; total: number };
 export type HotelRoom = { external_id: string; room: string; board: string; occupancy: number; starts: string; ends: string; currency: string; bed: string; area: number; amenities: string; conditions: string; refund_rules: string; valid_until: string; availability: string; requestable: boolean; plans: HotelPlan[] };
-export type Hotel = { id: string; version: number; title: string; latin_title: string; scope: HotelScope; country: string; province: string; city: string; district: string; address: string; stars: number; summary: string; body: string; rules: string; refund_rules: string; amenities: string; image: string; alt: string; gallery: string[] | ""; check_in: string; check_out: string; local_charges: string; entry_requirements: string; passport_notes: string; reception_documents: string; rooms: HotelRoom[]; extra_fields?: { key: string; label: string; value: string | number }[] };
+export type Hotel = { tour_rates?: HotelTourRate[]; discovery_image?: string; featured?: boolean; id: string; version: number; title: string; latin_title: string; scope: HotelScope; country: string; province: string; city: string; district: string; address: string; stars: number; summary: string; body: string; rules: string; refund_rules: string; amenities: string; image: string; alt: string; gallery: string[] | ""; check_in: string; check_out: string; local_charges: string; entry_requirements: string; passport_notes: string; reception_documents: string; rooms: HotelRoom[]; extra_fields?: { key: string; label: string; value: string | number }[] };
 export type HotelStay = { checkin: string; checkout: string; rooms: number; guests: number; nights: number };
 export type HotelCatalog = { items: Hotel[]; stay: HotelStay; today: string; error?: string; unavailable?: boolean };
 export type HotelFilters = { scope: HotelScope; destination: string; query: string; stars: string; months: HotelMonths; currency: string; sort: string; maxMonthly: string };

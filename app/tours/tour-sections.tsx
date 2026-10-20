@@ -1,14 +1,17 @@
 import Link from "next/link";
+import { mixedMoney } from "@/lib/dated-tour";
+import { TomanEquivalent } from "@/components/toman-equivalent";
 import { PurchaseButton } from "@/app/account/purchase-button";
 import { boards, money, persianDate, transports, type ContentSection, type TourItem } from "./tour-model";
 import { TourPhoto, TourPreview } from "./tour-interactions";
 import styles from "./tours.module.css";
 
 function Payment({ item }: { item: TourItem }) {
+  if(item.nativePrice?.length) return <div className={styles.payment}><div className={styles.total}><span>نمونه نرخ هر نفر در اتاق دوتخته</span><strong><bdi>{mixedMoney(item.nativePrice)}</bdi></strong></div><p className={styles.priceBasis}>کل اقامت و پرواز؛ قیمت دقیق و اقساط پس از انتخاب تاریخ، هتل و مسافران.</p></div>;
   const p = item.payment;
   return p ? <div className={styles.payment}>
-    <div className={styles.total}><span>{item.sample ? "قیمت کل نمونه" : "قیمت کل هر نفر از"}</span><strong>{money(p.total, p.currency)}</strong></div>
-    <dl><div><dt>پیش‌پرداخت</dt><dd>{money(p.down, p.currency)}</dd></div><span aria-hidden="true">+</span><div><dt>۱۲ قسط ماهانه</dt><dd>{money(p.monthly, p.currency)}</dd></div></dl>
+    <div className={styles.total}><span>{item.sample ? "قیمت کل نمونه" : "قیمت کل هر نفر از"}</span><strong>{money(p.total, p.currency)}<TomanEquivalent amount={p.total} currency={p.currency} /></strong></div>
+    <dl><div><dt>پیش‌پرداخت</dt><dd>{money(p.down, p.currency)}<TomanEquivalent amount={p.down} currency={p.currency} /></dd></div><span aria-hidden="true">+</span><div><dt>۱۲ قسط ماهانه</dt><dd>{money(p.monthly, p.currency)}<TomanEquivalent amount={p.monthly} currency={p.currency} /></dd></div></dl>
     <p className={styles.priceBasis}>{p.basis}</p>
   </div> : <div className={`${styles.payment} ${styles.inquiry}`}><strong>استعلام قیمت و اقساط</strong><p>برای دریافت پیشنهاد سفر با کارشناس در ارتباط باشید.</p></div>;
 }

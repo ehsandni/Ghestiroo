@@ -1,3 +1,4 @@
+from .catalog_form_rules import field_fail, field_location
 """One company directory; retain existing IDs, including legacy bus companies."""
 import re
 from fastapi import Depends, HTTPException, Request
@@ -52,13 +53,14 @@ def register_companies(app, redirect):
         if item and str(item.version) != data.get("version"): raise HTTPException(409, "اطلاعات شرکت تغییر کرده است؛ صفحه را تازه کنید.")
         title = str(data.get("title", "")).strip()
         transport, status = str(data.get("transport", "")), str(data.get("status", ""))
-        if not title or len(title) > 240: fail("نام شرکت را حداکثر در ۲۴۰ نویسه وارد کنید.")
-        if transport not in TYPES or status not in {"published", "draft"}: fail("نوع و وضعیت شرکت معتبر نیست.")
-        if item and transport != mode(item): fail("نوع شرکت قابل تغییر نیست؛ شرکت نوع دیگر را جداگانه تعریف کنید.")
+        if not title or len(title) > 240: field_fail("title","نام شرکت را حداکثر در ۲۴۰ نویسه وارد کنید.")
+        if transport not in TYPES or status not in {"published", "draft"}: field_fail("transport","نوع و وضعیت شرکت معتبر نیست.")
+        if item and transport != mode(item): field_fail("transport","نوع شرکت قابل تغییر نیست؛ شرکت نوع دیگر را جداگانه تعریف کنید.")
         if any(r["id"] != (item.id if item else None) and r["transport"] == transport and normalize(r["title"]) == normalize(title) for r in company_choices(db)):
-            fail("شرکتی با همین نام و نوع وجود دارد؛ همان شرکت را ویرایش کنید.")
+            field_fail("title","شرکتی با همین نام و نوع وجود دارد؛ همان شرکت را ویرایش کنید.")
         details = dict(item.details) if item else {}
-        uploaded = await save_upload(db, data.get("image"), False)
+        with field_location("image"):
+            uploaded = await save_upload(db, data.get("image"), False)
         if uploaded: details["image"] = uploaded
         details["alt"] = "لوگوی " + title
         if not item:

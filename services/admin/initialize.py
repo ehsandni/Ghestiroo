@@ -36,7 +36,9 @@ def initialize():
             lock_connection.execute(text("SELECT pg_advisory_lock(:key)"), {"key": LOCK_ID})
             lock_connection.commit()
         try:
-            command.upgrade(migration_config(), "head")
+            # Local compatibility migrations can form an independent branch.
+            # Apply each real head; verify_schema checks the complete head set.
+            command.upgrade(migration_config(), "heads")
             from .security import passwords
             with SessionLocal.begin() as db:
                 from .profile_import import import_profiles

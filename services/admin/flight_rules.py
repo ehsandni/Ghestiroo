@@ -1,6 +1,7 @@
 """Flight quotation rules, independent of contract and settlement currency."""
 from datetime import date, datetime, timedelta, timezone
 from .finance import fail
+from .catalog_form_rules import field_fail
 from fastapi import HTTPException
 from .flight_pricing import flight_plans, DEFAULT_FLIGHT_MONTHS
 
@@ -13,9 +14,9 @@ def validate_flight(details, values):
         return
     currency = values.get("currency", "IRT")
     if currency not in {"IRT", "USD", "EUR"}:
-        fail("واحد پول پرواز باید تومان، دلار یا یورو باشد.")
+        field_fail("currency","واحد پول پرواز باید تومان، دلار یا یورو باشد.")
     if details.get("scope") == "domestic" and currency != "IRT":
-        fail("مبالغ پرواز داخلی را به تومان وارد کنید؛ تغییر واحد پول بدون تبدیل مبلغ انجام نمی‌شود.")
+        field_fail("currency","مبالغ پرواز داخلی را به تومان وارد کنید؛ تغییر واحد پول بدون تبدیل مبلغ انجام نمی‌شود.")
     down, monthly = details.get("down_payment", 0), details.get("monthly_installment", 0)
     if details.get("cash_price"):
         base = next(plan for plan in flight_plans(details) if plan["months"] == DEFAULT_FLIGHT_MONTHS)
@@ -23,31 +24,31 @@ def validate_flight(details, values):
         details.update(down_payment=down, monthly_installment=monthly, installment_months=DEFAULT_FLIGHT_MONTHS)
     else:
         if values.get("status") == "published" and (down <= 0 or monthly <= 0):
-            fail("قیمت نقدی برای طرح‌های انتخابی، یا مبالغ طرح قدیمی ۱۲ماهه را وارد کنید.")
+            field_fail("cash_price","قیمت نقدی برای طرح‌های انتخابی، یا مبالغ طرح قدیمی ۱۲ماهه را وارد کنید.")
         details["installment_months"] = 12
     total = down + details["installment_months"] * monthly
     if total > MAX_AMOUNT:
-        fail("جمع مبلغ اقساط از سقف مجاز بیشتر است.")
+        field_fail("cash_price","جمع مبلغ اقساط از سقف مجاز بیشتر است.")
     # Always recompute on the server, including spreadsheet submissions.
     values["price"] = total
     departure = details.get("departure", "")
     for key in ("booking_deadline", "price_valid_until"):
         if details.get(key) and departure and details[key] > departure:
-            fail("اعتبار قیمت و مهلت درخواست نباید پس از تاریخ حرکت باشند.")
+            field_fail(key,"اعتبار قیمت و مهلت درخواست نباید پس از تاریخ حرکت باشند.")
     if details.get("stops", 0) > 8 or details.get("return_stops", 0) > 8:
-        fail("تعداد توقف هر مسیر باید بین صفر تا هشت باشد.")
+        field_fail("stops","تعداد توقف هر مسیر باید بین صفر تا هشت باشد.")
     if details.get("stops") and not details.get("stop_description"):
-        fail("فرودگاه و مدت توقف پرواز رفت را بنویسید.")
+        field_fail("stop_description","فرودگاه و مدت توقف پرواز رفت را بنویسید.")
     if details.get("return_stops") and not details.get("return_stop_description"):
-        fail("فرودگاه و مدت توقف پرواز برگشت را بنویسید.")
+        field_fail("return_stop_description","فرودگاه و مدت توقف پرواز برگشت را بنویسید.")
     if details.get("trip_type") == "round-trip":
         if details.get("return_date") and departure and details["return_date"] < (details.get("arrival_date") or departure):
-            fail("پرواز برگشت نباید پیش از رسیدن پرواز رفت باشد.")
+            field_fail("return_date","پرواز برگشت نباید پیش از رسیدن پرواز رفت باشد.")
         if details.get("return_arrival_date") and details.get("return_date") and details["return_arrival_date"] < details["return_date"]:
-            fail("تاریخ رسیدن برگشت نباید پیش از حرکت برگشت باشد.")
+            field_fail("return_arrival_date","تاریخ رسیدن برگشت نباید پیش از حرکت برگشت باشد.")
         if details.get("scope") == "domestic":
             if details.get("return_arrival_date") == details.get("return_date") and details.get("return_arrival") and details.get("return_time") and details["return_arrival"] < details["return_time"]:
-                fail("ساعت رسیدن برگشت نباید پیش از حرکت آن باشد.")
+                field_fail("return_arrival","ساعت رسیدن برگشت نباید پیش از حرکت آن باشد.")
             if details.get("return_date") == (details.get("arrival_date") or departure) and details.get("return_time") and details.get("arrival") and details["return_time"] < details["arrival"]:
                 fail("ساعت برگشت نباید پیش از رسیدن پرواز رفت باشد.")
 

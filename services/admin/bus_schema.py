@@ -6,7 +6,7 @@ def field(key, label, kind="text", *, required=False, options=None, help="", gro
 YES_NO = [("yes", "بله"), ("no", "خیر")]
 AVAILABILITY = [("available", "قابل درخواست"), ("on_request", "نیازمند استعلام"), ("sold_out", "تکمیل ظرفیت"), ("closed", "بسته")]
 SCHEMA = {
-    "cities": ("شهرها", [field("country", "کد دوحرفی کشور", required=True, help="مانند IR؛ نام شهر را در عنوان وارد کنید."), field("timezone", "منطقه زمانی", required=True, help="مانند Asia/Tehran یا Europe/Istanbul")]),
+    "cities": ("شهرها", [field("province", "استان؛ برای شهرهای ایران"), field("country", "کد دوحرفی کشور", required=True, help="مانند IR؛ نام شهر را در عنوان وارد کنید."), field("timezone", "منطقه زمانی", required=True, help="مانند Asia/Tehran یا Europe/Istanbul")]),
     "terminals": ("پایانه‌ها", [field("city", "شهر", "cities", required=True), field("address", "نشانی پایانه", "textarea", required=True)]),
     "points": ("محل سوارشدن و پیاده‌شدن", [field("terminal", "پایانه مرتبط", "terminals", required=True), field("address", "نشانی دقیق", "textarea", required=True)]),
     "companies": ("شرکت‌ها و تعاونی‌ها", [field("description", "توضیحات", "textarea"), field("image", "لوگوی شرکت", "file", help="یک بار آپلود کنید؛ در تمام سرویس‌های این شرکت نمایش داده می‌شود.")]),
@@ -25,9 +25,10 @@ SCHEMA = {
         field("seat_restrictions", "قواعد تخصیص صندلی", "select", required=True, options=[("none", "بدون محدودیت اضافه طبق منبع"), ("review", "نیاز به تأیید کارشناس شرکت")], default="review"),
     ]),
     "services": ("سرویس‌های تاریخ‌دار", [
+        field("discovery_image", "تصویر کارت منتخب", "file", help="اختیاری؛ عکس کارت این سرویس در پیشنهادهای منتخب صفحه اتوبوس. لوگوی شرکت تغییر نمی‌کند."),
         field("scope", "محدوده", "select", required=True, options=[("domestic", "داخلی"), ("international", "خارجی")], default="domestic"),
         field("company", "شرکت یا تعاونی", "companies", required=True, help="نام و لوگو از صفحهٔ مشترک شرکت‌های حمل‌ونقل انتخاب می‌شود."), field("vehicle", "نوع اتوبوس", "types"),
-        field("origin", "پایانه مبدأ", "terminals", required=True), field("destination", "پایانه مقصد", "terminals", required=True),
+        field("featured", "نمایش در پیشنهادهای منتخب", "select", options=YES_NO, default="no"), field("origin", "پایانه مبدأ", "terminals", required=True), field("destination", "پایانه مقصد", "terminals", required=True),
         field("boarding", "محل سوارشدن متفاوت", "points", help="فقط محل تعریف‌شده متعلق به پایانه مبدأ."), field("alighting", "محل پیاده‌شدن متفاوت", "points"),
         field("departure", "زمان حرکت از محل سوارشدن", required=True, help="ISO با اختلاف ساعت: 2030-01-10T23:00:00+03:30", group="زمان سفر"),
         field("arrival", "زمان رسیدن (اختیاری)", help="ISO با اختلاف ساعت مقصد؛ روز بعد را صریح وارد کنید.", group="زمان سفر"),

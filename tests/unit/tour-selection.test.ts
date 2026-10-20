@@ -90,6 +90,16 @@ describe("tour selection dependencies", () => {
     expect(selectionFor(config, { departure: "D2", transport: "T3", hotel: "H3", travelers: "2" }))
       .toEqual({ departure: "", transport: "", hotel: "", months: 12, travelers: 2 });
   });
+  it("preserves each installment period and a custom deposit across URL restoration", () => {
+    const config = configuration();
+    for (const months of config.months) for (const deposit_percent of [30, 50, 90]) {
+      const selection = selectionFor(config, { departure: "D1", transport: "T1", hotel: "H1", months: String(months), deposit_percent: String(deposit_percent) });
+      expect(selection.months).toBe(months);
+      expect(selection.deposit_percent).toBe(deposit_percent);
+      expect(selectionFor(config, Object.fromEntries(new URLSearchParams(selectionQuery(selection))))).toEqual(selection);
+    }
+    expect(selectionFor(config, { deposit_percent: "99" }).deposit_percent).toBeUndefined();
+  });
   it("round-trips the complete selection and omits incomplete empty identifiers", () => {
     const config = configuration();
     const selection = selectionFor(config, { departure: "D1", transport: "T2", hotel: "H2", travelers: "4", months: "6" });

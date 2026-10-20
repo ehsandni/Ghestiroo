@@ -1,5 +1,6 @@
 import "server-only";
 import { isTourIdentifier, parseTourConfiguration, parseTourQuote, type TourConfiguration } from "@/lib/tour-configuration";
+import { datedConfigurationSchema, datedQuoteSchema, partySchema, type DatedConfiguration } from "@/lib/dated-tour";
 
 const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 export const tourReply = (detail: string, status: number, code?: string) => Response.json({ detail, ...(code ? { code } : {}) }, { status, headers });
@@ -17,6 +18,16 @@ export async function readTourPublicResponse(id: string, kind: "configuration" |
         if (values.length !== 1 || values[0].length > 100) return tourReply("انتخاب‌های سفر کامل یا معتبر نیست.", 400);
         url.searchParams.set(key, values[0]);
       }
+      if (search.has("deposit_percent")) {
+        if (search.getAll("deposit_percent").length !== 1 || !/^(?:[3-8]\d|90)$/.test(search.get("deposit_percent") || "")) return tourReply("پیش‌پرداخت باید بین ۳۰ تا ۹۰ درصد باشد.", 400);
+        url.searchParams.set("deposit_percent", search.get("deposit_percent")!);
+      }
+      if (search.has("party")) {
+        if (search.getAll("party").length !== 1 || (search.get("party")?.length || 0)>256) return tourReply("ترکیب مسافران معتبر نیست.",400);
+        let result; try { result=partySchema.safeParse(JSON.parse(search.get("party")!)); } catch { return tourReply("ترکیب مسافران معتبر نیست.",400); }
+        if (!result.success) return tourReply("ترکیب مسافران معتبر نیست.",400);
+        url.searchParams.set("party",JSON.stringify(result.data));
+      }
     }
     const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(8000), redirect: "error" });
     const payload: unknown = await response.json();
@@ -26,14 +37,15 @@ export async function readTourPublicResponse(id: string, kind: "configuration" |
         ? payload.detail.slice(0, 1000) : "اطلاعات سفر تغییر کرده است؛ انتخاب‌ها را دوباره بررسی کنید.";
       return tourReply(detail, response.status);
     }
-    const parsed = kind === "configuration" ? parseTourConfiguration(payload) : parseTourQuote(payload);
+    const dated = kind === "configuration" ? datedConfigurationSchema.safeParse(payload) : datedQuoteSchema.safeParse(payload);
+    const parsed = dated.success ? dated.data : kind === "configuration" ? parseTourConfiguration(payload) : parseTourQuote(payload);
     if (!parsed || ("id" in parsed ? parsed.id : parsed.tour_id) !== id) return tourReply("دریافت اطلاعات معتبر تور انجام نشد. دوباره تلاش کنید.", 503);
     return Response.json(parsed, { headers });
   } catch { return tourReply("ارتباط با اطلاعات تور برقرار نشد. دوباره تلاش کنید.", 503); }
 }
 
-export async function loadTourConfiguration(id: string): Promise<{ configuration: TourConfiguration | null; unavailable: boolean }> {
+export async function loadTourConfiguration(id: string): Promise<{ configuration: TourConfiguration | DatedConfiguration | null; unavailable: boolean }> {
   const response = await readTourPublicResponse(id, "configuration");
-  return response.ok ? { configuration: await response.json() as TourConfiguration, unavailable: false }
+  return response.ok ? { configuration: await response.json() as TourConfiguration | DatedConfiguration, unavailable: false }
     : { configuration: null, unavailable: response.status !== 404 && response.status !== 410 };
 }

@@ -1,5 +1,6 @@
 """Public tour pricing and authenticated, idempotent preliminary requests."""
 import re
+import json
 from datetime import timedelta
 from fastapi import Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -18,8 +19,11 @@ def register_tours(app):
         return JSONResponse(configuration(db, require_tour(db, tour_id)), headers={"Cache-Control": "no-store"})
 
     @app.get("/api/public/tours/{tour_id}/quote")
-    def get_quote(tour_id: str, departure: str, transport: str, hotel: str, months: int = 12, travelers: int = 1, db=Depends(session, scope="function")):
-        result = quote(db, require_tour(db, tour_id), dict(departure_id=departure, transport_id=transport, hotel_option_id=hotel, installment_months=months, travelers=travelers))
+    def get_quote(tour_id: str, departure: str, transport: str, hotel: str, months: int = 12, travelers: int = 1, deposit_percent: int | None = None, party: str = "", db=Depends(session, scope="function")):
+        try: groups = json.loads(party) if party and len(party) <= 256 else None
+        except ValueError: fail("ترکیب مسافران معتبر نیست.")
+        if party and groups is None: fail("ترکیب مسافران معتبر نیست.")
+        result = quote(db, require_tour(db, tour_id), dict(departure_id=departure, transport_id=transport, hotel_option_id=hotel, installment_months=months, travelers=travelers, deposit_percent=deposit_percent, party=groups))
         return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
     @app.post("/internal/customer/tour-requests")
@@ -44,6 +48,8 @@ def register_tours(app):
         tour = require_tour(db, tour.id)
         ids = set(tour.details.get("hotels", []))
         ids.update(row.get(key) for row in tour.details.get("transport_options", []) for key in ("carrier_id", "return_carrier_id") if row.get(key))
+        ids.update(row.get(key) for row in tour.details.get("departures", []) for key in ("carrier_id", "return_carrier_id") if row.get(key))
+        if tour.details.get("airline"): ids.add(tour.details["airline"])
         list(db.scalars(select(Catalog).where(Catalog.id.in_(sorted(ids))).order_by(Catalog.id).with_for_update().execution_options(populate_existing=True)))
         result = quote(db, tour, data)
         if data.get("accepted_fingerprint") != result["fingerprint"]:

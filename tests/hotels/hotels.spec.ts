@@ -10,12 +10,13 @@ async function account(page: Page) {
 }
 test("scope, province and country choices reflect published hotels", async ({ page }) => {
   await page.goto("/hotels");
+  await page.getByRole("link", { name: /هرمزگان/ }).click();
   await expect(page.getByRole("article", { name: "هتل ساحل آرام", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: /هرمزگان/ }).click();
   await expect(page.getByRole("article", { name: "هتل باغ شیراز" })).toHaveCount(0);
+  await page.getByRole("link", { name: /بازگشت به مقصدها/ }).click();
   await page.getByRole("button", { name: "هتل خارجی", exact: true }).click();
+  await page.getByRole("link", { name: /ترکیه/ }).click();
   await expect(page.getByRole("article", { name: "هتل بسفر استانبول" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /ترکیه/ })).toBeVisible();
   await expect(page.getByRole("article", { name: "هتل ساحل آرام" })).toHaveCount(0);
   await page.getByRole("combobox", { name: "واحد قیمت", exact: true }).selectOption("USD");
   await expect(page.getByRole("article", { name: "هتل بسفر استانبول" })).toContainText("دلار");
@@ -28,7 +29,7 @@ test("period changes update amounts and persist in detail navigation", async ({ 
   await page.getByRole("button", { name: "اقساط ۳ ماهه", exact: true }).click();
   await expect(card).not.toHaveText(before);
   await expect(card).toContainText("۹۰۰٬۰۰۰ تومان");
-  await card.getByRole("link", { name: "جزئیات هتل", exact: true }).click();
+  await card.getByRole("link", { name: "بررسی هتل هتل ساحل آرام", exact: true }).click();
   await expect(page).toHaveURL(url => url.pathname === "/hotels/hotel-kish" && url.searchParams.get("months") === "3");
   await expect(page.getByRole("heading", { level: 1, name: "هتل ساحل آرام", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "اقساط ۳ ماهه", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -89,14 +90,19 @@ test("keyboard details and accessibility", async ({ page }) => {
 });
 for (const width of [1440, 1024, 768, 390, 360]) test(`hotel listing and rooms fit ${width}px`, async ({ page }, testInfo) => {
   await page.setViewportSize({ width, height: 1000 });
-  for (const path of ["/hotels", detail]) {
+  const listing = "/hotels?results=1";
+  for (const path of [listing, detail]) {
     await page.goto(path); await page.evaluate(() => document.fonts.ready);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await expect(page.getByRole("button", { name: "اقساط ۱۲ ماهه", exact: true })).toBeVisible();
-    if (path === "/hotels") {
+    if (path === listing) {
+      const cards = page.locator("article[aria-label]");
+      const rows = await cards.evaluateAll(elements => elements.map(element => Math.round(element.getBoundingClientRect().top)));
+      expect(rows.filter(top => top === rows[0])).toHaveLength(width > 1100 ? 3 : width > 600 ? 2 : 1);
       const card = page.getByRole("article", { name: "هتل ساحل آرام", exact: true });
       expect((await card.boundingBox())!.height).toBeLessThan(640);
-      const reserve = card.getByRole("link", { name: "انتخاب اتاق و رزرو", exact: true });
+      await expect(card).not.toContainText(/گزینهٔ اتاق|اتاق موجود/);
+      const reserve = card.getByRole("link", { name: "بررسی هتل هتل ساحل آرام", exact: true });
       expect((await reserve.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       if (width === 1440 || width === 390) {
         await card.scrollIntoViewIfNeeded();
@@ -106,7 +112,7 @@ for (const width of [1440, 1024, 768, 390, 360]) test(`hotel listing and rooms f
     }
     if (width === 1440 || width === 390) {
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-      await page.screenshot({ path: testInfo.outputPath(path === "/hotels" ? "hotels.png" : "rooms.png"), fullPage: true });
+      await page.screenshot({ path: testInfo.outputPath(path === listing ? "hotels.png" : "rooms.png"), fullPage: true });
     }
   }
 });
