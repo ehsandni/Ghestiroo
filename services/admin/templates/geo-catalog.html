@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block content %}
+<link rel="stylesheet" href="/admin/static/catalog-forms.css?v={{ asset_versions['catalog-forms.css'] }}">
+<link rel="stylesheet" href="/admin/static/geo-catalog.css?v={{ asset_versions['geo-catalog.css'] }}">
+<section class="panel geo-editor">
+  <div class="section-heading"><h1>{{ 'ویرایش' if item else 'افزودن' }} {{ 'کشور' if kind=='countries' else 'شهر و مقصد' }}</h1><div class="row-actions">{% if kind=='destinations' %}<a class="button small" href="/admin/catalog/countries">مدیریت کشورها</a>{% endif %}{% if item %}<a class="button small" href="/admin/catalog/{{ kind }}">مورد جدید</a>{% endif %}</div></div>
+  <form action="/admin/catalog/{{ kind }}/save" method="post" enctype="multipart/form-data" class="form-grid catalog-form geo-form" data-catalog-form data-catalog-kind="{{ kind }}" data-geo-form>
+    {{ token() }}
+    {% if item %}<input type="hidden" name="id" value="{{ item.id }}"><input type="hidden" name="version" value="{{ item.version }}">{% endif %}
+    <div class="catalog-feedback wide" data-form-feedback role="status" aria-live="polite" {% if not form_errors %}hidden{% endif %}>{% for error in form_errors %}<p>{{ error.message }}</p>{% endfor %}</div>
+    {% for field in config.fields %}
+      {% include 'catalog-field.html' %}
+    {% endfor %}
+    <div class="form-actions wide"><button class="button primary" aria-label="ذخیره محتوا">{{ icon('check') }} ذخیره {{ 'کشور' if kind=='countries' else 'مقصد' }}</button></div>
+  </form>
+</section>
+<section class="panel geo-directory" data-geo-directory>
+  <div class="section-heading"><h2>{{ 'فهرست کشورها و پرچم‌ها' if kind=='countries' else 'شهرها و مقصدهای تعریف‌شده' }}</h2></div>
+  <form action="/admin/catalog/{{ kind }}" method="get" class="filter-form" data-geo-filter>
+    {% if kind=='destinations' %}<label>کشور<select name="country"><option value="">همه کشورها</option>{% for country in countries %}<option value="{{ country.id }}" {% if country_filter==country.id %}selected{% endif %}>{{ country.title }}</option>{% endfor %}</select></label>{% endif %}
+    <label>وضعیت<select name="status"><option value="">همه وضعیت‌ها</option>{% for key,label in [('draft','پیش‌نویس'),('published','انتشار'),('archived','بایگانی')] %}<option value="{{ key }}" {% if status_filter==key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>جست‌وجو<input name="q" value="{{ q }}" placeholder="نام {{ 'کشور' if kind=='countries' else 'شهر یا مقصد' }}"></label><button class="button">جست‌وجو</button>
+  </form>
+  <p class="geo-list-feedback" data-list-feedback role="status" aria-live="polite" hidden></p>
+  <div data-geo-results>{% include 'geo-list.html' %}</div>
+</section>
+<script type="application/json" data-geo-data>{{ geo_data|tojson }}</script>
+<script src="/admin/static/geo-catalog.js?v={{ asset_versions['geo-catalog.js'] }}" defer></script>
+<script src="/admin/static/catalog-forms.js?v={{ asset_versions['catalog-forms.js'] }}" defer></script>
+{% endblock %}

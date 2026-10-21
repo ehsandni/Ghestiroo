@@ -30,6 +30,9 @@ def safe_link(value):
     return value
 
 async def save_record(db,user,kind,data,item=None):
+    if kind in {"countries", "destinations"}:
+        from .geo_catalog import lock_editor
+        lock_editor(db, item)
     config=catalog_config(db,kind); details=dict(item.details) if item else {}; links=[]
     context=defaults(kind,dict(data))
     if kind == "hotels" and context.get("destination"):
@@ -61,6 +64,7 @@ async def save_record(db,user,kind,data,item=None):
                 if typ=="file":
                     uploaded=await save_upload(db,raw,False)
                     if uploaded: details[key]=uploaded
+                    elif kind in {"countries","destinations"} and data.get("remove_"+key)=="on": details.pop(key,None)
                 else:
                     uploaded=[]
                     for file in data.getlist(key):
@@ -132,8 +136,12 @@ async def save_record(db,user,kind,data,item=None):
             if field_required(field,context) and not value: fail(field["label"]+" برای انتشار الزامی است." if field.get("publish_required") and not field["required"] else field["label"]+" الزامی است.")
             if kind=="tours" and key=="nights" and value>90: fail("تعداد شب اقامت تور حداکثر ۹۰ شب است.")
             if kind=="destinations" and key=="airport":
+                if not value.isascii(): field_fail("airport","کد فرودگاه باید فقط سه حرف انگلیسی باشد.")
                 value=value.upper()
                 if value and not re.fullmatch(r"[A-Z]{3}",value): field_fail("airport","کد فرودگاه باید سه حرف انگلیسی باشد.")
+            if kind=="countries" and key=="flag":
+                if not value.isascii(): field_fail("flag","کد کشور باید فقط حروف انگلیسی باشد.")
+                value=value.upper()
             if key=="stars" and value>5: fail("تعداد ستاره هتل بین صفر و پنج است.")
             if kind=="hotels" and key=="service":
                 value=value.upper()
@@ -142,7 +150,7 @@ async def save_record(db,user,kind,data,item=None):
             if key in {"title","external_id","status","price","currency","sort_order"}: values[key]=value
             else: details[key]=value
     if not values.get("title") or len(values["title"])>240: field_fail("title","عنوان باید بین ۱ تا ۲۴۰ نویسه باشد.")
-    values["external_id"]=str(data.get("external_id",values.get("external_id") or "")).strip() or None
+    values["external_id"]=str(data.get("external_id",values.get("external_id") or (item.external_id if item else "") or "")).strip() or None
     if values["external_id"] and len(values["external_id"])>120: field_fail("external_id","شناسه خارجی بیش از ۱۲۰ نویسه است.")
     if kind == "airlines" and item and details.get("transport", "flight") != item.details.get("transport", "flight"):
         fail("نوع شرکت قابل تغییر نیست؛ شرکت نوع دیگر را جداگانه تعریف کنید.")
@@ -195,6 +203,10 @@ async def save_record(db,user,kind,data,item=None):
         links.extend(("packages",identifier) for identifier in package_hotels)
         option_carriers = {row.get(key) for row in details.get("transport_options", []) for key in ("carrier_id", "return_carrier_id") if row.get(key)}
         links.extend(("transport_options", identifier) for identifier in option_carriers)
+    if kind in {"countries", "destinations"}:
+        from .geo_catalog import validate, assign_priority
+        validate(db, kind, details, values, item)
+        assign_priority(db, kind, details, values, data, item)
     if item is None:
         item=Catalog(kind=kind); db.add(item)
     for key,value in values.items(): setattr(item,key,value)

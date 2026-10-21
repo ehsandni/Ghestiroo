@@ -1,0 +1,11 @@
+"use client";
+
+import Image from "next/image";
+import { useState } from "react";
+import s from "./destination-photo.module.css";
+
+/** Text is a real fallback, including failed/deleted uploads; never an unrelated photo. */
+export function DestinationPhoto({ src, alt }: { src?: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  return src && !failed ? <Image src={src} alt={alt} fill sizes="(max-width: 640px) 100vw, (max-width: 1000px) 48vw, 380px" loading="lazy" unoptimized onError={() => setFailed(true)} /> : <div className={s.placeholder} role="img" aria-label={alt}><span aria-hidden="true">◇</span><p>{alt}</p></div>;
+}

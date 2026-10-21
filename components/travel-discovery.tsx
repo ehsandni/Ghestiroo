@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { discoveryHref, serviceNames, type DiscoveryOffer, type TravelRegion, type TravelScope, type TravelService } from "@/lib/travel-discovery";
 import s from "./travel-discovery.module.css";
+import { DestinationPhoto as PlacePhoto } from "./destination-photo";
 
 function DestinationPhoto({ src, service }: { src?: string; service: TravelService }) {
   const [failed, setFailed] = useState(false);
@@ -31,8 +32,8 @@ export function TravelDiscovery({ service, scope, regions, offers, unavailable =
         const items = regions.filter(region => region.scope === value);
         return <div className={s.regionGroup} key={value}>{scope === "all" && <h3>{value === "domestic" ? "استان‌های ایران" : "کشورهای جهان"}</h3>}
           {items.length ? <div className={s.regions}>{items.map(region => <a href={discoveryHref(service, value, region.id)} key={region.id} className={s.region}>
-            <DestinationPhoto key={region.image} src={region.image} service={service} /><div className={s.shade} />
-            <span className={s.regionKind}>{({ province: "استان", country: "کشور", city: "شهر" })[region.kind]}</span><span className={s.regionArrow} aria-hidden="true">↗</span>
+            <PlacePhoto key={region.image} src={region.image} alt={region.imageAlt || region.name} /><div className={s.shade} />
+            <span className={s.regionKind}>{region.flagImage && <img className={s.flag} src={region.flagImage} alt={`پرچم ${region.name}`} />}{({ province: "استان", country: "کشور", city: "شهر" })[region.kind]}</span><span className={s.regionArrow} aria-hidden="true">↗</span>
             <div className={s.regionBody}><span>{region.offerIds.length.toLocaleString("fa-IR")} {name}</span><h3>{region.name}</h3><p>{region.summary || region.cities.slice(0, 3).join(" · ")}</p><strong>کشف {name}ها <span aria-hidden="true">←</span></strong></div>
           </a>)}</div> : <p className={s.empty}>مقصدهای دارای {name} پس از انتشار خدمات، اینجا نمایش داده می‌شوند.</p>}
         </div>;

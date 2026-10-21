@@ -45,7 +45,7 @@ templates.env.globals.update(SCOPES=SCOPES,TRANSPORTS=TRANSPORTS,field_active=fi
 templates.env.globals["is_checkout_case"] = is_checkout_case
 templates.env.globals.update(is_demo_case=is_demo_case, demo_payments_enabled=demo_payments_enabled)
 templates.env.globals.update(finance_facts=finance_facts, service_details=service_details)
-templates.env.globals["asset_versions"]={name:hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12] for name in ["admin.js","admin.css","catalog-editor.js","catalog-editor.css","companies.js","companies.css","catalog-forms.js","catalog-forms.css","flights.js"]}
+templates.env.globals["asset_versions"]={name:hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12] for name in ["admin.js","admin.css","catalog-editor.js","catalog-editor.css","companies.js","companies.css","catalog-forms.js","catalog-forms.css","flights.js","geo-catalog.js","geo-catalog.css"]}
 templates.env.filters["money"]=lambda n: f"{int(n or 0):,}".translate(str.maketrans("0123456789,","۰۱۲۳۴۵۶۷۸۹٬"))
 templates.env.filters["grouped_price"]=lambda n: format(Decimal(str(n or 0)),",f").translate(str.maketrans("0123456789,","۰۱۲۳۴۵۶۷۸۹٬"))
 
@@ -163,6 +163,9 @@ def catalog_page(request:Request,kind:str,db=Depends(session,scope="function")):
     require(request,db,"catalog")
     if kind not in CATALOG: raise HTTPException(404)
     if kind == "airlines": return company_page(request, db, render)
+    if kind in {"countries", "destinations"}:
+        from .geo_catalog import page as geo_page
+        return geo_page(request, db, kind, render)
     item=db.get(Catalog,getattr(request.state,"catalog_edit",request.query_params.get("edit","")))
     if item and item.kind!=kind: raise HTTPException(404)
     q=request.query_params.get("q","")[:100]
@@ -245,8 +248,9 @@ async def catalog_save(request:Request,kind:str,db=Depends(session,scope="functi
         del db.info.get("new_uploads",[])[uploads_before:]
         if not isinstance(exc,HTTPException):
             stale=isinstance(exc,StaleDataError)
-            exc=HTTPException(409,"رکورد هم‌زمان تغییر کرده است؛ اطلاعات شما حفظ شد." if stale else "شناسه تکراری است؛ شناسه دیگری وارد کنید.")
-            if not stale: exc.catalog_errors=[dict(field="external_id",message=str(exc.detail))]
+            priority=kind in {"countries","destinations"} and any(marker in str(exc) for marker in ["uq_country_priority","uq_destination_priority","travel_records.sort_order"])
+            exc=HTTPException(409,"رکورد هم‌زمان تغییر کرده است؛ اطلاعات شما حفظ شد." if stale else "اولویت هم‌زمان تغییر کرده است؛ فهرست را تازه کنید و دوباره اولویت را انتخاب کنید." if priority else "شناسه تکراری است؛ شناسه دیگری وارد کنید.")
+            if not stale: exc.catalog_errors=[dict(field="sort_order" if priority else "external_id",message=str(exc.detail))]
         if "application/json" in request.headers.get("accept",""):
             return JSONResponse({"detail":str(exc.detail),"errors":getattr(exc,"catalog_errors",[])},exc.status_code)
         values={}
@@ -995,7 +999,9 @@ def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="f
         query=query.where(Catalog.details["scope"].as_string().in_(list(SCOPES)))
         if scope: query=query.where(Catalog.details["scope"].as_string()==scope)
     if kind=="tickets" and transport: query=query.where(Catalog.details["transport"].as_string()==transport)
-    items=db.scalars(query.order_by(Catalog.sort_order))
+    if kind=="destinations":
+        query=query.where(Catalog.details["country"].as_string().in_(select(Catalog.id).where(Catalog.kind=="countries",Catalog.status=="published")))
+    items=db.scalars(query.order_by(Catalog.sort_order,Catalog.title))
     field_rows=definitions(db,kind)
     result=[]
     for i in items:
@@ -1040,7 +1046,7 @@ def public_file(file_id:str,db=Depends(session,scope="function")):
     item=db.get(ManagedFile,file_id)
     if not item or item.private: raise HTTPException(404)
     records=db.scalars(select(Catalog).where(Catalog.status=="published"))
-    if not any(record.details.get("image")==file_id or file_id in record.details.get("gallery",[]) for record in records): raise HTTPException(404)
+    if not any(record.details.get("image")==file_id or record.kind=="countries" and record.details.get("flag_image")==file_id or file_id in record.details.get("gallery",[]) for record in records): raise HTTPException(404)
     return FileResponse(UPLOADS/item.path,media_type=item.mime,content_disposition_type="inline")
 
 register_journey(app,render,redirect)

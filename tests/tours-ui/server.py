@@ -70,15 +70,15 @@ with tempfile.TemporaryDirectory(prefix="ghestiroo-tours-ui-", ignore_cleanup_er
     initialize()
     with SessionLocal.begin() as db:
         db.add_all([
-            Catalog(id="country-ir", kind="countries", title="ایران", status="published", details={"flag": "IR"}),
-            Catalog(id="country-tr", kind="countries", title="ترکیه", status="published", details={"flag": "TR"}),
-            Catalog(id="country-th", kind="countries", title="تایلند", status="published", details={"flag": "TH"}),
+            Catalog(id="country-ir", kind="countries", title="ایران", status="published", sort_order=1, details={"flag": "IR"}),
+            Catalog(id="country-tr", kind="countries", title="ترکیه", status="published", sort_order=2, details={"flag": "TR"}),
+            Catalog(id="country-th", kind="countries", title="تایلند", status="published", sort_order=3, details={"flag": "TH"}),
             Catalog(id="airline-test", kind="airlines", title="شرکت هواپیمایی نمونه", status="published", details={"transport": "flight"}),
             Catalog(id="rail-test", kind="airlines", title="شرکت قطار نمونه", status="published", details={"transport": "train"}),
             Catalog(id="bus-test", kind="airlines", title="شرکت اتوبوس نمونه", status="published", details={"transport": "bus"}),
         ])
-        for slug, title, country in [("kish", "کیش", "ir"), ("istanbul", "استانبول", "tr"), ("antalya", "آنتالیا", "tr"), ("phuket", "پوکت", "th")]:
-            db.add(Catalog(id="city-"+slug, kind="destinations", title=title, status="published", details={"country": "country-"+country}))
+        for priority, (slug, title, country) in enumerate([("kish", "کیش", "ir"), ("istanbul", "استانبول", "tr"), ("antalya", "آنتالیا", "tr"), ("phuket", "پوکت", "th")], start=1):
+            db.add(Catalog(id="city-"+slug, kind="destinations", title=title, status="published", sort_order=priority, details={"country": "country-"+country}))
         for name, source in [("antalya", "home-tours/hotel-antalya.webp"), ("istanbul", "home-tours/hotel-istanbul.webp"), ("kish", "home-tours/hotel-kish.webp"), ("phuket", "concepts/destination-phuket.webp")]:
             shutil.copyfile(ROOT / "public" / source, UPLOADS / (name+".webp"))
             db.add(ManagedFile(id=image_id(name), name=name+".webp", path=name+".webp", mime="image/webp", size=(UPLOADS/(name+".webp")).stat().st_size, private=False))

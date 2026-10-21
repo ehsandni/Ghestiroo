@@ -6,7 +6,7 @@ export const homeServiceNames: Record<HomeService, string> = { tour: "تور", h
 export const homeServicePaths: Record<HomeService, string> = { tour: "/tours", hotel: "/hotels", flight: "/flights", train: "/trains", bus: "/buses", visa: "/visas" };
 export type HomeAmount = { amount: number; currency: string };
 export type HomeOffer = DiscoveryOffer & { amounts: HomeAmount[]; down?: string; monthly?: string; months?: number };
-export type HomeDestination = { id: string; name: string; image: string; cities: string[]; count: number; starting: HomeAmount[] };
+export type HomeDestination = { id: string; name: string; image: string; imageAlt?: string; flagImage?: string; cities: string[]; count: number; starting: HomeAmount[] };
 export type HomeDiscovery = { destinations: HomeDestination[]; cards: HomeOffer[]; total: number; inventory: number; page: number; pages: number; error?: string };
 export const homeMoney = ({ amount, currency }: HomeAmount) => `${amount.toLocaleString("fa-IR")} ${{ IRT: "تومان", USD: "دلار", EUR: "یورو", TRY: "لیر" }[currency] || currency}`;
 
@@ -19,7 +19,7 @@ export function homeDestinations(offers: HomeOffer[], directory: TravelDirectory
       const price = item.amounts[0];
       minima.set(price.currency, Math.min(minima.get(price.currency) ?? Infinity, price.amount));
     }
-    return { id: region.id, name: region.name, image: region.image, cities: region.cities, count: region.offerIds.length,
+    return { id: region.id, name: region.name, image: region.image, imageAlt: region.imageAlt, flagImage: region.flagImage, cities: region.cities, count: region.offerIds.length,
       starting: [...minima].map(([currency, amount]) => ({ currency, amount })) };
   });
 }
