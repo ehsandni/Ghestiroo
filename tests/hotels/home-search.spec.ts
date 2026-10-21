@@ -36,5 +36,5 @@ test("home reuses hotel destinations, stay calendar and guests without losing sc
   expect((await homeSearchQuery(page)).get("destination")).toBe("city:استانبول");
   const query = (await homeSearchQuery(page));
   for (const [key, value] of Object.entries({ scope: "international", date: "2030-01-10", until: "2030-01-13", travelers: "4", rooms: "2", months: "6" })) expect(query.get(key)).toBe(value);
-  await expect(page.locator("#home-service-results").getByRole("heading", { name: "هتل بسفر استانبول", exact: true })).toBeVisible();
+  await expect(page.getByRole("article", { name: "هتل بسفر استانبول", exact: true })).toBeVisible();
 });

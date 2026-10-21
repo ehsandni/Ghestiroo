@@ -45,6 +45,11 @@ export function HomeServiceResults({ service, scope, search, onSearch }: {
   }, [requestKey, retry]);
   function choose(region: string) {
     const params = new URLSearchParams({ [service === "tour" ? "type" : "scope"]: scope, region, results: "1" });
+    if (service === "visa") {
+      params.delete("region");
+      const destination = result?.destinations.find(item => item.id === region)?.name;
+      if (destination && destination !== "سایر مقصدها") params.set("query", destination);
+    }
     onSearch(`${base}?${params}`);
   }
   function page(value: number) { const next = new URLSearchParams(query); next.set("page", String(value)); onSearch(`${base}?${next}`); }
