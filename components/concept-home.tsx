@@ -44,14 +44,22 @@ function SectionTitle({ eyebrow, title, description }: { eyebrow: string; title?
   return <div className={styles.sectionTitle}><span>{eyebrow}</span>{title ? <h2>{title}</h2> : null}{description ? <p>{description}</p> : null}</div>;
 }
 
+function TrustSymbol({ step }: { step: 1 | 2 | 3 }) {
+  return <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {step === 1 ? <><circle cx="16" cy="16" r="11" /><path d="m20.5 11.5-3 6-6 3 3-6 6-3Z" /><path d="M16 3v2m0 22v2M3 16h2m22 0h2" /></>
+      : step === 2 ? <><rect x="6" y="5" width="20" height="23" rx="4" /><path d="M11 11h10M11 16h5m-4 6 3 3 6-7M12 3v4m8-4v4" /></>
+      : <><path d="M6 18v-3a10 10 0 0 1 20 0v3M6 16H4v8h5v-8H6Zm20 0h2v8h-5v-8h3Zm0 8c0 4-4 5-8 5" /><path d="M15 29h3" /></>}
+  </svg>;
+}
+
 export function ConceptHome({ variant, preview = true, serviceSearch }: { variant: HomeVisualVariant; preview?: boolean; serviceSearch?: HomeServiceSearchData }) {
   const meta = variantMeta[variant];
   const alternate = variant === "premium-vibrant" ? "luxury-minimal" : "premium-vibrant";
 
   const trustRail = (<section className={`${styles.container} ${styles.trustRail}`} aria-label="اصول اعتماد قسطی روو">
-          <article><span>۰۱</span><div><strong>اول، انتخاب آگاهانه</strong><p>جزئیات سفر را پیش از تصمیم مقایسه می‌کنی.</p></div></article>
-          <article><span>۰۲</span><div><strong>بعد، پرداخت شفاف</strong><p>پیش‌پرداخت و اقساط پنهان نمی‌مانند.</p></div></article>
-          <article><span>۰۳</span><div><strong>تا سفر، همراه تو</strong><p>مسیر رزرو و مدارک قابل پیگیری می‌ماند.</p></div></article>
+          <article><span aria-hidden="true">{preview ? "۰۱" : <TrustSymbol step={1} />}</span>{!preview && <small className={styles.trustStep} aria-hidden="true">۰۱</small>}<div><strong>اول، انتخاب آگاهانه</strong><p>جزئیات سفر را پیش از تصمیم مقایسه می‌کنی.</p></div></article>
+          <article><span aria-hidden="true">{preview ? "۰۲" : <TrustSymbol step={2} />}</span>{!preview && <small className={styles.trustStep} aria-hidden="true">۰۲</small>}<div><strong>بعد، پرداخت شفاف</strong><p>پیش‌پرداخت و اقساط پنهان نمی‌مانند.</p></div></article>
+          <article><span aria-hidden="true">{preview ? "۰۳" : <TrustSymbol step={3} />}</span>{!preview && <small className={styles.trustStep} aria-hidden="true">۰۳</small>}<div><strong>تا سفر، همراه تو</strong><p>مسیر رزرو و مدارک قابل پیگیری می‌ماند.</p></div></article>
         </section>);
   const destinationSection = (<section data-home-destination-mosaic className={`${styles.section} ${styles.ambientSection}`}>
           <div className={styles.container}>
