@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("home retains each scope draft and hands tour filters to inline results", async ({ page }) => {
+test("home retains each scope draft and hands tour filters to the tour page", async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto("/home");
   const search = page.getByRole("region", { name: "جست‌وجوی سفر", exact: true });
@@ -30,10 +30,8 @@ test("home retains each scope draft and hands tour filters to inline results", a
   await expect(form.getByRole("button", { name: /^مقصد:/ })).toContainText("استانبول");
   await expect(form.getByRole("button", { name: /^تعداد مسافر:/ })).toContainText("۲ نفر");
   await expect(page).toHaveURL(/\/home$/);
-  const response = page.waitForResponse(r => r.url().includes("/api/home/discovery?") && new URL(r.url()).searchParams.get("searched") === "1");
   await form.getByRole("button", { name: "جست‌وجوی تور", exact: true }).click();
-  const query = new URL((await response).url()).searchParams;
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(url => url.pathname === "/tours" && url.searchParams.get("destination") === "استانبول");
+  const query = new URL(page.url()).searchParams;
   for (const [key, value] of Object.entries({ destination: "استانبول", type: "international", date: "2030-01-10", until: "2030-01-13", travelers: "2" })) expect(query.get(key)).toBe(value);
-  await expect(page.locator("#home-service-results")).toContainText("نتایج جست‌وجوی تور");
 });

@@ -8,7 +8,6 @@ export function observeHomeSearch(page: Page) {
   });
 }
 export async function homeSearchQuery(page: Page) {
-  await expect.poll(() => queries.has(page)).toBe(true);
-  await expect(page).toHaveURL(/\/home$/);
-  return queries.get(page)!;
+  await expect(page).toHaveURL(url => ["/tours", "/hotels", "/flights", "/trains", "/buses", "/visas"].includes(url.pathname));
+  return new URL(page.url()).searchParams;
 }

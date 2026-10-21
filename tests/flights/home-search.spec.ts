@@ -87,8 +87,8 @@ test("domestic round trip survives scope and service changes and reaches real fl
     return_date: "2030-01-15", trip_type: "round-trip", adults: "1", children: "0", infants: "0", months: "6"
   });
   await expectDate(c.flight, "تاریخ برگشت", "2030-01-15");
-  await expect(page.locator("#home-service-results article")).toHaveCount(1);
-  await expect(page.locator("#home-service-results article")).toContainText("شیراز");
+  await expect(c.flight.cards).toHaveCount(1);
+  await expect(c.flight.cards).toContainText("شیراز");
 });
 
 test("international handoff includes passengers and omits a cleared return date", async ({ page }) => {
@@ -115,7 +115,7 @@ test("international handoff includes passengers and omits a cleared return date"
   });
   expect(query.has("return_date")).toBe(false);
   await expect(page.getByRole("button", { name: /^تعداد مسافران:/ })).toHaveAccessibleName(/۲ بزرگسال.*۱ کودک.*۱ نوزاد/);
-  await expect(page.locator("#home-service-results article")).toHaveCount(2);
+  await expect(c.flight.cards).toHaveCount(2);
 });
 
 test("swap and calendar updates preserve route and date constraints", async ({ page }) => {
