@@ -192,7 +192,47 @@
 .page[data-public-home] .searchForm :is(label, .passengerField) { min-height: 62px; }
 .page[data-public-home] .searchForm > button { min-height: 62px; transition: background .2s ease, box-shadow .2s ease; }
 .page[data-public-home] .searchForm > button:hover { background: var(--action-hover); box-shadow: 0 8px 20px rgb(181 22 77 / 18%); }
-.page[data-public-home] .trustRail { padding-block: 28px 8px; }
+.page[data-public-home] .trustRail { padding-block: 28px 8px; gap: 18px; perspective: 1000px; }
+.page[data-public-home] .trustRail article {
+  position: relative; isolation: isolate; overflow: hidden; min-width: 0;
+  grid-template-columns: 58px minmax(0, 1fr); align-items: start; gap: 17px;
+  min-height: 176px; padding: 30px 22px 24px; border: 1px solid #e8e9ee; border-bottom: 4px solid #dce2e9;
+  border-radius: 24px; background: linear-gradient(145deg, #fff 25%, #f6f8fb);
+  box-shadow: inset 0 2px 0 #fff, 0 3px 0 #edf0f4, 0 14px 26px -16px rgb(15 40 67 / 28%);
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+.page[data-public-home] .trustRail article::before {
+  content: ""; position: absolute; z-index: -1; width: 160px; height: 160px; top: -95px; inset-inline-end: -65px;
+  border: 24px solid rgb(181 22 77 / 4%); border-radius: 50%; pointer-events: none;
+}
+.page[data-public-home] .trustRail article > span {
+  width: 58px; height: 58px; border: 1px solid rgb(255 255 255 / 85%); border-radius: 18px;
+  color: #b5164d; background: linear-gradient(145deg, #fff6f8, #f5dce5); transform: rotate(-7deg);
+  box-shadow: inset 0 2px 1px #fff, inset 0 -3px 0 rgb(181 22 77 / 8%), 0 7px 12px -6px rgb(181 22 77 / 28%);
+}
+.page[data-public-home] .trustRail article > span svg { width: 31px; height: 31px; transform: rotate(7deg); }
+.page[data-public-home] .trustRail article:nth-child(2) > span {
+  color: #fff; background: linear-gradient(145deg, #24496b, #132d48);
+  box-shadow: inset 0 2px 1px rgb(255 255 255 / 25%), inset 0 -3px 0 #0b2036, 0 7px 12px -6px rgb(15 40 67 / 35%);
+}
+.page[data-public-home] .trustRail article:nth-child(3) > span { background: linear-gradient(145deg, #fffaf4, #ece4d6); color: #725332; }
+.page[data-public-home] .trustStep {
+  position: absolute; top: 12px; inset-inline-end: 16px; color: #718093; font-size: 11px; font-weight: 650; letter-spacing: .05em;
+}
+.page[data-public-home] .trustRail strong { display: block; padding-top: 3px; margin-bottom: 8px; font-size: 15px; line-height: 1.8; }
+.page[data-public-home] .trustRail p { margin: 0; color: #53657a; font-size: 12px; line-height: 1.95; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .page[data-public-home] .trustRail article:hover { transform: translateY(-4px) rotateX(2deg); box-shadow: inset 0 2px 0 #fff, 0 3px 0 #edf0f4, 0 22px 32px -18px rgb(15 40 67 / 30%); }
+}
+@media (max-width: 1040px) and (min-width: 761px) {
+  .page[data-public-home] .trustRail article { grid-template-columns: 1fr; gap: 14px; padding: 24px 18px; }
+}
+@media (max-width: 760px) {
+  .page[data-public-home] .trustRail article { min-height: 138px; padding: 27px 20px 22px; border-radius: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page[data-public-home] .trustRail article { transition: none; }
+}
 .page[data-public-home] .section { padding-block: var(--section-space); isolation: isolate; }
 .page[data-public-home] .section::before { content: none; }
 .page[data-public-home] .sectionHeader { margin-bottom: 24px; }
