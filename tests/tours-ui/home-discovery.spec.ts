@@ -1,36 +1,20 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-test("published country cards open real tour and hotel catalogs inline", async ({ page }, testInfo) => {
+test("destination mosaic precedes service countries and selections open their service pages", async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto("/home");
   const results = page.locator("#home-service-results");
-  await expect(results.getByRole("heading", { name: "تورهای کشورهای جهان" })).toBeVisible();
+  const mosaic = page.locator("[data-home-destination-mosaic]");
   await expect(results.getByRole("button", { name: /ترکیه.*تور منتشرشده/ })).toBeVisible();
-  await results.scrollIntoViewIfNeeded();
-  await expect.poll(() => results.locator("img").first().evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
-  await results.screenshot({ path: testInfo.outputPath("home-countries-desktop.png") });
-  await results.getByRole("button", { name: /ترکیه.*تور منتشرشده/ }).click();
-  await expect(results.getByRole("heading", { name: "تورهای ترکیه" })).toBeVisible();
-  await expect(results.locator("article")).not.toHaveCount(0);
-  await expect(results).not.toContainText("پوکت");
-  await expect(results.locator("article").first().getByRole("link", { name: "مشاهدهٔ جزئیات" })).toHaveAttribute("href", /\/tours\/tour-/);
-  await expect.poll(() => results.locator("img").first().evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
-  await results.screenshot({ path: testInfo.outputPath("home-tour-results-desktop.png") });
+  expect(await mosaic.evaluate(el => el.getBoundingClientRect().top)).toBeLessThan(await results.evaluate(el => el.getBoundingClientRect().top));
   expect((await new AxeBuilder({ page }).include("#home-service-results").withTags(["wcag2a", "wcag2aa"]).analyze()).violations).toEqual([]);
-  await expect(page).toHaveURL(/\/home$/);
-  const mosaic = page.getByText("کجا می‌خواهی بروی؟", { exact: true });
-  expect(await results.evaluate(el => el.getBoundingClientRect().top)).toBeLessThan(await mosaic.evaluate(el => el.getBoundingClientRect().top));
+  await results.getByRole("button", { name: /ترکیه.*تور منتشرشده/ }).click();
+  await expect(page).toHaveURL(url => url.pathname === "/tours" && !!url.searchParams.get("region"));
+  await page.goto("/home");
   await page.getByRole("tab", { name: "هتل", exact: true }).click();
-  await expect(results).toHaveAttribute("data-home-results", "hotel");
   await results.getByRole("button", { name: /ترکیه.*هتل منتشرشده/ }).click();
-  await expect(results.locator("article")).toHaveCount(2);
-  await expect(results.locator("article").first().getByRole("link", { name: "مشاهدهٔ جزئیات" })).toHaveAttribute("href", /\/hotels\/hotel-antalya/);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await results.locator("article").first().scrollIntoViewIfNeeded();
-  await expect.poll(() => results.locator("img").first().evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await results.screenshot({ path: testInfo.outputPath("home-hotel-results-mobile.png") });
+  await expect(page).toHaveURL(url => url.pathname === "/hotels" && !!url.searchParams.get("region"));
 });
 
 test("rapid service changes discard stale responses; empty, retry and mobile keyboard work", async ({ page }, testInfo) => {
@@ -63,9 +47,7 @@ test("rapid service changes discard stale responses; empty, retry and mobile key
   const card = results.getByRole("button", { name: /مقصد آزمایشی هتل/ });
   await card.focus(); await expect(card).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  const next = page.waitForRequest(r => r.url().includes("/api/home/discovery?") && new URL(r.url()).searchParams.has("region"));
-  await page.keyboard.press("Enter"); await next;
-  await expect(results).toBeFocused();
-  await expect(page).toHaveURL(/\/home$/);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(url => url.pathname === "/hotels" && url.searchParams.get("region") === "country:test");
 });
 

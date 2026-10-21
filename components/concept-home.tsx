@@ -48,6 +48,18 @@ export function ConceptHome({ variant, preview = true, serviceSearch }: { varian
   const meta = variantMeta[variant];
   const alternate = variant === "premium-vibrant" ? "luxury-minimal" : "premium-vibrant";
 
+  const trustRail = (<section className={`${styles.container} ${styles.trustRail}`} aria-label="اصول اعتماد قسطی روو">
+          <article><span>۰۱</span><div><strong>اول، انتخاب آگاهانه</strong><p>جزئیات سفر را پیش از تصمیم مقایسه می‌کنی.</p></div></article>
+          <article><span>۰۲</span><div><strong>بعد، پرداخت شفاف</strong><p>پیش‌پرداخت و اقساط پنهان نمی‌مانند.</p></div></article>
+          <article><span>۰۳</span><div><strong>تا سفر، همراه تو</strong><p>مسیر رزرو و مدارک قابل پیگیری می‌ماند.</p></div></article>
+        </section>);
+  const destinationSection = (<section data-home-destination-mosaic className={`${styles.section} ${styles.ambientSection}`}>
+          <div className={styles.container}>
+            <div className={styles.sectionHeader}><SectionTitle eyebrow="کجا می‌خواهی بروی؟" /><Link href="/destinations">همهٔ مقصدها ←</Link></div>
+            <div className={styles.destinationGrid}>{destinations.map((destination, index) => <Link className={`${styles.destinationCard} ${index === 0 ? styles.destinationLead : ""}`} href={`/tours?destination=${encodeURIComponent(destination.name)}`} key={destination.name}><Image quality={95} loading="lazy" alt={`نمایی از ${destination.name}`} fill sizes={index === 0 ? "(max-width: 760px) 100vw, 50vw" : "(max-width: 760px) 100vw, 25vw"} src={preview ? destination.image : destination.image.replace(".png", ".webp")} /><span className={styles.imageShade} /><div><small>{destination.country}</small><strong>{destination.name}</strong><p>{destination.note}</p><b>مشاهدهٔ سفرها ←</b></div></Link>)}</div>
+          </div>
+        </section>);
+
   return (
     <div className={styles.page} data-concept-home data-public-home={!preview || undefined} data-visual-theme={variant}>
       <ConceptViewTracker variant={variant} />
@@ -78,20 +90,9 @@ export function ConceptHome({ variant, preview = true, serviceSearch }: { varian
         </section>
 
         <div className={`${styles.container} ${styles.searchWrap}`}><ConceptSearch variant={variant} /></div>
-        </> : <ConceptSearch variant={variant} showScopeSelector withHero serviceSearch={serviceSearch} />}
+        </> : <ConceptSearch variant={variant} showScopeSelector withHero serviceSearch={serviceSearch} beforeResults={<>{destinationSection}{trustRail}</>} />}
 
-        <section className={`${styles.container} ${styles.trustRail}`} aria-label="اصول اعتماد قسطی روو">
-          <article><span>۰۱</span><div><strong>اول، انتخاب آگاهانه</strong><p>جزئیات سفر را پیش از تصمیم مقایسه می‌کنی.</p></div></article>
-          <article><span>۰۲</span><div><strong>بعد، پرداخت شفاف</strong><p>پیش‌پرداخت و اقساط پنهان نمی‌مانند.</p></div></article>
-          <article><span>۰۳</span><div><strong>تا سفر، همراه تو</strong><p>مسیر رزرو و مدارک قابل پیگیری می‌ماند.</p></div></article>
-        </section>
-
-        <section className={`${styles.section} ${styles.ambientSection}`}>
-          <div className={styles.container}>
-            <div className={styles.sectionHeader}><SectionTitle eyebrow="کجا می‌خواهی بروی؟" /><Link href="/destinations">همهٔ مقصدها ←</Link></div>
-            <div className={styles.destinationGrid}>{destinations.map((destination, index) => <Link className={`${styles.destinationCard} ${index === 0 ? styles.destinationLead : ""}`} href={`/tours?destination=${encodeURIComponent(destination.name)}`} key={destination.name}><Image quality={95} loading="lazy" alt={`نمایی از ${destination.name}`} fill sizes={index === 0 ? "(max-width: 760px) 100vw, 50vw" : "(max-width: 760px) 100vw, 25vw"} src={preview ? destination.image : destination.image.replace(".png", ".webp")} /><span className={styles.imageShade} /><div><small>{destination.country}</small><strong>{destination.name}</strong><p>{destination.note}</p><b>مشاهدهٔ سفرها ←</b></div></Link>)}</div>
-          </div>
-        </section>
+        {preview && <>{trustRail}{destinationSection}</>}
 
         {preview && <section className={`${styles.section} ${styles.tourSection}`} id="featured-tours">
           <div className={styles.container}>
