@@ -6,11 +6,12 @@ import { initialFilters, type BusCatalog, type BusScope, type Filters } from "@/
 import { BusSearchForm } from "@/components/buses/search-form";
 import s from "@/components/buses/buses.module.css";
 
-export function HomeBusSearch({ scope, catalog, today, unavailable = false }: {
+export function HomeBusSearch({ scope, catalog, today, unavailable = false, onNavigate }: {
   scope: BusScope;
   catalog: BusCatalog;
   today: string;
   unavailable?: boolean;
+  onNavigate?: (href: string) => void;
 }) {
   const router = useRouter();
   const [drafts, setDrafts] = useState<Record<BusScope, Filters>>(() => ({
@@ -23,7 +24,7 @@ export function HomeBusSearch({ scope, catalog, today, unavailable = false }: {
     <BusSearchForm catalog={catalog} filters={filters} today={today} error={errors[scope]}
       onChange={next => setDrafts(current => ({ ...current, [scope]: { ...next, scope, outbound: "" } }))}
       onError={message => setErrors(current => ({ ...current, [scope]: message }))}
-      onSubmit={() => router.push(`/buses?${new URLSearchParams(Object.entries(filters).filter(([, value]) => !!value))}`)}/>
+      onSubmit={() => { const href = `/buses?${new URLSearchParams(Object.entries(filters).filter(([, value]) => !!value))}`; if (onNavigate) onNavigate(href); else router.push(href); }}/>
     {unavailable && <p className={s.note} role="status">فهرست مسیرهای اتوبوس فعلاً در دسترس نیست. کمی بعد دوباره تلاش کنید.</p>}
   </>;
 }

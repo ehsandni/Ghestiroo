@@ -68,7 +68,7 @@ const dropdownMenus: Record<MenuId, DropdownMenu> = {
 const directNavigation: NavigationItem[] = [
   { href: "/home", label: "خانه" },
   { href: "/destinations", label: "مقصد ها" },
-  { href: "/home#featured-tours", label: "پیشنهادهای ویژه" }
+  { href: "/home#home-service-results", label: "پیشنهادهای ویژه" }
 ];
 
 function NavigationLocation({ onChange }: { onChange: (location: { search: string; hash: string }) => void }) {

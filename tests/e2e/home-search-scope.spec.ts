@@ -1,6 +1,9 @@
+import { observeHomeSearch, homeSearchQuery } from "../home-inline-search";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { HotelSearchPopups } from "../hotels/search-popups.page";
+
+test.beforeEach(({ page }) => observeHomeSearch(page));
 
 const domesticServices = ["پرواز", "تور", "قطار", "اتوبوس", "هتل", "پیشنهاد هوشمند"];
 const internationalServices = ["پرواز", "تور", "قطار", "اتوبوس", "هتل", "ویزا", "پیشنهاد هوشمند"];
@@ -71,8 +74,8 @@ test("domestic hotel search retains scope and trip choices in the existing hotel
   await expect(search.getByRole("combobox", { name: "بودجه یا نوع درخواست", exact: true })).toHaveCount(0);
   await stay.submit();
 
-  await expect(page).toHaveURL(/\/hotels\?/);
-  expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({
+  await homeSearchQuery(page);
+  expect(Object.fromEntries((await homeSearchQuery(page)))).toMatchObject({
     scope: "domestic",
     date: "2030-01-10",
     until: "2030-01-13",
@@ -105,8 +108,8 @@ test("home train keeps its domestic draft and explains unavailable international
   await expect(form.getByRole("button", { name: /^تعداد مسافران:/ })).toHaveAccessibleName("تعداد مسافران: ۲ نفر");
   await expect(page).toHaveURL(/\/home$/);
   await form.getByRole("button", { name: "جست‌وجو", exact: true }).click();
-  await expect(page).toHaveURL(/\/trains\?/);
-  expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({ trip: "round", date: "2030-01-10", return_date: "2030-01-12", adults: "2" });
+  await homeSearchQuery(page);
+  expect(Object.fromEntries((await homeSearchQuery(page)))).toMatchObject({ trip: "round", date: "2030-01-10", return_date: "2030-01-12", adults: "2" });
 });
 
 for (const targetScope of ["domestic", "international"] as const) {

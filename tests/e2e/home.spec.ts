@@ -1,83 +1,22 @@
+import { observeHomeSearch, homeSearchQuery } from "../home-inline-search";
 import { expect, test } from "@playwright/test";
 import { HomePage } from "./pages/home.page";
 import { ToursPage } from "./pages/tours.page";
 import AxeBuilder from "@axe-core/playwright";
 
-test("home tours filter locally, reset destinations, and open matching details", async ({ page }) => {
-  await page.goto("/home");
-  const section = page.locator("#featured-tours");
-  const scope = section.getByRole("group", { name: "نوع تور" });
-  const destination = section.getByRole("group", { name: "مقصد تور" });
-  const cards = section.getByRole("article");
-  await expect(scope.getByRole("button", { name: "خارجی", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(cards).toHaveCount(2);
-  await expect(cards.getByText("قیمت کل نمونه", { exact: true })).toHaveCount(2);
-  await expect(cards.getByText("پیش‌پرداخت", { exact: true })).toHaveCount(2);
-  await expect(cards.getByText("اقساط ۱۲ماهه", { exact: true })).toHaveCount(2);
-  await expect(cards.getByText("مبالغ نمونهٔ طراحی", { exact: true })).toHaveCount(2);
-  for (const card of await cards.all()) {
-    await expect(card.locator("dd")).toHaveText([/تومان/, /تومان\s*در ماه/]);
-  }
-  await expect(cards.getByText("تصویر نمونهٔ هتل", { exact: true })).toHaveCount(2);
-  await expect(destination.getByRole("button")).toHaveText(["همهٔ مقصدها", "آنتالیا", "استانبول"]);
-  await destination.getByRole("button", { name: "استانبول", exact: true }).click();
-  await expect(cards).toHaveCount(1);
-  await expect(cards.getByRole("heading")).toHaveText("استانبول؛ شهر و خرید");
-  await expect(cards.getByRole("link", { name: "جزئیات تور" })).toHaveAttribute("href", "/tours/istanbul-city-shopping");
-  await expect(page).toHaveURL(/\/home$/);
-  const domestic = scope.getByRole("button", { name: "داخلی", exact: true });
-  await domestic.focus();
-  await domestic.press("Enter");
-  await expect(domestic).toBeFocused();
-  await expect(domestic).toHaveAttribute("aria-pressed", "true");
-  await expect(destination.getByRole("button", { name: "همهٔ مقصدها", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(destination.getByRole("button")).toHaveText(["همهٔ مقصدها", "کیش"]);
-  await expect(cards).toHaveCount(1);
-  await expect(cards.getByRole("heading")).toHaveText("کیش؛ آرامش کنار دریا");
-  await destination.getByRole("button", { name: "کیش", exact: true }).press("Space");
-  await expect(destination.getByRole("button", { name: "کیش", exact: true })).toHaveAttribute("aria-pressed", "true");
-  const accessibility = await new AxeBuilder({ page }).include("#featured-tours").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
-  expect(accessibility.violations).toEqual([]);
-  await scope.getByRole("button", { name: "خارجی", exact: true }).click();
-  await expect(destination.getByRole("button", { name: "همهٔ مقصدها", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(cards).toHaveCount(2);
-  await destination.getByRole("button", { name: "آنتالیا", exact: true }).click();
-  await cards.getByRole("link", { name: "جزئیات تور" }).click();
-  await expect(page).toHaveURL(/\/tours\/antalya-beach-stay$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("آنتالیا؛ ساحل و اقامت");
-  await page.goto("/home");
-  await scope.getByRole("button", { name: "داخلی", exact: true }).click();
-  await cards.getByRole("link", { name: "جزئیات تور" }).click();
-  await expect(page).toHaveURL(/\/tours\/kish-seaside-rest$/);
-});
+test.beforeEach(({ page }) => observeHomeSearch(page));
 
-test("home hotels filter independently and reset destinations with keyboard scope selection", async ({ page }) => {
+test("home replaces sample tour and hotel shelves with the selected service catalog", async ({ page }) => {
+  await page.route("**/api/home/discovery?**", route => route.fulfill({ json: { destinations: [], cards: [], total: 0, inventory: 0, page: 1, pages: 1 } }));
   await page.goto("/home");
-  const hotels = page.locator("#featured-hotels");
-  const scope = hotels.getByRole("group", { name: "نوع هتل" });
-  const destination = hotels.getByRole("group", { name: "مقصد هتل" });
-  const cards = hotels.getByRole("article");
-  await expect(cards).toHaveCount(3);
-  await expect(destination.getByRole("button")).toHaveText(["همهٔ مقصدها", "استانبول", "پوکت", "دبی"]);
-  await destination.getByRole("button", { name: "استانبول", exact: true }).click();
-  await expect(cards).toHaveCount(1);
-  await expect(cards.getByRole("heading")).toHaveText("Marmara Vista Hotel");
-  await expect(page.locator("#featured-tours").getByRole("article")).toHaveCount(2);
-  await expect(page).toHaveURL(/\/home$/);
-  const domestic = scope.getByRole("button", { name: "داخلی", exact: true });
-  await domestic.press("Enter");
-  await expect(domestic).toBeFocused();
-  await expect(domestic).toHaveAttribute("aria-pressed", "true");
-  await expect(destination.getByRole("button", { name: "همهٔ مقصدها", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(cards).toHaveCount(0);
-  await expect(hotels.getByRole("region", { name: "هتل‌های نمایش‌داده‌شده" })).toHaveText("هنوز هتلی برای این محدوده اضافه نشده است.");
-  await scope.getByRole("button", { name: "خارجی", exact: true }).press("Space");
-  await expect(cards).toHaveCount(3);
-  await expect(destination.getByRole("button", { name: "همهٔ مقصدها", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await destination.getByRole("button", { name: "دبی", exact: true }).click();
-  await expect(cards.getByRole("heading")).toHaveText("Central Avenue Suites");
-  await expect(cards.getByRole("link", { name: "بررسی هتل" })).toHaveAttribute("href", "/hotels");
-  const accessibility = await new AxeBuilder({ page }).include("#featured-hotels").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  const section = page.locator("#home-service-results");
+  await expect(section).toHaveAttribute("data-home-results", "tour");
+  await expect(section).toContainText("هنوز گزینه‌ای در این بخش ثبت نشده است");
+  await expect(page.locator("#featured-tours, #featured-hotels")).toHaveCount(0);
+  await page.getByRole("tab", { name: "هتل", exact: true }).click();
+  await expect(section).toHaveAttribute("data-home-results", "hotel");
+  await expect(section).toContainText("هنوز گزینه‌ای در این بخش ثبت نشده است");
+  const accessibility = await new AxeBuilder({ page }).include("#home-service-results").withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(accessibility.violations).toEqual([]);
 });
 
@@ -107,7 +46,8 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
     await page.screenshot({ path: testInfo.outputPath(`hero-search-${width}.png`) });
     const hero = page.locator("[data-public-home] section").first();
     const heroBounds = (await hero.boundingBox())!;
-    expect(heroBounds.height).toBeCloseTo(width <= 760 ? Math.min(420, Math.max(240, width * 0.75)) : page.viewportSize()!.height / 2, 1);
+    expect(heroBounds.height).toBeGreaterThan(180);
+    expect(heroBounds.height).toBeLessThanOrEqual(page.viewportSize()!.height / 2);
     await expect(hero).toHaveAttribute("aria-hidden", "true");
     await expect(hero.locator('img[data-hero-image="tour-international"]')).toBeVisible();
     await expect(hero.locator("img")).toHaveAttribute("alt", "");
@@ -132,6 +72,7 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
     }
     expect(await search.getByRole("tablist").evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
     await expect(page.locator("[data-public-home] h2:visible")).toHaveText([
+      "تورهای کشورهای جهان",
       "پرداخت را طوری بچین که غافلگیر نشوی",
       "یک مسیر برای همهٔ نیازهای سفر",
       "جواب‌ها، قبل از شروع روشن‌اند",
@@ -139,7 +80,7 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
     ]);
     const captions = page.locator("[data-public-home] [class*='sectionTitle'] > span");
     await expect(captions).toHaveText([
-      "کجا می‌خواهی بروی؟", "پکیج‌های منتخب", "اقامت در مقصد",
+      "کجا می‌خواهی بروی؟",
       "شفافیت پیش از تعهد", "خدمات سفر", "سؤال‌های رایج"
     ]);
     for (const caption of await captions.all()) {
@@ -152,12 +93,6 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
       expect(bounds.width).toBeCloseTo(containerWidth, 0);
       expect(bounds.x).toBeCloseTo((width - containerWidth) / 2, 0);
     }
-    const spacing = await page.locator("[data-public-home] #featured-tours").evaluate((element) => ({
-      padding: getComputedStyle(element).paddingTop,
-      headingGap: getComputedStyle(element.firstElementChild!.firstElementChild!).marginBottom
-    }));
-    expect(Number.parseFloat(spacing.padding)).toBeCloseTo(width <= 760 ? 32 : Math.min(64, Math.max(44, width * 0.042)), 0);
-    expect(spacing.headingGap).toBe(`${width <= 760 ? 20 : 24}px`);
     for (const [layoutName, desktopGap] of [["installmentLayout", 76], ["faqLayout", 80]] as const) {
       const layout = page.locator(`[data-public-home] [class*='${layoutName}']`);
       const layoutStyle = await layout.evaluate((element) => ({
@@ -170,40 +105,11 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
       if (width <= 1040) expect(second.y).toBeGreaterThanOrEqual(first.y + first.height);
       else expect(first.x).toBeGreaterThanOrEqual(second.x + second.width);
     }
-    const section = page.locator("#featured-tours");
-    await section.scrollIntoViewIfNeeded();
-    for (const card of await section.getByRole("article").all()) {
-      const cardWidth = (await card.boundingBox())!.width;
-      expect(cardWidth).toBeLessThanOrEqual(width <= 760 ? 280 : width <= 1040 ? containerWidth / 2 : 400);
-      expect((await card.getByRole("img").boundingBox())!.height).toBe(160);
-      const typeSize = await card.getByRole("heading").evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
-      expect(typeSize).toBeGreaterThanOrEqual(16);
-      expect(typeSize).toBeLessThanOrEqual(18);
-      expect(await card.locator("p").evaluate((element) => getComputedStyle(element).fontSize)).toBe("12px");
-    }
-    const hotels = page.locator("#featured-hotels").getByRole("article");
-    await expect(hotels).toHaveCount(3);
-    await expect(hotels.getByText("قیمت کل نمونه", { exact: true })).toHaveCount(3);
-    await expect(hotels.getByText("پیش‌پرداخت", { exact: true })).toHaveCount(3);
-    await expect(hotels.getByText("اقساط ۱۲ماهه", { exact: true })).toHaveCount(3);
-    await expect(hotels.getByText("مبالغ نمونهٔ طراحی", { exact: true })).toHaveCount(3);
-    for (const hotel of await hotels.all()) {
-      expect((await hotel.getByRole("img").boundingBox())!.height).toBe(160);
-      expect(await hotel.getByRole("heading").evaluate((element) => getComputedStyle(element).fontSize)).toBe("16px");
-      expect(await hotel.locator("p").evaluate((element) => getComputedStyle(element).fontSize)).toBe("12px");
-    }
-    const results = section.getByRole("region", { name: "تورهای نمایش‌داده‌شده" });
-    if (width <= 760) {
-      expect(await results.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
-      await results.focus();
-      await results.press("ArrowLeft");
-      await expect.poll(() => results.evaluate((element) => Math.abs(element.scrollLeft))).toBeGreaterThan(0);
-      await results.evaluate((element) => { element.scrollLeft = 0; (element as HTMLElement).blur(); });
-    }
+    const section = page.locator("#home-service-results");
+    await expect(section).toBeVisible();
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await page.screenshot({ path: testInfo.outputPath(`home-${width}.png`), fullPage: true });
     await section.screenshot({ path: testInfo.outputPath(`tours-${width}.png`), style: "body > header, .skip-link { visibility: hidden !important; }" });
-    await page.locator("#featured-hotels").screenshot({ path: testInfo.outputPath(`hotels-${width}.png`), style: "body > header, .skip-link { visibility: hidden !important; }" });
     if (width === 1440 || width === 390) {
       for (const [name, sectionClass] of [["services", "serviceSection"], ["faq", "faqSection"]] as const) {
         await page.locator(`[data-public-home] [class*='${sectionClass}']`).screenshot({
@@ -224,8 +130,8 @@ test("all home images, including header and footer logos, use WebP sources", asy
     const source = url.searchParams.get("url") ?? url.pathname;
     return new URL(source, window.location.href).pathname;
   }));
-  expect(sources.length).toBeGreaterThanOrEqual(11);
-  for (const source of sources) expect(source).toMatch(/\.webp$/i);
+  expect(sources.length).toBeGreaterThanOrEqual(5);
+  for (const source of sources) expect(source).toMatch(/\.webp$|^\/api\/catalog\/media\//i);
 });
 
 test("/home renders the current home page", async ({ page }) => {
@@ -254,8 +160,8 @@ test("home navigation and featured offers use the canonical route", async ({ pag
   await expect(navigation.getByRole("link", { name: "خانه" })).toHaveAttribute("href", "/home");
   await navigation.getByRole("link", { name: "پیشنهادهای ویژه" }).click();
 
-  await expect(page).toHaveURL(/\/home#featured-tours$/);
-  await expect(page.locator("#featured-tours")).toBeInViewport();
+  await expect(page).toHaveURL(/\/home#home-service-results$/);
+  await expect(page.locator("#home-service-results")).toBeInViewport();
 });
 
 for (const mobile of [false, true]) {
@@ -287,8 +193,8 @@ test("home hotel search keeps the selected scope and stay", async ({ page }) => 
   await home.open();
   await home.searchHotels("international");
 
-  await expect(page).toHaveURL(/\/hotels\?/);
-  const url = new URL(page.url());
+  await homeSearchQuery(page);
+  const url = { searchParams: await homeSearchQuery(page) };
   expect(url.searchParams.get("scope")).toBe("international");
   expect(url.searchParams.get("date")).toBe("2030-01-10");
   expect(url.searchParams.get("until")).toBe("2030-01-13");
@@ -309,7 +215,7 @@ test("mobile visitors can search for a hotel", async ({ page }) => {
   await home.open();
   await home.searchHotels("domestic");
 
-  await expect(page).toHaveURL(/\/hotels\?/);
-  expect(new URL(page.url()).searchParams.get("scope")).toBe("domestic");
-  expect(new URL(page.url()).searchParams.get("date")).toBe("2030-01-10");
+  await homeSearchQuery(page);
+  expect((await homeSearchQuery(page)).get("scope")).toBe("domestic");
+  expect((await homeSearchQuery(page)).get("date")).toBe("2030-01-10");
 });

@@ -8,10 +8,11 @@ import s from "@/app/trains/trains.module.css";
 
 type TravelScope = "domestic" | "international";
 
-export function HomeTrainSearch({ scope, catalog, unavailable = false }: {
+export function HomeTrainSearch({ scope, catalog, unavailable = false, onNavigate }: {
   scope: TravelScope;
   catalog: Catalog;
   unavailable?: boolean;
+  onNavigate?: (href: string) => void;
 }) {
   const router = useRouter();
   const [drafts, setDrafts] = useState<Record<TravelScope, Filters>>(() => ({
@@ -35,7 +36,7 @@ export function HomeTrainSearch({ scope, catalog, unavailable = false }: {
           setError("");
         }}
         onError={setError}
-        onSubmit={(filters) => router.push(`/trains?${queryFor(filters)}`)}
+        onSubmit={(filters) => { const href = `/trains?${queryFor(filters)}`; if (onNavigate) onNavigate(href); else router.push(href); }}
         disabled={international}
       />
       {international ? (

@@ -13,9 +13,9 @@ export type TourSearchOptions = { destinations: string[]; origins: string[]; car
 const entries = (values: Record<string, string>): SearchChoice[] => Object.entries(values).map(([value, label]) => ({ value, label }));
 const all = (label: string, choices: SearchChoice[]) => [{ value: "", label }, ...choices];
 
-export function TourSearch({ filters, title, options, today, embedded = false, resultsMode = false, onStart, onSearch }: {
+export function TourSearch({ filters, title, options, today, embedded = false, resultsMode = false, onStart, onSearch, onNavigate }: {
   filters: Filters; title: string; options: TourSearchOptions; today: string; embedded?: boolean; resultsMode?: boolean;
-  onStart?: () => void; onSearch?: (href: string) => void;
+  onStart?: () => void; onSearch?: (href: string) => void; onNavigate?: (href: string) => void;
 }) {
   const headingId = useId();
   const [range, setRange] = useState({ date: filters.date, until: filters.until });
@@ -33,10 +33,12 @@ export function TourSearch({ filters, title, options, today, embedded = false, r
         <Link key={type} href={`${tourUrl(filtersFrom({ type }))}${resultsMode ? `${type === "all" ? "?" : "&"}results=1` : ""}`} aria-current={filters.type === type ? "page" : undefined}>{label}</Link>)}</nav>
     </div>}
     <Form action="/tours" scroll={embedded} aria-label={title} onFocus={onStart} onSubmit={event => {
-      if (!onSearch) return;
+      if (!onSearch && !onNavigate) return;
+      if (onNavigate) event.preventDefault();
       const query = new URLSearchParams();
       new FormData(event.currentTarget).forEach((value, name) => { if (typeof value === "string") query.append(name, value); });
-      onSearch(`/tours?${query}`);
+      onSearch?.(`/tours?${query}`);
+      onNavigate?.(`/tours?${query}`);
     }}>
       <input type="hidden" name="results" value="1" />
       <input type="hidden" name="type" value={filters.type} />

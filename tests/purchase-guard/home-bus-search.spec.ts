@@ -1,4 +1,7 @@
+import { observeHomeSearch, homeSearchQuery } from "../home-inline-search";
 import { expect, test } from "@playwright/test";
+
+test.beforeEach(({ page }) => observeHomeSearch(page));
 
 for (const trip of ["one-way", "round"] as const) {
   test(`home bus ${trip} hands actual catalog place IDs and dates to bus results`, async ({ page }) => {
@@ -26,8 +29,8 @@ for (const trip of ["one-way", "round"] as const) {
     await expect(form.getByText("۲ مسافر", { exact: true })).toBeVisible();
     await expect(page).toHaveURL(/\/home$/);
     await form.getByRole("button", { name: "جست‌وجوی اتوبوس", exact: true }).click();
-    await expect(page).toHaveURL(/\/buses\?/);
-    const query = new URL(page.url()).searchParams;
+    await homeSearchQuery(page);
+    const query = (await homeSearchQuery(page));
     expect(Object.fromEntries(query)).toMatchObject({
       scope: "domestic", trip, origin: "city:tehran", destination: "city:isfahan",
       date: "2030-01-10", travelers: "2", months: "6",
