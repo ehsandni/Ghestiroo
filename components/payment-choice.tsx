@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { defaultPaymentChoice, depositBounds, parsePaymentChoice, paymentEstimate, paymentStorageKey, PAYMENT_PERIODS, storedPaymentChoice, type PaymentChoice } from "@/lib/payment-choice";
 import s from "./payment-choice.module.css";
 import { DepositAmount } from "./deposit-amount";
@@ -42,7 +42,7 @@ export function PaymentChoiceBox({ months, onMonthsChange, disabled = false, val
   </fieldset>;
 }
 
-export function PaymentEstimate({ cash, interestBps, currency = "IRT", months, upfront = 0, fixed }: { cash?: number; interestBps?: number; currency?: string; months: number; upfront?: number; fixed?: {total:number;down:number;monthly:number} }) {
+export function PaymentEstimate({ cash, interestBps, currency = "IRT", months, upfront = 0, fixed, variant = "default", action }: { cash?: number; interestBps?: number; currency?: string; months: number; upfront?: number; fixed?: {total:number;down:number;monthly:number}; variant?:"default"|"ticket"; action?:ReactNode }) {
   const [choice, change] = usePaymentChoice();
   const rate = useTomanRate(currency);
   const plan = cash && rate && typeof interestBps === "number" ? paymentEstimate(cash * rate, interestBps, { ...choice, months }, upfront * rate) : null;
@@ -50,7 +50,12 @@ export function PaymentEstimate({ cash, interestBps, currency = "IRT", months, u
   const equivalent = (n: number) => currency !== "IRT" ? <small>{n.toLocaleString("fa-IR")} تومان</small> : null;
   if (!cash && fixed && choice.mode === "installments") {
     const nativeMoney = (n: number) => `${n.toLocaleString("fa-IR")} ${{IRT:"تومان",USD:"دلار",EUR:"یورو",TRY:"لیر"}[currency] || currency}`;
-    return <div className={s.estimate}><strong>طرح ثابت: {nativeMoney(fixed.total)}</strong><span>پیش‌پرداخت: {nativeMoney(fixed.down)}</span><span>{months.toLocaleString("fa-IR")} قسطِ {nativeMoney(fixed.monthly)}</span><small>تغییر پیش‌پرداخت این طرح نیازمند پیشنهاد کارشناس است.</small></div>;
+    return <div data-ticket-payment={variant==="ticket" || undefined} className={`${s.estimate} ${variant==="ticket"?s.ticketEstimate:""}`}><div className={s.estimateSummary}><strong>طرح ثابت: {nativeMoney(fixed.total)}</strong><span>پیش‌پرداخت: {nativeMoney(fixed.down)}</span><span>{months.toLocaleString("fa-IR")} قسطِ {nativeMoney(fixed.monthly)}</span><small>تغییر پیش‌پرداخت این طرح نیازمند پیشنهاد کارشناس است.</small></div>{action&&<div className={s.ticketAction}>{action}</div>}</div>;
   }
-  return <div className={s.estimate} aria-live="polite">{plan ? <><strong>{choice.mode === "cash" ? "مبلغ نقدی" : "جمع کل اقساطی"}: {money(plan.total)}{equivalent(plan.total)}</strong>{choice.mode === "installments" && <><DepositAmount cash={cash! * rate! + upfront * rate!} upfront={upfront*rate!} value={plan.down} onChange={amount=>change({amount,cash:cash! * rate! + upfront * rate!})}/><span>پیش‌پرداخت: {money(plan.down)}{equivalent(plan.down)}</span><span>{months.toLocaleString("fa-IR")} قسطِ {money(plan.monthly)}{equivalent(plan.monthly)}</span></>}<small>تأیید قیمت و ظرفیت در ادامهٔ خرید</small></> : <small>{cash && !rate ? "اعلام نرخ تومانی برای محاسبه و پرداخت لازم است." : "شرایط این پیشنهاد نیازمند تأیید کارشناس است."}</small>}</div>;
+  const amountControl = plan && choice.mode === "installments" ? <DepositAmount cash={cash! * rate! + upfront * rate!} upfront={upfront*rate!} value={plan.down} onChange={amount=>change({amount,cash:cash! * rate! + upfront * rate!})}/> : null;
+  return <div data-ticket-payment={variant==="ticket" || undefined} data-mode={choice.mode} className={`${s.estimate} ${variant==="ticket"?s.ticketEstimate:""}`} aria-live="polite">
+    {variant==="ticket" && amountControl}
+    <div className={s.estimateSummary}>{plan ? <><strong>{choice.mode === "cash" ? "مبلغ نقدی" : "جمع کل اقساطی"}: {money(plan.total)}{equivalent(plan.total)}</strong>{choice.mode === "installments" && <>{variant!=="ticket"&&amountControl}<span>پیش‌پرداخت: {money(plan.down)}{equivalent(plan.down)}</span><span>{months.toLocaleString("fa-IR")} قسطِ {money(plan.monthly)}{equivalent(plan.monthly)}</span></>}<small>تأیید قیمت و ظرفیت در ادامهٔ خرید</small></> : <small>{cash && !rate ? "اعلام نرخ تومانی برای محاسبه و پرداخت لازم است." : "شرایط این پیشنهاد نیازمند تأیید کارشناس است."}</small>}</div>
+    {action&&<div className={s.ticketAction}>{action}</div>}
+  </div>;
 }

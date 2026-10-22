@@ -247,3 +247,17 @@
   .guideSection { padding: 22px; margin-top: 32px; }
   .dialog { padding: 28px 20px; }
 }
+
+/* Wider, centered results and a full-width ticket payment footer. */
+.container {width:min(1360px,calc(100% - 64px));}
+.resultsLayout {grid-template-columns:292px minmax(0,1fr);gap:28px;}
+.filters {padding:20px;position:static;}
+.cardMain {grid-template-columns:minmax(0,1fr);}
+.cardMain .flightInfo {padding:24px;}
+.cardMain .payment {display:block;padding:0;margin:0 18px 20px;border:0;background:none;text-align:start;}
+.cardMain .payment>.cashFare {font-size:11px;margin:0 2px 12px;}
+.cardMain .route {padding-block:20px;}
+.filterBody {gap:20px;}
+@media(max-width:1100px){.resultsLayout{grid-template-columns:270px minmax(0,1fr);gap:20px;}}
+@media(max-width:900px){.resultsLayout{grid-template-columns:minmax(0,1fr);}.filterBody{grid-template-columns:repeat(2,minmax(0,1fr));}.filters{padding:20px;}}
+@media(max-width:600px){.container{width:calc(100% - 32px);}.filterBody{grid-template-columns:minmax(0,1fr);}.cardMain .payment{margin:0 12px 14px;}.cardMain .flightInfo{padding:18px 14px;}}

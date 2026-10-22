@@ -26,9 +26,17 @@ with tempfile.TemporaryDirectory(prefix="ghestiroo-payment-preview-", ignore_cle
         details = dict(scope="domestic", transport="flight", origin="تهران", destination_text="کیش", origin_airport="THR", destination_airport="KIH",
             departure="2030-01-10", time="08:00", arrival_date="2030-01-10", arrival="10:00", flight_number="TEST101", trip_type="one-way",
             capacity=9, availability="available", cash_price=10000000, deposit_percent=30, monthly_interest_percent=6, price_valid_until="2030-01-09")
+        for identifier, title in (("air-a","ایرلاین داخلی الف"),("air-b","ایرلاین داخلی ب"),("air-c","ایرلاین خارجی ج")):
+            db.add(Catalog(id=identifier,kind="airlines",title=title,status="published",details={"transport":"flight"}))
+        details["airline"] = "air-a"
         values = dict(status="published", currency="IRT")
         validate_flight(details, values)
         db.add(Catalog(id="payment-flight", kind="tickets", title="پرواز آزمایشی", status="published", currency="IRT", price=values["price"], details=details))
+        for identifier, changes in (("payment-flight-b",{"airline":"air-b","time":"15:00","arrival":"17:00"}),("payment-flight-international",{"airline":"air-c","scope":"international","destination_text":"دبی","destination_airport":"DXB"})):
+            variant={**details,**changes}
+            values=dict(status="published",currency="IRT")
+            validate_flight(variant,values)
+            db.add(Catalog(id=identifier,kind="tickets",title=identifier,status="published",currency="IRT",price=values["price"],details=variant))
         db.merge(Setting(key="exchange", value={"USD":80000,"EUR":90000,"TRY":2000}))
     import uvicorn
     try:

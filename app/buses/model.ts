@@ -1,3 +1,4 @@
+import {matchesFilter, matchesAnyFilter} from "@/lib/checkbox-filters";
 export type Money = { cash: number; down_payment: number; monthly_installment: number; months: number; upfront_extra: number; total: number };
 export const INSTALLMENT_MONTHS = [3, 4, 6, 9] as const;
 export type InstallmentMonths = (typeof INSTALLMENT_MONTHS)[number];
@@ -95,7 +96,7 @@ export function filterOffers(offers: BusOffer[], f: Filters) {
   const found = scoped.filter(o => {
     const quote = quoteForMonths(o, Number(f.months));
     const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: o.origin.timezone }).format(new Date(o.departure)));
-    return (!f.company || o.company.id === f.company) && (!f.terminalFrom || o.origin.id === f.terminalFrom) && (!f.terminalTo || o.destination.id === f.terminalTo) && (!f.vehicle || o.vehicle?.id === f.vehicle) && (!f.grade || o.vehicle?.grade === f.grade) && (!f.amenity || o.amenities.includes(f.amenity)) && (!f.time || Math.floor(hour/6) === Number(f.time)) && (!f.availability || o.availability === f.availability) && (!f.budget || !currency || (quote && quote.monthly_installment <= Number(digits(f.budget))));
+    return matchesFilter(f.company, o.company.id) && matchesFilter(f.terminalFrom, o.origin.id) && matchesFilter(f.terminalTo, o.destination.id) && matchesFilter(f.vehicle, o.vehicle?.id || "") && matchesFilter(f.grade, o.vehicle?.grade || "") && matchesAnyFilter(f.amenity, o.amenities) && matchesFilter(f.time, String(Math.floor(hour/6))) && matchesFilter(f.availability, o.availability) && (!f.budget || !currency || (quote && quote.monthly_installment <= Number(digits(f.budget))));
   });
   const value = (o: BusOffer) => f.sort === "duration" ? o.duration_minutes : currency && f.sort === "monthly" ? quoteForMonths(o, Number(f.months))?.monthly_installment : currency && f.sort === "total" ? quoteForMonths(o, Number(f.months))?.total : Date.parse(o.departure);
   return found.sort((a,b) => (value(a) ?? Infinity) - (value(b) ?? Infinity) || a.id.localeCompare(b.id));

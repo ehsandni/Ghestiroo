@@ -107,3 +107,10 @@ describe("published flight payment and filtering", () => {
     expect(mapFlightContent([record({ placement: "faq", scope: "" }), record({ placement: "unsupported" })])).toHaveLength(1);
   });
 });
+
+it("combines airline and time checkboxes with OR within each group",()=>{
+ const [base]=map([record()]);
+ const offers=["a","b","c"].map((airline,i)=>({...base,id:airline,outbound:{...base.outbound,airline,time:["08:00","15:00","22:00"][i]}}));
+ expect(filterFlights(offers,{...defaultFlightFilters(),airline:'["a","b"]',period:'["1","2"]'}).map(o=>o.id)).toEqual(["a","b"]);
+ expect(filterFlights(offers,{...defaultFlightFilters(),airline:'["a","b"]',period:"1"}).map(o=>o.id)).toEqual(["a"]);
+});
