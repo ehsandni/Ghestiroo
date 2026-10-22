@@ -1049,9 +1049,13 @@ def public_file(file_id:str,db=Depends(session,scope="function")):
     if not item or item.private: raise HTTPException(404)
     records=db.scalars(select(Catalog).where(Catalog.status=="published"))
     catalog_image=any(record.details.get("image")==file_id or record.kind=="countries" and record.details.get("flag_image")==file_id or file_id in record.details.get("gallery",[]) for record in records)
-    home_picks=db.get(Setting,"home-flight-picks")
-    picks_value=home_picks.value if home_picks and isinstance(home_picks.value,dict) else {}
-    home_image=any(isinstance(group,dict) and group.get("enabled") is True and group.get("image")==file_id for group in picks_value.get("groups",[]))
+    home_image=False
+    for key in ("home-flight-picks", "home-train-picks", "home-bus-picks"):
+        home_picks=db.get(Setting,key)
+        picks_value=home_picks.value if home_picks and isinstance(home_picks.value,dict) else {}
+        if any(isinstance(group,dict) and group.get("enabled") is True and group.get("image")==file_id for group in picks_value.get("groups",[])):
+            home_image=True
+            break
     if not catalog_image and not home_image: raise HTTPException(404)
     return FileResponse(UPLOADS/item.path,media_type=item.mime,content_disposition_type="inline")
 

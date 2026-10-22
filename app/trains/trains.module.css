@@ -1420,3 +1420,5 @@
     scroll-behavior: auto !important;
   }
 }
+
+.card[data-highlighted=true] { border-color:#b5164d; box-shadow:0 0 0 3px #b5164d18; scroll-margin-top:110px; }

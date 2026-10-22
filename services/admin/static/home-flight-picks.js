@@ -1,9 +1,8 @@
 (() => {
-  const root = document.querySelector('[data-flight-picks-manager]');
-  if (!root) return;
-  const data = JSON.parse(document.querySelector('[data-flight-picks-bootstrap]').textContent);
+  document.querySelectorAll('[data-flight-picks-manager]').forEach(root => {
+  const data = JSON.parse(root.querySelector('[data-flight-picks-bootstrap]').textContent);
   const form = root.querySelector('[data-flight-picks-form]'), list = root.querySelector('[data-flight-groups]'), feedback = root.querySelector('[data-flight-feedback]');
-  const groupTemplate = document.querySelector('[data-flight-group-template]'), routeTemplate = document.querySelector('[data-flight-route-template]');
+  const groupTemplate = root.querySelector('[data-flight-group-template]'), routeTemplate = root.querySelector('[data-flight-route-template]');
   const field = (node, name) => node.querySelector(`[data-field="${name}"]`);
   const routeField = (node, name) => node.querySelector(`[data-route-field="${name}"]`);
   const currencies = { IRT: 'تومان', USD: 'دلار', EUR: 'یورو' };
@@ -62,7 +61,7 @@
     data.images.forEach(item => field(group, 'image').add(new Option(item.name, item.id)));
     if (value.image && !data.images.some(item => item.id === value.image)) field(group, 'image').add(new Option('تصویر ثبت‌شده', value.image));
     field(group, 'image').value = value.image || '';
-    const title = () => { group.querySelector('[data-group-title]').textContent = field(group, 'origin').value ? `پرواز از ${field(group, 'origin').value}` : 'مبدأ جدید'; };
+    const title = () => { group.querySelector('[data-group-title]').textContent = field(group, 'origin').value ? `${data.label} از ${field(group, 'origin').value}` : 'مبدأ جدید'; };
     title(); photo(group); list.append(group);
     (value.routes || [{}]).forEach(route => addRoute(group, route));
     group.querySelector('[data-add-route]').addEventListener('click', () => { addRoute(group); changed(); });
@@ -95,5 +94,6 @@
       dirty = false; feedback.textContent = result.detail;
     } catch (error) { feedback.textContent = `${error.message} تغییرات فرم حفظ شده است.`; }
     finally { saving = false; controls.forEach(control => control.disabled = false); button.disabled = false; }
+  });
   });
 })();
