@@ -8,6 +8,12 @@ const record = (details: Record<string, unknown> = {}, overrides: Partial<Publis
 });
 const map = (items: PublishedRecord[]) => mapFlightOffers({ items, fields: [] }, [], "2026-10-10");
 
+it("shows both flight trip types when both trip controls are hidden", () => {
+  const offers=map([record(),record({trip_type:"round-trip",return_date:"2030-01-15",return_time:"12:00"},{id:"round"})]);
+  expect(filterFlights(offers,defaultFlightFilters("domestic"),{allTripTypes:true}).map(item=>item.id)).toEqual(["flight-1","round"]);
+  expect(filterFlights(offers,defaultFlightFilters("domestic"))).toHaveLength(1);
+});
+
 it("reuses current company names and logos for outbound and return flights", () => {
   const carrier = (id: string, title: string, image: string): PublishedRecord => ({ id, title, price: 0, currency: "IRT", details: { transport: "flight", image } });
   const ticket = record({ airline: "out-carrier", return_airline: "back-carrier", trip_type: "round-trip", return_date: "2030-01-15", return_time: "12:00" });

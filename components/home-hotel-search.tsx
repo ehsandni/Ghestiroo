@@ -4,16 +4,18 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { hotelQuery, initialHotelFilters, type HotelScope, type HotelStay } from "@/app/hotels/hotel-model";
 import { HotelSearchForm } from "@/app/hotels/hotel-search-form";
+import { useManagedSearch } from "./managed-search";
 import type { HomeHotelSearchData } from "@/lib/home-stay-search";
 
 function ScopedHotelSearch({ scope, data, onStart, onSearch, onNavigate }: {
   scope: HotelScope; data: HomeHotelSearchData; onStart?: () => void; onSearch?: (href: string) => void; onNavigate?: (href: string) => void;
 }) {
   const router = useRouter();
+  const management = useManagedSearch("hotel");
   const [filters, setFilters] = useState(() => initialHotelFilters({ scope }));
   const [pending, startTransition] = useTransition();
   function search(stay: HotelStay) {
-    const href = `/hotels?${hotelQuery(filters, stay)}#hotel-results`;
+    const href = management.cleanHref(`/hotels?${hotelQuery(filters, stay)}#hotel-results`);
     onSearch?.(href);
     startTransition(() => onNavigate ? onNavigate(href) : router.push(href));
   }

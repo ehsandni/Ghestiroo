@@ -64,6 +64,13 @@ const offer = (patch: Partial<Offer> = {}): Offer => ({
   price_valid_until: "2030-01-10",
   ...patch,
 });
+
+it("keeps the chosen outbound route authoritative when return search fields are hidden", () => {
+  const out=offer();
+  const back=offer({id:"back",origin:station("b"),destination:station("a"),departure:"2030-01-12",arrival_date:"2030-01-13"});
+  const wrong=offer({id:"wrong",origin:station("c"),destination:station("a"),departure:"2030-01-12",arrival_date:"2030-01-13"});
+  expect(filterOffers([out,back,wrong],filtersFrom({trip:"round",outbound:"out",quota:""})).map(item=>item.id)).toEqual(["back"]);
+});
 describe("rail search", () => {
   it("defaults to six months and preserves the selected period in navigation", () => {
     expect(filtersFrom({}).months).toBe(6);

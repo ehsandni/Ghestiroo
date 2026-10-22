@@ -8,6 +8,7 @@ import { tourPaymentSamples } from "@/lib/home-payment-samples";
 import type { Tour } from "@/lib/tour-catalog";
 import { HomeSearchIcon } from "./home-search-icon";
 import styles from "./home-smart-search.module.css";
+import { SearchItem, useManagedSearch } from "./managed-search";
 
 const tourImages: Record<string, string> = {
   "antalya-beach-stay": "/home-tours/hotel-antalya.webp",
@@ -18,6 +19,7 @@ const amount = (value: number) => value.toLocaleString("fa-IR");
 
 export function HomeSmartSearch({ scope }: { scope: Tour["scope"] }) {
   const id = useId();
+  const management = useManagedSearch("smart");
   const input = useRef<HTMLTextAreaElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const [request, setRequest] = useState("");
@@ -41,13 +43,13 @@ export function HomeSmartSearch({ scope }: { scope: Tour["scope"] }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!request.trim()) {
+    if (management.isShown("query") && !request.trim()) {
       setError(true);
       input.current?.focus();
       return;
     }
     setError(false);
-    setResult(recommendTours(request.trim(), scope));
+    setResult(recommendTours(management.isShown("query") ? request.trim() : "", scope));
   }
 
   return <div className={styles.smartSearch}>
@@ -56,7 +58,7 @@ export function HomeSmartSearch({ scope }: { scope: Tour["scope"] }) {
         <div className={styles.sparkle}><HomeSearchIcon name="smart" /></div>
         <div><h3>سفر دلخواهت را توصیف کن</h3><p id={`${id}-help`}>مقصد، حال‌وهوای سفر، تعداد شب‌ها یا بودجه‌ات را بنویس؛ نزدیک‌ترین تورها را پیشنهاد می‌دهیم.</p></div>
       </div>
-      <label className={styles.inputLabel} htmlFor={`${id}-request`}>سفر دلخواهت را توصیف کن</label>
+      <SearchItem service="smart" field="query"><label className={styles.inputLabel} htmlFor={`${id}-request`}>سفر دلخواهت را توصیف کن</label>
       <textarea
         id={`${id}-request`}
         ref={input}
@@ -69,14 +71,15 @@ export function HomeSmartSearch({ scope }: { scope: Tour["scope"] }) {
         aria-describedby={`${id}-help ${id}-note${error ? ` ${id}-error` : ""}`}
         placeholder={scope === "domestic" ? "مثلاً: چند روز آرامش کنار دریا در کیش، با اقساط ماهی تا ۲ میلیون تومان…" : "مثلاً: ۵ شب استانبول برای خرید و شهرگردی، با اقساط ماهی تا ۴ میلیون تومان…"}
       />
+      </SearchItem>
       {error ? <p className={styles.error} id={`${id}-error`} role="alert">کمی از سفر دلخواهت بنویس؛ مثلاً مقصد، حال‌وهوا یا بودجه‌ات.</p> : null}
-      <div className={styles.examples} aria-label="ایده برای توصیف سفر">
+      <SearchItem service="smart" field="suggestions"><div className={styles.examples} aria-label="ایده برای توصیف سفر">
         <span>از این‌ها شروع کن</span>
         {examples.map((example) => <button key={example.label} type="button" onClick={() => { updateRequest(example.text); input.current?.focus(); }}>{example.label}<span aria-hidden="true">＋</span></button>)}
       </div>
-      <div className={styles.actions}>
+      </SearchItem><div className={styles.actions}>
         <p id={`${id}-note`}>پیشنهاد از تورهای نمونهٔ {scope === "domestic" ? "داخلی" : "خارجی"}؛ قیمت و ظرفیت نیاز به استعلام دارد.</p>
-        <button className={styles.submit} type="submit"><HomeSearchIcon name="smart" />پیشنهاد سفر من<span aria-hidden="true">←</span></button>
+        <SearchItem service="smart" field="submit"><button className={styles.submit} type="submit"><HomeSearchIcon name="smart" />پیشنهاد سفر من<span aria-hidden="true">←</span></button></SearchItem>
       </div>
     </form>
     <p className={styles.srOnly} role="status">{result ? `${result.matches.length.toLocaleString("fa-IR")} پیشنهاد سفر آماده شد.` : ""}</p>

@@ -9,12 +9,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { defaultFlightFilters, filterFlights, flightComparisonCurrency, flightCurrencyLabels, flightDate, flightMoney, flightWithPlan, isLegacyFlightPlan, parseFlightMonths, FLIGHT_PERIODS, type FlightMonths, type FlightContent, type FlightFilters, type FlightLeg, type FlightOffer, type FlightScope } from "@/lib/flights";
 import { defaultPassengers, parsePassengers, passengerQuery } from "@/lib/flight-passengers";
-import { FlightSearchForm } from "./flight-search-form";
+import { FlightSearchPanel } from "./flight-search-panel";
 import { FlightDetails } from "./flight-details";
 import { FlightRequest } from "./flight-request";
 import { usePurchaseGuard } from "@/components/purchase-guard";
 import { recordTravelView, TravelViewTracker } from "@/components/travel-view-tracker";
 import styles from "./flights.module.css";
+import { useManagedSearch } from "@/components/managed-search";
+import { cleanFlightValues } from "@/lib/search-box-filters";
 import { TravelDiscovery, DestinationResultsHeading, DestinationGuide } from "@/components/travel-discovery";
 import { buildTravelRegions, emptyTravelDirectory, hasTravelSearch, type TravelDirectory } from "@/lib/travel-discovery";
 
@@ -39,14 +41,17 @@ function FlightHeroImage({ src, alt }: { src?: string; alt?: string }) {
 }
 
 export function FlightBrowser({ offers, content, unavailable, initial, today, defaultMonths = 6, directory = emptyTravelDirectory, geography = [] }: { offers: FlightOffer[]; content: FlightContent[]; unavailable: boolean; initial: Record<string, string>; today: string; defaultMonths?: FlightMonths; directory?: TravelDirectory; geography?: { id: string; cardImage?: string; province: string; country: string; featured: boolean }[] }) {
-  const [filters, setFilters] = useState(() => {
+  const management = useManagedSearch("flight");
+  const [draftFilters, setFilters] = useState(() => {
     const regions = buildTravelRegions(offers.map(offer => ({ ...geography.find(item => item.id === offer.id), id: offer.id, title: offer.title, city: offer.destination, scope: offer.scope, href: "" })), directory);
     const region = regions.find(item => item.id === initial.region && item.scope === (initial.scope === "international" ? "international" : "domestic"));
     const onlyRoundTrip = region && offers.filter(offer => region.offerIds.includes(offer.id)).every(offer => offer.tripType === "round-trip");
     return initialFilters({ ...initial, trip_type: initial.trip_type || (onlyRoundTrip ? "round-trip" : "one-way") }, defaultMonths);
   });
+  const filters = cleanFlightValues(management, draftFilters);
   const [showResults, setShowResults] = useState(() => hasTravelSearch(initial));
-  const [regionId, setRegionId] = useState(initial.region || "");
+  const [selectedRegionId, setRegionId] = useState(initial.region || "");
+  const regionId = management.isShown("destination") ? selectedRegionId : "";
   const [detailOffer, setDetailOffer] = useState<FlightOffer | null>(null);
   const [selected, setSelected] = useState<FlightOffer | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(true);
@@ -65,7 +70,7 @@ export function FlightBrowser({ offers, content, unavailable, initial, today, de
   const regions = buildTravelRegions(discoveryOffers, directory);
   const activeRegion = regions.find(region => region.id === regionId && region.scope === filters.scope);
   const regionOffers = regionId ? offers.filter(offer => activeRegion?.offerIds.includes(offer.id)) : offers;
-  const results = useMemo(() => filterFlights(regionOffers, filters), [regionOffers, filters]);
+  const results = useMemo(() => filterFlights(regionOffers, filters, { allTripTypes: !management.isShown("trip.one") && !management.isShown("trip.round") }), [regionOffers, filters, management.settings]);
   const pageContent = content.filter(item => !item.scope || item.scope === filters.scope);
   const section = (placement: FlightContent["placement"]) => pageContent.find(item => item.placement === placement && item.scope === filters.scope) || pageContent.find(item => item.placement === placement);
   const intro = section("intro"), resultsCopy = section("results");
@@ -98,7 +103,7 @@ export function FlightBrowser({ offers, content, unavailable, initial, today, de
     if (regionId) query.set("region", regionId);
     if (showResults) query.set("results", "1");
     for (const [key, value] of [["origin", filters.origin], ["destination", filters.destination], ["departure", filters.departure], ["return_date", filters.tripType === "round-trip" ? filters.returnDate : ""]]) if (value) query.set(key, value);
-    window.history.replaceState(null, "", `/flights?${query}${window.location.hash}`);
+    window.history.replaceState(null, "", management.cleanHref(`/flights?${query}${window.location.hash}`));
   }, [filters.scope, filters.tripType, filters.origin, filters.destination, filters.departure, filters.returnDate, filters.passengers, filters.months, regionId, showResults, urlState]);
 
   function changeScope(scope: FlightScope) { setRegionId(""); setFilters(current => ({ ...defaultFlightFilters(scope), passengers: current.passengers, months: current.months })); }
@@ -122,13 +127,7 @@ export function FlightBrowser({ offers, content, unavailable, initial, today, de
     </section>
 
     <div className={styles.container}>
-      <section className={styles.searchPanel} role="region" aria-labelledby="flight-search-title">
-        <div className={styles.searchTop}><h2 id="flight-search-title">مشاهده پروازها</h2><div className={styles.scopeSwitch} role="group" aria-label="محدوده پرواز">
-          <button type="button" aria-pressed={filters.scope === "domestic"} onClick={() => changeScope("domestic")}>پرواز داخلی</button>
-          <button type="button" aria-pressed={filters.scope === "international"} onClick={() => changeScope("international")}>پرواز خارجی</button>
-        </div></div>
-        <FlightSearchForm value={filters} routes={offers} today={today} onChange={next => setFilters(current => ({ ...current, ...next }))} onSubmit={viewResults} />
-      </section>
+      <FlightSearchPanel value={filters} routes={offers} today={today} onScopeChange={changeScope} onChange={next => setFilters(current => ({ ...current, ...next }))} onSubmit={viewResults} />
 
       {!showResults && <TravelDiscovery service="flights" scope={filters.scope} regions={regions} offers={discoveryOffers} unavailable={unavailable} />}
       {showResults && <DestinationResultsHeading service="flights" scope={filters.scope} region={activeRegion} />}

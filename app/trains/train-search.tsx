@@ -1,13 +1,15 @@
 "use client";
 
 import { useId } from "react";
+import { cleanTrainValues } from "@/lib/search-box-filters";
 import { PassengerPicker, RailIcon, StationPicker, TravelDatePicker } from "./train-controls";
 import { fa, quotaLabels, searchError, type Catalog, type Filters } from "./train-model";
 import s from "./trains.module.css";
+import { ManagedSearchBox, SearchItem, useManagedSearch } from "@/components/managed-search";
 
 export function TrainSearchForm({
   catalog,
-  filters,
+  filters: rawFilters,
   onChange,
   onSubmit,
   onError,
@@ -21,6 +23,9 @@ export function TrainSearchForm({
   disabled?: boolean;
 }) {
   const headingId = useId();
+  const management = useManagedSearch("train");
+  const { editing } = management;
+  const filters = cleanTrainValues(management, rawFilters);
   const { offers, today } = catalog;
   const stations = [
     ...new Map(
@@ -51,68 +56,68 @@ export function TrainSearchForm({
   ) ? policies[0] : null;
 
   return (
-    <form
+    <ManagedSearchBox service="train"><form
       className={s.searchForm}
       aria-labelledby={headingId}
       onSubmit={(event) => {
         event.preventDefault();
         if (disabled) return;
-        const message = searchError(filters, today);
+        const message = searchError(filters, today, { return_date: !management.isShown("return_date") });
         onError(message);
         if (!message) onSubmit({ ...filters, outbound: "" });
       }}
     >
       <div className={s.searchTop}>
-        <h2 id={headingId}>جست‌وجوی بلیط قطار</h2>
-        <div className={s.quotaSwitch} role="group" aria-label="سهمیه مسافران">
+        <SearchItem service="train" field="heading"><h2 id={headingId}>جست‌وجوی بلیط قطار</h2></SearchItem>
+        <SearchItem service="train" field="quota"><div className={s.quotaSwitch} role="group" aria-label="سهمیه مسافران">
           {["general", ...new Set(offers.map((offer) => offer.quota).filter((quota) => quota !== "general"))].map((quota) => (
             <button type="button" key={quota} aria-pressed={filters.quota === quota} onClick={() => onChange({ quota })}>
               {quotaLabels[quota]}
             </button>
           ))}
-        </div>
+        </div></SearchItem>
       </div>
       <div className={s.settings}>
         <div className={s.segments} role="group" aria-label="نوع سفر">
           {[["one", "یک‌طرفه"], ["round", "رفت‌وبرگشت"]].map(([value, label]) => (
-            <button type="button" key={value} aria-pressed={filters.trip === value} onClick={() => onChange({ trip: value })}>
+            <SearchItem service="train" field={`trip.${value}`} key={value}><button type="button" aria-pressed={filters.trip === value} onClick={() => onChange({ trip: value })}>
               {label}
-            </button>
+            </button></SearchItem>
           ))}
         </div>
-        {offers.some((offer) => offer.private_compartment) && (
-          <label className={s.checkbox}>
+        {(editing || offers.some((offer) => offer.private_compartment)) && (
+          <SearchItem service="train" field="private"><label className={s.checkbox}>
             <input type="checkbox" checked={filters.private} onChange={(event) => onChange({ private: event.target.checked })} />
             کوپه دربست می‌خواهم
-          </label>
+          </label></SearchItem>
         )}
-        <span className={s.settingsNote}>پیش‌پرداخت + {fa(filters.months)} قسط</span>
+        <SearchItem service="train" field="payment_note"><span className={s.settingsNote}>پیش‌پرداخت + {fa(filters.months)} قسط</span></SearchItem>
       </div>
-      <div className={`${s.searchFields} ${filters.trip === "round" ? s.roundSearch : ""}`}>
-        <StationPicker label="مبدأ" value={filters.origin} options={origins} onChange={(origin) => onChange({ origin, destination: "" })} />
-        <button
+      <div className={`${s.searchFields} ${filters.trip === "round" ? s.roundSearch : ""}`} data-managed-grid>
+        <SearchItem service="train" field="origin"><StationPicker label="مبدأ" value={filters.origin} options={origins} onChange={(origin) => onChange({ origin, destination: "" })} /></SearchItem>
+        <SearchItem service="train" field="swap"><button
           type="button"
           className={s.swap}
           aria-label="جابه‌جایی مبدأ و مقصد"
           onClick={() => onChange({ origin: filters.destination, destination: filters.origin })}
         >
           <RailIcon kind="swap" />
-        </button>
-        <StationPicker label="مقصد" value={filters.destination} options={destinations} onChange={(destination) => onChange({ destination })} />
-        <TravelDatePicker
+        </button></SearchItem>
+        <SearchItem service="train" field="destination"><StationPicker label="مقصد" value={filters.destination} options={destinations} onChange={(destination) => onChange({ destination })} /></SearchItem>
+        <SearchItem service="train" field="departure"><TravelDatePicker
           label="تاریخ رفت"
           value={filters.date}
           min={today}
           onChange={(date) => onChange({ date, return_date: filters.return_date < date ? "" : filters.return_date })}
-        />
-        {filters.trip === "round" && (
-          <TravelDatePicker label="تاریخ برگشت" value={filters.return_date} min={filters.date || today} onChange={(return_date) => onChange({ return_date })} />
+        /></SearchItem>
+        {(editing || filters.trip === "round") && (
+          <SearchItem service="train" field="return_date"><TravelDatePicker label="تاریخ برگشت" value={filters.return_date} min={filters.date || today} onChange={(return_date) => onChange({ return_date })} /></SearchItem>
         )}
-        <PassengerPicker value={filters.counts} onChange={(counts) => onChange({ counts })} policy={policy} seatSupported={policies.some((item) => item.infant_seat)} />
-        <button className={s.primary} type="submit" disabled={disabled}>
+        <SearchItem service="train" field="passengers"><PassengerPicker value={filters.counts} onChange={(counts) => onChange({ counts })} policy={policy} seatSupported={policies.some((item) => item.infant_seat)} /></SearchItem>
+        <SearchItem service="train" field="submit"><button className={s.primary} type="submit" disabled={disabled}>
           <RailIcon kind="search" />جست‌وجو
-        </button>
+        </button></SearchItem>
       </div>
-    </form>
+    </form></ManagedSearchBox>
   );
 }

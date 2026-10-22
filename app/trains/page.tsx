@@ -1,3 +1,6 @@
+import { loadSearchSettings } from "@/lib/search-box-settings";
+import { cleanSearchQuery } from "@/lib/search-box-filters";
+import { SearchSettingsPage } from "@/components/search-settings-page";
 import { travelMetadata } from "@/lib/travel-metadata";
 import { readTrains } from "./train-data";
 import { TrainBrowser } from "./train-browser";
@@ -14,11 +17,7 @@ export default async function TrainsPage({
     readTrains().catch(() => null),
     loadTravelDirectory(),
   ]);
-  const initial = Object.fromEntries(
-    Object.entries(params).filter(
-      (e): e is [string, string] => typeof e[1] === "string",
-    ),
-  );
+  const initial = cleanSearchQuery({ surface: "trains", settings: await loadSearchSettings("trains") }, "train", params);
   const today = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Tehran",
     year: "numeric",
@@ -26,12 +25,12 @@ export default async function TrainsPage({
     day: "2-digit",
   }).format(new Date());
   return (
-    <TrainBrowser
+    <SearchSettingsPage surface="trains"><TrainBrowser
       key={JSON.stringify(initial)}
       directory={directory}
       catalog={data ?? { offers: [], content: [], today, car_transport: false, default_months: 6 }}
       initial={{ months: String(data?.default_months ?? 6), ...initial }}
       unavailable={!data}
-    />
+    /></SearchSettingsPage>
   );
 }

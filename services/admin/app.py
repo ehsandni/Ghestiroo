@@ -52,6 +52,8 @@ templates.env.filters["grouped_price"]=lambda n: format(Decimal(str(n or 0)),",f
 templates.env.filters["fa"]=lambda n: str(n).translate(str.maketrans("0123456789","۰۱۲۳۴۵۶۷۸۹"))
 for name in ("imports.css", "tour-import.js"):
     templates.env.globals["asset_versions"][name] = hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12]
+for name in ("search-boxes.js", "search-boxes.css"):
+    templates.env.globals["asset_versions"][name] = hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12]
 
 @asynccontextmanager
 async def lifespan(app):
@@ -1069,6 +1071,8 @@ register_editor(app)
 from .checkout import register_checkout_routes
 register_checkout_routes(app)
 register_companies(app, redirect)
+from .search_boxes import register as register_search_boxes
+register_search_boxes(app,render,redirect)
 from .booking_review import register_booking_review, review as capacity_review
 register_booking_review(app, redirect, render)
 from .exchange import rates as exchange_rates
