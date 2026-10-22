@@ -4,7 +4,7 @@ import type { TravelDirectory } from "./travel-discovery";
 export type FlightPickRoute = { destination: string; currency: FlightCurrency; priority: number };
 export type FlightPickGroup = { id: string; origin: string; scope: FlightScope; priority: number; image: string; code: string; subtitle: string; footer: string; enabled: boolean; routes: FlightPickRoute[] };
 export type FlightPickSettings = { version: number; groups: FlightPickGroup[] };
-export type HomeFlightPick = { destination: string; currency: FlightCurrency; amount?: number; date?: string; href?: string; offerId?: string };
+export type HomeFlightPick = { destination: string; currency: FlightCurrency; amount?: number; date?: string; href?: string; offerId?: string; detail?: string };
 export type HomeFlightPickGroup = Omit<FlightPickGroup, "routes" | "enabled"> & { routes: HomeFlightPick[] };
 export type HomeFlightPicks = { groups: HomeFlightPickGroup[] };
 

@@ -1,6 +1,7 @@
 "use client";
 import { CheckboxFilter } from "@/components/checkbox-filter";
 import { PaymentChoiceBox, PaymentEstimate } from "@/components/payment-choice";
+import { useHomeOfferHighlight } from "@/components/use-home-offer-highlight";
 import Image from "next/image";
 import { HeroArtwork } from "@/components/hero-artwork";
 import { CompanyLogo, companyLogoUrl } from "@/components/company-logo";
@@ -83,6 +84,8 @@ export function TrainBrowser({
   const activeRegion = regions.find(region => region.id === regionId);
   const showResults = hasTravelSearch(initial);
   const shown = resultError ? [] : filterOffers(regionId ? offers.filter(offer => activeRegion?.offerIds.includes(offer.id)) : offers, applied);
+  const highlightedOffer = showResults && shown.some(offer => offer.id === initial.home_offer) ? initial.home_offer : "";
+  useHomeOfferHighlight("train", highlightedOffer);
   const outbound = offers.find((o) => o.id === applied.outbound),
     returning = applied.trip === "round" && Boolean(outbound);
   const intro = content.find((c) => c.placement === "intro");
@@ -403,6 +406,9 @@ export function TrainBrowser({
               shown.map((o) => (
                 <article
                   key={o.id}
+                  id={`train-offer-${o.id}`}
+                  tabIndex={-1}
+                  data-highlighted={o.id === highlightedOffer || undefined}
                   className={s.card}
                   aria-label={`قطار ${o.vehicle.title} به ${o.destination.city}`}
                 >
@@ -441,7 +447,8 @@ export function TrainBrowser({
                           ))}
                       </div>
                     </div>
-                    <div className={s.cardPrice}><small>برای یک بزرگسال · یک مسیر</small><PaymentEstimate cash={o.adult_quote?.principal} interestBps={o.interest_bps} months={selectedMonths} upfront={o.adult_quote?.upfront_extras || 0} variant="ticket" action={<button type="button" className={s.primary} disabled={busy || ["sold_out","closed"].includes(o.availability)} onClick={()=>void choose(o)}>{busy?"در حال بررسی…":o.availability==="on_request"?"درخواست استعلام":"انتخاب قطار"}</button>}/></div>
+                    <div className={s.cardPrice}><small>برای یک بزرگسال · یک مسیر</small>{o.adult_quote && <small>قیمت نقدی بلیط: {money(o.adult_quote.principal)}</small>}<PaymentEstimate cash={o.adult_quote?.principal} interestBps={o.interest_bps} months={selectedMonths} upfront={o.adult_quote?.upfront_extras || 0} variant="ticket" action={<button type="button" className={s.primary} disabled={busy || ["sold_out","closed"].includes(o.availability)} onClick={()=>void choose(o)}>{busy?"در حال بررسی…":o.availability==="on_request"?"درخواست استعلام":"انتخاب قطار"}</button>}/></div>
+
                   </div>
                   <div className={s.cardFooter}>
                     <span>
