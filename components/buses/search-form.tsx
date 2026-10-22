@@ -43,7 +43,7 @@ export function BusSearchForm({ catalog, filters: rawFilters, today, error, onCh
       </div>
       <SearchItem service="bus" field="payment_note"><span>پیش‌پرداخت + {months.toLocaleString("fa-IR")} قسط</span></SearchItem>
     </div>
-    <div className={`${flightSearch.searchFields} ${search.fields}`} data-round-trip={filters.trip === "round"} key={filters.scope} data-managed-grid>
+    <div className={`${flightSearch.searchFields} ${search.fields}`} data-round-trip={filters.trip === "round"} key={filters.scope} data-managed-grid data-ticket-search-grid>
       <SearchItem service="bus" field="origin"><div className={`${search.field} ${search.origin}`}><span>مبدأ</span>
         <PlacePicker label="مبدأ" value={filters.origin} options={origins} onChange={origin => change({ ...filters, origin, destination: "", destinationText: "", terminalFrom: "", terminalTo: "" })}/>
       </div></SearchItem>
