@@ -52,7 +52,7 @@ templates.env.filters["grouped_price"]=lambda n: format(Decimal(str(n or 0)),",f
 templates.env.filters["fa"]=lambda n: str(n).translate(str.maketrans("0123456789","۰۱۲۳۴۵۶۷۸۹"))
 for name in ("imports.css", "tour-import.js"):
     templates.env.globals["asset_versions"][name] = hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12]
-for name in ("search-boxes.js", "search-boxes.css"):
+for name in ("search-boxes.js", "search-boxes.css", "home-flight-picks.js", "home-flight-picks.css"):
     templates.env.globals["asset_versions"][name] = hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12]
 
 @asynccontextmanager
@@ -1048,7 +1048,11 @@ def public_file(file_id:str,db=Depends(session,scope="function")):
     item=db.get(ManagedFile,file_id)
     if not item or item.private: raise HTTPException(404)
     records=db.scalars(select(Catalog).where(Catalog.status=="published"))
-    if not any(record.details.get("image")==file_id or record.kind=="countries" and record.details.get("flag_image")==file_id or file_id in record.details.get("gallery",[]) for record in records): raise HTTPException(404)
+    catalog_image=any(record.details.get("image")==file_id or record.kind=="countries" and record.details.get("flag_image")==file_id or file_id in record.details.get("gallery",[]) for record in records)
+    home_picks=db.get(Setting,"home-flight-picks")
+    picks_value=home_picks.value if home_picks and isinstance(home_picks.value,dict) else {}
+    home_image=any(isinstance(group,dict) and group.get("enabled") is True and group.get("image")==file_id for group in picks_value.get("groups",[]))
+    if not catalog_image and not home_image: raise HTTPException(404)
     return FileResponse(UPLOADS/item.path,media_type=item.mime,content_disposition_type="inline")
 
 register_journey(app,render,redirect)
@@ -1073,6 +1077,8 @@ register_checkout_routes(app)
 register_companies(app, redirect)
 from .search_boxes import register as register_search_boxes
 register_search_boxes(app,render,redirect)
+from .home_flight_picks import register as register_home_flight_picks
+register_home_flight_picks(app)
 from .booking_review import register_booking_review, review as capacity_review
 register_booking_review(app, redirect, render)
 from .exchange import rates as exchange_rates

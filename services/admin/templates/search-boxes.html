@@ -17,6 +17,7 @@
     <div class="search-savebar"><p role="status" aria-live="polite" data-search-feedback></p><div><button type="button" class="button" data-search-reset>نمایش همه اجزا</button><button type="submit" class="button primary">ذخیره و اعمال در سایت</button></div></div>
   </form>
 </section>
+{% if surface=='home' %}{% include 'home-flight-picks.html' %}{% endif %}
 <script type="application/json" data-search-bootstrap>{{ {'surface':surface,'settings':search_settings,'controls':search_controls,'channel':preview_channel}|tojson }}</script>
 <script src="/admin/static/search-boxes.js?v={{ asset_versions['search-boxes.js'] }}" defer></script>
 {% endblock %}

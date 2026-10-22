@@ -9,6 +9,7 @@ from .db import session
 from .models import Setting, now
 from .security import require, form_data
 from .finance import audit
+from .home_flight_picks import editor_context as flight_picks_context
 
 SCHEMA=json.loads((Path(__file__).with_name("search_boxes_schema.json")).read_text(encoding="utf-8"))
 PAGES=SCHEMA["pages"]
@@ -77,7 +78,7 @@ def register(app,render,redirect):
     def editor(request:Request,surface:str,db=Depends(session,scope="function")):
         require(request,db,"catalog")
         if surface not in PAGES: raise HTTPException(404)
-        return render(request,db,"search-boxes.html",title="مدیریت سرچ باکس · "+PAGES[surface]["title"],active="search-boxes-"+surface,surface=surface,search_page=PAGES[surface],search_pages=PAGES,search_names=SCHEMA["names"],search_controls=controls(surface),search_settings=settings(db,surface),preview_channel=secrets.token_urlsafe(18))
+        return render(request,db,"search-boxes.html",title="مدیریت سرچ باکس · "+PAGES[surface]["title"],active="search-boxes-"+surface,surface=surface,search_page=PAGES[surface],search_pages=PAGES,search_names=SCHEMA["names"],search_controls=controls(surface),search_settings=settings(db,surface),preview_channel=secrets.token_urlsafe(18),**(flight_picks_context(db) if surface=="home" else {}))
 
     @app.post("/admin/search-boxes/{surface}/save")
     async def update(request:Request,surface:str,db=Depends(session,scope="function")):

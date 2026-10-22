@@ -24,10 +24,10 @@ test("rapid service changes discard stale responses; empty, retry and mobile key
     const q = new URL(route.request().url()).searchParams;
     const service = q.get("service");
     if (service === "tour") await new Promise(resolve => setTimeout(resolve, 900));
-    if (service === "flight" && flightFails) { await route.fulfill({ status: 503, json: { error: "خطای آزمایشی" } }).catch(() => {}); return; }
     const empty = { inventory: 0, total: 0, destinations: [], cards: [], page: 1, pages: 1 };
     await route.fulfill({ json: service === "hotel" ? { ...empty, inventory: 1, destinations: [{ id: "country:test", name: "مقصد آزمایشی هتل", count: 1, cities: [], image: "/home-tours/hotel-antalya.webp", starting: [{ amount: 500, currency: "EUR" }] }] } : empty }).catch(() => {});
   });
+  await page.route("**/api/home/flight-picks?**", route => route.fulfill(flightFails ? { status: 503, json: { error: "خطای آزمایشی" } } : { json: { groups: [] } }));
   await page.goto("/home");
   await page.getByRole("tab", { name: "هتل", exact: true }).click();
   const results = page.locator("#home-service-results");
@@ -37,10 +37,10 @@ test("rapid service changes discard stale responses; empty, retry and mobile key
   await page.getByRole("tab", { name: "اتوبوس", exact: true }).click();
   await expect(results).toContainText("هنوز گزینه‌ای در این بخش ثبت نشده است");
   await page.getByRole("tab", { name: "پرواز", exact: true }).click();
-  await expect(results.getByRole("alert")).toContainText("اطلاعات موقتاً در دسترس نیست");
+  await expect(results.getByRole("alert")).toContainText("پروازها موقتاً در دسترس نیستند");
   flightFails = false;
   await results.getByRole("button", { name: "تلاش دوباره" }).click();
-  await expect(results).toContainText("هنوز گزینه‌ای در این بخش ثبت نشده است");
+  await expect(results).toContainText("هنوز مسیر منتخبی در این بخش تعریف نشده است");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByRole("tab", { name: "هتل", exact: true }).click();

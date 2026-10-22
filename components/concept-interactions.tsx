@@ -21,6 +21,7 @@ import { VisaSearch } from "./visa-search";
 import { emptyVisaSearch } from "@/lib/visa-search";
 import { HomeBusSearch } from "./home-bus-search";
 import { HomeServiceResults } from "./home-service-results";
+import { HomeFlightPicks } from "./home-flight-picks";
 import { ManagedSearchBox, SearchItem, useManagedSearch } from "./managed-search";
 
 type ConceptEvent =
@@ -212,7 +213,7 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
     <HomeServiceHero product={product} scope={scope} />
     <div className={`${styles.container} ${styles.searchWrap}`}>{search}</div>
     {beforeResults}
-    {product !== "smart" && <HomeServiceResults key={`${product}:${scope}`} service={product} scope={scope} onSearch={href => { if (href) router.push(href); }} />}
+    {product === "flight" ? <HomeFlightPicks key={scope} scope={scope} /> : product !== "smart" && <HomeServiceResults key={`${product}:${scope}`} service={product} scope={scope} onSearch={href => { if (href) router.push(href); }} />}
   </> : search;
 }
 
