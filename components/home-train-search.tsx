@@ -5,15 +5,18 @@ import { useState } from "react";
 import { TrainSearchForm } from "@/app/trains/train-search";
 import { filtersFrom, queryFor, type Catalog, type Filters } from "@/app/trains/train-model";
 import s from "@/app/trains/trains.module.css";
+import { useManagedSearch } from "./managed-search";
 
 type TravelScope = "domestic" | "international";
 
-export function HomeTrainSearch({ scope, catalog, unavailable = false }: {
+export function HomeTrainSearch({ scope, catalog, unavailable = false, onNavigate }: {
   scope: TravelScope;
   catalog: Catalog;
   unavailable?: boolean;
+  onNavigate?: (href: string) => void;
 }) {
   const router = useRouter();
+  const management = useManagedSearch("train");
   const [drafts, setDrafts] = useState<Record<TravelScope, Filters>>(() => ({
     domestic: filtersFrom({}, catalog.default_months),
     international: filtersFrom({}, catalog.default_months),
@@ -35,7 +38,7 @@ export function HomeTrainSearch({ scope, catalog, unavailable = false }: {
           setError("");
         }}
         onError={setError}
-        onSubmit={(filters) => router.push(`/trains?${queryFor(filters)}`)}
+        onSubmit={(filters) => { const href = management.cleanHref(`/trains?${queryFor(filters)}`); if (onNavigate) onNavigate(href); else router.push(href); }}
         disabled={international}
       />
       {international ? (

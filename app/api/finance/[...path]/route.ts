@@ -34,7 +34,26 @@ async function forward(request: Request, context: { params: Promise<{ path: stri
       } catch { return Response.json({ detail: "اطلاعات درخواست معتبر نیست." }, { status: 400 }); }
     }
     if (purchase && !getProfileCompletion(await getProfile(user.id)).isComplete) return Response.json({ detail: "ابتدا اطلاعات حساب خود را تکمیل کنید.", code: "PROFILE_REQUIRED" }, { status: 403, headers: { "Cache-Control": "no-store" } });
-    const response = await fetch(`${backend}/internal/customer/${path.join("/")}`, { method: request.method, headers, body, cache: "no-store", signal: AbortSignal.timeout(30000) });
+    const target = new URL(`${backend}/internal/customer/${path.join("/")}`);
+    if (request.method === "GET" && path.at(-1) === "checkout") {
+      const mode = new URL(request.url).searchParams.get("payment_mode");
+      if (mode !== null) {
+        if (!["cash", "installments"].includes(mode)) return Response.json({ detail: "روش پرداخت معتبر نیست." }, { status: 400 });
+        target.searchParams.set("payment_mode", mode);
+      }
+      const search = new URL(request.url).searchParams;
+      const amount = search.get("deposit_amount");
+      if (amount !== null) {
+        if (search.getAll("deposit_amount").length !== 1 || !/^[1-9]\d{0,12}$/.test(amount) || Number(amount) > 9_000_000_000_000) return Response.json({ detail: "مبلغ پیش‌پرداخت معتبر نیست." }, { status: 400 });
+        target.searchParams.set("deposit_amount", amount);
+      }
+      const percent = search.get("deposit_percent");
+      if (percent !== null) {
+        if (!/^(?:[3-8]\d|90)$/.test(percent)) return Response.json({ detail: "پیش‌پرداخت باید بین ۳۰ تا ۹۰ درصد باشد." }, { status: 400 });
+        target.searchParams.set("deposit_percent", percent);
+      }
+    }
+    const response = await fetch(target, { method: request.method, headers, body, cache: "no-store", signal: AbortSignal.timeout(30000) });
     const outgoing = new Headers({ "Content-Type": response.headers.get("content-type") || "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
     const disposition = response.headers.get("content-disposition");
     if (disposition) outgoing.set("Content-Disposition", disposition);

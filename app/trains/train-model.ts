@@ -1,3 +1,4 @@
+import {matchesFilter, matchesAnyFilter} from "@/lib/checkbox-filters";
 export type Counts = {
   adults: number;
   children: number;
@@ -45,6 +46,7 @@ export type Extra = {
   conditions: string;
 };
 export type Offer = {
+  interest_bps?: number;
   discovery_image?: string;
   featured?: boolean;
   id: string;
@@ -225,7 +227,7 @@ export function filtersFrom(q: Record<string, string>, defaultMonths = 6): Filte
     date: q.date || "",
     return_date: q.return_date || "",
     trip: q.trip === "round" ? "round" : "one",
-    quota: q.quota || "general",
+    quota: q.quota === undefined ? "general" : q.quota,
     private: q.private === "1",
     counts: parseCounts(q) || {
       adults: 1,
@@ -254,14 +256,14 @@ export function queryFor(f: Filters) {
   for (const k of countKeys) query.set(k, String(f.counts[k]));
   return query;
 }
-export function searchError(f: Filters, today: string) {
+export function searchError(f: Filters, today: string, optional: { return_date?: boolean } = {}) {
   if (f.origin && f.origin === f.destination)
     return "مبدأ و مقصد باید متفاوت باشند.";
   if (f.date && (!dateValid(f.date) || f.date < today))
     return "تاریخ رفت معتبر و از امروز به بعد باشد.";
   if (
     f.trip === "round" &&
-    (!dateValid(f.return_date) || f.return_date < (f.date || today))
+    ((!optional.return_date && !dateValid(f.return_date)) || (f.return_date && f.return_date < (f.date || today)))
   )
     return "تاریخ برگشت معتبر و پس از تاریخ رفت باشد.";
   return "";
@@ -281,21 +283,20 @@ export function filterOffers(offers: Offer[], f: Filters) {
   const returning = f.trip === "round" && Boolean(outbound);
   const items = offers.map((o) => offerForPassengers(offerForMonths(o, f.months), f.counts, f.private)).filter(
     (o) =>
-      (!f.origin || o.origin.id === (returning ? f.destination : f.origin)) &&
-      (!f.destination ||
-        o.destination.id === (returning ? f.origin : f.destination)) &&
+      (returning ? o.origin.id === outbound!.destination.id : !f.origin || o.origin.id === f.origin) &&
+      (returning ? o.destination.id === outbound!.origin.id : !f.destination || o.destination.id === f.destination) &&
       (!(returning ? f.return_date : f.date) ||
         o.departure === (returning ? f.return_date : f.date)) &&
       (!returning ||
         `${o.departure}T${o.time}` >
           `${outbound!.arrival_date}T${outbound!.arrival}`) &&
-      o.quota === f.quota &&
+      (!f.quota || o.quota === f.quota) &&
       (!f.private || o.private_compartment) &&
-      (!f.carrier || o.carrier.id === f.carrier) &&
-      (!f.wagon || o.vehicle.wagon === f.wagon) &&
-      (!f.beds || o.vehicle.beds === Number(f.beds)) &&
-      (!f.grade || o.vehicle.grade === f.grade) &&
-      (!f.amenity || o.vehicle.amenities?.split("\n").includes(f.amenity)) &&
+      matchesFilter(f.carrier, o.carrier.id) &&
+      matchesFilter(f.wagon, o.vehicle.wagon) &&
+      matchesFilter(f.beds, String(o.vehicle.beds)) &&
+      matchesFilter(f.grade, o.vehicle.grade) &&
+      matchesAnyFilter(f.amenity, (o.vehicle.amenities || "").split("\n")) &&
       (!f.departure_after || o.time >= f.departure_after) &&
       (!f.arrival_before || o.arrival <= f.arrival_before) &&
       (!f.max_duration || o.duration_minutes <= Number(f.max_duration)) &&

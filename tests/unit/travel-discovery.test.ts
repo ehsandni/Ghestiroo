@@ -40,4 +40,21 @@ describe("destination discovery", () => {
     expect(url.searchParams.get("region")).toBe("کشور:ترکیه");
     expect(url.hash).toBe("#tour-results");
   });
+  it("uses country and city priorities from the published directory, with configured alt text", () => {
+    const directory: TravelDirectory = { regions: [], countries: [
+      { id: "jp", name: "ژاپن", code: "JP", image: "", imageAlt: "سفر به ژاپن", flagImage: "/jp.webp" },
+      { id: "tr", name: "ترکیه", code: "TR", image: "/tr.webp" },
+    ], cities: [
+      { id: "b", name: "شهر ب", country: "", province: "", image: "", imageAlt: "نمای شهر ب", summary: "معرفی شهر", body: "متن کامل" },
+      { id: "a", name: "شهر الف", country: "", province: "", image: "" },
+    ] };
+    const groups = buildTravelRegions([offer("1", "استانبول", { scope: "international", country: "TR" }), offer("2", "توکیو", { scope: "international", country: "JP", image: "/unrelated.webp" }), offer("3", "شهر الف"), offer("4", "شهر ب")], directory);
+    expect(groups.map(region => region.name)).toEqual(["ژاپن", "ترکیه", "شهر ب", "شهر الف"]);
+    expect(groups[0]).toMatchObject({ image: "", imageAlt: "سفر به ژاپن", flagImage: "/jp.webp" });
+    expect(groups[2]).toMatchObject({ summary: "معرفی شهر", body: "متن کامل", imageAlt: "نمای شهر ب" });
+  });
+  it("does not reconstruct hidden country cards from separately published services", () => {
+    const offers = [offer("a", "استانبول", { scope: "international", country: "TR" }), offer("b", "دبی", { scope: "international", country: "AE" })];
+    expect(buildTravelRegions(offers, { ...emptyTravelDirectory, authoritative: true, countries: [{ id: "tr", name: "ترکیه", code: "TR", image: "" }] }).map(region => region.name)).toEqual(["ترکیه"]);
+  });
 });

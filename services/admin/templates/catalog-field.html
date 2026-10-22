@@ -2,7 +2,7 @@
       {% if kind=='trains' and field.key=='vehicle' %}<div class="catalog-field">{{ company_picker('carrier_filter','شرکت ریلی',company_choices,train_carrier,'train',filter=true) }}</div>{% endif %}
       {% set value=values.get(field.key,'') %}
       {% set required=field_required(field,values) %}
-      <div class="catalog-field {{ 'wide' if field.type in ['textarea','repeat','multirelation'] else '' }}" data-field="{{ field.key }}" data-when='{{ field.get("when",{})|tojson }}' data-always-required="{{ 'true' if field.required else 'false' }}" data-publish-required="{{ 'true' if field.get('publish_required') else 'false' }}" {% if not field_active(field,values) %}hidden{% endif %}>
+      <div class="catalog-field {{ 'wide' if field.type in ['repeat','multirelation'] else 'field-long' if field.type=='textarea' or field.key in ['title','summary','address','body','alt'] else 'field-short' if field.type in ['number','date','time','checkbox'] or field.get('airport_picker') else '' }}" data-field="{{ field.key }}" data-when='{{ field.get("when",{})|tojson }}' data-required-when='{{ field.get("required_when",{})|tojson }}' data-always-required="{{ 'true' if field.required else 'false' }}" data-publish-required="{{ 'true' if field.get('publish_required') else 'false' }}" {% if not field_active(field,values) %}hidden{% endif %}>
         {% if field.type=='repeat' %}
           <fieldset class="repeat" data-repeat data-fields='{{ field.options|tojson }}' data-row-options='{{ field.get("row_options",{})|tojson }}' data-column-rules='{{ field.get("column_rules",{})|tojson }}'><legend>{{ field.label }}</legend><input type="hidden" name="{{ field.key }}" value='{{ (value or [])|tojson }}'><div class="repeat-rows"></div><button type="button" class="button small" data-add-row>+ افزودن ردیف جدید</button></fieldset>
         {% elif field.type=='checkbox' %}
@@ -14,16 +14,36 @@
         {% else %}
           <label>{{ field.label }}<span class="required" data-required-mark {% if not required %}hidden{% endif %}>*</span>
             {% if field.type=='textarea' %}
-              <textarea name="{{ field.key }}" rows="4" {% if required %}required{% endif %}>{{ value }}</textarea>
+              <textarea name="{{ field.key }}" rows="3" {% if required %}required{% endif %}>{{ value }}</textarea>
+            {% elif field.get('city_picker') %}
+              <select name="{{ field.key }}" data-city-picker="{{ field.get('city_picker') }}" {% if required %}required{% endif %}>
+                <option value="">انتخاب شهر…</option>
+                {% set ids=city_choices|map(attribute='id')|list if field.get('city_picker')=='id' else city_choices|map(attribute='title')|list %}
+                {% if value and value not in ids %}<option value="{{ value }}" selected>{{ value }} · مقدار قبلی</option>{% endif %}
+                {% for city in city_choices %}{% set city_value=city.id if field.get('city_picker')=='id' else city.title %}<option value="{{ city_value }}" data-city-id="{{ city.id }}" {% if value==city_value %}selected{% endif %}>{{ city.title }}{{ ' · '+city.country_name if city.country_name else '' }}</option>{% endfor %}
+              </select>
+            {% elif kind=='destinations' and field.key=='airport' %}
+              <span class="geo-airport-control"><input name="airport" value="{{ value }}" dir="ltr" maxlength="3" pattern="[A-Z]{3}" autocomplete="off" data-uppercase data-airport-input role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="geo-airports"><button type="button" data-airport-toggle aria-label="انتخاب کد فرودگاه ثبت‌شده" aria-controls="geo-airports" aria-expanded="false">⌄</button></span>
+              <span id="geo-airports" class="geo-airports" role="listbox" aria-label="کدهای فرودگاه کشور" hidden></span>
+            {% elif field.get('airport_picker') %}
+              <select name="{{ field.key }}" data-airport-picker {% if required %}required{% endif %}><option value="">انتخاب کد فرودگاه…</option>{% if value %}<option value="{{ value }}" selected>{{ value }}</option>{% endif %}{% for city in city_choices if city.airport and city.airport!=value %}<option value="{{ city.airport }}">{{ city.airport }} · {{ city.title }}</option>{% endfor %}</select>
             {% elif field.type in ['select','relation'] %}
               <select name="{{ field.key }}" {% if required %}required{% endif %}>
                 {% if field.type=='relation' %}<option value="">انتخاب کنید…</option>{% for target in relations[field.target] %}<option value="{{ target.id }}" {% if field.target=='train-vehicles' %}data-company-id="{{ target.details.get('carrier','') }}"{% endif %} {% if value==target.id %}selected{% endif %}>{{ target.title }}</option>{% endfor %}
                 {% else %}{% for key,label in field.options %}<option value="{{ key }}" {% if value==key %}selected{% endif %}>{{ label }}</option>{% endfor %}{% endif %}
               </select>
             {% elif field.type in ['file','files'] %}
+              {% if kind in ['countries','destinations'] and field.type=='file' %}
+              <span class="geo-upload" data-geo-upload data-original="{{ value if value and value.startswith(('https://','http://')) else '/admin/files/'+value if value else '' }}">
+                <input type="file" name="{{ field.key }}" accept="image/png,image/jpeg,image/webp" data-upload-input>
+                <span class="geo-upload-preview" {% if not value %}hidden{% endif %}><img src="{{ value if value and value.startswith(('https://','http://')) else '/admin/files/'+value if value else '' }}" alt="پیش‌نمایش {{ field.label }}"><button type="button" class="button small danger" data-remove-image>پاک کردن عکس</button></span>
+                <input type="hidden" name="remove_{{ field.key }}" value="" data-remove-value><small>JPG، PNG، WebP · حداکثر ۸ مگابایت · ذخیره با فرمت WebP</small>
+              </span>
+              {% else %}
               <span class="file-field"><input type="file" name="{{ field.key }}" accept="image/png,image/jpeg,image/webp" {% if field.type=='files' %}multiple{% endif %}><small>حداکثر ۸ مگابایت</small></span>{% if value and field.type=='file' %}<a href="{{ value if value.startswith(('https://','http://')) else '/admin/files/'+value }}" target="_blank" rel="noopener noreferrer" class="text-link">تصویر فعلی</a>{% endif %}
+              {% endif %}
             {% else %}
-              <input name="{{ field.key }}" type="{{ field.type }}" value="{{ value }}" {% if required %}required{% endif %} {% if field.type=='number' %}min="{{ 1 if required else 0 }}" step="1"{% endif %}>
+              <input name="{{ field.key }}" type="{{ field.type }}" value="{{ value }}" {% if field.get('uppercase') %}data-uppercase dir="ltr"{% endif %} {% if field.get('pattern') %}pattern="{{ field.pattern }}"{% endif %} {% if field.get('maxlength') %}maxlength="{{ field.maxlength }}"{% endif %} {% if field.get("money") %}data-money-input{% endif %} {% if required %}required{% endif %} {% if field.type=='number' %}min="{{ 1 if required or kind in ['countries','destinations'] and field.key=='sort_order' else 0 }}" step="1"{% if field.get('max') is not none %} max="{{ field.max }}"{% endif %}{% endif %}>
             {% endif %}
           </label>
         {% endif %}
@@ -31,6 +51,7 @@
         <label class="checkbox"><input type="checkbox" data-manual-title {% if values.get('title_mode')=='manual' %}checked{% endif %}>ویرایش دستی عنوان</label>
         <input type="hidden" name="title_mode" value="{{ values.get('title_mode','auto') }}">
         {% endif %}
-        {% if field.get('help') %}<details class="field-help field-note"><summary>راهنما</summary><small>{{ field.help }}</small></details>{% endif %}
-        {% if editor and field.type in ['relation','multirelation'] %}<small class="field-help"><a href="/admin/catalog/{{ field.target }}" target="_blank" rel="noopener">افزودن / ویرایش {{ CATALOG[field.target].title }}</a></small>{% endif %}
+        {% if kind in ['countries','destinations'] and field.key=='sort_order' %}<div data-priority-warning hidden role="status" class="geo-priority-warning"><p data-priority-message></p><label class="checkbox"><input type="checkbox" name="insert_priority">درج در این اولویت و جابه‌جایی ردیف‌های بعد</label></div>{% endif %}
+        {% if field.get('help') %}{% if field.get('inline_help') %}<small class="field-help field-note">{{ field.help }}</small>{% else %}<details class="field-help field-note"><summary>راهنما</summary><small>{{ field.help }}</small></details>{% endif %}{% endif %}
+        {% if field.get('city_picker') %}<small class="field-help"><a href="/admin/catalog/destinations" target="_blank" rel="noopener">مدیریت شهرها و کد فرودگاه</a></small>{% elif editor and field.type in ['relation','multirelation'] %}<small class="field-help"><a href="/admin/catalog/{{ field.target }}" target="_blank" rel="noopener">افزودن / ویرایش {{ CATALOG[field.target].title }}</a></small>{% endif %}
       </div>

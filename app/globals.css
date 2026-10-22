@@ -36,7 +36,8 @@ html body select:focus { outline: 1px solid var(--focus-ring); outline-offset: 2
 :root { --navy: #071a33; --navy-2: #132d4b; --pink: #b5164d; --pink-dark: #97103e; --pink-soft: #faedf1; --page-background: #fff; --canvas: #fbf8f4; --surface: #fffdfa; --surface-soft: #f3f5f7; --border: rgb(7 26 51 / 14%); --muted: #3c4d60; --muted-soft: #6b7280; --success: #54756b; --travel: #8b765c; --champagne: #e8d7be; --radius-sm: 12px; --radius-md: 18px; --radius-lg: 24px; --radius-xl: 30px; --shadow-sm: 0 14px 40px rgb(7 26 51 / 6%); --shadow-md: 0 24px 70px rgb(7 26 51 / 9%); }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; background: var(--page-background); }
-body { min-width: 320px; margin: 0; color: var(--navy); background: var(--page-background); font-family: var(--font-estedad), sans-serif; font-size: 16px; line-height: 1.75; }
+/* Latin glyphs use Inter; Persian glyphs fall through to Estedad. Both are self-hosted. */
+body { min-width: 320px; margin: 0; color: var(--navy); background: var(--page-background); font-family: var(--font-inter), var(--font-inter-ext), var(--font-estedad), sans-serif; font-size: 16px; line-height: 1.75; }
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }

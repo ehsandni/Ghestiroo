@@ -1,5 +1,8 @@
 {{ nav('dashboard','داشبورد','/admin','grid') }}
 {% if can(user,'catalog') %}
+{% call nav_group('search-boxes','مدیریت سرچ باکس','search',active.startswith('search-boxes-')) %}
+  {% for key,label in [('home','صفحه خانه'),('tours','صفحه تور'),('flights','صفحه پرواز'),('trains','صفحه قطار'),('buses','صفحه اتوبوس'),('hotels','صفحه هتل'),('visas','صفحه ویزا')] %}{{ nav('search-boxes-'+key,label,'/admin/search-boxes/'+key,'search') }}{% endfor %}
+{% endcall %}
 {% call nav_group('travel','خدمات سفر','plane',active in ['tours','hotels','tickets','trains','visas'] or request.url.path in ['/admin/buses','/admin/buses/services']) %}
   {{ nav('tours','تورها','/admin/catalog/tours','plane') }}
   {{ nav('hotels','هتل‌ها','/admin/catalog/hotels','hotel') }}
@@ -10,17 +13,19 @@
 {% endcall %}
 {% endif %}
 {% if can(user,'users') or user.role!='content' %}
-{% call nav_group('customers','مشتریان و درخواست‌ها','users',active in ['users','customers','requests','passengers']) %}
+{% call nav_group('customers','مشتریان و درخواست‌ها','users',active in ['users','customers','requests','passengers','bookings']) %}
   {{ nav('users','کاربران سایت','/admin/users','users','users') }}
   {% if user.role!='content' %}{{ nav('customers','مشتریان فروش','/admin/customers','users') }}{% endif %}
   {% if can(user,'sales') or can(user,'support') or can(user,'reports') %}{{ nav('requests','درخواست‌ها و پشتیبانی','/admin/requests','document') }}{% endif %}
   {{ nav('passengers','مدارک مسافران','/admin/passengers','document','operations') }}
+  {{ nav('bookings','بررسی تأمین سفر','/admin/bookings','hotel','operations') }}
 {% endcall %}
 {% endif %}
 {% if user.role!='content' %}
 {% call nav_group('finance','خرید و امور مالی','wallet',active in ['cases','deposits','guarantees','installments','pricing','reports']) %}
   {{ nav('cases','پرونده‌های خرید','/admin/cases','document') }}
   {{ nav('deposits','تأیید پیش‌پرداخت','/admin/queue/deposits','wallet','finance') }}
+  {{ nav('cash-review','تأیید خرید نقدی','/admin/cases?state=cash_review','check','approve') }}
   {{ nav('guarantees','بررسی چک ضمانت','/admin/queue/guarantees','shield','finance') }}
   {{ nav('installments','اقساط و مطالبات','/admin/installments','wallet','finance') }}
   {{ nav('pricing','نرخ ارز و قیمت‌ها','/admin/pricing','chart','finance') }}

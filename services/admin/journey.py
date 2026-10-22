@@ -14,6 +14,7 @@ from .catalog_service import integer, digits
 from .finance import fail, audit, lock_case, notify
 from .storage import save_upload
 from .travel_documents import issuance_payload
+from .booking_review import review as capacity_review
 
 REQUEST_STATES = {"new":"جدید / نیازمند پاسخ", "contacted":"در حال پیگیری", "waiting_customer":"منتظر پاسخ مشتری", "quoted":"پیشنهاد اقساطی ارسال شد", "closed":"بسته‌شده"}
 SERVICES = {"tour":"تور", "hotel":"هتل", "flight":"هواپیما", "train":"قطار", "bus":"اتوبوس", "visa":"ویزا", "other":"سایر"}
@@ -75,10 +76,19 @@ def passenger_payload(db, case):
         snapshot = case.travel_snapshot or {}
         source = snapshot.get("flight_intake") or snapshot.get("train") or snapshot.get("bus") or {}
         initial = source.get("passengers", []) or request_passengers(lead)
-    return {"count":case.traveler_count,"passport_required":case.passport_required,"revision":item.revision if item else 0,"status":item.status if item else "missing","note":item.note if item else "","passengers":item.passengers if item else initial,"issuance":issuance_payload(db, case)}
+        if not initial: initial = [{"fare_group": group, "fare_label": label} for group, label in tour_passenger_groups(case)]
+    return {"count":case.traveler_count,"passport_required":case.passport_required,"revision":item.revision if item else 0,"status":item.status if item else "missing","note":item.note if item else "","passengers":item.passengers if item else initial,"can_edit_before_payment": bool((case.checkout_snapshot or {}).get("booking_flow") and case.state in {"awaiting_deposit", "awaiting_payment"}),"issuance":issuance_payload(db, case)}
+
+def tour_passenger_groups(case):
+    from .occupancy_pricing import GROUPS
+    tour = (case.travel_snapshot or {}).get("tour", {})
+    if tour.get("mode") != "dated": return []
+    return [(key, label) for key, label in GROUPS.items() for _ in range(tour["party"].get(key, 0))]
 
 async def submit_passengers(db, case, data, actor):
-    if not case.financial_approved_by or case.state not in {"approved","contracted","settled"} or case.booking_state!="pending":
+    from .booking_review import booking_flow
+    early = booking_flow(case) and case.state in {"awaiting_deposit", "awaiting_payment"} and case.checkout_snapshot.get("accepted_at")
+    if (not early and (not case.financial_approved_by or case.state not in {"approved","contracted","settled"})) or case.booking_state!="pending":
         fail("ثبت اطلاعات مسافران پس از تأیید نهایی مالی و پیش از صدور مجاز است.")
     previous=latest_passengers(db,case)
     if integer(data.get("revision")) != (previous.revision if previous else 0): raise HTTPException(409,"نسخه اطلاعات تغییر کرده؛ صفحه را تازه کنید.")
@@ -98,6 +108,14 @@ async def submit_passengers(db, case, data, actor):
         born=iso_date(row.get("birth_date"),True)
         if born>date.today() or born.year<1900: fail("تاریخ تولد مسافر معتبر نیست.")
         entry["birth_date"]=born.isoformat()
+        groups = tour_passenger_groups(case)
+        if groups:
+            group, label = groups[index]
+            travel_day = iso_date(case.travel_date)
+            age = travel_day.year-born.year-((travel_day.month, travel_day.day)<(born.month,born.day))
+            if age < 0 or (group == "infant" and age >= 2) or (group.startswith("child_") and not 2 <= age < 12) or (group in {"double","single","extra"} and age < 12):
+                fail("سن مسافر با گروه خریداری‌شده «"+label+"» در تاریخ حرکت یکسان نیست.")
+            entry.update(fare_group=group, fare_label=label, passenger_type="infant" if group=="infant" else "child" if group.startswith("child_") else "adult")
         gender = str(row.get("gender", "")).strip()
         if gender:
             if gender not in {"male", "female"}: fail("جنسیت مسافر معتبر نیست.")
@@ -215,7 +233,7 @@ def register_journey(app, render, redirect):
     def detail(request:Request,request_id:str,db=Depends(session,scope="function")):
         request_access(request,db); item=db.get(TravelRequest,request_id)
         if not item: raise HTTPException(404)
-        return render(request,db,"request.html",title=item.title,active="requests",item=item,customer=db.get(Customer,item.customer_id),states=REQUEST_STATES,services=SERVICES,messages=list(db.scalars(select(RequestMessage).where(RequestMessage.request_id==item.id).order_by(RequestMessage.created_at,RequestMessage.id))),staff=list(db.scalars(select(Staff).where(Staff.active==True,Staff.role.in_([role for role,permissions in PERMISSIONS.items() if permissions & {"sales","support"}])))),events=list(db.scalars(select(Activity).where(Activity.target==item.id).order_by(Activity.created_at.desc()).limit(30))))
+        return render(request,db,"request.html",title=item.title,active="requests",item=item,capacity_review=capacity_review(db,item),customer=db.get(Customer,item.customer_id),states=REQUEST_STATES,services=SERVICES,messages=list(db.scalars(select(RequestMessage).where(RequestMessage.request_id==item.id).order_by(RequestMessage.created_at,RequestMessage.id))),staff=list(db.scalars(select(Staff).where(Staff.active==True,Staff.role.in_([role for role,permissions in PERMISSIONS.items() if permissions & {"sales","support"}])))),events=list(db.scalars(select(Activity).where(Activity.target==item.id).order_by(Activity.created_at.desc()).limit(30))))
 
     @app.post("/admin/requests/{request_id}")
     async def update(request:Request,request_id:str,db=Depends(session,scope="function")):
@@ -245,7 +263,8 @@ def register_journey(app, render, redirect):
     @app.post("/admin/cases/{case_id}/passengers/review")
     async def review_passengers(request:Request,case_id:str,db=Depends(session,scope="function")):
         user,data=await form_data(request,db,"operations"); case=lock_case(db,case_id); item=latest_passengers(db,case)
-        if not case.financial_approved_by or case.state=="cancelled" or case.booking_state!="pending": fail("پرونده در مرحله بررسی اطلاعات نیست.")
+        from .booking_review import booking_flow
+        if (not case.financial_approved_by and not booking_flow(case)) or case.state=="cancelled" or case.booking_state!="pending": fail("پرونده در مرحله بررسی اطلاعات نیست.")
         if not item or integer(data.get("revision"))!=item.revision: raise HTTPException(409,"نسخه جدیدتر اطلاعات مسافران را بررسی کنید.")
         decision=data.get("decision"); note=text(data,"note",2000,True)
         if decision not in {"approved","correction"} or (item.status!="pending" and not (item.status=="approved" and decision=="correction")): fail("این نسخه قبلاً بررسی شده است.")

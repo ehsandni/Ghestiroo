@@ -52,7 +52,7 @@ def field_active(field, values):
     return matches(field.get("when"), values)
 
 def field_required(field, values):
-    return field_active(field, values) and (field["required"] or bool(field.get("publish_required") and values.get("status")=="published"))
+    return field_active(field, values) and (field["required"] or bool(field.get("publish_required") and values.get("status")=="published") or bool(field.get("required_when") and matches(field["required_when"], values)))
 
 def defaults(kind, values=None):
     # No inferred scope for old records: the operator must classify them explicitly.
@@ -132,7 +132,8 @@ CATALOG["tickets"]["fields"]=[*classification_fields(),
 # Tour listing and its editorial sections use the existing versioned CMS records.
 TOUR_PAYMENT = {"price_mode": ["installments"]}
 CATALOG["tours"]["fields"] += [
-    f("nights", "تعداد شب اقامت", "number"),
+    f("nights", "تعداد شب اقامت تور", "number", max=90, required_when={"price_mode":["dated"]}, inline_help=True,
+      help="مبنای تاریخ برگشت نوبت‌های جدید Excel."),
     f("hotel_stars", "درجه هتل در پیشنهاد پایه", "select", options=[("", "تعیین نشده"), *[(str(n), f"{n} ستاره") for n in range(1, 6)]]),
     f("board", "خدمات هتل در پیشنهاد پایه", "select", options=[("", "تعیین نشده"), ("RO", "بدون وعده غذایی"), ("BB", "صبحانه"), ("HB", "صبحانه و یک وعده"), ("FB", "سه وعده"), ("ALL", "ALL"), ("UALL", "UALL")]),
     f("direct_flight", "پرواز مستقیم", "checkbox", when={"transport": ["flight", "mixed"]}),
@@ -220,6 +221,10 @@ from .hotel_catalog import configure as configure_hotels
 configure_hotels(CATALOG, f)
 from .discovery_catalog import configure as configure_discovery
 configure_discovery(CATALOG, f)
+from .catalog_form_rules import configure as configure_forms
+configure_forms(CATALOG, f)
+from .geo_catalog import configure as configure_geo
+configure_geo(CATALOG, f)
 
 ROLES = {"owner":"مدیر کل", "finance":"مدیر مالی", "reviewer":"کارشناس مالی", "sales":"کارشناس فروش", "operations":"عملیات سفر", "content":"مدیر محتوا", "support":"پشتیبانی", "auditor":"ناظر"}
 PERMISSIONS = {
@@ -230,4 +235,4 @@ PERMISSIONS = {
  "operations": {"users","operations","catalog","support"},
  "content": {"catalog"}, "support": {"users","support"}, "auditor": {"users","reports"}
 }
-STATES = {"awaiting_deposit":"در انتظار پیش‌پرداخت","deposit_review":"بررسی پیش‌پرداخت","awaiting_guarantee":"در انتظار چک ضمانت","guarantee_review":"بررسی چک ضمانت","correction":"نیازمند اصلاح چک","guarantee_rejected":"ضمانت رد شده","ready":"آماده تأیید نهایی","approved":"تأیید مالی؛ منتظر مشتری","contracted":"قرارداد پذیرفته شده","active":"رزرو صادر شده","settled":"تسویه شده","cancelled":"لغوشده"}
+STATES = {"awaiting_payment":"در انتظار پرداخت کامل", "cash_review":"بررسی خرید نقدی", "awaiting_deposit":"در انتظار پیش‌پرداخت","deposit_review":"بررسی پیش‌پرداخت","awaiting_guarantee":"در انتظار چک ضمانت","guarantee_review":"بررسی چک ضمانت","correction":"نیازمند اصلاح چک","guarantee_rejected":"ضمانت رد شده","ready":"آماده تأیید نهایی","approved":"تأیید مالی؛ منتظر مشتری","contracted":"قرارداد پذیرفته شده","active":"رزرو صادر شده","settled":"تسویه شده","cancelled":"لغوشده"}

@@ -16,9 +16,9 @@ from urllib.parse import urlsplit
 from fastapi import HTTPException
 from sqlalchemy import select
 from .models import GatewayAttempt, Payment, now
-from .finance import audit, deposited, fail, is_checkout_case, lock_case, notify
+from .finance import audit, deposited, fail, is_checkout_case, lock_case, notify, payment_kind, payment_received
 
-UNAVAILABLE = "درگاه پرداخت هنوز متصل نشده است. پس از فعال‌سازی درگاه می‌توانید پیش‌پرداخت این خرید را انجام دهید."
+UNAVAILABLE = "درگاه پرداخت هنوز متصل نشده است. پس از فعال‌سازی درگاه می‌توانید پرداخت این خرید را انجام دهید."
 
 
 @dataclass(frozen=True)
@@ -81,12 +81,14 @@ async def start_payment(db, case, submission_key, actor):
     case = lock_case(db, case.id)
     if not is_checkout_case(case): fail("این پرونده از مسیر پرداخت خرید جدید استفاده نمی‌کند.")
     if not case.checkout_snapshot.get("accepted_at") or case.checkout_snapshot.get("awaiting_consent"):
-        fail("ابتدا خلاصه خرید و شرایط اقساط را تأیید کنید.")
+        fail("ابتدا خلاصه و شرایط خرید را تأیید کنید.")
     if not isinstance(submission_key, str) or not re.fullmatch(r"[A-Za-z0-9-]{16,64}", submission_key):
         fail("شناسه تلاش پرداخت معتبر نیست.")
+    from .booking_review import passengers_before_payment
+    passengers_before_payment(db, case)
     provider = get_provider()
     if not provider.available: raise HTTPException(503, UNAVAILABLE)
-    if case.state != "awaiting_deposit" or deposited(db, case):
+    if case.state not in {"awaiting_deposit", "awaiting_payment"} or deposited(db, case):
         fail("مرحله پیش‌پرداخت این خرید بسته است.")
     if db.scalar(select(GatewayAttempt.id).where(GatewayAttempt.case_id == case.id, GatewayAttempt.status == "review").limit(1)):
         raise HTTPException(409, "یک پرداخت این سفارش نیازمند بررسی مالی است؛ پیش از پرداخت دوباره با پشتیبانی تماس بگیرید.")
@@ -141,7 +143,7 @@ async def verify_attempt(db, attempt_id, authority):
              and type(result.amount) is int and result.amount == item.amount == case.down_payment
              and result.currency == item.currency == "IRT"
              and isinstance(result.reference, str) and 1 <= len(result.reference) <= 160
-             and is_checkout_case(case) and case.state == "awaiting_deposit" and deposited(db, case) == 0)
+             and is_checkout_case(case) and case.state in {"awaiting_deposit", "awaiting_payment"} and deposited(db, case) == 0)
     duplicate = db.scalar(select(GatewayAttempt.id).where(GatewayAttempt.provider == item.provider, GatewayAttempt.reference == result.reference, GatewayAttempt.id != item.id)) if isinstance(result.reference, str) and result.reference else None
     if not valid or duplicate:
         item.status = "review"
@@ -149,7 +151,7 @@ async def verify_attempt(db, attempt_id, authority):
         audit(db, "gateway:"+provider.name, "gateway.reconciliation_required", case.id, "attempt="+item.id)
         notify(db, case, "نتیجه پرداخت نیازمند بررسی مالی است؛ از پرداخت دوباره خودداری کنید و با پشتیبانی تماس بگیرید.")
         return dict(ok=False, status="review", case_id=case.id)
-    payment = Payment(case_id=case.id, kind="deposit", amount=item.amount,
+    payment = Payment(case_id=case.id, kind=payment_kind(case), amount=item.amount,
         reference="gateway:"+item.id, status="approved", approved_at=now(), note="وصول وجه با استعلام مستقیم از درگاه تأیید شد.")
     db.add(payment); db.flush()
     item.reference = result.reference
@@ -157,7 +159,6 @@ async def verify_attempt(db, attempt_id, authority):
     item.verified_at = now()
     item.status = "verified"
     item.failure_reason = ""
-    case.state = "awaiting_guarantee"
+    payment_received(db, case)
     audit(db, "gateway:"+provider.name, "gateway.verified", case.id, "attempt="+item.id+"; payment="+payment.id)
-    notify(db, case, "پیش‌پرداخت تأیید شد. اکنون اطلاعات و تصویر چک ضمانت را بارگذاری کنید.")
     return dict(ok=True, status="verified", case_id=case.id)

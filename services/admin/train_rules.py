@@ -130,7 +130,7 @@ def public_offer(db, row, months=None):
         duration_minutes=int((end-start).total_seconds()/60), days=(end.date()-start.date()).days,
         policy={k: p.get(k) for k in ("infant_months", "child_months", "companion_years", "max_people", "infants_per_companion", "infant_seat", "private_infant_seat", "quota_exception_months", "source", "reviewed_on", "body", "finance_terms")} if valid else None,
         fare_available=fare_availability(d),
-        adult_quotes=quotes, adult_quote=quotes.get(str(months)))
+        interest_bps=p.get("interest_bps"), adult_quotes=quotes, adult_quote=quotes.get(str(months)))
     return output
 
 def counts_from(value):

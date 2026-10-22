@@ -1,4 +1,7 @@
 "use client";
+import { CheckboxFilter } from "@/components/checkbox-filter";
+import { PaymentChoiceBox, PaymentEstimate } from "@/components/payment-choice";
+import { useHomeOfferHighlight } from "@/components/use-home-offer-highlight";
 import Image from "next/image";
 import { HeroArtwork } from "@/components/hero-artwork";
 import { CompanyLogo, companyLogoUrl } from "@/components/company-logo";
@@ -10,6 +13,8 @@ import { TravelViewTracker } from "@/components/travel-view-tracker";
 import { PurchaseButton } from "@/app/account/purchase-button";
 import { RailDialog, RailIcon } from "./train-controls";
 import { TrainSearchForm } from "./train-search";
+import { cleanTrainValues } from "@/lib/search-box-filters";
+import { ManagedSearchBox, useManagedSearch } from "@/components/managed-search";
 import { PriceSummary, RouteLine, TrainDetails } from "./train-details";
 import {
   countTotal,
@@ -45,13 +50,15 @@ export function TrainBrowser({
   const router = useRouter(),
     { offers, content, today } = catalog;
   const { run } = usePurchaseGuard();
-  const [filters, setFilters] = useState(() => filtersFrom(initial)),
+  const management = useManagedSearch("train");
+  const [draftFilters, setFilters] = useState(() => filtersFrom(initial)),
     [selectedMonths, setSelectedMonths] = useState(() => filtersFrom(initial).months),
     [error, setError] = useState(""),
     [detail, setDetail] = useState<Offer | null>(null),
     [journey, setJourney] = useState<Journey | null>(null),
     [filtersOpen, setFiltersOpen] = useState(true),
     [busy, setBusy] = useState(false);
+  const filters = cleanTrainValues(management, draftFilters);
   useEffect(() => {
     const mobile = window.matchMedia("(max-width: 768px)");
     const update = () => setFiltersOpen(!mobile.matches);
@@ -67,16 +74,18 @@ export function TrainBrowser({
     setError("");
   }, [initialKey]);
   const applied = useMemo(
-    () => ({ ...filtersFrom(JSON.parse(initialKey) as Record<string, string>), months: selectedMonths }),
-    [initialKey, selectedMonths],
+    () => cleanTrainValues(management, { ...filtersFrom(JSON.parse(initialKey) as Record<string, string>), months: selectedMonths }),
+    [initialKey, selectedMonths, management.settings],
   );
-  const resultError = searchError(applied, today);
+  const resultError = searchError(applied, today, { return_date: !management.isShown("return_date") });
   const discoveryOffers = offers.filter(offer => !["closed", "sold_out"].includes(offer.availability)).map(offer => ({ id: offer.id, cardImage: discoveryImage(offer.discovery_image), title: `${offer.origin.city} به ${offer.destination.city}`, city: offer.destination.city, province: offer.destination.province, scope: "domestic" as const, featured: offer.featured, image: offer.image ? `/api/catalog/media/${offer.image}` : "", href: `/trains?${queryFor({ ...filtersFrom({}), origin: offer.origin.id, destination: offer.destination.id, date: offer.departure, months: selectedMonths })}#train-results`, description: `${offer.carrier.title} · ${offer.vehicle.title}` }));
   const regions = buildTravelRegions(discoveryOffers, directory);
   const regionId = initial.region || "";
   const activeRegion = regions.find(region => region.id === regionId);
   const showResults = hasTravelSearch(initial);
   const shown = resultError ? [] : filterOffers(regionId ? offers.filter(offer => activeRegion?.offerIds.includes(offer.id)) : offers, applied);
+  const highlightedOffer = showResults && shown.some(offer => offer.id === initial.home_offer) ? initial.home_offer : "";
+  useHomeOfferHighlight("train", highlightedOffer);
   const outbound = offers.find((o) => o.id === applied.outbound),
     returning = applied.trip === "round" && Boolean(outbound);
   const intro = content.find((c) => c.placement === "intro");
@@ -88,7 +97,7 @@ export function TrainBrowser({
   }
   function navigate(next: Filters) {
     setError("");
-    const query = queryFor(next);
+    const query = new URLSearchParams(management.cleanQuery(Object.fromEntries(queryFor(next))));
     query.set("results", "1");
     if (regionId && next.origin === applied.origin && next.destination === applied.destination && next.date === applied.date) query.set("region", regionId);
     router.push(`/trains?${query}#train-results`, { scroll: false });
@@ -192,12 +201,12 @@ export function TrainBrowser({
         </div>
       </section>
       <div className={s.container}>
-        <section
+        <ManagedSearchBox service="train"><section
           className={s.searchPanel}
           aria-label="جست‌وجوی بلیط قطار"
         >
           <TrainSearchForm catalog={catalog} filters={filters} onChange={change} onError={setError} onSubmit={navigate} />
-        </section>
+        </section></ManagedSearchBox>
         {(error || showResults && resultError) && (
           <p role="alert" className={s.error}>
             {error || resultError}
@@ -243,33 +252,7 @@ export function TrainBrowser({
         </div>
         <div className={s.resultsLayout}>
           <aside className={s.sidebar}>
-            <section className={s.installmentPanel} aria-labelledby="rail-installment-heading">
-              <div className={s.installmentHeading}>
-                <span className={s.installmentIcon} aria-hidden="true">◷</span>
-                <div><span className={s.installmentKicker}>پرداخت به سبک تو</span><h3 id="rail-installment-heading">چند ماهه بپردازی؟</h3></div>
-              </div>
-              <p>مدت دلخواهت را انتخاب کن و مبلغ قسط بلیط‌ها را ببین.</p>
-              <div className={s.installmentOptions} role="group" aria-label="مدت اقساط">
-                {installmentMonths.map((months) => (
-                  <button type="button" key={months} aria-pressed={selectedMonths === months}
-                    aria-label={`اقساط ${fa(months)} ماهه`}
-                    onClick={() => {
-                      setSelectedMonths(months);
-                      setFilters((f) => ({ ...f, months }));
-                      setJourney(null);
-                      setDetail(null);
-                      navigate({ ...applied, months });
-                    }}>
-                    <strong>{fa(months)}</strong><span>ماهه</span>
-                    {months === catalog.default_months && <small>مبنا</small>}
-                  </button>
-                ))}
-              </div>
-              <div className={s.installmentSelected} role="status" aria-live="polite">
-                <span aria-hidden="true">✓</span> قیمت‌ها با {fa(selectedMonths)} قسط ماهانه
-              </div>
-              <small className={s.installmentFootnote}>پیش‌پرداخت و جمع کل را روی هر بلیط ببین.</small>
-            </section>
+            <PaymentChoiceBox months={selectedMonths} onMonthsChange={months => { setSelectedMonths(months); setFilters(f => ({ ...f, months })); setJourney(null); setDetail(null); navigate({ ...applied, months }); }} />
             <div className={s.filters}>
             <details
               open={filtersOpen}
@@ -291,22 +274,7 @@ export function TrainBrowser({
                     ["amenity", "امکانات"],
                   ] as const
                 ).map(([key, label]) => (
-                  <label key={key}>
-                    {label}
-                    <select
-                      value={filters[key]}
-                      onChange={(e) =>
-                        setFilters((f) => ({ ...f, [key]: e.target.value }))
-                      }
-                    >
-                      <option value="">همه</option>
-                      {distinct(key).map(([value, title]) => (
-                        <option key={value} value={value}>
-                          {title}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <CheckboxFilter key={key} label={label} value={filters[key]} options={distinct(key)} onChange={value=>{const next={...filters,[key]:value};setFilters(next);navigate({...next,outbound:applied.outbound});}}/>
                 ))}
                 <label>
                   حرکت از ساعت
@@ -438,6 +406,9 @@ export function TrainBrowser({
               shown.map((o) => (
                 <article
                   key={o.id}
+                  id={`train-offer-${o.id}`}
+                  tabIndex={-1}
+                  data-highlighted={o.id === highlightedOffer || undefined}
                   className={s.card}
                   aria-label={`قطار ${o.vehicle.title} به ${o.destination.city}`}
                 >
@@ -458,7 +429,7 @@ export function TrainBrowser({
                     </span>
                   </div>
                   <div className={s.cardBody}>
-                    <div className={s.cardJourney}>
+                    <div data-ticket-journey className={s.cardJourney}>
                       <RouteLine offer={o} />
                       <div className={s.tags}>
                         <span>
@@ -476,42 +447,8 @@ export function TrainBrowser({
                           ))}
                       </div>
                     </div>
-                    <div className={s.cardPrice}>
-                      {o.adult_quote ? (
-                        <>
-                          <small>برای یک بزرگسال · یک مسیر</small>
-                          <b>جمع کل {money(o.adult_quote.total)}</b>
-                          <span>
-                            پیش‌پرداخت {money(o.adult_quote.down_payment)}
-                          </span>
-                          <strong>
-                            {money(o.adult_quote.monthly_installment)}
-                            <small>هر یک از {fa(o.adult_quote.months)} قسط</small>
-                          </strong>
-                        </>
-                      ) : (
-                        <p>
-                          {["sold_out", "closed"].includes(o.availability)
-                            ? "در حال حاضر قابل درخواست نیست"
-                            : "قیمت پس از استعلام شرایط"}
-                        </p>
-                      )}
-                      <button
-                        type="button"
-                        className={s.primary}
-                        disabled={
-                          busy ||
-                          ["sold_out", "closed"].includes(o.availability)
-                        }
-                        onClick={() => void choose(o)}
-                      >
-                        {busy
-                          ? "در حال بررسی…"
-                          : o.availability === "on_request"
-                            ? "درخواست استعلام"
-                            : "انتخاب قطار"}
-                      </button>
-                    </div>
+                    <div className={s.cardPrice}><small>برای یک بزرگسال · یک مسیر</small>{o.adult_quote && <small>قیمت نقدی بلیط: {money(o.adult_quote.principal)}</small>}<PaymentEstimate cash={o.adult_quote?.principal} interestBps={o.interest_bps} months={selectedMonths} upfront={o.adult_quote?.upfront_extras || 0} variant="ticket" action={<button type="button" className={s.primary} disabled={busy || ["sold_out","closed"].includes(o.availability)} onClick={()=>void choose(o)}>{busy?"در حال بررسی…":o.availability==="on_request"?"درخواست استعلام":"انتخاب قطار"}</button>}/></div>
+
                   </div>
                   <div className={s.cardFooter}>
                     <span>
@@ -583,7 +520,7 @@ export function TrainBrowser({
           ))}
           {journey.quote ? (
             <PriceSummary
-              quote={journey.quote}
+              quote={journey.quote} interestBps={journey.legs[0]?.offer.interest_bps}
               label={`جمع ${fa(countTotal(journey.counts))} مسافر و ${fa(journey.legs.length)} مسیر${journey.private ? " با کوپه دربست" : ""}`}
             />
           ) : (

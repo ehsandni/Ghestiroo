@@ -19,11 +19,11 @@ SECTIONS = {
         section("rooms", "اتاق و خدمات اقامت", "اتاق و خدمات پیش‌فرض را تعیین کنید؛ نرخ‌های تاریخ‌دار می‌توانند اتاق و خدمات متفاوت داشته باشند.", "room service check_in check_out amenities"),
         section("pricing", "نرخ پایه و بازه‌های قیمت", "هر ردیف نرخ، بازه تاریخ، نوع اتاق، خدمات، گروه سنی و ارز مستقل دارد. قیمت پایه را با قیمت یک پکیج تور اشتباه نگیرید.", "price currency child_bed child_no_bed infant rates"), RULES, MEDIA, PUBLISH],
     "tours": [IDENTITY,
-        section("location", "مسیر و حمل‌ونقل", "مبدأ و مقصد تور، شرکت اصلی و خدمات حمل‌ونقل پکیج را مشخص کنید.", "country province origin destination origin_airport airline direct_flight flight_included transfer flight_price"),
+        section("location", "مسیر و حمل‌ونقل", "مبدأ و مقصد تور، شرکت اصلی و خدمات حمل‌ونقل پکیج را مشخص کنید.", "country province origin destination origin_airport destination_airport airline direct_flight flight_included transfer flight_price"),
         section("schedule", "نوبت‌ها و برنامه سفر", "برای هر تاریخ یک نوبت جدا ثبت کنید. ظرفیت و مهلت درخواست متعلق به همان نوبت است؛ مراحل سفر به ترتیب ردیف‌ها هستند.", "duration nights departures itinerary"),
-        section("pricing", "قیمت و طرح پرداخت تور", "در حالت انتخابی، قیمت از جمع کامل هتل، رفت‌وبرگشت، خدمات و ویزا به دست می‌آید. همه مبالغ در یک ارز و برای هر نفر هستند.", "price_mode currency deposit_percent monthly_interest_percent default_months service_amount visa_mode visa_amount down_payment monthly_payment price price_basis price_source price_valid_until"),
+        section("pricing", "قیمت و طرح پرداخت تور", "در حالت انتخابی، قیمت از جمع کامل هتل، رفت‌وبرگشت، خدمات و ویزا به دست می‌آید. در قیمت تاریخ‌دار، هر نرخ ارز خودش را دارد؛ مبالغ برای هر نفر و کل اقامت هستند.", "price_mode currency deposit_percent monthly_interest_percent default_months service_amount visa_mode visa_amount down_payment monthly_payment price price_basis price_source price_valid_until"),
         section("transport-options", "گزینه‌های رفت‌وبرگشت", "برای هر نوبت یک یا چند رفت‌وبرگشت ثبت کنید؛ شناسه‌ها را پس از انتشار ثابت نگه دارید.", "transport_options"),
-        section("rooms", "هتل و اقامت پکیج", "هتل را از فهرست مشترک انتخاب کنید؛ نرخ کامل اقامت هر نفر را برای هر نوبت مشخص کنید.", "hotel_stars board hotels hotel_options packages"), RULES, MEDIA, PUBLISH],
+        section("rooms", "هتل و اقامت پکیج", "هتل را از فهرست مشترک انتخاب کنید؛ نرخ کامل اقامت هر نفر را برای هر نوبت مشخص کنید.", "hotel_stars board hotels hotel_options dated_rates packages"), RULES, MEDIA, PUBLISH],
     "tickets": [IDENTITY,
         section("route", "مسیر و زمان رفت", "ساعت‌ها محلی هستند؛ اگر رسیدن روز بعد است، تاریخ رسیدن را جدا وارد کنید. برای خارجی، منطقه زمانی مبدأ و مقصد اهمیت دارد.", "origin origin_country origin_airport origin_station origin_terminal destination_text destination_country destination_airport destination_station destination_terminal departure time arrival_date arrival origin_timezone destination_timezone duration_minutes stops stop_description border_crossing"),
         section("carrier", "شرکت و مشخصات بلیط", "شرکت را از فهرست انتخاب کنید تا نام و لوگوی ثبت‌شده‌اش روی بلیط نمایش داده شود.", "airline flight_number vehicle class luggage cabin_baggage train_number train_type compartment private_compartment bus_type bus_seats service_number"),
@@ -66,7 +66,7 @@ def bus_sections(fields):
     return list(groups.items())
 
 # Only presentation data needed for a preview goes into the document, never whole records.
-RELATION_KEYS = {"image", "city", "country", "timezone", "carrier", "number", "grade", "wagon", "beds", "model", "transport"}
+RELATION_KEYS = {"image", "city", "country", "airport", "timezone", "carrier", "number", "grade", "wagon", "beds", "model", "transport"}
 def editor_relations(rows):
     return {r.id: dict(title=r.title, status=r.status, kind=r.kind,
                        **{k:v for k,v in r.details.items() if k in RELATION_KEYS}) for r in rows}

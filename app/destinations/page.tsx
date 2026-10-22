@@ -1,11 +1,26 @@
 import Link from "next/link";
+import { loadTravelDirectory } from "@/lib/travel-directory";
+import { DestinationPhoto } from "@/components/destination-photo";
+import s from "./page.module.css";
 
-const destinations = [
-  ["آنتالیا", "ساحل، اقامت و تفریح", "انتخابی برای سفر آرام و آفتابی."],
-  ["استانبول", "شهر، خوراک و خرید", "برای کسانی که ریتم یک شهر زنده را دوست دارند."],
-  ["کیش", "دریا و استراحت کوتاه", "یک گزینه نزدیک برای یک تعطیلات جمع‌وجور."]
-];
-
-export default function DestinationsPage() {
-  return <section className="page-section"><div className="container page-heading"><span className="eyebrow">مقصدها</span><h1>مقصد مناسب حال‌وهوای سفرت را پیدا کن</h1><p>این صفحه فعلاً نمونه‌ای از تجربهٔ عمومی سایت است؛ موجودی، تاریخ و قیمت نهایی در اتصال به داشبورد شما جایگزین می‌شود.</p></div><div className="container destination-grid">{destinations.map(([name, type, copy], index) => <article className={`destination-card destination-${index + 1}`} key={name}><span>{type}</span><h2>{name}</h2><p>{copy}</p><Link href="/tours" className="text-link">دیدن تور ها ←</Link></article>)}</div></section>;
+export default async function DestinationsPage() {
+  const directory = await loadTravelDirectory();
+  return <section className="page-section"><div className="container">
+    <header className={s.heading}><span className="eyebrow">مقصدهای سفر</span><h1>مقصد بعدی‌ات را پیدا کن</h1><p>با شهرها آشنا شو و سفر دلخواهت را انتخاب کن.</p></header>
+    {directory.countries.map(country => {
+      const cities = directory.cities.filter(city => city.country === country.id);
+      if (!cities.length) return null;
+      return <section className={s.country} key={country.id} aria-labelledby={`country-${country.id}`}>
+        <h2 id={`country-${country.id}`}>{country.flagImage && <img src={country.flagImage} alt={`پرچم ${country.name}`} />}{country.name}</h2>
+        <div className={s.grid}>{cities.map(city => <article className={s.card} key={city.id}>
+          <div className={s.photo}><DestinationPhoto key={city.image} src={city.image} alt={city.imageAlt || city.name} />{city.featured && <span>شهر محبوب</span>}</div>
+          <div className={s.body}><h3>{city.name}</h3>{city.summary && <p>{city.summary}</p>}
+            {city.body && <details><summary>دربارهٔ {city.name}</summary><p className={s.prose}>{city.body}</p></details>}
+            <Link href={`/tours?destination=${encodeURIComponent(city.name)}#tour-results`}>دیدن سفرهای {city.name} <span aria-hidden="true">←</span></Link>
+          </div>
+        </article>)}</div>
+      </section>;
+    })}
+    {!directory.cities.length && <p className={s.empty}>مقصدهای سفر پس از انتشار در اینجا نمایش داده می‌شوند.</p>}
+  </div></section>;
 }

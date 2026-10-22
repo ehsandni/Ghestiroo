@@ -1,6 +1,9 @@
+import { observeHomeSearch, homeSearchQuery } from "../home-inline-search";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { FlightSearchPage } from "./search.page";
+
+test.beforeEach(({ page }) => observeHomeSearch(page));
 
 function controls(page: Page) {
   const search = page.getByRole("region", { name: "جست‌وجوی سفر", exact: true });
@@ -78,8 +81,8 @@ test("domestic round trip survives scope and service changes and reaches real fl
   await expectDate(c.flight, "تاریخ برگشت", "2030-01-15");
   await expect(page).toHaveURL(/\/home$/);
   await c.submit.click();
-  await expect(page).toHaveURL(/\/flights\?/);
-  expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({
+  await homeSearchQuery(page);
+  expect(Object.fromEntries((await homeSearchQuery(page)))).toMatchObject({
     scope: "domestic", origin: "تهران", destination: "شیراز", departure: "2030-01-10",
     return_date: "2030-01-15", trip_type: "round-trip", adults: "1", children: "0", infants: "0", months: "6"
   });
@@ -104,8 +107,8 @@ test("international handoff includes passengers and omits a cleared return date"
   await c.tabs.getByRole("tab", { name: "پرواز", exact: true }).click();
   await expect(c.picker).toHaveAccessibleName(/۲ بزرگسال.*۱ کودک.*۱ نوزاد/);
   await c.submit.click();
-  await expect(page).toHaveURL(/\/flights\?/);
-  const query = new URL(page.url()).searchParams;
+  await homeSearchQuery(page);
+  const query = (await homeSearchQuery(page));
   expect(Object.fromEntries(query)).toMatchObject({
     scope: "international", origin: "تهران", destination: "استانبول", departure: "2030-01-10",
     trip_type: "one-way", adults: "2", children: "1", infants: "1", travelers: "4", months: "6"

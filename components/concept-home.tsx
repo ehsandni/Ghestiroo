@@ -3,8 +3,6 @@ import Link from "next/link";
 import { FooterContent } from "./site-footer";
 import { hotelSamples, travelArticles, travelServices } from "@/lib/travel-content";
 import { ConceptSearch, ConceptViewTracker, TrackedLink } from "./concept-interactions";
-import { HomeTourBrowser } from "./home-tour-browser";
-import { HomeHotelBrowser } from "./home-hotel-browser";
 import type { HomeServiceSearchData } from "@/lib/home-service-search";
 import styles from "./concept-home.module.css";
 
@@ -46,9 +44,29 @@ function SectionTitle({ eyebrow, title, description }: { eyebrow: string; title?
   return <div className={styles.sectionTitle}><span>{eyebrow}</span>{title ? <h2>{title}</h2> : null}{description ? <p>{description}</p> : null}</div>;
 }
 
+function TrustSymbol({ step }: { step: 1 | 2 | 3 }) {
+  return <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {step === 1 ? <><circle cx="16" cy="16" r="11" /><path d="m20.5 11.5-3 6-6 3 3-6 6-3Z" /><path d="M16 3v2m0 22v2M3 16h2m22 0h2" /></>
+      : step === 2 ? <><rect x="6" y="5" width="20" height="23" rx="4" /><path d="M11 11h10M11 16h5m-4 6 3 3 6-7M12 3v4m8-4v4" /></>
+      : <><path d="M6 18v-3a10 10 0 0 1 20 0v3M6 16H4v8h5v-8H6Zm20 0h2v8h-5v-8h3Zm0 8c0 4-4 5-8 5" /><path d="M15 29h3" /></>}
+  </svg>;
+}
+
 export function ConceptHome({ variant, preview = true, serviceSearch }: { variant: HomeVisualVariant; preview?: boolean; serviceSearch?: HomeServiceSearchData }) {
   const meta = variantMeta[variant];
   const alternate = variant === "premium-vibrant" ? "luxury-minimal" : "premium-vibrant";
+
+  const trustRail = (<section className={`${styles.container} ${styles.trustRail}`} aria-label="اصول اعتماد قسطی روو">
+          <article><span aria-hidden="true">{preview ? "۰۱" : <TrustSymbol step={1} />}</span>{!preview && <small className={styles.trustStep} aria-hidden="true">۰۱</small>}<div><strong>اول، انتخاب آگاهانه</strong><p>جزئیات سفر را پیش از تصمیم مقایسه می‌کنی.</p></div></article>
+          <article><span aria-hidden="true">{preview ? "۰۲" : <TrustSymbol step={2} />}</span>{!preview && <small className={styles.trustStep} aria-hidden="true">۰۲</small>}<div><strong>بعد، پرداخت شفاف</strong><p>پیش‌پرداخت و اقساط پنهان نمی‌مانند.</p></div></article>
+          <article><span aria-hidden="true">{preview ? "۰۳" : <TrustSymbol step={3} />}</span>{!preview && <small className={styles.trustStep} aria-hidden="true">۰۳</small>}<div><strong>تا سفر، همراه تو</strong><p>مسیر رزرو و مدارک قابل پیگیری می‌ماند.</p></div></article>
+        </section>);
+  const destinationSection = (<section data-home-destination-mosaic className={`${styles.section} ${styles.ambientSection}`}>
+          <div className={styles.container}>
+            <div className={styles.sectionHeader}><SectionTitle eyebrow="کجا می‌خواهی بروی؟" /><Link href="/destinations">همهٔ مقصدها ←</Link></div>
+            <div className={styles.destinationGrid}>{destinations.map((destination, index) => <Link className={`${styles.destinationCard} ${index === 0 ? styles.destinationLead : ""}`} href={`/tours?destination=${encodeURIComponent(destination.name)}`} key={destination.name}><Image quality={95} loading="lazy" alt={`نمایی از ${destination.name}`} fill sizes={index === 0 ? "(max-width: 760px) 100vw, 50vw" : "(max-width: 760px) 100vw, 25vw"} src={preview ? destination.image : destination.image.replace(".png", ".webp")} /><span className={styles.imageShade} /><div><small>{destination.country}</small><strong>{destination.name}</strong><p>{destination.note}</p><b>مشاهدهٔ سفرها ←</b></div></Link>)}</div>
+          </div>
+        </section>);
 
   return (
     <div className={styles.page} data-concept-home data-public-home={!preview || undefined} data-visual-theme={variant}>
@@ -80,29 +98,18 @@ export function ConceptHome({ variant, preview = true, serviceSearch }: { varian
         </section>
 
         <div className={`${styles.container} ${styles.searchWrap}`}><ConceptSearch variant={variant} /></div>
-        </> : <ConceptSearch variant={variant} showScopeSelector withHero serviceSearch={serviceSearch} />}
+        </> : <ConceptSearch variant={variant} showScopeSelector withHero serviceSearch={serviceSearch} beforeResults={<>{destinationSection}{trustRail}</>} />}
 
-        <section className={`${styles.container} ${styles.trustRail}`} aria-label="اصول اعتماد قسطی روو">
-          <article><span>۰۱</span><div><strong>اول، انتخاب آگاهانه</strong><p>جزئیات سفر را پیش از تصمیم مقایسه می‌کنی.</p></div></article>
-          <article><span>۰۲</span><div><strong>بعد، پرداخت شفاف</strong><p>پیش‌پرداخت و اقساط پنهان نمی‌مانند.</p></div></article>
-          <article><span>۰۳</span><div><strong>تا سفر، همراه تو</strong><p>مسیر رزرو و مدارک قابل پیگیری می‌ماند.</p></div></article>
-        </section>
+        {preview && <>{trustRail}{destinationSection}</>}
 
-        <section className={`${styles.section} ${styles.ambientSection}`}>
-          <div className={styles.container}>
-            <div className={styles.sectionHeader}><SectionTitle eyebrow="کجا می‌خواهی بروی؟" /><Link href="/destinations">همهٔ مقصدها ←</Link></div>
-            <div className={styles.destinationGrid}>{destinations.map((destination, index) => <Link className={`${styles.destinationCard} ${index === 0 ? styles.destinationLead : ""}`} href={`/tours?destination=${encodeURIComponent(destination.name)}`} key={destination.name}><Image quality={95} loading="lazy" alt={`نمایی از ${destination.name}`} fill sizes={index === 0 ? "(max-width: 760px) 100vw, 50vw" : "(max-width: 760px) 100vw, 25vw"} src={preview ? destination.image : destination.image.replace(".png", ".webp")} /><span className={styles.imageShade} /><div><small>{destination.country}</small><strong>{destination.name}</strong><p>{destination.note}</p><b>مشاهدهٔ سفرها ←</b></div></Link>)}</div>
-          </div>
-        </section>
-
-        <section className={`${styles.section} ${styles.tourSection}`} id="featured-tours">
+        {preview && <section className={`${styles.section} ${styles.tourSection}`} id="featured-tours">
           <div className={styles.container}>
             <div className={styles.sectionHeader}><SectionTitle eyebrow="پکیج‌های منتخب" /><Link href="/tours">مشاهدهٔ همهٔ تورها ←</Link></div>
             {preview ? (
             <div className={styles.tourGrid}>{tours.map((tour, index) => <article className={`${styles.tourCard} ${index === 0 ? styles.featuredTour : ""}`} key={tour.title}><div className={styles.tourImage}><Image quality={95} loading="lazy" alt={tour.title} fill sizes="(max-width: 760px) 100vw, 33vw" src={tour.image} /><span>{index === 0 ? "پیشنهاد طراحی" : "پکیج کامل"}</span></div><div className={styles.tourBody}><small>{tour.destination}</small><h3>{tour.title}</h3><p>{tour.duration} · {tour.hotel}</p><ul><li>پرواز</li><li>هتل</li><li>ترانسفر</li><li>بیمه</li></ul><div className={styles.priceGrid}><div><span>قیمت کل</span><strong>{tour.total} <small>تومان</small></strong></div><div><span>نمونهٔ پرداخت ماهانه</span><strong>{tour.monthly} <small>تومان</small></strong></div></div><TrackedLink className={styles.cardAction} event="tour_card_opened" href="/tours" variant={variant}>مشاهدهٔ جزئیات <span aria-hidden="true">←</span></TrackedLink></div></article>)}</div>
-            ) : <HomeTourBrowser variant={variant} />}
+            ) : null}
           </div>
-        </section>
+        </section>}
 
         {preview ? <section className={`${styles.section} ${styles.budgetSection}`}>
           <div className={`${styles.container} ${styles.budgetLayout}`}>
@@ -111,12 +118,12 @@ export function ConceptHome({ variant, preview = true, serviceSearch }: { varian
           </div>
         </section> : null}
 
-        <section className={`${styles.section} ${styles.hotelSection}`} id="featured-hotels">
+        {preview && <section className={`${styles.section} ${styles.hotelSection}`} id="featured-hotels">
           <div className={styles.container}>
             <div className={styles.sectionHeader}><SectionTitle eyebrow="اقامت در مقصد" title={preview ? "هتل را مستقل یا داخل پکیج ببین" : undefined} description={preview ? "موقعیت، سطح هتل و نوع اقامت پیش از استعلام ظرفیت روشن است." : undefined} /><Link href="/hotels">همهٔ هتل‌ها ←</Link></div>
-            {preview ? <div className={styles.hotelGrid}>{hotelSamples.slice(0, 3).map((hotel, index) => <article className={styles.hotelCard} key={hotel.name}><div className={styles.hotelImage}><Image quality={95} loading="lazy" alt={`هتل نمونه در ${hotel.city}`} fill sizes="(max-width: 760px) 100vw, 33vw" src={destinations[index].image} /></div><div><small>{hotel.city}، {hotel.country}</small><h3 dir="ltr">{hotel.name}</h3><p>{hotel.feature}</p><footer><span>{hotel.stars} ستاره</span><strong>{hotel.price}</strong></footer><Link href="/hotels">بررسی هتل ←</Link></div></article>)}</div> : <HomeHotelBrowser />}
+            {preview ? <div className={styles.hotelGrid}>{hotelSamples.slice(0, 3).map((hotel, index) => <article className={styles.hotelCard} key={hotel.name}><div className={styles.hotelImage}><Image quality={95} loading="lazy" alt={`هتل نمونه در ${hotel.city}`} fill sizes="(max-width: 760px) 100vw, 33vw" src={destinations[index].image} /></div><div><small>{hotel.city}، {hotel.country}</small><h3 dir="ltr">{hotel.name}</h3><p>{hotel.feature}</p><footer><span>{hotel.stars} ستاره</span><strong>{hotel.price}</strong></footer><Link href="/hotels">بررسی هتل ←</Link></div></article>)}</div> : null}
           </div>
-        </section>
+        </section>}
 
         <section className={`${styles.section} ${styles.installmentSection}`}>
           <div className={`${styles.container} ${styles.installmentLayout}`}>

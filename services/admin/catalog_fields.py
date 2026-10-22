@@ -12,7 +12,7 @@ PROTECTED = {"title", "status", "external_id", "price", "currency", "scope", "tr
 
 
 def protected(field):
-    return field["key"] in PROTECTED or field.get("rail_core") or field.get("required") or field.get("publish_required") or field["type"] in {"relation", "multirelation", "repeat"}
+    return field["key"] in PROTECTED or field.get("geo_core") or field.get("rail_core") or field.get("required") or field.get("publish_required") or bool(field.get("required_when")) or field["type"] in {"relation", "multirelation", "repeat"}
 
 
 def definitions(db, kind):
@@ -38,7 +38,19 @@ def public_details(db, kind, details, rows=None):
     rows = definitions(db, kind) if rows is None else rows
     permitted_custom = {row.key for row in rows if row.active and row.public and row.field_type != "builtin"}
     disabled = {row.key for row in rows if not row.active}
-    return {key: value for key, value in details.items() if key not in {"internal_note", "price_source"} and key not in disabled and (not key.startswith("custom_") or key in permitted_custom)}
+    if kind in {"countries", "destinations"}:
+        disabled -= {field["key"] for field in CATALOG[kind]["fields"] if field.get("geo_core")}
+    result = {key: value for key, value in details.items() if key not in {"internal_note", "price_source"} and key not in disabled and (not key.startswith("custom_") or key in permitted_custom)}
+    return without_room_inventory(result) if kind == "hotels" else result
+
+
+def without_room_inventory(value):
+    """Keep stock private without altering the admin's stored room tariffs."""
+    if isinstance(value, dict):
+        return {key: without_room_inventory(item) for key, item in value.items() if key != "rooms_available"}
+    if isinstance(value, list):
+        return [without_room_inventory(item) for item in value]
+    return value
 
 
 def save_field(db, user, kind, data):

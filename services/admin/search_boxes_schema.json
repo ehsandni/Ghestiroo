@@ -1,0 +1,454 @@
+{
+  "pages": {
+    "home": {
+      "title": "صفحه خانه",
+      "path": "/home",
+      "services": [
+        "smart",
+        "tour",
+        "flight",
+        "train",
+        "bus",
+        "hotel",
+        "visa"
+      ]
+    },
+    "tours": {
+      "title": "صفحه تور",
+      "path": "/tours",
+      "services": [
+        "tour"
+      ]
+    },
+    "flights": {
+      "title": "صفحه پرواز",
+      "path": "/flights",
+      "services": [
+        "flight"
+      ]
+    },
+    "trains": {
+      "title": "صفحه قطار",
+      "path": "/trains",
+      "services": [
+        "train"
+      ]
+    },
+    "buses": {
+      "title": "صفحه اتوبوس",
+      "path": "/buses",
+      "services": [
+        "bus"
+      ]
+    },
+    "hotels": {
+      "title": "صفحه هتل",
+      "path": "/hotels",
+      "services": [
+        "hotel"
+      ]
+    },
+    "visas": {
+      "title": "صفحه ویزا",
+      "path": "/visas",
+      "services": [
+        "visa"
+      ]
+    }
+  },
+  "names": {
+    "smart": "جست‌وجوی هوشمند",
+    "tour": "تور",
+    "flight": "پرواز",
+    "train": "قطار",
+    "bus": "اتوبوس",
+    "hotel": "هتل",
+    "visa": "ویزا"
+  },
+  "services": {
+    "tour": [
+      [
+        "heading",
+        "عنوان جست‌وجو",
+        "meta"
+      ],
+      [
+        "scope.all",
+        "همه تورها",
+        "scope"
+      ],
+      [
+        "scope.international",
+        "تور خارجی",
+        "scope"
+      ],
+      [
+        "scope.domestic",
+        "تور داخلی",
+        "scope"
+      ],
+      [
+        "origin",
+        "مبدأ",
+        "field"
+      ],
+      [
+        "destination",
+        "مقصد",
+        "field"
+      ],
+      [
+        "dates",
+        "بازه تاریخ سفر",
+        "field"
+      ],
+      [
+        "passengers",
+        "مسافران",
+        "field"
+      ],
+      [
+        "submit",
+        "دکمه جست‌وجو",
+        "action"
+      ],
+      [
+        "advanced",
+        "فیلترهای بیشتر",
+        "group"
+      ],
+      [
+        "stars",
+        "درجه هتل",
+        "field"
+      ],
+      [
+        "board",
+        "خدمات هتل",
+        "field"
+      ],
+      [
+        "duration",
+        "مدت سفر",
+        "field"
+      ],
+      [
+        "transport",
+        "شیوه سفر",
+        "field"
+      ],
+      [
+        "available",
+        "نوبت قابل درخواست",
+        "option"
+      ],
+      [
+        "priced",
+        "قیمت مشخص",
+        "option"
+      ],
+      [
+        "featured",
+        "پیشنهادهای منتخب",
+        "option"
+      ],
+      [
+        "direct",
+        "پرواز مستقیم",
+        "option"
+      ]
+    ],
+    "flight": [
+      [
+        "heading",
+        "عنوان جست‌وجو",
+        "meta"
+      ],
+      [
+        "scope.domestic",
+        "پرواز داخلی",
+        "scope"
+      ],
+      [
+        "scope.international",
+        "پرواز خارجی",
+        "scope"
+      ],
+      [
+        "trip.one",
+        "یک‌طرفه",
+        "option"
+      ],
+      [
+        "trip.round",
+        "رفت‌وبرگشت",
+        "option"
+      ],
+      [
+        "payment_note",
+        "توضیح پرداخت",
+        "meta"
+      ],
+      [
+        "origin",
+        "مبدأ",
+        "field"
+      ],
+      [
+        "swap",
+        "جابه‌جایی مبدأ و مقصد",
+        "swap"
+      ],
+      [
+        "destination",
+        "مقصد",
+        "field"
+      ],
+      [
+        "departure",
+        "تاریخ رفت",
+        "field"
+      ],
+      [
+        "return_date",
+        "تاریخ برگشت",
+        "field"
+      ],
+      [
+        "passengers",
+        "مسافران",
+        "field"
+      ],
+      [
+        "submit",
+        "دکمه جست‌وجو",
+        "action"
+      ]
+    ],
+    "train": [
+      [
+        "heading",
+        "عنوان جست‌وجو",
+        "meta"
+      ],
+      [
+        "quota",
+        "سهمیه مسافران",
+        "group"
+      ],
+      [
+        "trip.one",
+        "یک‌طرفه",
+        "option"
+      ],
+      [
+        "trip.round",
+        "رفت‌وبرگشت",
+        "option"
+      ],
+      [
+        "private",
+        "کوپه دربست",
+        "option"
+      ],
+      [
+        "payment_note",
+        "توضیح پرداخت",
+        "meta"
+      ],
+      [
+        "origin",
+        "مبدأ",
+        "field"
+      ],
+      [
+        "swap",
+        "جابه‌جایی مبدأ و مقصد",
+        "swap"
+      ],
+      [
+        "destination",
+        "مقصد",
+        "field"
+      ],
+      [
+        "departure",
+        "تاریخ رفت",
+        "field"
+      ],
+      [
+        "return_date",
+        "تاریخ برگشت",
+        "field"
+      ],
+      [
+        "passengers",
+        "مسافران",
+        "field"
+      ],
+      [
+        "submit",
+        "دکمه جست‌وجو",
+        "action"
+      ]
+    ],
+    "bus": [
+      [
+        "heading",
+        "عنوان جست‌وجو",
+        "meta"
+      ],
+      [
+        "scope.domestic",
+        "اتوبوس داخلی",
+        "scope"
+      ],
+      [
+        "scope.international",
+        "اتوبوس خارجی",
+        "scope"
+      ],
+      [
+        "trip.one",
+        "یک‌طرفه",
+        "option"
+      ],
+      [
+        "trip.round",
+        "رفت‌وبرگشت",
+        "option"
+      ],
+      [
+        "payment_note",
+        "توضیح پرداخت",
+        "meta"
+      ],
+      [
+        "origin",
+        "مبدأ",
+        "field"
+      ],
+      [
+        "swap",
+        "جابه‌جایی مبدأ و مقصد",
+        "swap"
+      ],
+      [
+        "destination",
+        "مقصد",
+        "field"
+      ],
+      [
+        "departure",
+        "تاریخ رفت",
+        "field"
+      ],
+      [
+        "return_date",
+        "تاریخ برگشت",
+        "field"
+      ],
+      [
+        "passengers",
+        "مسافران",
+        "field"
+      ],
+      [
+        "submit",
+        "دکمه جست‌وجو",
+        "action"
+      ]
+    ],
+    "hotel": [
+      [
+        "heading",
+        "عنوان جست‌وجو",
+        "meta"
+      ],
+      [
+        "scope.domestic",
+        "هتل داخلی",
+        "scope"
+      ],
+      [
+        "scope.international",
+        "هتل خارجی",
+        "scope"
+      ],
+      [
+        "payment_note",
+        "توضیح پرداخت",
+        "meta"
+      ],
+      [
+        "destination",
+        "مقصد اقامت",
+        "field"
+      ],
+      [
+        "checkin",
+        "تاریخ ورود",
+        "field"
+      ],
+      [
+        "checkout",
+        "تاریخ خروج",
+        "field"
+      ],
+      [
+        "guests",
+        "تعداد اتاق و مهمان",
+        "field"
+      ],
+      [
+        "submit",
+        "دکمه جست‌وجو",
+        "action"
+      ]
+    ],
+    "visa": [
+      [
+        "heading",
+        "عنوان جست‌وجو",
+        "meta"
+      ],
+      [
+        "country",
+        "کشور",
+        "field"
+      ],
+      [
+        "visa_type",
+        "نوع ویزا",
+        "field"
+      ],
+      [
+        "query",
+        "نام یا عبارت جست‌وجو",
+        "field"
+      ],
+      [
+        "submit",
+        "دکمه جست‌وجو",
+        "action"
+      ]
+    ],
+    "smart": [
+      [
+        "query",
+        "شرح سفر",
+        "field"
+      ],
+      [
+        "suggestions",
+        "پیشنهادهای آماده",
+        "group"
+      ],
+      [
+        "submit",
+        "دکمه جست‌وجو",
+        "action"
+      ]
+    ]
+  }
+}

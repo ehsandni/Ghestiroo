@@ -4,18 +4,20 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { hotelQuery, initialHotelFilters, type HotelScope, type HotelStay } from "@/app/hotels/hotel-model";
 import { HotelSearchForm } from "@/app/hotels/hotel-search-form";
+import { useManagedSearch } from "./managed-search";
 import type { HomeHotelSearchData } from "@/lib/home-stay-search";
 
-function ScopedHotelSearch({ scope, data, onStart, onSearch }: {
-  scope: HotelScope; data: HomeHotelSearchData; onStart?: () => void; onSearch?: (href: string) => void;
+function ScopedHotelSearch({ scope, data, onStart, onSearch, onNavigate }: {
+  scope: HotelScope; data: HomeHotelSearchData; onStart?: () => void; onSearch?: (href: string) => void; onNavigate?: (href: string) => void;
 }) {
   const router = useRouter();
+  const management = useManagedSearch("hotel");
   const [filters, setFilters] = useState(() => initialHotelFilters({ scope }));
   const [pending, startTransition] = useTransition();
   function search(stay: HotelStay) {
-    const href = `/hotels?${hotelQuery(filters, stay)}#hotel-results`;
+    const href = management.cleanHref(`/hotels?${hotelQuery(filters, stay)}#hotel-results`);
     onSearch?.(href);
-    startTransition(() => router.push(href));
+    startTransition(() => onNavigate ? onNavigate(href) : router.push(href));
   }
   return <div onFocus={onStart}>
     <HotelSearchForm embedded filters={filters} options={data.optionsByScope[scope]} stay={data.stay} today={data.today}
@@ -24,10 +26,10 @@ function ScopedHotelSearch({ scope, data, onStart, onSearch }: {
   </div>;
 }
 
-export function HomeHotelSearch({ scope, data, onStart, onSearch }: {
-  scope: HotelScope; data: HomeHotelSearchData; onStart?: () => void; onSearch?: (href: string) => void;
+export function HomeHotelSearch({ scope, data, onStart, onSearch, onNavigate }: {
+  scope: HotelScope; data: HomeHotelSearchData; onStart?: () => void; onSearch?: (href: string) => void; onNavigate?: (href: string) => void;
 }) {
   return <>{(["domestic", "international"] as const).map(value => <div key={value} hidden={scope !== value}>
-    <ScopedHotelSearch scope={value} data={data} onStart={onStart} onSearch={onSearch} />
+    <ScopedHotelSearch scope={value} data={data} onStart={onStart} onSearch={onSearch} onNavigate={onNavigate} />
   </div>)}</>;
 }

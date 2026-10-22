@@ -109,7 +109,7 @@ export default async function DashboardPage({ searchParams }: {
           </aside>
           <div className={styles.content}>
             <header className={styles.heading}>
-              <div><span className={styles.eyebrow}>فضای شخصی سفر شما</span><h1>{activeSection === "installments" ? "اقساط من" : activeSection === "unpaid" ? "پرداخت‌نشده‌ها" : activeSection === "orders" ? "خریدهای قبلی" : "سفرهای من"}</h1><p>{activeSection === "installments" ? "سررسیدها، پرداخت ماهانه و رسیدهای شما؛ در یک نگاه." : activeSection === "unpaid" ? "پیش‌پرداخت، بارگذاری چک و پیگیری تأیید کارشناس؛ قدم‌به‌قدم." : "سفارش‌ها، خریدها و اقساط؛ همه در یک نگاه."}</p></div>
+              <div><span className={styles.eyebrow}>فضای شخصی سفر شما</span><h1>{activeSection === "installments" ? "اقساط من" : activeSection === "unpaid" ? "پرداخت‌نشده‌ها" : activeSection === "orders" ? "خریدهای قبلی" : "سفرهای من"}</h1><p>{activeSection === "installments" ? "سررسیدها، پرداخت ماهانه و رسیدهای شما؛ در یک نگاه." : activeSection === "unpaid" ? "پرداخت خرید نقدی یا اقساطی و پیگیری تأیید کارشناس؛ قدم‌به‌قدم." : "سفارش‌ها، خریدها و اقساط؛ همه در یک نگاه."}</p></div>
               <Link className={styles.outlineButton} href="/tours"><DashboardIcon name="plus" />یک سفر تازه</Link>
             </header>
             {!financialSection && <section className={styles.hero} aria-labelledby="journey-heading">

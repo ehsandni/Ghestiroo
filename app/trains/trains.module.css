@@ -1420,3 +1420,14 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Keep equal outer margins while giving payment controls a comfortable sidebar. */
+.container {max-width:1424px;padding-inline:32px;}
+.resultsLayout {grid-template-columns:292px minmax(0,1fr);gap:28px;}
+.cardBody {grid-template-columns:minmax(0,1fr);gap:20px;}
+.cardBody .cardPrice {display:flex;flex-direction:column;padding:0;border:0;text-align:start;min-width:0;width:100%;}
+.cardPrice>small {display:block;margin-bottom:12px;}
+@media(max-width:1100px){.resultsLayout{grid-template-columns:270px minmax(0,1fr);gap:20px;}}
+@media(max-width:900px){.resultsLayout{grid-template-columns:minmax(0,1fr);}}
+@media(max-width:600px){.container{padding-inline:16px;}.cardBody{grid-template-columns:minmax(0,1fr);}}
+.card[data-highlighted=true] { border-color:#b5164d; box-shadow:0 0 0 3px #b5164d18; scroll-margin-top:110px; }

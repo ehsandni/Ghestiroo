@@ -3,6 +3,7 @@ from .finance import is_checkout_case
 
 
 def finance_facts(case):
+    if case.payment_mode == "cash": return [("قیمت نقدی خدمت", case.total), ("سود خرید", 0), ("مبلغ نهایی خرید", case.total)]
     if not is_checkout_case(case):
         return [("قیمت خدمت", case.total), ("هزینه اقساط", case.fee), ("کل تعهد", case.total+case.fee)]
     quote = (case.checkout_snapshot or {}).get("quote", {})
@@ -62,6 +63,13 @@ def service_details(case):
             ("ساعت رفت", transport.get("outbound_time")), ("شرکت برگشت", transport.get("return_carrier")),
             ("شماره برگشت", transport.get("return_number")), ("ساعت برگشت", transport.get("return_time"))])
         section("اقامت تور", [("هتل", hotel.get("title")), ("اتاق", hotel.get("room")), ("خدمات", hotel.get("board")), ("شب", hotel.get("nights"))])
+        if tour.get("mode") == "dated":
+            def mixed(parts): return " + ".join(str(p["amount"])+" "+p["currency"] for p in parts)
+            prices = [("قیمت اصلی پکیج", mixed(tour["components"]))]
+            prices += [(str(line["count"])+" × "+line["label"], mixed(line["total"])) for line in tour["lines"]]
+            prices += [("نرخ هر "+key+" به تومان", value["rate"]) for key,value in tour.get("exchange_rates",{}).items() if key != "IRT"]
+            prices += [("معادل پایه به تومان", (tour.get("settlement") or {}).get("cash"))]
+            section("تعرفه مسافران و نرخ ارز هنگام خرید", prices)
     if snapshot.get("hotel"):
         hotel = snapshot["hotel"]
         room, stay = hotel.get("room", {}), hotel.get("stay", {})

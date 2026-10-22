@@ -16,6 +16,12 @@ document.querySelectorAll('[data-catalog-kind="tickets"]').forEach(form => {
     form.querySelector('[data-flight-payment-note]').hidden = !flight;
     form.querySelector('[data-flight-currency-error]').hidden = !invalid;
     form.elements.price.readOnly = flight;
+    const rawCash = form.elements.cash_price?.value || '';
+    if (flight && rawCash && !/^\d+$/.test(rawCash)) {
+      form.querySelector('[data-flight-total]').textContent = 'قیمت نقدی را به صورت عدد صحیح وارد کنید.';
+      form.elements.price.value = '';
+      return;
+    }
     const flexible = flight && amount('cash_price') > 0;
     form.elements.down_payment.readOnly = flexible;
     form.elements.monthly_installment.readOnly = flexible;

@@ -64,7 +64,7 @@ def plans_for(row, details, nights, rooms):
     for months in INSTALLMENT_MONTHS:
         quote = installment_quote(cash, deposit*100, interest*100, months=months)
         if not quote["down_payment"] or not quote["monthly_installment"]: fail("مبلغ اقساط معتبر نیست.")
-        result.append(quote)
+        result.append({**quote, "interest_bps": interest * 100})
     return result
 
 def public_rooms(details, stay):
@@ -73,7 +73,8 @@ def public_rooms(details, stay):
         try:
             start, end = calendar(row.get("starts")), calendar(row.get("ends"))
             if end <= today(): continue
-            if stay["checkin"] and (stay["checkin"] < start.isoformat() or stay["checkout"] > end.isoformat()): continue
+            if stay["checkin"] and not start.isoformat() <= stay["checkin"] < end.isoformat(): continue
+            if stay["checkout"] and not start.isoformat() < stay["checkout"] <= end.isoformat(): continue
             if row.get("occupancy", 0)*stay["rooms"] < stay["guests"]: continue
             state = row.get("availability")
             enough = state == "on_request" or (state == "available" and row.get("rooms_available", 0) >= stay["rooms"])

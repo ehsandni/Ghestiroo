@@ -1,6 +1,27 @@
 {% extends 'base.html' %}
-{% block styles %}<link rel="stylesheet" href="/admin/static/imports.css?v={{ asset_versions['imports.css'] }}">{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/admin/static/imports.css?v={{ asset_versions['imports.css'] }}"><script src="/admin/static/tour-import.js?v={{ asset_versions['tour-import.js'] }}" defer></script>{% endblock %}
 {% block content %}
+<section class="panel hotel-import">
+  <div class="section-heading"><h1>قیمت هتل و پرواز یک تور</h1><a class="button" href="/admin/imports/tour-prices/template">دانلود قالب قیمت تاریخ‌دار</a></div>
+  <form method="post" action="/admin/imports/tour-prices/preview" enctype="multipart/form-data" class="form-grid">{{ token() }}
+    <label>تور موجود<select name="tour_id" required><option value="">انتخاب تور…</option>{% for tour in tours %}<option value="{{ tour.id }}" {% if selected_tour==tour.id %}selected{% endif %}>{{ tour.title }}</option>{% endfor %}</select></label>
+    <label>فایل قیمت هتل‌ها<input type="file" name="file" accept=".xlsx" required></label><button class="button primary">بررسی قیمت‌ها</button>
+  </form>
+  {% if tour_import_error %}<div class="import-error" role="alert" data-tour-import-error><b>قیمت‌ها هنوز ثبت نشده‌اند</b><p>{{ tour_import_error }}</p></div>{% endif %}
+  <div class="import-steps"><span>۱. انتخاب تور و فایل</span><span>۲. بررسی نرخ‌ها و هشدارها</span><span>۳. تأیید و ثبت نهایی</span></div>
+  <p class="hint">نرخ هر نفر برای تمام شب‌های تور است. تعداد شب اقامت را در تعریف تور ← نوبت‌ها و برنامه سفر وارد کنید. تاریخ جدید با وضعیت «نیازمند استعلام» ساخته می‌شود؛ ظرفیت و وضعیت تاریخ‌های قبلی تغییر نمی‌کند. نام هتل باید قبلاً ثبت شده باشد.</p>
+  <details><summary>منطق مبلغ و راهنمای ستون‌ها</summary><p>قیمت ترکیبی به شکل تومان + ارز نمایش داده می‌شود. پیش‌پرداخت و اقساط با نرخ ثبت‌شده پنل به تومان محاسبه و قبل از تأیید خرید اعلام می‌شوند.</p><p>EXTRA و کودک بدون تخت تومانی، قیمت نهایی هستند و پرواز به آن‌ها اضافه نمی‌شود. حالت ارزی آن‌ها پرواز می‌گیرد؛ نوزاد همیشه نهایی است. خالی یعنی نرخ اعلام نشده؛ صفر یعنی رایگان. پرواز کودک خالی از پرواز بزرگسال استفاده می‌کند؛ صفر، همان صفر باقی می‌ماند.</p><div class="table-wrap"><table><tbody>{% for row in tour_price_guide %}<tr>{% for cell in row %}<td>{{ cell or '' }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></details>
+</section>
+{% if tour_batch %}
+<section class="panel" id="tour-price-preview"><h2>{{ 'قیمت‌های ثبت‌شده' if batch.status=='applied' else 'پیش‌نمایش قیمت تور' }}</h2>
+  <p><strong>{{ tour_report.tour.title if tour_report.tour else 'تور' }}</strong> · {{ 'منتشرشده' if tour_report.tour and tour_report.tour.status=='published' else 'برای نمایش عمومی، تور را منتشر کنید' }}</p>
+  <div class="import-summary"><div><strong>{{ tour_report.total|fa }}</strong><span>ردیف قیمت</span></div><div><strong>{{ tour_report.hotels|fa }}</strong><span>هتل متصل</span></div><div><strong>{{ tour_report.dates|fa }}</strong><span>تاریخ حرکت</span></div><div class="{{ 'import-invalid' if tour_report.invalid else '' }}"><strong>{{ tour_report.invalid|fa }}</strong><span>ردیف خطادار</span></div></div>
+  {% if batch.status=='preview' %}<p class="notice">پیش‌نمایش آماده است؛ قیمت‌ها فقط پس از زدن «تأیید و ثبت قیمت‌ها» به تور متصل می‌شوند.</p>{% endif %}
+  <div class="table-wrap"><table><thead><tr><th>ردیف</th><th>تاریخ / هتل / اتاق</th><th>جمع هر نفر (هتل + پرواز)</th><th>نتیجه</th></tr></thead><tbody>
+  {% for row in batch.rows %}<tr><td>{{ row.row|fa }}</td><td>{{ row.raw.get('departure_date','') }}<br>{{ row.raw.get('hotel_name','') }}<br>{{ row.raw.get('room','') }} · {{ row.raw.get('service','') }} · {{ row.raw.get('loc','') }}</td><td>{% for price in row.prices %}<p>{{ price.label }}: {% for part in price.components %}<bdi>{{ part.amount|grouped_price }} {{ part.currency }}</bdi>{{ ' + ' if not loop.last else '' }}{% endfor %}</p>{% endfor %}</td><td>{% for error in row.errors %}<p class="error">{{ error }}</p>{% else %}{{ 'نوبت جدید؛ نیازمند استعلام' if row.new_date else 'به‌روزرسانی قیمت؛ حفظ موجودی' }}{% endfor %}{% for warning in row.get('warnings',[]) %}<p class="import-warning">{{ warning }}</p>{% endfor %}</td></tr>{% endfor %}</tbody></table></div>
+  {% if batch.status=='preview' %}<form method="post" action="/admin/imports/{{ batch.id }}/apply" data-confirm="قیمت‌های این تور ثبت شوند؟">{{ token() }}<button class="button success">تأیید و ثبت قیمت‌ها</button></form>{% elif batch.status=='applied' %}<p class="notice">قیمت‌ها به تور متصل شدند. <a href="/tours/{{ batch.rows[0].tour_id }}#choose-tour" target="_blank" rel="noopener">مشاهده تور در سایت</a> · <a href="/admin/catalog/tours?edit={{ batch.rows[0].tour_id }}#editor-schedule">تکمیل پرواز ثابت هر نوبت</a> · <a href="/admin/catalog/tours?edit={{ batch.rows[0].tour_id }}#editor-rooms">ویرایش نرخ‌ها</a></p>{% else %}<p class="notice">هیچ تغییری ثبت نشده است؛ خطاها را اصلاح و فایل را دوباره بارگذاری کنید.</p>{% endif %}
+</section>
+{% endif %}
 <section class="panel hotel-import">
   <div class="section-heading"><div><span class="eyebrow">ورود و خروج Excel</span><h1>ورود گروهی هتل‌ها</h1><p class="muted">قالب را تکمیل کنید، نتیجه را بررسی کنید و سپس ثبت نهایی را بزنید.</p></div><span class="badge">قالب فارسی · ۱۸ ستون</span></div>
   <div class="import-steps" aria-label="مراحل ورود اطلاعات"><span>۱. دانلود و تکمیل قالب</span><span>۲. بررسی پیش‌نمایش</span><span>۳. ثبت هتل‌ها</span></div>
@@ -30,7 +51,7 @@
   </tbody></table></div>
   {% if batch.status=='preview' and not hotel_report.invalid %}<form method="post" action="/admin/imports/{{ batch.id }}/apply" class="spaced" data-confirm="{{ hotel_report.created|fa }} هتل جدید و {{ hotel_report.updated|fa }} به‌روزرسانی ثبت شود؟">{{ token() }}<button class="button success">تأیید و ثبت نهایی {{ hotel_report.total|fa }} هتل</button></form>{% elif batch.status=='applied' %}<p class="notice">این فایل قبلاً ثبت شده است؛ ثبت مجدد این پیش‌نمایش امکان‌پذیر نیست. <a href="/admin/catalog/hotels">مشاهده هتل‌ها</a></p>{% endif %}
 </section>
-{% elif batch %}
+{% elif batch and not tour_batch %}
 <section class="panel"><h2>پیش‌نمایش {{ batch.rows|length|fa }} ردیف · {{ CATALOG[batch.kind].title }}</h2><div class="table-wrap"><table><thead><tr>{% for key in batch.rows[0] %}<th>{{ key }}</th>{% endfor %}</tr></thead><tbody>{% for row in batch.rows[:25] %}<tr>{% for value in row.values() %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>{% if batch.status=='preview' %}<form method="post" action="/admin/imports/{{ batch.id }}/apply" class="spaced" data-confirm="اطلاعات ثبت شوند؟">{{ token() }}<button class="button success">ثبت و همگام‌سازی اطلاعات</button></form>{% else %}<p class="notice">این فایل قبلاً ثبت شده است.</p>{% endif %}</section>
 {% endif %}
 <section class="panel hotel-import"><h2>خروجی اطلاعات هتل‌ها</h2><form method="get" action="/admin/imports/export/hotels" class="form-grid"><label>شهر<select name="city"><option value="">همه شهرها</option>{% for city in cities %}<option value="{{ city }}">{{ city }}</option>{% endfor %}</select></label><div class="form-actions"><button class="button">دانلود Excel هتل‌ها</button></div></form><p class="hint">شناسهٔ یکسان، هتل موجود را به‌روزرسانی می‌کند؛ اتاق‌ها، نرخ‌ها و تمام تصاویر قبلی حفظ می‌شوند. تصاویر فقط از فرم هتل مدیریت می‌شوند.</p></section>

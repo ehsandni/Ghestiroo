@@ -64,6 +64,13 @@ const offer = (patch: Partial<Offer> = {}): Offer => ({
   price_valid_until: "2030-01-10",
   ...patch,
 });
+
+it("keeps the chosen outbound route authoritative when return search fields are hidden", () => {
+  const out=offer();
+  const back=offer({id:"back",origin:station("b"),destination:station("a"),departure:"2030-01-12",arrival_date:"2030-01-13"});
+  const wrong=offer({id:"wrong",origin:station("c"),destination:station("a"),departure:"2030-01-12",arrival_date:"2030-01-13"});
+  expect(filterOffers([out,back,wrong],filtersFrom({trip:"round",outbound:"out",quota:""})).map(item=>item.id)).toEqual(["back"]);
+});
 describe("rail search", () => {
   it("defaults to six months and preserves the selected period in navigation", () => {
     expect(filtersFrom({}).months).toBe(6);
@@ -220,4 +227,12 @@ describe("rail search", () => {
       expect(filterOffers([offer({ availability })], filtersFrom({}))[0].availability).toBe(availability);
     }
   });
+});
+
+it("combines carrier and compartment checkboxes and restores them from URLs",()=>{
+ const base=offer();
+ const offers=["a","b","c"].map((id,i)=>({...base,id,carrier:{id,title:id},vehicle:{...base.vehicle,beds:[4,6,8][i]}}));
+ const filters=filtersFrom({carrier:'["a","b"]',beds:'["4","6"]'});
+ expect(filterOffers(offers,filters).map(o=>o.id)).toEqual(["a","b"]);
+ expect(filtersFrom(Object.fromEntries(queryFor(filters))).beds).toBe(filters.beds);
 });

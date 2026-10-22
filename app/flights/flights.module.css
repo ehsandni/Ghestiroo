@@ -91,6 +91,8 @@
 .resultsToolbar select { width: auto; min-height: 44px; margin: 0; border-color: transparent; background: #f3f5f7; font-size: 11px; }
 .card { position: relative; margin-bottom: 14px; overflow: hidden; border: 1px solid #dedfe7; border-radius: 16px; background: linear-gradient(135deg, #fff, #fffdfc); box-shadow: 0 6px 22px #071a3307; transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease; }
 .card:focus-within { border-color: #bd8799; box-shadow: 0 0 0 1px #bd879933, 0 12px 28px #071a3310; }
+.card:target,.card[data-highlighted="true"] { scroll-margin-top: 110px; border-color: #b5164d; box-shadow: 0 0 0 2px #b5164d20, 0 12px 28px #071a3310; }
+.payment .cashFare { display:block; margin-bottom:9px; color:#9d1749; font-size:12px; font-weight:700; line-height:1.9; }
 @media (hover: hover) and (pointer: fine) {
   .card:hover { border-color: #b9768d; box-shadow: 0 0 0 1px #b9768d66, 0 16px 34px #77244518; transform: translateY(-3px); }
   .card:hover .payment { background-color: #fff3f6; }
@@ -245,3 +247,17 @@
   .guideSection { padding: 22px; margin-top: 32px; }
   .dialog { padding: 28px 20px; }
 }
+
+/* Wider, centered results and a full-width ticket payment footer. */
+.container {width:min(1360px,calc(100% - 64px));}
+.resultsLayout {grid-template-columns:292px minmax(0,1fr);gap:28px;}
+.filters {padding:20px;position:static;}
+.cardMain {grid-template-columns:minmax(0,1fr);}
+.cardMain .flightInfo {padding:24px;}
+.cardMain .payment {display:block;padding:0;margin:0 18px 20px;border:0;background:none;text-align:start;}
+.cardMain .payment>.cashFare {font-size:11px;margin:0 2px 12px;}
+.cardMain .route {padding-block:20px;}
+.filterBody {gap:20px;}
+@media(max-width:1100px){.resultsLayout{grid-template-columns:270px minmax(0,1fr);gap:20px;}}
+@media(max-width:900px){.resultsLayout{grid-template-columns:minmax(0,1fr);}.filterBody{grid-template-columns:repeat(2,minmax(0,1fr));}.filters{padding:20px;}}
+@media(max-width:600px){.container{width:calc(100% - 32px);}.filterBody{grid-template-columns:minmax(0,1fr);}.cardMain .payment{margin:0 12px 14px;}.cardMain .flightInfo{padding:18px 14px;}}

@@ -9,6 +9,17 @@ def fail(message): raise HTTPException(400, message)
 
 INSTALLMENT_MONTHS = (3, 4, 6, 9, 12)
 
+def is_cash_case(case):
+    return case.payment_mode == "cash"
+
+def payment_kind(case):
+    return "full" if is_cash_case(case) else "deposit"
+
+def payment_received(db, case):
+    """A verified payment advances to the appropriate, irreversible review stage."""
+    case.state = "cash_review" if is_cash_case(case) else "awaiting_guarantee"
+    notify(db, case, "پرداخت کامل ثبت شد؛ خرید نقدی منتظر بررسی مالی و صدور است." if is_cash_case(case) else "پیش‌پرداخت تأیید شد. اکنون اطلاعات و تصویر چک ضمانت را بارگذاری کنید.")
+
 def is_checkout_case(case):
     return isinstance(case.checkout_snapshot, dict) and case.checkout_snapshot.get("version") == 1
 
@@ -28,6 +39,7 @@ def month_after(day, offset=1):
 
 def create_installments(db, case):
     """Called only inside the locked activation transaction, once per case."""
+    if is_cash_case(case): fail("خرید نقدی برنامه اقساط ندارد.")
     if db.scalar(select(Installment.id).where(Installment.case_id == case.id).limit(1)):
         fail("برنامه اقساط این پرونده قبلاً فعال شده است.")
     amount = case.total - case.down_payment + case.fee
@@ -38,9 +50,12 @@ def create_installments(db, case):
                            amount=regular+(extra if n == case.months-1 else 0)))
 
 def activate_checkout(db, user, case):
+    if is_cash_case(case): fail("خرید نقدی از مسیر تأیید پرداخت کامل انجام می‌شود.")
     from .catalog import PERMISSIONS
     if "approve" not in PERMISSIONS.get(user.role, set()):
         raise HTTPException(403, "تأیید نهایی خرید به دسترسی تأیید مالی نیاز دارد.")
+    from .booking_review import final_review_required
+    final_review_required(case)
     snapshot = case.checkout_snapshot
     if snapshot.get("first_due_rule") != "one_calendar_month_after_guarantee_approval":
         fail("قاعده سررسید این خرید ثبت نشده است.")
@@ -107,7 +122,8 @@ def notify(db, case, text):
     db.add(Notification(customer_id=case.customer_id, case_id=case.id, text=text))
 
 def deposited(db, case):
-    query = select(func.coalesce(func.sum(Payment.amount),0)).where(Payment.case_id == case.id,Payment.kind == "deposit",Payment.status == "approved")
+    """Credited initial payment: full cash price or the agreed installment deposit."""
+    query = select(func.coalesce(func.sum(Payment.amount),0)).where(Payment.case_id == case.id,Payment.kind == payment_kind(case),Payment.status == "approved")
     if is_checkout_case(case):
         query = query.join(GatewayAttempt, GatewayAttempt.payment_id == Payment.id).where(
             or_(and_(GatewayAttempt.status == "verified", GatewayAttempt.provider != "demo"),
@@ -120,6 +136,7 @@ def latest_guarantee(db, case):
 
 def deposit_gate(db, case):
     if case.state == "cancelled" or deposited(db,case) < case.down_payment:
+        if is_cash_case(case): fail("ابتدا پرداخت کامل قیمت نقدی باید از درگاه تأیید شود.")
         fail("ابتدا پرداخت کامل پیش‌پرداخت باید از درگاه تأیید شود." if is_checkout_case(case) else "ابتدا وصول کامل پیش‌پرداخت باید توسط واحد مالی تأیید شود.")
 
 def review_payment(db, user, payment_id, decision, note):
@@ -127,8 +144,8 @@ def review_payment(db, user, payment_id, decision, note):
     if not payment: raise HTTPException(404)
     case = lock_case(db, payment.case_id)
     db.refresh(payment)
-    if is_checkout_case(case) and payment.kind == "deposit":
-        fail("پیش‌پرداخت این خرید فقط با استعلام معتبر درگاه تأیید می‌شود؛ بررسی دستی مجاز نیست.")
+    if is_checkout_case(case) and payment.kind in {"deposit", "full"}:
+        fail("پرداخت این خرید فقط با استعلام معتبر درگاه تأیید می‌شود؛ بررسی دستی مجاز نیست.")
     if payment.status != "pending": fail("این پرداخت قبلاً تعیین تکلیف شده است.")
     if decision not in {"approved","rejected"}: fail("تصمیم نامعتبر است.")
     if not note.strip(): fail("شرح تطبیق بانکی یا علت رد را وارد کنید.")
@@ -184,6 +201,21 @@ def review_guarantee(db,user,guarantee_id,decision,note,original,registry):
 
 def approve_case(db,user,case_id):
     case=lock_case(db,case_id); deposit_gate(db,case)
+    if is_cash_case(case):
+        from .booking_review import final_review_required
+        from .catalog import PERMISSIONS
+        if "approve" not in PERMISSIONS.get(user.role, set()): raise HTTPException(403)
+        if case.state != "cash_review": fail("خرید در مرحله تأیید پرداخت کامل نیست.")
+        final_review_required(case)
+        try: accepted = datetime.fromisoformat(case.checkout_snapshot["accepted_at"])
+        except (ValueError, KeyError, TypeError): fail("پذیرش شرایط خرید ثبت نشده است.")
+        case.financial_approved_by = user.id
+        case.contract_accepted_at = accepted
+        case.activated_at = now()
+        case.state = "settled"
+        audit(db, user.username, "cash.approved", case.id, "پرداخت کامل؛ بدون سود، چک و اقساط")
+        notify(db, case, "خرید نقدی تسویه و تأیید شد؛ اسناد پس از بررسی مسافران توسط عملیات صادر می‌شود.")
+        return
     if is_checkout_case(case): fail("تأیید نهایی این خرید هم‌زمان با تأیید چک ضمانت انجام می‌شود.")
     if case.state != "ready": fail("پرونده هنوز آماده تأیید نهایی مالی نیست.")
     guarantee=latest_guarantee(db,case)
@@ -194,6 +226,7 @@ def approve_case(db,user,case_id):
     notify(db,case,"تأیید نهایی مالی انجام شد. برای پذیرش قرارداد و ادامه رزرو به پرونده مراجعه کنید.")
 
 def accept_contract(db,case,actor):
+    if is_cash_case(case): fail("شرایط خرید نقدی هنگام تأیید سفارش پذیرفته شده است؛ تأیید پرداخت و صدور را پیگیری کنید.")
     if is_checkout_case(case): fail("شرایط این خرید هنگام تأیید سفارش پذیرفته شده؛ فعال‌سازی پس از تأیید چک انجام می‌شود.")
     if case.state != "approved" or not case.financial_approved_by: fail("پذیرش قرارداد فقط پس از تأیید نهایی مالی امکان‌پذیر است.")
     deposit_gate(db,case)

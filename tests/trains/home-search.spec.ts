@@ -1,4 +1,7 @@
+import { observeHomeSearch, homeSearchQuery } from "../home-inline-search";
 import { expect, test, type Page } from "@playwright/test";
+
+test.beforeEach(({ page }) => observeHomeSearch(page));
 
 async function chooseStation(page: Page, label: "مبدأ" | "مقصد", city: string) {
   const form = page.getByRole("form", { name: "جست‌وجوی بلیط قطار" });
@@ -38,8 +41,8 @@ test("home train form preserves scoped selections and transfers the real rail qu
   await expect(form.getByRole("checkbox", { name: "کوپه دربست می‌خواهم" })).toBeChecked();
   await expect(page).toHaveURL(/\/home$/);
   await form.getByRole("button", { name: "جست‌وجو", exact: true }).click();
-  await expect(page).toHaveURL(/\/trains\?/);
-  const query = new URL(page.url()).searchParams;
+  await homeSearchQuery(page);
+  const query = (await homeSearchQuery(page));
   expect(Object.fromEntries(query)).toMatchObject({ origin: "rail-test-tehran", destination: "rail-test-mashhad", private: "1", adults: "1", children: "1", infants: "0", infant_seats: "0", trip: "one", months: "6" });
   await expect(page.getByRole("button", { name: /^مقصد:/ })).toContainText("مشهد");
 });
@@ -62,6 +65,6 @@ test("home rail round-trip uses the existing calendar, validation and return-dat
   await expect(page.getByRole("dialog").getByLabel("ورود مستقیم تاریخ میلادی")).toHaveAttribute("min", "2030-01-10");
   await page.getByRole("dialog").getByLabel("ورود مستقیم تاریخ میلادی").fill("2030-01-15");
   await form.getByRole("button", { name: "جست‌وجو", exact: true }).click();
-  await expect(page).toHaveURL(/\/trains\?/);
-  expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({ trip: "round", date: "2030-01-10", return_date: "2030-01-15" });
+  await homeSearchQuery(page);
+  expect(Object.fromEntries((await homeSearchQuery(page)))).toMatchObject({ trip: "round", date: "2030-01-10", return_date: "2030-01-15" });
 });

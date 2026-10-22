@@ -8,7 +8,7 @@ from sqlalchemy import select, func
 from .db import session
 from .models import Catalog, TravelRequest, RequestMessage, Activity, now
 from .catalog_fields import definitions, public_details
-from .hotel_rules import stay_values, public_rooms, today
+from .hotel_rules import stay_values, public_rooms, today, calendar
 from .finance import fail, audit
 from .journey import portal_customer
 
@@ -30,14 +30,19 @@ def extra_fields(fields, details):
         result.append(dict(key=field.key, label=field.label, value=value))
     return result
 
-def hotel_data(item, countries, destinations, stay, details, fields):
+def hotel_profile(item, countries, destinations, details, fields):
+    details = dict(details)
+    if type(details.get("stars")) is not int or not 0 <= details["stars"] <= 5: details["stars"] = 0
     destination = destinations.get(details.get("destination"))
     country = countries.get(details.get("country") or (destination.details.get("country") if destination else ""))
     return dict(id=item.id, version=item.version, title=item.title, featured=details.get("featured") is True, scope=details.get("scope"),
         country=country.title if country else "", province=details.get("province", ""),
         city=details.get("city") or (destination.title if destination else ""),
         **{key: details.get(key, "") for key in ("latin_title", "district", "address", "stars", "summary", "body", "rules", "refund_rules", "amenities", "image", "discovery_image", "alt", "gallery", "check_in", "check_out", "local_charges", "entry_requirements", "passport_notes", "reception_documents")},
-        rooms=public_rooms(item.details, stay), extra_fields=extra_fields(fields, details))
+        extra_fields=extra_fields(fields, details))
+
+def hotel_data(item, countries, destinations, stay, details, fields):
+    return {**hotel_profile(item, countries, destinations, details, fields), "rooms": public_rooms(item.details, stay)}
 
 async def payload(request):
     if not request.headers.get("content-type", "").startswith("application/json"): raise HTTPException(415)
@@ -51,15 +56,32 @@ async def payload(request):
     return data
 
 def register_hotels(app):
+    @app.get("/internal/hotels/{hotel_id}/profile")
+    def profile(hotel_id: str, db=Depends(session, scope="function")):
+        item = db.get(Catalog, hotel_id)
+        if not item or item.kind != "hotels" or item.status != "published": raise HTTPException(404, "هتل در دسترس نیست.")
+        relations = list(db.scalars(select(Catalog).where(Catalog.kind.in_(["countries", "destinations"]), Catalog.status == "published")))
+        fields = definitions(db, "hotels")
+        return hotel_profile(item, {r.id:r for r in relations if r.kind == "countries"}, {r.id:r for r in relations if r.kind == "destinations"}, public_details(db, "hotels", item.details, fields), fields)
+
     @app.get("/internal/hotels")
-    def hotels(checkin: str = "", checkout: str = "", rooms: int = 1, guests: int = 2, db=Depends(session, scope="function")):
-        stay = stay_values(checkin, checkout, rooms, guests)
+    def hotels(checkin: str = "", checkout: str = "", rooms: int = 1, guests: int = 2, partial_dates: bool = False, db=Depends(session, scope="function")):
+        # Browsing may use one date when the other search control is hidden.
+        # Checkout and quotation routes still require the complete stay.
+        if partial_dates and bool(checkin) != bool(checkout):
+            selected=calendar(checkin or checkout)
+            if selected < today() or (checkout and selected == today()): fail("تاریخ اقامت باید از امروز به بعد باشد.")
+            stay={**stay_values(rooms=rooms,guests=guests),"checkin":checkin,"checkout":checkout}
+        else: stay = stay_values(checkin, checkout, rooms, guests)
         records = list(db.scalars(select(Catalog).where(Catalog.status == "published", Catalog.kind.in_(["hotels", "countries", "destinations"])) .order_by(Catalog.sort_order, Catalog.title)))
         countries = {row.id: row for row in records if row.kind == "countries"}
         destinations = {row.id: row for row in records if row.kind == "destinations"}
         fields = definitions(db, "hotels")
         items = [hotel_data(row, countries, destinations, stay, public_details(db, "hotels", row.details, fields), fields)
                  for row in records if row.kind == "hotels" and row.details.get("scope") in {"domestic", "international"}]
+        from .dated_tours import hotel_rate_map
+        linked_rates = hotel_rate_map(db)
+        for item in items: item["tour_rates"] = linked_rates.get(item["id"], [])
         return {"items": items, "stay": stay, "today": today().isoformat()}
 
     @app.post("/internal/customer/hotel-requests")

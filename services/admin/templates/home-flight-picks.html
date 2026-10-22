@@ -1,0 +1,42 @@
+<link rel="stylesheet" href="/admin/static/home-flight-picks.css?v={{ asset_versions['home-flight-picks.css'] }}">
+{% for pick in home_pick_editors %}
+<section class="panel flight-picks-manager" data-flight-picks-manager data-service="{{ pick.service }}">
+  <header class="section-heading"><div><span class="search-eyebrow">نمایش منتخب‌های صفحه خانه</span><h2>باکس‌های {{ pick.label }} بر اساس مبدأ</h2><p>سه باکس اول نمایش داده می‌شوند؛ باکس‌های بعدی با «نمایش موارد بیشتر» باز می‌شوند.</p></div><button type="button" class="button primary" data-add-group>افزودن مبدأ</button></header>
+  <p class="flight-picks-notice">قیمت هر مسیر: ارزان‌ترین قیمت نقدی میان تاریخ‌های آینده، با وضعیت قابل درخواست و ظرفیت مشخص. استعلامی‌ها، ظرفیت نامشخص و قیمت‌های منقضی در قیمت شروع لحاظ نمی‌شوند. واحد پول هر مقصد مستقل است و تبدیل ارز انجام نمی‌شود.</p>
+  <form method="post" action="/admin/search-boxes/home/{{ pick.service }}-picks/save" enctype="multipart/form-data" data-flight-picks-form>
+    {{ token() }}<input type="hidden" name="version" value="{{ pick.settings.version }}"><input type="hidden" name="settings">
+    <div class="flight-picks-groups" data-flight-groups></div>
+    <p class="flight-picks-blank" data-no-groups>هنوز باکس مبدأیی تعریف نکرده‌اید؛ با «افزودن مبدأ» شروع کنید.</p>
+    <div class="flight-picks-save"><p role="status" aria-live="polite" data-flight-feedback></p><button type="submit" class="button primary">ذخیرهٔ مسیرهای منتخب {{ pick.label }}</button></div>
+  </form>
+<template data-flight-group-template>
+  <article class="flight-picks-group" data-flight-group>
+    <header><h3 data-group-title>مبدأ جدید</h3><button type="button" class="button small" data-remove-group>حذف باکس</button></header>
+    <div class="flight-picks-fields">
+      <label>محدودهٔ نمایش<select data-field="scope"><option value="domestic">داخلی</option>{% if pick.service != "train" %}<option value="international">خارجی</option>{% endif %}</select></label>
+      <label>مبدأ {{ pick.label }} (عنوان بزرگ باکس)<select data-field="origin" required><option value="">انتخاب مبدأ</option></select></label>
+      <label>اولویت نمایش<input type="number" data-field="priority" min="1" max="9999" required><small>۱ = اولین باکس سمت راست؛ ترتیب در هر محدوده مستقل است.</small></label>
+      <label {% if pick.service != "flight" %}hidden{% endif %}>کد فرودگاه یا شهر<input data-field="code" maxlength="4" placeholder="THR" dir="ltr" pattern="[A-Za-z]{3,4}"></label>
+      <label class="flight-picks-wide">زیرعنوان {{ pick.subtitle }}<input data-field="subtitle" maxlength="160" placeholder="نام {{ pick.subtitle }} ..."></label>
+      <label>تصویر از کتابخانه<select data-field="image"><option value="">تصویر شهر / تصویر پیش‌فرض {{ pick.label }}</option></select></label>
+      <label>یا بارگذاری تصویر جدید<input type="file" data-field="upload" accept="image/jpeg,image/png,image/webp"><small>تا ۸ مگابایت؛ به WebP تبدیل می‌شود.</small></label>
+      <div class="flight-picks-photo"><img data-photo alt="پیش‌نمایش تصویر مبدأ" hidden></div>
+      <label class="checkbox"><input type="checkbox" data-field="enabled" checked>نمایش این باکس در سایت</label>
+    </div>
+    <div class="flight-picks-route-heading"><h4>مقصدهای منتخب این مبدأ</h4><button type="button" class="button small" data-add-route>افزودن مقصد</button></div>
+    <div data-flight-routes></div>
+    <label class="flight-picks-footer">متن پایین باکس<input data-field="footer" maxlength="180" placeholder="مثلاً پیش‌پرداخت + اقساط ۶ ماهه"><small>این متن مستقل از قیمت است؛ شرایط درج‌شده باید با طرح‌های پرداخت واقعی هماهنگ باشد.</small></label>
+  </article>
+</template>
+<template data-flight-route-template>
+  <div class="flight-picks-route" data-flight-route>
+    <label>مقصد<select data-route-field="destination" required></select></label>
+    <label>اولویت<input type="number" data-route-field="priority" min="1" max="4" required></label>
+    <label>واحد پول قیمت شروع<select data-route-field="currency"><option value="IRT">تومان</option><option value="USD">دلار</option><option value="EUR">یورو</option></select></label>
+    <button type="button" class="button small" data-remove-route aria-label="حذف مقصد">حذف</button>
+  </div>
+</template>
+<script type="application/json" data-flight-picks-bootstrap>{{ {'settings':pick.settings,'choices':pick.choices,'images':pick.images,'label':pick.label,'service':pick.service}|tojson }}</script>
+</section>
+{% endfor %}
+<script src="/admin/static/home-flight-picks.js?v={{ asset_versions['home-flight-picks.js'] }}" defer></script>

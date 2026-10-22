@@ -47,6 +47,17 @@ def test_public_destinations_and_private_data(client):
     assert hotel["country"] == "ترکیه" and hotel["city"] == "استانبول"
     assert hotel["extra_fields"] == [dict(key="custom_view", label="نمای اتاق", value="رو به باغ")]
 
+
+def test_room_stock_is_private_in_both_public_catalogs(client):
+    for path in ("/internal/hotels", "/internal/catalog/hotels"):
+        response = client.get(path)
+        assert response.status_code == 200, response.text
+        assert "rooms_available" not in response.text
+    with SessionLocal() as db:
+        offers = db.get(Catalog, "hotel-kish").details["room_offers"]
+        assert offers[0]["rooms_available"] == 4
+        assert offers[2]["rooms_available"] == 0
+
 def test_all_periods_quote_entire_stay_once_and_capacity(client):
     hotel = quote(client)
     room = hotel["rooms"][0]
@@ -61,6 +72,21 @@ def test_all_periods_quote_entire_stay_once_and_capacity(client):
 @pytest.mark.parametrize("params", [dict(checkin="2020-01-01", checkout="2020-01-03"), dict(checkin="2030-01-10", checkout="2030-01-10"), dict(checkin="2030-02-30", checkout="2030-03-01"), dict(checkin="2030-01-01", checkout="2030-02-03"), dict(rooms=3, guests=2), dict(guests=21), dict(checkin="2030-01-01")])
 def test_invalid_stay(client, params):
     assert client.get("/internal/hotels", params=params).status_code == 400
+
+@pytest.mark.parametrize("params", [dict(checkin="2030-01-10"), dict(checkout="2030-01-13")])
+def test_partial_search_dates_do_not_invent_a_missing_date_or_relax_checkout(client, params):
+    response=client.get('/internal/hotels',params={**params,'partial_dates':'true','guests':1})
+    assert response.status_code==200,response.text
+    stay=response.json()['stay']
+    assert stay['checkin']==params.get('checkin','') and stay['checkout']==params.get('checkout','')
+    assert stay['nights']==1
+    hotel=next(item for item in response.json()['items'] if item['id']=='hotel-kish')
+    assert hotel['rooms']
+    assert client.get('/internal/hotels',params=params).status_code==400
+
+@pytest.mark.parametrize("params", [dict(checkin="2020-01-01"),dict(checkout="2030-02-30")])
+def test_partial_search_still_validates_its_visible_date(client, params):
+    assert client.get('/internal/hotels',params={**params,'partial_dates':'true'}).status_code==400
 
 def test_request_snapshot_idempotency_and_tampering(client):
     data = selection(client)

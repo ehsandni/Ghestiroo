@@ -8,6 +8,7 @@ from fastapi import HTTPException
 from .models import Catalog
 from .finance import fail
 from .flight_pricing import FLIGHT_PERIODS, MAX_AMOUNT, flight_plans
+from .exchange import deposit, conversion, settlement
 
 IDENTIFIER = re.compile(r"[A-Za-z0-9_-]{1,100}")
 STATES = {"available", "on_request", "sold_out", "closed"}
@@ -53,6 +54,9 @@ def visible(row, day):
 
 def validate_configuration(db, details, currency, published=True):
     """Also runs on reads so old/imported malformed records cannot yield prices."""
+    if details.get("price_mode") == "dated":
+        from .dated_tours import validate
+        return validate(db, details, published)
     if details.get("price_mode") != "configurable":
         return
     scope = details.get("scope")
@@ -132,6 +136,9 @@ def require_tour(db, identifier):
 
 
 def configuration(db, tour):
+    if tour.details.get("price_mode") == "dated":
+        from .dated_tours import configuration as dated_configuration
+        return dated_configuration(db, tour)
     details, day = tour.details, today()
     mode = "configurable" if details.get("price_mode") == "configurable" else "legacy"
     if mode == "configurable":
@@ -173,6 +180,9 @@ def configuration(db, tour):
 
 
 def quote(db, tour, selection):
+    if tour.details.get("price_mode") == "dated":
+        from .dated_tours import quote as dated_quote
+        return dated_quote(db, tour, selection, settle=True)
     config = configuration(db, tour)
     if config["mode"] != "configurable":
         raise HTTPException(409, "این تور هنوز نرخ انتخابی ندارد؛ قیمت آن باید استعلام شود.")
@@ -191,13 +201,29 @@ def quote(db, tour, selection):
     breakdown = dict(hotel=hotel["amount"], transport=transport["amount"], services=tour.details.get("service_amount", 0), visa=config["visa"]["amount"])
     cash = amount(sum(breakdown.values()), True)
     breakdown["cash_price"] = cash
-    plan = next(p for p in flight_plans(dict(cash_price=cash, deposit_percent=tour.details["deposit_percent"], monthly_interest_percent=tour.details["monthly_interest_percent"])) if p["months"] == months)
+    percent = deposit(selection.get("deposit_percent"), tour.details["deposit_percent"])
+    plan = next(p for p in flight_plans(dict(cash_price=cash, deposit_percent=percent, monthly_interest_percent=tour.details["monthly_interest_percent"])) if p["months"] == months)
     person = dict(cash_price=cash, **{key: plan[key] for key in ("down_payment", "monthly_installment", "price")})
     total = {key: amount(value * travelers, True) for key, value in person.items()}
     result = dict(tour_id=tour.id, version=tour.version, currency=tour.currency, departure=departure, transport=transport, hotel=hotel,
                   travelers=travelers, installment_months=months, price_basis=config["price_basis"], valid_until=config["valid_until"],
                   availability="available" if all(row["availability"] == "available" for row in (departure, transport, hotel)) else "on_request",
-                  breakdown=breakdown, per_person=person, total=total)
+                  breakdown=breakdown, per_person=person, total=total, deposit_percent=percent,
+                  exchange=conversion(db, tour.currency), settlement=None)
+    if result["exchange"]:
+        result["settlement"] = settlement(db, cash * travelers, tour.currency, percent, tour.details["monthly_interest_percent"], months)
+        if tour.currency == "IRT":
+            result["settlement"].update(cash=total["cash_price"], down_payment=total["down_payment"], monthly_installment=total["monthly_installment"], total=total["price"])
+    if selection.get("deposit_amount") is not None and not result["settlement"]: fail("ابتدا نرخ تبدیل به تومان باید ثبت شود.")
+    if result["settlement"]:
+        from .deposit_amounts import quote as amount_quote, bounds
+        low, high = bounds(result["settlement"]["cash"])
+        selected_down = selection.get("deposit_amount")
+        if selected_down is None and not low <= result["settlement"]["down_payment"] <= high:
+            selected_down = max(low, min(high, result["settlement"]["down_payment"]))
+        if selected_down is not None:
+            result["settlement"].update(amount_quote(result["settlement"]["cash"], selected_down, tour.details["monthly_interest_percent"] * 100, months))
+        if selection.get("deposit_amount") is not None: result["deposit_amount"] = selected_down
     # Include linked versions in the fingerprint, but never publish internal sources.
     linked_ids = [hotel["hotel_id"]]
     selected_transport = next(row for row in tour.details["transport_options"] if row["external_id"] == transport["id"])

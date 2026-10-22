@@ -1,4 +1,5 @@
 import asyncio
+from copy import deepcopy
 import hashlib
 import io
 import json
@@ -6,6 +7,7 @@ import os
 import secrets
 from contextlib import asynccontextmanager, suppress
 from datetime import date, timedelta
+from decimal import Decimal
 from pathlib import Path
 from urllib.parse import quote
 from fastapi import FastAPI, Request, Depends, HTTPException
@@ -43,10 +45,15 @@ templates.env.globals.update(SCOPES=SCOPES,TRANSPORTS=TRANSPORTS,field_active=fi
 templates.env.globals["is_checkout_case"] = is_checkout_case
 templates.env.globals.update(is_demo_case=is_demo_case, demo_payments_enabled=demo_payments_enabled)
 templates.env.globals.update(finance_facts=finance_facts, service_details=service_details)
-templates.env.globals["asset_versions"]={name:hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12] for name in ["admin.js","admin.css","catalog-editor.js","catalog-editor.css","companies.js","companies.css"]}
+templates.env.globals["asset_versions"]={name:hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12] for name in ["admin.js","admin.css","catalog-editor.js","catalog-editor.css","companies.js","companies.css","catalog-forms.js","catalog-forms.css","flights.js","geo-catalog.js","geo-catalog.css"]}
 templates.env.filters["money"]=lambda n: f"{int(n or 0):,}".translate(str.maketrans("0123456789,","۰۱۲۳۴۵۶۷۸۹٬"))
+templates.env.filters["grouped_price"]=lambda n: format(Decimal(str(n or 0)),",f").translate(str.maketrans("0123456789,","۰۱۲۳۴۵۶۷۸۹٬"))
+
 templates.env.filters["fa"]=lambda n: str(n).translate(str.maketrans("0123456789","۰۱۲۳۴۵۶۷۸۹"))
-templates.env.globals["asset_versions"]["imports.css"] = hashlib.sha256((HERE/"static/imports.css").read_bytes()).hexdigest()[:12]
+for name in ("imports.css", "tour-import.js"):
+    templates.env.globals["asset_versions"][name] = hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12]
+for name in ("search-boxes.js", "search-boxes.css", "home-flight-picks.js", "home-flight-picks.css"):
+    templates.env.globals["asset_versions"][name] = hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12]
 
 @asynccontextmanager
 async def lifespan(app):
@@ -95,7 +102,7 @@ async def http_error(request,exc):
     if exc.status_code==401 and request.url.path.startswith("/admin"):
         return redirect("/admin/login")
     if request.url.path.startswith("/internal") or "application/json" in request.headers.get("accept",""):
-        return JSONResponse({"detail":str(exc.detail)},exc.status_code)
+        return JSONResponse({"detail":str(exc.detail), "errors":getattr(exc,"catalog_errors",[])},exc.status_code)
     with SessionLocal() as db:
         response=render(request,db,"error.html",message=str(exc.detail),status=exc.status_code,title="بررسی درخواست")
         response.status_code=exc.status_code; return response
@@ -158,11 +165,15 @@ def catalog_page(request:Request,kind:str,db=Depends(session,scope="function")):
     require(request,db,"catalog")
     if kind not in CATALOG: raise HTTPException(404)
     if kind == "airlines": return company_page(request, db, render)
-    item=db.get(Catalog,request.query_params.get("edit",""))
+    if kind in {"countries", "destinations"}:
+        from .geo_catalog import page as geo_page
+        return geo_page(request, db, kind, render)
+    item=db.get(Catalog,getattr(request.state,"catalog_edit",request.query_params.get("edit","")))
     if item and item.kind!=kind: raise HTTPException(404)
     q=request.query_params.get("q","")[:100]
     page=max(1,min(10000,integer(request.query_params.get("page","1"))))
-    query=select(Catalog).where(Catalog.kind==kind,Catalog.status!="archived")
+    archived=request.query_params.get("view")=="deleted"
+    query=select(Catalog).where(Catalog.kind==kind,Catalog.status=="archived" if archived else Catalog.status!="archived")
     if q: query=query.where(Catalog.title.ilike("%"+q+"%"))
     scope_filter=request.query_params.get("scope","")
     transport_filter=request.query_params.get("transport","")
@@ -185,12 +196,20 @@ def catalog_page(request:Request,kind:str,db=Depends(session,scope="function")):
         if transport_filter: values["transport"] = transport_filter
     if kind == "flight-content" and item and not values.get("placement"):
         values["placement"] = "guide"
+    cities=list(db.scalars(select(Catalog).where(Catalog.kind=="destinations",Catalog.status!="archived").order_by(Catalog.title)))
+    city_countries={c.id:c for c in db.scalars(select(Catalog).where(Catalog.kind=="countries"))}
+    city_choices=[dict(id=c.id,title=c.title,airport=c.details.get("airport",""),country=c.details.get("country",""),country_name=city_countries[c.details["country"]].title if c.details.get("country") in city_countries else "",province=c.details.get("province",""),timezone=c.details.get("timezone","")) for c in cities]
+    for field in config["fields"]:
+        if field["type"]=="repeat" and any(col[0]=="city" for col in field["options"]):
+            field.setdefault("row_options",{})["city"]=[["","انتخاب شهر…"],*[[c["title"],c["title"]] for c in city_choices]]
+    if hasattr(request.state,"catalog_values"): values=request.state.catalog_values
     editor = editor_sections(kind, config["fields"])
     preview_rows = [row for rows in relations.values() for row in rows] if editor else []
     if kind == "trains":
         preview_rows += list(db.scalars(select(Catalog).where(Catalog.kind == "airlines", Catalog.status != "archived")))
     vehicle = db.get(Catalog, values.get("vehicle")) if kind == "trains" and values.get("vehicle") else None
-    return render(request,db,"catalog.html",title=config["title"],active=kind,kind=kind,config=config,items=items,item=item,values=defaults(kind,values),relations=relations,q=q,page=page,total=total,scoped=kind in SCOPED_KINDS,scope_filter=scope_filter,transport_filter=transport_filter,editor=editor,preview_relations=editor_relations(preview_rows),company_choices=company_choices(db, [v for v in [values.get("airline"),values.get("return_airline"),values.get("carrier"),vehicle.details.get("carrier") if vehicle else None] if v]) if kind in {"tickets","tours","train-vehicles","trains"} else [],train_carrier=vehicle.details.get("carrier", "") if vehicle else "")
+    from .dated_tours import hotel_tours
+    return render(request,db,"catalog.html",archived=archived,city_choices=city_choices,form_errors=getattr(request.state,"catalog_errors",[]),linked_tour_rates=hotel_tours(db,item.id) if kind=="hotels" and item else [],title=config["title"],active=kind,kind=kind,config=config,items=items,item=item,values=defaults(kind,values),relations=relations,q=q,page=page,total=total,scoped=kind in SCOPED_KINDS,scope_filter=scope_filter,transport_filter=transport_filter,editor=editor,preview_relations=editor_relations(preview_rows),company_choices=company_choices(db, [v for v in [values.get("airline"),values.get("return_airline"),values.get("carrier"),vehicle.details.get("carrier") if vehicle else None] if v]) if kind in {"tickets","tours","train-vehicles","trains"} else [],train_carrier=vehicle.details.get("carrier", "") if vehicle else "")
 
 @app.get("/admin/catalog-fields/{kind}",response_class=HTMLResponse)
 def catalog_fields_page(request:Request,kind:str,db=Depends(session,scope="function")):
@@ -221,15 +240,62 @@ async def catalog_save(request:Request,kind:str,db=Depends(session,scope="functi
     if kind not in CATALOG: raise HTTPException(404)
     item=db.get(Catalog,data.get("id")) if data.get("id") else None
     if data.get("id") and (not item or item.kind!=kind): raise HTTPException(404)
-    await save_record(db,user,kind,data,item)
+    uploads_before=len(db.info.get("new_uploads",[]))
+    try:
+        saved=await save_record(db,user,kind,data,item)
+        db.flush()
+    except (HTTPException,IntegrityError,StaleDataError) as exc:
+        db.rollback()
+        for path in db.info.get("new_uploads",[])[uploads_before:]: path.unlink(missing_ok=True)
+        del db.info.get("new_uploads",[])[uploads_before:]
+        if not isinstance(exc,HTTPException):
+            stale=isinstance(exc,StaleDataError)
+            priority=kind in {"countries","destinations"} and any(marker in str(exc) for marker in ["uq_country_priority","uq_destination_priority","travel_records.sort_order"])
+            exc=HTTPException(409,"رکورد هم‌زمان تغییر کرده است؛ اطلاعات شما حفظ شد." if stale else "اولویت هم‌زمان تغییر کرده است؛ فهرست را تازه کنید و دوباره اولویت را انتخاب کنید." if priority else "شناسه تکراری است؛ شناسه دیگری وارد کنید.")
+            if not stale: exc.catalog_errors=[dict(field="sort_order" if priority else "external_id",message=str(exc.detail))]
+        if "application/json" in request.headers.get("accept",""):
+            return JSONResponse({"detail":str(exc.detail),"errors":getattr(exc,"catalog_errors",[])},exc.status_code)
+        values={}
+        for field in catalog_config(db,kind)["fields"]:
+            key=field["key"]
+            if field["type"] in {"file","files"}: continue
+            raw=data.getlist(key) if field["type"]=="multirelation" else data.get(key,"")
+            if field["type"]=="repeat":
+                try: raw=json.loads(raw or "[]")
+                except (ValueError,TypeError): raw=[]
+            if field["type"]=="checkbox": raw=raw=="on"
+            values[key]=raw
+        if "title_mode" in data: values["title_mode"]=str(data["title_mode"])
+        request.state.catalog_values=values
+        request.state.catalog_edit=str(data.get("id",""))
+        request.state.catalog_errors=getattr(exc,"catalog_errors",[]) or [dict(message=str(exc.detail))]
+        response=catalog_page(request,kind,db)
+        response.status_code=exc.status_code
+        return response
+    if "application/json" in request.headers.get("accept",""):
+        identifier=saved.id
+        return JSONResponse({"ok":True,"redirect":"/admin/catalog/"+kind+"?edit="+str(identifier)+"&notice="+quote("محتوا با موفقیت ذخیره شد.")})
     return redirect("/admin/catalog/"+kind,"محتوا با موفقیت ذخیره شد.")
 
 @app.post("/admin/catalog/{kind}/{item_id}/archive")
 async def catalog_archive(request:Request,kind:str,item_id:str,db=Depends(session,scope="function")):
     user,data=await form_data(request,db,"catalog"); item=db.get(Catalog,item_id)
     if not item or item.kind!=kind: raise HTTPException(404)
+    if data.get("version") and str(item.version)!=data["version"]: raise HTTPException(409,"این رکورد تغییر کرده است؛ فهرست را تازه کنید.")
     item.status="archived"; audit(db,user.username,"catalog.archived",item.id,item.title)
-    return redirect("/admin/catalog/"+kind,"محتوا بایگانی شد؛ سوابق مرتبط حفظ شدند.")
+    return redirect("/admin/catalog/"+kind,"محتوا از سایت و فهرست فعال حذف شد؛ امکان بازیابی و سوابق خرید حفظ شدند.")
+
+@app.post("/admin/catalog/{kind}/{item_id}/restore")
+async def catalog_restore(request:Request,kind:str,item_id:str,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"catalog")
+    item=db.get(Catalog,item_id)
+    if kind not in CATALOG or not item or item.kind!=kind: raise HTTPException(404)
+    if data.get("version") and str(item.version)!=data["version"]: raise HTTPException(409,"این رکورد تغییر کرده است؛ فهرست را تازه کنید.")
+    if item.status!="archived": raise HTTPException(409,"این محتوا حذف نشده است.")
+    item.status="draft"
+    audit(db,user.username,"catalog.restored",item.id,item.title)
+    return redirect("/admin/catalog/"+kind+"?edit="+item.id,"محتوا به‌صورت پیش‌نویس بازیابی شد؛ برای انتشار آن را بررسی کنید.")
+
 
 def cases_access(request,db):
     user=require(request,db)
@@ -246,7 +312,7 @@ def case_list(request:Request,db=Depends(session,scope="function")):
     rows=db.execute(query.order_by(Case.created_at.desc()).limit(100)).all()
     lead=db.get(TravelRequest,request.query_params.get("request",""))
     products=list(db.scalars(select(Catalog).where(Catalog.kind.in_(["tours","hotels","tickets","visas"]),Catalog.status=="published")))
-    return render(request,db,"cases.html",title="پرونده‌های خرید اقساطی",active="cases",rows=rows,state=state,q=q,lead=lead,customers=list(db.scalars(select(Customer).order_by(Customer.name))),products=products,departures=list(db.scalars(select(Departure).where(Departure.tour_id.in_([p.id for p in products])))),product_names={p.id:p.title for p in products},hotel_rates=list(db.scalars(select(Rate).where(Rate.record_id.in_([p.id for p in products if p.kind=="hotels"])))),hotels=[p for p in products if p.kind=="hotels"],policies=list(db.scalars(select(Policy).where(Policy.active==True))))
+    return render(request,db,"cases.html",title="پرونده‌های خرید",active="cases",rows=rows,state=state,q=q,lead=lead,customers=list(db.scalars(select(Customer).order_by(Customer.name))),products=products,departures=list(db.scalars(select(Departure).where(Departure.tour_id.in_([p.id for p in products])))),product_names={p.id:p.title for p in products},hotel_rates=list(db.scalars(select(Rate).where(Rate.record_id.in_([p.id for p in products if p.kind=="hotels"])))),hotels=[p for p in products if p.kind=="hotels"],policies=list(db.scalars(select(Policy).where(Policy.active==True))))
 
 @app.post("/admin/cases")
 async def create_case(request:Request,db=Depends(session,scope="function")):
@@ -314,6 +380,7 @@ def case_detail(request:Request,case_id:str,db=Depends(session,scope="function")
     return render(request,db,"case.html",title=item.code,active="cases",case=item,customer=db.get(Customer,item.customer_id),passenger_submission=latest_passengers(db,item),passenger_data=passenger_payload(db,item),payments=list(db.scalars(select(Payment).where(Payment.case_id==case_id).order_by(Payment.created_at.desc()))),guarantees=list(db.scalars(select(Guarantee).where(Guarantee.case_id==case_id).order_by(Guarantee.revision.desc()))),installments=list(db.scalars(select(Installment).where(Installment.case_id==case_id).order_by(Installment.number))),events=list(db.scalars(select(Activity).where(Activity.target==case_id).order_by(Activity.created_at.desc()).limit(60))),notes=list(db.scalars(select(Note).where(Note.case_id==case_id).order_by(Note.created_at.desc()))),received=deposited(db,item),refunds=list(db.scalars(select(Refund).where(Refund.case_id==case_id))),gateway_attempts=list(db.scalars(select(GatewayAttempt).where(GatewayAttempt.case_id==case_id).order_by(GatewayAttempt.created_at.desc()))))
 
 async def submit_payment(db,case,data,actor):
+    if case.payment_mode == "cash": fail("خرید نقدی فقط با پرداخت کامل درگاه تأیید می‌شود و پرداخت قسط ندارد.")
     if is_demo_case(case): fail("پرونده آزمایشی است؛ رسید واقعی برای آن ثبت نکنید.")
     kind=str(data.get("kind","deposit")); amount=integer(data.get("amount")); reference=str(data.get("reference","")).strip()
     if kind == "deposit" and is_checkout_case(case):
@@ -340,6 +407,7 @@ async def payment_review(request:Request,payment_id:str,db=Depends(session,scope
     return redirect("/admin/cases/"+db.get(Payment,payment_id).case_id,"نتیجه بررسی پرداخت ثبت شد.")
 
 async def submit_guarantee(db,case,data,actor):
+    if case.payment_mode == "cash": fail("خرید نقدی چک ضمانت ندارد.")
     deposit_gate(db,case)
     if case.state not in {"awaiting_guarantee","correction","guarantee_rejected"}: fail("ارسال چک در این مرحله مجاز نیست.")
     sayad=digits(data.get("sayad","")); national_id=digits(data.get("national_id","")); amount=integer(data.get("amount"))
@@ -383,6 +451,8 @@ async def issue(request:Request,case_id:str,db=Depends(session,scope="function")
     user,data=await form_data(request,db,"operations"); case=lock_case(db,case_id)
     if is_demo_case(case): fail("پرونده آزمایشی است؛ صدور واقعی بلیط یا واچر مجاز نیست.")
     if not case.financial_approved_by or not case.contract_accepted_at or case.booking_state!="pending" or case.state not in {"contracted","settled"}: fail("صدور به تأیید مالی و پذیرش قرارداد توسط خود مشتری نیاز دارد.")
+    from .booking_review import final_review_required
+    final_review_required(case)
     passengers=latest_passengers(db,case)
     if not passengers or passengers.status!="approved" or len(passengers.passengers)!=case.traveler_count: fail("اطلاعات و مدارک تمام مسافران باید توسط عملیات تأیید شود.")
     reference=await record_issuance(db,case,passengers,data)
@@ -618,6 +688,7 @@ async def pricing_save(request:Request,db=Depends(session,scope="function")):
     user,data=await form_data(request,db,"finance")
     if data.get("section")=="currency":
         value={key:integer(data.get(key)) for key in ["USD","EUR","TRY"]}
+        if any(n > 1_000_000_000 for n in value.values()): fail("نرخ ارز خارج از محدوده مجاز است.")
         value["updated_at"]=now().isoformat(); item=db.get(Setting,"exchange")
         if item: item.value=value
         else: db.add(Setting(key="exchange",value=value))
@@ -633,11 +704,38 @@ def imports(request:Request,db=Depends(session,scope="function")):
     if batch and batch.actor!=user.id: raise HTTPException(404)
     return import_page(request,db,batch)
 
-def import_page(request,db,batch=None,error=""):
+def import_page(request,db,batch=None,error="",tour_error="",selected_tour=""):
+    from . import tour_price_import
     cities=sorted({city for city in db.scalars(select(Catalog.details["city"].as_string()).where(Catalog.kind=="hotels",Catalog.status!="archived")) if city})
     hotel_batch=hotel_import.is_hotel_batch(batch)
     return render(request,db,"imports.html",title="ورود و خروج Excel",active="imports",batch=batch,sources=list(db.scalars(select(Integration).order_by(Integration.created_at.desc()))),cities=cities,
-                  hotel_batch=hotel_batch,hotel_report=hotel_import.report(batch.rows) if hotel_batch else None,hotel_guide=hotel_import.guide_rows(),import_error=error)
+                  hotel_batch=hotel_batch,hotel_report=hotel_import.report(batch.rows) if hotel_batch else None,hotel_guide=hotel_import.guide_rows(),import_error=error,
+                  tour_batch=tour_price_import.is_batch(batch),tour_report=tour_price_import.report(db,batch),tour_price_guide=tour_price_import.guide_rows(),tour_import_error=tour_error,selected_tour=selected_tour or (batch.rows[0].get("tour_id","") if tour_price_import.is_batch(batch) else ""),
+                  tours=list(db.scalars(select(Catalog).where(Catalog.kind=="tours",Catalog.status!="archived").order_by(Catalog.title))))
+
+@app.get("/admin/imports/tour-prices/template")
+def tour_price_template(request:Request,db=Depends(session,scope="function")):
+    from .tour_price_import import TEMPLATE
+    require(request,db,"catalog")
+    return FileResponse(TEMPLATE,filename="tour-price-by-date-template.xlsx",media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+@app.post("/admin/imports/tour-prices/preview")
+async def tour_price_preview(request:Request,db=Depends(session,scope="function")):
+    from . import tour_price_import
+    user,data=await form_data(request,db,"catalog")
+    try:
+        sheets=await read_sheets(data.get("file"),locations=True,money_columns={column for column,key in tour_price_import.COLUMNS.items() if key in tour_price_import.MONEY_KEYS})
+        if set(sheets)!={"قیمت تور"}: fail("فقط شیت «قیمت تور» و «راهنما» را در قالب نگه دارید.")
+        raw=sheets["قیمت تور"]
+        if raw: tour_price_import.check_columns(set(raw[0]) - {"__excel_row","__excel_errors"})
+        rows=tour_price_import.prepare(db,str(data.get("tour_id","")),raw)
+        batch=ImportBatch(kind="tours",actor=user.id,rows=rows,status="invalid" if any(r["errors"] for r in rows) else "preview")
+        db.add(batch); db.flush()
+        audit(db,user.username,"tour_prices.preview",batch.id,str(len(rows)))
+        return redirect("/admin/imports?batch="+batch.id)
+    except HTTPException as exc:
+        response=import_page(request,db,tour_error=str(exc.detail),selected_tour=str(data.get("tour_id",""))); response.status_code=exc.status_code
+        return response
 
 def workbook_response(book,name):
     stream=io.BytesIO(); book.save(stream); stream.seek(0)
@@ -753,6 +851,18 @@ async def import_apply(request:Request,batch_id:str,db=Depends(session,scope="fu
     user,data=await form_data(request,db,"catalog")
     batch=db.scalar(select(ImportBatch).where(ImportBatch.id==batch_id).with_for_update())
     if not batch or batch.status!="preview" or batch.actor!=user.id: fail("این پیش‌نمایش قابل ثبت نیست.")
+    from . import tour_price_import
+    if tour_price_import.is_batch(batch):
+        try:
+            with db.begin_nested():
+                success=tour_price_import.apply(db,user,batch)
+                db.flush()
+        except HTTPException as exc:
+            rows=deepcopy(batch.rows)
+            rows[0]["errors"].append(str(exc.detail))
+            batch.rows,batch.status=rows,"invalid"
+            success=False
+        return redirect("/admin/imports?batch="+batch.id,"قیمت‌ها ثبت شدند؛ ظرفیت، وضعیت نوبت‌ها و نرخ شبانه هتل‌ها حفظ شدند." if success else "اطلاعات تغییر کرده است؛ فایل را دوباره بررسی کنید. هیچ قیمتی ثبت نشد.")
     if hotel_import.is_hotel_batch(batch):
         success=await hotel_import.apply_batch(db,user,batch)
         result=hotel_import.report(batch.rows)
@@ -850,7 +960,7 @@ def my_cases(request:Request,db=Depends(session,scope="function")):
 async def admin_demo_deposit(request:Request,case_id:str,db=Depends(session,scope="function")):
     user,data=await form_data(request,db,"approve")
     simulate_deposit(db,lock_case(db,case_id),user.username,data.get("demo_accepted"))
-    return redirect("/admin/cases/"+case_id,"پیش‌پرداخت آزمایشی ثبت شد؛ هیچ وجهی منتقل نشده است.")
+    return redirect("/admin/cases/"+case_id,"پرداخت آزمایشی ثبت شد؛ هیچ وجهی منتقل نشده است.")
 
 @app.post("/internal/customer/cases/{case_id}/{action}")
 async def customer_action(request:Request,case_id:str,action:str,db=Depends(session,scope="function")):
@@ -891,7 +1001,9 @@ def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="f
         query=query.where(Catalog.details["scope"].as_string().in_(list(SCOPES)))
         if scope: query=query.where(Catalog.details["scope"].as_string()==scope)
     if kind=="tickets" and transport: query=query.where(Catalog.details["transport"].as_string()==transport)
-    items=db.scalars(query.order_by(Catalog.sort_order))
+    if kind=="destinations":
+        query=query.where(Catalog.details["country"].as_string().in_(select(Catalog.id).where(Catalog.kind=="countries",Catalog.status=="published")))
+    items=db.scalars(query.order_by(Catalog.sort_order,Catalog.title))
     field_rows=definitions(db,kind)
     result=[]
     for i in items:
@@ -907,6 +1019,14 @@ def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="f
             except HTTPException: plan = None
             details["starting_plan"] = plan
             display_price = plan["price"] if plan else 0
+        if kind == "tours" and i.details.get("price_mode") == "dated":
+            from .dated_tours import configuration
+            try:
+                config = configuration(db, i)
+                option = next(iter(config["hotels"]), None)
+                details["dated_starting_price"] = next((c["components"] for c in option["categories"] if c["group"]=="double"), []) if option else []
+            except HTTPException: details["dated_starting_price"] = []
+            display_price = 0
         result.append({"id":i.id,"version":i.version,"title":i.title,"price":display_price,"currency":i.currency,"details":details})
     return result
 
@@ -928,7 +1048,15 @@ def public_file(file_id:str,db=Depends(session,scope="function")):
     item=db.get(ManagedFile,file_id)
     if not item or item.private: raise HTTPException(404)
     records=db.scalars(select(Catalog).where(Catalog.status=="published"))
-    if not any(record.details.get("image")==file_id or file_id in record.details.get("gallery",[]) for record in records): raise HTTPException(404)
+    catalog_image=any(record.details.get("image")==file_id or record.kind=="countries" and record.details.get("flag_image")==file_id or file_id in record.details.get("gallery",[]) for record in records)
+    home_image=False
+    for key in ("home-flight-picks", "home-train-picks", "home-bus-picks"):
+        home_picks=db.get(Setting,key)
+        picks_value=home_picks.value if home_picks and isinstance(home_picks.value,dict) else {}
+        if any(isinstance(group,dict) and group.get("enabled") is True and group.get("image")==file_id for group in picks_value.get("groups",[])):
+            home_image=True
+            break
+    if not catalog_image and not home_image: raise HTTPException(404)
     return FileResponse(UPLOADS/item.path,media_type=item.mime,content_disposition_type="inline")
 
 register_journey(app,render,redirect)
@@ -951,3 +1079,14 @@ register_editor(app)
 from .checkout import register_checkout_routes
 register_checkout_routes(app)
 register_companies(app, redirect)
+from .search_boxes import register as register_search_boxes
+register_search_boxes(app,render,redirect)
+from .home_flight_picks import register as register_home_flight_picks
+register_home_flight_picks(app)
+from .booking_review import register_booking_review, review as capacity_review
+register_booking_review(app, redirect, render)
+from .exchange import rates as exchange_rates
+
+@app.get("/api/public/exchange-rates")
+def public_exchange(db=Depends(session,scope="function")):
+    return JSONResponse(exchange_rates(db), headers={"Cache-Control":"no-store"})

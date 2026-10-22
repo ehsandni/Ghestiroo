@@ -44,13 +44,35 @@ it("fails closed on a profile read error but does not restrict existing installm
 it.each(["requests", "requests/" + "a".repeat(32) + "/message", "cases/" + "b".repeat(32) + "/passengers"])("forwards %s using session identity only", async path => {
   const response = await POST(new Request("https://ghestiroo.test/api/finance/" + path, { method: "POST", headers: { Origin: "https://ghestiroo.test", "x-customer-id": "forged-user", "Content-Type": "application/x-www-form-urlencoded" }, body: "body=test" }), context(path));
   expect(response.status).toBe(200);
-  expect(mocks.fetch).toHaveBeenCalledWith("http://backend.test/internal/customer/" + path, expect.objectContaining({ headers: expect.objectContaining({ "x-customer-id": "authenticated-user", authorization: "Bearer private-server-key" }) }));
+  expect(String(mocks.fetch.mock.calls[0][0])).toBe("http://backend.test/internal/customer/" + path);
+  expect(mocks.fetch.mock.calls[0][1].headers["x-customer-id"]).toBe("authenticated-user");
+  expect(mocks.fetch.mock.calls[0][1].headers.authorization).toBe("Bearer private-server-key");
   expect(response.headers.get("Cache-Control")).toBe("no-store");
 });
 it("requires authentication to read requests", async () => {
   mocks.user.mockResolvedValue(null);
   expect((await GET(new Request("https://ghestiroo.test/api/finance/requests"), context("requests"))).status).toBe(401);
   expect(mocks.fetch).not.toHaveBeenCalled();
+});
+
+it("validates and forwards cash mode without trusting client money", async () => {
+  const path = `requests/${"a".repeat(32)}/checkout`;
+  const response = await GET(new Request(`https://ghestiroo.test/api/finance/${path}?payment_mode=cash`), context(path));
+  expect(response.status).toBe(200);
+  expect(new URL(String(mocks.fetch.mock.calls[0][0])).searchParams.get("payment_mode")).toBe("cash");
+  mocks.fetch.mockClear();
+  expect((await GET(new Request(`https://ghestiroo.test/api/finance/${path}?payment_mode=forged`), context(path))).status).toBe(400);
+  expect(mocks.fetch).not.toHaveBeenCalled();
+});
+it.each(["-1", "1.5", "1e6", "9000000000001", "0", "1&deposit_amount=2"])("rejects malformed or duplicated monetary input %s", async value => {
+  const path = `requests/${"a".repeat(32)}/checkout`;
+  expect((await GET(new Request(`https://ghestiroo.test/api/finance/${path}?deposit_amount=${value}`),context(path))).status).toBe(400);
+  expect(mocks.fetch).not.toHaveBeenCalled();
+});
+it("forwards an exact amount for authoritative bounds checking", async()=>{
+  const path = `requests/${"a".repeat(32)}/checkout`;
+  expect((await GET(new Request(`https://ghestiroo.test/api/finance/${path}?deposit_amount=6123457`),context(path))).status).toBe(200);
+  expect(new URL(String(mocks.fetch.mock.calls[0][0])).searchParams.get("deposit_amount")).toBe("6123457");
 });
 it("rejects a cross-origin request before contacting the backend", async () => {
   expect((await POST(new Request("https://ghestiroo.test/api/finance/requests", { method: "POST", headers: { Origin: "https://attacker.test" }, body: "x=y" }), context("requests"))).status).toBe(403);
@@ -65,7 +87,8 @@ it("reads checkout with the signed-in user's identity, never a caller supplied i
   const path = `requests/${"a".repeat(32)}/checkout`;
   const response = await GET(new Request("https://ghestiroo.test/api/finance/" + path, { headers: { "x-customer-id": "forged" } }), context(path));
   expect(response.status).toBe(200);
-  expect(mocks.fetch).toHaveBeenCalledWith("http://backend.test/internal/customer/" + path, expect.objectContaining({ headers: expect.objectContaining({ "x-customer-id": "authenticated-user" }) }));
+  expect(String(mocks.fetch.mock.calls[0][0])).toBe("http://backend.test/internal/customer/" + path);
+  expect(mocks.fetch.mock.calls[0][1].headers["x-customer-id"]).toBe("authenticated-user");
 });
 
 it("requires profile completion for purchase confirmation but not repayment initiation", async () => {

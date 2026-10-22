@@ -1,3 +1,4 @@
+import { matchVisa } from "@/lib/visa-search";
 import { PurchaseButton } from "@/app/account/purchase-button";
 import { readPublicCatalog, type PublicCatalogKind, type PublishedField, type PublishedRecord } from "@/lib/public-catalog";
 import styles from "./published-catalog.module.css";
@@ -12,11 +13,11 @@ function display(record: PublishedRecord, field: PublishedField) {
   return String(value);
 }
 
-export async function PublishedCatalog({ kind, transport = "", query = "", featured = false }: { kind: PublicCatalogKind; transport?: string; query?: string; featured?: boolean }) {
+export async function PublishedCatalog({ kind, transport = "", query = "", featured = false, country = "", visaType = "" }: { country?: string; visaType?: string; kind: PublicCatalogKind; transport?: string; query?: string; featured?: boolean }) {
   let catalog;
   try { catalog = await readPublicCatalog(kind, "", transport); }
   catch { return <p className={styles.empty} role="status">اطلاعات خدمات موقتاً در دسترس نیست. کمی بعد دوباره بررسی کنید.</p>; }
-  const items = catalog.items.filter((item) => (!featured || item.details.featured) && (!query || `${item.title} ${item.details.city || ""} ${item.details.origin || ""} ${item.details.destination_text || ""}`.includes(query)));
+  const items = catalog.items.filter((item) => (!featured || item.details.featured) && (kind !== "visas" || matchVisa(item, {country, visa_type: visaType, query})) && (kind === "visas" || !query || `${item.title} ${item.details.city || ""} ${item.details.origin || ""} ${item.details.destination_text || ""}`.includes(query)));
   if (!items.length) return <p className={styles.empty}>هنوز خدمتی برای این انتخاب منتشر نشده است.</p>;
   const visible = new Set(["title", "scope", "transport", "city", "stars", "origin", "destination_text", "departure", "time", "vehicle", "class", "luggage", "price", "currency", "duration", "visa_type", "processing"]);
   const fields = catalog.fields.filter((field) => (field.custom || visible.has(field.key)) && (field.key === "title" || field.key === "price" || field.key === "currency" || items.some((item) => item.details[field.key] !== undefined && item.details[field.key] !== "")));

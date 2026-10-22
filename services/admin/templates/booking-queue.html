@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block content %}
+<div class="page-heading"><h1>بررسی تأمین سفر</h1><span class="badge">{{ rows|length|fa }} پرونده</span></div>
+<section class="panel"><p class="muted">پیش‌پرداخت ثبت شده و تأیید تأمین نهایی هتل و سفر لازم است. صدور پس از بررسی تأمین، ضمانت و مدارک مسافران انجام می‌شود.</p>
+{% for case,customer in rows %}<article class="review-card"><div class="section-heading"><div><h2>{{ case.title }}</h2><p>{{ customer.name }} · {{ case.code }} · {{ case.traveler_count|fa }} مسافر · {{ case.travel_date }}</p></div><a class="button primary" href="/admin/cases/{{ case.id }}">بررسی پرونده</a></div>{% if case.checkout_snapshot.get('demo_payment') %}<span class="badge amber">آزمایشی؛ بدون وصول واقعی</span>{% endif %}</article>{% else %}<p>پرونده‌ای در انتظار بررسی تأمین نیست.</p>{% endfor %}</section>
+{% endblock %}

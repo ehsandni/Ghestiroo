@@ -9,16 +9,27 @@ import { PurchaseGuardProvider } from "@/components/purchase-guard";
 const estedad = localFont({
   src: "../node_modules/@fontsource-variable/estedad/files/estedad-arabic-wght-normal.woff2",
   variable: "--font-estedad",
-  display: "block",
+  display: "swap",
   weight: "100 900",
   style: "normal",
   preload: true
 });
 
 const inter = localFont({
-  src: "../node_modules/@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2",
+  src: "../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
   variable: "--font-inter",
-  display: "block",
+  adjustFontFallback: false,
+  display: "swap",
+  weight: "100 900",
+  style: "normal",
+  preload: true
+});
+
+const interExtended = localFont({
+  src: "../node_modules/@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2",
+  variable: "--font-inter-ext",
+  adjustFontFallback: false,
+  display: "swap",
   weight: "100 900",
   style: "normal",
   preload: true
@@ -35,7 +46,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html className={`${estedad.variable} ${inter.variable}`} lang="fa" dir="rtl" data-scroll-behavior="smooth">
+    <html className={`${estedad.variable} ${inter.variable} ${interExtended.variable}`} lang="fa" dir="rtl" data-scroll-behavior="smooth">
       <body>
         <a className="skip-link" href="#main-content">پرش به محتوای اصلی</a>
         <SiteHeader />

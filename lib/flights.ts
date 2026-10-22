@@ -1,3 +1,4 @@
+import {matchesFilter} from "./checkbox-filters";
 import type { PublishedCatalog, PublishedRecord } from "./public-catalog";
 import { defaultPassengers, passengerSeats, type FlightPassengers } from "./flight-passengers";
 
@@ -16,6 +17,7 @@ export type FlightLeg = {
   cabin: string; luggage: number;
 };
 export type FlightOffer = {
+  cashPrice?: number; interestBps?: number;
   id: string; version: number; title: string; scope: FlightScope; tripType: "one-way" | "round-trip";
   origin: string; destination: string; originCode: string; destinationCode: string;
   outbound: FlightLeg; inbound: FlightLeg | null; aircraft: string; cabinBaggage: number;
@@ -91,7 +93,7 @@ export function mapFlightOffers(catalog: PublishedCatalog, airlines: PublishedRe
     });
     return [{ id: item.id, version: number(item.version), title: item.title, scope: d.scope, tripType, origin: text(d.origin), destination: text(d.destination_text),
       originCode: text(d.origin_airport), destinationCode: text(d.destination_airport), outbound: leg(false), inbound: tripType === "round-trip" ? leg(true) : null,
-      aircraft: text(d.vehicle), cabinBaggage: number(d.cabin_baggage), price: item.price, currency, downPayment, monthly, months: baseMonths, plans,
+      aircraft: text(d.vehicle), cabinBaggage: number(d.cabin_baggage), cashPrice: number(d.cash_price) || undefined, interestBps: typeof d.monthly_interest_percent === "number" ? d.monthly_interest_percent * 100 : d.cash_price ? 600 : undefined, price: item.price, currency, downPayment, monthly, months: baseMonths, plans,
       availability: d.availability === "on_request" ? "on_request" : "available", capacity: number(d.capacity), validity: text(d.price_valid_until),
       refund: text(d.refund_rules), changes: text(d.change_rules), terms: text(d.installment_terms), body: text(d.body),
       documents: text(d.passport_notes), entry: text(d.entry_requirements), image: flightMedia(d.image), imageAlt: text(d.alt), custom }];
@@ -128,21 +130,21 @@ export function flightComparisonCurrency(offers: FlightOffer[], scope: FlightSco
   return currencies.size === 1 ? [...currencies][0] : null;
 }
 
-export function filterFlights(offers: FlightOffer[], filters: FlightFilters): FlightOffer[] {
+export function filterFlights(offers: FlightOffer[], filters: FlightFilters, options: { allTripTypes?: boolean } = {}): FlightOffer[] {
   const comparisonCurrency = flightComparisonCurrency(offers, filters.scope);
   const same = (a: string, b: string) => normalizeFlightText(a) === normalizeFlightText(b);
   const matches = offers.map(offer => flightWithPlan(offer, filters.months)).filter(offer => {
     const hour = Number(offer.outbound.time.slice(0, 2));
-    return offer.scope === filters.scope && offer.tripType === filters.tripType
+    return offer.scope === filters.scope && (options.allTripTypes || offer.tripType === filters.tripType)
       && (!filters.origin || same(offer.origin, filters.origin) || same(offer.originCode, filters.origin))
       && (!filters.destination || same(offer.destination, filters.destination) || same(offer.destinationCode, filters.destination))
       && (!filters.departure || offer.outbound.date === filters.departure)
       && (!filters.returnDate || filters.tripType !== "round-trip" || offer.inbound?.date === filters.returnDate)
-      && (!filters.airline || offer.outbound.airline === filters.airline)
-      && (!filters.cabin || offer.outbound.cabin === filters.cabin)
+      && matchesFilter(filters.airline, offer.outbound.airline)
+      && matchesFilter(filters.cabin, offer.outbound.cabin)
       && (filters.scope !== "international" || !filters.direct || offer.outbound.stops === 0 && (!offer.inbound || offer.inbound.stops === 0))
       && offer.outbound.luggage >= filters.luggage && (!offer.inbound || offer.inbound.luggage >= filters.luggage)
-      && (!filters.period || Math.floor(hour / 6).toString() === filters.period)
+      && matchesFilter(filters.period, Math.floor(hour / 6).toString())
       && (!comparisonCurrency || !filters.maxMonthly || offer.monthly <= Number(filters.maxMonthly))
       && (!offer.capacity || offer.availability === "on_request" || offer.capacity >= passengerSeats(filters.passengers));
   });

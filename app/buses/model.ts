@@ -1,3 +1,4 @@
+import {matchesFilter, matchesAnyFilter} from "@/lib/checkbox-filters";
 export type Money = { cash: number; down_payment: number; monthly_installment: number; months: number; upfront_extra: number; total: number };
 export const INSTALLMENT_MONTHS = [3, 4, 6, 9] as const;
 export type InstallmentMonths = (typeof INSTALLMENT_MONTHS)[number];
@@ -8,6 +9,7 @@ export type Band = { key: string; label: string; min_age: number; max_age: numbe
 export type BusScope = "domestic" | "international";
 export const scopeLabels: Record<BusScope, string> = { domestic: "داخلی", international: "خارجی" };
 export type BusOffer = {
+  interest_bps?: number;
   discovery_image?: string;
   featured?: boolean;
   id: string; revision: string; title: string; scope: BusScope;
@@ -94,7 +96,7 @@ export function filterOffers(offers: BusOffer[], f: Filters) {
   const found = scoped.filter(o => {
     const quote = quoteForMonths(o, Number(f.months));
     const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: o.origin.timezone }).format(new Date(o.departure)));
-    return (!f.company || o.company.id === f.company) && (!f.terminalFrom || o.origin.id === f.terminalFrom) && (!f.terminalTo || o.destination.id === f.terminalTo) && (!f.vehicle || o.vehicle?.id === f.vehicle) && (!f.grade || o.vehicle?.grade === f.grade) && (!f.amenity || o.amenities.includes(f.amenity)) && (!f.time || Math.floor(hour/6) === Number(f.time)) && (!f.availability || o.availability === f.availability) && (!f.budget || !currency || (quote && quote.monthly_installment <= Number(digits(f.budget))));
+    return matchesFilter(f.company, o.company.id) && matchesFilter(f.terminalFrom, o.origin.id) && matchesFilter(f.terminalTo, o.destination.id) && matchesFilter(f.vehicle, o.vehicle?.id || "") && matchesFilter(f.grade, o.vehicle?.grade || "") && matchesAnyFilter(f.amenity, o.amenities) && matchesFilter(f.time, String(Math.floor(hour/6))) && matchesFilter(f.availability, o.availability) && (!f.budget || !currency || (quote && quote.monthly_installment <= Number(digits(f.budget))));
   });
   const value = (o: BusOffer) => f.sort === "duration" ? o.duration_minutes : currency && f.sort === "monthly" ? quoteForMonths(o, Number(f.months))?.monthly_installment : currency && f.sort === "total" ? quoteForMonths(o, Number(f.months))?.total : Date.parse(o.departure);
   return found.sort((a,b) => (value(a) ?? Infinity) - (value(b) ?? Infinity) || a.id.localeCompare(b.id));
@@ -114,10 +116,10 @@ export function returnFilters(filters: Filters, outbound: BusOffer): Filters {
   return { ...filters, origin: "city:" + outbound.destination.city_id, destination: "city:" + outbound.origin.city_id,
     destinationText: "", date: filters.return_date };
 }
-export function searchError(filters: Filters, today: string): string {
-  if (!filters.origin || !filters.destination) return "شهر یا پایانه معتبر مبدأ و مقصد را انتخاب کنید.";
-  if (filters.origin === filters.destination) return "مبدأ و مقصد باید متفاوت باشند.";
+export function searchError(filters: Filters, today: string, optional: { origin?: boolean; destination?: boolean; departure?: boolean; return_date?: boolean } = {}): string {
+  if ((!optional.origin && !filters.origin) || (!optional.destination && !filters.destination)) return "شهر یا پایانه معتبر مبدأ و مقصد را انتخاب کنید.";
+  if (filters.origin && filters.origin === filters.destination) return "مبدأ و مقصد باید متفاوت باشند.";
   if (filters.date && (!validDate(filters.date) || filters.date < today)) return "تاریخ رفت معتبر و از امروز به بعد باشد.";
-  if (filters.trip === "round" && (!validDate(filters.date) || !validDate(filters.return_date) || filters.return_date < filters.date)) return "تاریخ رفت و برگشت را انتخاب کنید؛ برگشت نباید قبل از رفت باشد.";
+  if (filters.trip === "round" && ((!optional.departure && !validDate(filters.date)) || (!optional.return_date && !validDate(filters.return_date)) || (filters.date && filters.return_date && filters.return_date < filters.date))) return "تاریخ رفت و برگشت را انتخاب کنید؛ برگشت نباید قبل از رفت باشد.";
   return "";
 }
