@@ -1,8 +1,14 @@
-/* Shared, image-only opening frame. Search panels stay outside the clipping box. */
+/* Shared outer width keeps the home search panel aligned with its artwork. */
+.frameWidth {
+  width: min(1120px, calc(100% - 48px));
+  margin-inline: auto;
+}
+
+/* Image-only opening frame. Search panels stay outside the clipping box. */
 .banner {
+  composes: frameWidth;
   position: relative;
   isolation: isolate;
-  width: min(1120px, calc(100% - 48px));
   height: clamp(230px, 27.7vw, 310px);
   min-height: 0;
   margin: 24px auto 0;
@@ -25,8 +31,8 @@
 }
 
 @media (max-width: 760px) {
+  .frameWidth { width: calc(100% - 32px); }
   .banner {
-    width: calc(100% - 32px);
     height: clamp(200px, 56vw, 270px);
     margin-top: 16px;
     border-radius: var(--radius-md, 18px);

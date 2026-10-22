@@ -211,7 +211,7 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
   // The public Hero reads these exact selections; search and form state stay mounted.
   return withHero ? <>
     <HomeServiceHero product={product} scope={scope} />
-    <div className={`${styles.container} ${styles.searchWrap}`}>{search}</div>
+    <div className={styles.searchWrap}>{search}</div>
     {beforeResults}
     {(product === "flight" || product === "train" || product === "bus") ? <HomeTransportPicks key={`${product}:${scope}`} scope={scope} service={product} /> : product !== "smart" && <HomeServiceResults key={`${product}:${scope}`} service={product} scope={scope} onSearch={href => { if (href) router.push(href); }} />}
   </> : search;
