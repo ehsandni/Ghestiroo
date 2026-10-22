@@ -1,3 +1,4 @@
+import {matchesFilter, matchesAnyFilter} from "@/lib/checkbox-filters";
 export type Counts = {
   adults: number;
   children: number;
@@ -291,11 +292,11 @@ export function filterOffers(offers: Offer[], f: Filters) {
           `${outbound!.arrival_date}T${outbound!.arrival}`) &&
       (!f.quota || o.quota === f.quota) &&
       (!f.private || o.private_compartment) &&
-      (!f.carrier || o.carrier.id === f.carrier) &&
-      (!f.wagon || o.vehicle.wagon === f.wagon) &&
-      (!f.beds || o.vehicle.beds === Number(f.beds)) &&
-      (!f.grade || o.vehicle.grade === f.grade) &&
-      (!f.amenity || o.vehicle.amenities?.split("\n").includes(f.amenity)) &&
+      matchesFilter(f.carrier, o.carrier.id) &&
+      matchesFilter(f.wagon, o.vehicle.wagon) &&
+      matchesFilter(f.beds, String(o.vehicle.beds)) &&
+      matchesFilter(f.grade, o.vehicle.grade) &&
+      matchesAnyFilter(f.amenity, (o.vehicle.amenities || "").split("\n")) &&
       (!f.departure_after || o.time >= f.departure_after) &&
       (!f.arrival_before || o.arrival <= f.arrival_before) &&
       (!f.max_duration || o.duration_minutes <= Number(f.max_duration)) &&

@@ -228,3 +228,11 @@ describe("rail search", () => {
     }
   });
 });
+
+it("combines carrier and compartment checkboxes and restores them from URLs",()=>{
+ const base=offer();
+ const offers=["a","b","c"].map((id,i)=>({...base,id,carrier:{id,title:id},vehicle:{...base.vehicle,beds:[4,6,8][i]}}));
+ const filters=filtersFrom({carrier:'["a","b"]',beds:'["4","6"]'});
+ expect(filterOffers(offers,filters).map(o=>o.id)).toEqual(["a","b"]);
+ expect(filtersFrom(Object.fromEntries(queryFor(filters))).beds).toBe(filters.beds);
+});

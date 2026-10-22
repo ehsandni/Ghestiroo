@@ -63,16 +63,13 @@ describe("bus installment selection", () => {
     expect(quoteForMonths(offers[0], 9)).toBeNull();
     expect(quoteForMonths(service("legacy", { unit_quote: price(12, 100333) }), 6)).toBeNull();
   });
-  it.each([3, 6])("renders the selected %i-month plan and its amount without client-side recalculation", months => {
+  it.each([3, 6])("renders the selected %i-month button and does not invent a missing interest rate", months => {
     const html = renderToStaticMarkup(createElement(BusBrowser, { catalog: { offers: [offers[0]], content: [] }, initial: { results: "1", months: String(months) }, today: "2026-10-11", unavailable: false }));
-    const radios = html.match(/<input[^>]*type="radio"[^>]*>/g) ?? [];
-    expect(radios).toHaveLength(4);
-    const checked = radios.filter(input => input.includes('checked=""'));
-    expect(checked).toHaveLength(1);
-    expect(checked[0]).toContain(`value="${months}"`);
-    expect(html).toContain(`هر یک از ${months.toLocaleString("fa-IR")} قسط`);
-    expect(html).toContain(money(offers[0].installment_quotes![String(months)]!.monthly_installment, "IRT"));
-    expect(html).not.toContain("۱۲ قسط");
+    expect(html).toContain("خرید اقساطی");
+    expect(html).toContain(`aria-pressed="true"><b>${months.toLocaleString("fa-IR")}</b><small>ماه</small>`);
+    expect(html).toContain("شرایط این پیشنهاد نیازمند تأیید کارشناس است.");
+    expect(html).toContain('data-ticket-payment="true"');
+    expect(html).toContain('type="checkbox"');
   });
 });
 
@@ -173,4 +170,10 @@ describe("bus round trips and passenger selection", () => {
     expect(html.match(/aria-haspopup="dialog"/g)).toHaveLength(5);
     expect(html).toContain('aria-haspopup="dialog"');expect(html).not.toContain("ترکیب هم‌سفرها");
   });
+});
+
+it("combines company and amenities checkboxes without breaking old filter URLs",()=>{
+ const offers=["a","b","c"].map(id=>service(id,{company:{id,title:id},amenities:id==="c"?["other"]:["تهویه"]}));
+ expect(filterOffers(offers,initialFilters({company:'["a","b"]',amenity:'["تهویه","برق"]'})).map(o=>o.id)).toEqual(["a","b"]);
+ expect(filterOffers(offers,initialFilters({company:"b"})).map(o=>o.id)).toEqual(["b"]);
 });

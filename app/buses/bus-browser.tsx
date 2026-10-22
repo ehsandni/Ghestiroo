@@ -2,6 +2,7 @@
 import { useManagedSearch } from "@/components/managed-search";
 import { useHomeOfferHighlight } from "@/components/use-home-offer-highlight";
 import { cleanBusValues } from "@/lib/search-box-filters";
+import { CheckboxFilter } from "@/components/checkbox-filter";
 import Image from "next/image";
 import { HeroArtwork } from "@/components/hero-artwork";
 import Link from "next/link";
@@ -101,7 +102,7 @@ export function BusBrowser({ catalog, initial, today, unavailable, directory = e
   function clearSearch() { commit(initialFilters({scope:filters.scope,travelers:filters.travelers,months:filters.months,trip:filters.trip})); }
   useEffect(()=>{ const restore=()=>{ const query = Object.fromEntries(new URLSearchParams(window.location.search)); setShowResults(hasTravelSearch(query)); setRegionId(query.region || ""); setFilters(restoreFilters(Object.fromEntries(new URLSearchParams(window.location.search)),catalog.offers)); setError(""); setSelected(null); setDetails(null); }; window.addEventListener("popstate",restore); return()=>window.removeEventListener("popstate",restore); },[catalog.offers]);
   const options=(pairs:[string,string][])=>[...new Map(pairs).entries()];
-  const selectFilter=(label:string,key:keyof Filters,values:[string,string][]) => <label>{label}<select value={filters[key]} onChange={e=>change(key,e.target.value)}><option value="">همه</option>{options(values).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>;
+  const selectFilter=(label:string,key:keyof Filters,values:[string,string][]) => <CheckboxFilter label={label} value={String(filters[key])} onChange={value=>change(key,value)} options={options(values)}/>;
   return <>
     {initialView.destination && <TravelViewTracker {...initialView} />}
     <section className={s.hero} data-page-hero="buses">

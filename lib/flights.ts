@@ -1,3 +1,4 @@
+import {matchesFilter} from "./checkbox-filters";
 import type { PublishedCatalog, PublishedRecord } from "./public-catalog";
 import { defaultPassengers, passengerSeats, type FlightPassengers } from "./flight-passengers";
 
@@ -139,11 +140,11 @@ export function filterFlights(offers: FlightOffer[], filters: FlightFilters, opt
       && (!filters.destination || same(offer.destination, filters.destination) || same(offer.destinationCode, filters.destination))
       && (!filters.departure || offer.outbound.date === filters.departure)
       && (!filters.returnDate || filters.tripType !== "round-trip" || offer.inbound?.date === filters.returnDate)
-      && (!filters.airline || offer.outbound.airline === filters.airline)
-      && (!filters.cabin || offer.outbound.cabin === filters.cabin)
+      && matchesFilter(filters.airline, offer.outbound.airline)
+      && matchesFilter(filters.cabin, offer.outbound.cabin)
       && (filters.scope !== "international" || !filters.direct || offer.outbound.stops === 0 && (!offer.inbound || offer.inbound.stops === 0))
       && offer.outbound.luggage >= filters.luggage && (!offer.inbound || offer.inbound.luggage >= filters.luggage)
-      && (!filters.period || Math.floor(hour / 6).toString() === filters.period)
+      && matchesFilter(filters.period, Math.floor(hour / 6).toString())
       && (!comparisonCurrency || !filters.maxMonthly || offer.monthly <= Number(filters.maxMonthly))
       && (!offer.capacity || offer.availability === "on_request" || offer.capacity >= passengerSeats(filters.passengers));
   });
