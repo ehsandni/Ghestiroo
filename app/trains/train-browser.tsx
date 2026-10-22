@@ -11,6 +11,8 @@ import { TravelViewTracker } from "@/components/travel-view-tracker";
 import { PurchaseButton } from "@/app/account/purchase-button";
 import { RailDialog, RailIcon } from "./train-controls";
 import { TrainSearchForm } from "./train-search";
+import { cleanTrainValues } from "@/lib/search-box-filters";
+import { ManagedSearchBox, useManagedSearch } from "@/components/managed-search";
 import { PriceSummary, RouteLine, TrainDetails } from "./train-details";
 import {
   countTotal,
@@ -46,13 +48,15 @@ export function TrainBrowser({
   const router = useRouter(),
     { offers, content, today } = catalog;
   const { run } = usePurchaseGuard();
-  const [filters, setFilters] = useState(() => filtersFrom(initial)),
+  const management = useManagedSearch("train");
+  const [draftFilters, setFilters] = useState(() => filtersFrom(initial)),
     [selectedMonths, setSelectedMonths] = useState(() => filtersFrom(initial).months),
     [error, setError] = useState(""),
     [detail, setDetail] = useState<Offer | null>(null),
     [journey, setJourney] = useState<Journey | null>(null),
     [filtersOpen, setFiltersOpen] = useState(true),
     [busy, setBusy] = useState(false);
+  const filters = cleanTrainValues(management, draftFilters);
   useEffect(() => {
     const mobile = window.matchMedia("(max-width: 768px)");
     const update = () => setFiltersOpen(!mobile.matches);
@@ -68,10 +72,10 @@ export function TrainBrowser({
     setError("");
   }, [initialKey]);
   const applied = useMemo(
-    () => ({ ...filtersFrom(JSON.parse(initialKey) as Record<string, string>), months: selectedMonths }),
-    [initialKey, selectedMonths],
+    () => cleanTrainValues(management, { ...filtersFrom(JSON.parse(initialKey) as Record<string, string>), months: selectedMonths }),
+    [initialKey, selectedMonths, management.settings],
   );
-  const resultError = searchError(applied, today);
+  const resultError = searchError(applied, today, { return_date: !management.isShown("return_date") });
   const discoveryOffers = offers.filter(offer => !["closed", "sold_out"].includes(offer.availability)).map(offer => ({ id: offer.id, cardImage: discoveryImage(offer.discovery_image), title: `${offer.origin.city} به ${offer.destination.city}`, city: offer.destination.city, province: offer.destination.province, scope: "domestic" as const, featured: offer.featured, image: offer.image ? `/api/catalog/media/${offer.image}` : "", href: `/trains?${queryFor({ ...filtersFrom({}), origin: offer.origin.id, destination: offer.destination.id, date: offer.departure, months: selectedMonths })}#train-results`, description: `${offer.carrier.title} · ${offer.vehicle.title}` }));
   const regions = buildTravelRegions(discoveryOffers, directory);
   const regionId = initial.region || "";
@@ -89,7 +93,7 @@ export function TrainBrowser({
   }
   function navigate(next: Filters) {
     setError("");
-    const query = queryFor(next);
+    const query = new URLSearchParams(management.cleanQuery(Object.fromEntries(queryFor(next))));
     query.set("results", "1");
     if (regionId && next.origin === applied.origin && next.destination === applied.destination && next.date === applied.date) query.set("region", regionId);
     router.push(`/trains?${query}#train-results`, { scroll: false });
@@ -193,12 +197,12 @@ export function TrainBrowser({
         </div>
       </section>
       <div className={s.container}>
-        <section
+        <ManagedSearchBox service="train"><section
           className={s.searchPanel}
           aria-label="جست‌وجوی بلیط قطار"
         >
           <TrainSearchForm catalog={catalog} filters={filters} onChange={change} onError={setError} onSubmit={navigate} />
-        </section>
+        </section></ManagedSearchBox>
         {(error || showResults && resultError) && (
           <p role="alert" className={s.error}>
             {error || resultError}

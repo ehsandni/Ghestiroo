@@ -1,0 +1,14 @@
+<div class="geo-list-heading"><span class="badge">{{ total|fa }} {{ 'کشور' if kind=='countries' else 'مقصد' }}</span><small>به ترتیب اولویت نمایش</small></div>
+{% for row in items %}
+<div class="list-row geo-row">
+  <span class="geo-rank" aria-label="اولویت {{ row.sort_order }}">{{ row.sort_order|fa }}</span>
+  <div class="record-info">
+    {% set photo=row.details.get('flag_image') if kind=='countries' else row.details.get('image') %}
+    {% if photo %}<img class="{{ 'geo-flag' if kind=='countries' else 'thumb' }}" src="{{ photo if photo.startswith(('https://','http://')) else '/admin/files/'+photo }}" alt="{{ 'پرچم '+row.title if kind=='countries' else row.details.get('alt') or row.title }}">{% else %}<span class="geo-letter" aria-hidden="true">{{ row.title[:1] }}</span>{% endif %}
+    <div><b>{{ row.title }}</b><small>{% if kind=='destinations' %}{{ country_names.get(row.details.get('country'),'کشور تعیین نشده') }}{% if row.details.get('airport') %} · <bdi>{{ row.details.airport }}</bdi>{% endif %}{% else %}<bdi>{{ row.details.get('flag','') }}</bdi>{% endif %}</small></div>
+  </div>
+  <span class="geo-status" data-status="{{ row.status }}">{{ {'draft':'پیش‌نویس','published':'منتشرشده','archived':'بایگانی'}.get(row.status,'پیش‌نویس') }}</span>
+  <div class="row-actions"><a class="button small" href="/admin/catalog/{{ kind }}?edit={{ row.id }}">ویرایش</a>{% if row.status!='archived' %}<form method="post" action="/admin/catalog/{{ kind }}/{{ row.id }}/archive" data-confirm="{{ row.title }} بایگانی شود؟ اطلاعات و ارتباط‌های آن حفظ می‌شوند."><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="version" value="{{ row.version }}"><button class="button small danger">بایگانی</button></form>{% endif %}</div>
+</div>
+{% else %}<div class="empty compact"><h3>موردی پیدا نشد</h3></div>{% endfor %}
+<nav class="pagination" aria-label="صفحه‌های فهرست">{% if page>1 %}<a class="button small" data-geo-page href="?page={{ page-1 }}&country={{ country_filter|urlencode }}&status={{ status_filter|urlencode }}&q={{ q|urlencode }}">صفحه قبل</a>{% endif %}{% if page*30<total %}<a class="button small" data-geo-page href="?page={{ page+1 }}&country={{ country_filter|urlencode }}&status={{ status_filter|urlencode }}&q={{ q|urlencode }}">صفحه بعد</a>{% endif %}</nav>

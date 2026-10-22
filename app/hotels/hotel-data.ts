@@ -8,7 +8,7 @@ export async function loadHotels(query: HotelSearch): Promise<HotelCatalog> {
   if (!origin) return { ...empty, unavailable: true };
   try {
     const url = new URL("/internal/hotels", origin);
-    for (const [key, value] of Object.entries({ checkin: query.date, checkout: query.until, rooms: query.rooms, guests: query.travelers })) if (value) url.searchParams.set(key, value);
+    for (const [key, value] of Object.entries({ checkin: query.date, checkout: query.until, rooms: query.rooms, guests: query.travelers, partial_dates: query.partial_dates })) if (value) url.searchParams.set(key, value);
     const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(8000) });
     if (!response.ok) {
       if (response.status === 400 || response.status === 422) {

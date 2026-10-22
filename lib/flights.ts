@@ -129,12 +129,12 @@ export function flightComparisonCurrency(offers: FlightOffer[], scope: FlightSco
   return currencies.size === 1 ? [...currencies][0] : null;
 }
 
-export function filterFlights(offers: FlightOffer[], filters: FlightFilters): FlightOffer[] {
+export function filterFlights(offers: FlightOffer[], filters: FlightFilters, options: { allTripTypes?: boolean } = {}): FlightOffer[] {
   const comparisonCurrency = flightComparisonCurrency(offers, filters.scope);
   const same = (a: string, b: string) => normalizeFlightText(a) === normalizeFlightText(b);
   const matches = offers.map(offer => flightWithPlan(offer, filters.months)).filter(offer => {
     const hour = Number(offer.outbound.time.slice(0, 2));
-    return offer.scope === filters.scope && offer.tripType === filters.tripType
+    return offer.scope === filters.scope && (options.allTripTypes || offer.tripType === filters.tripType)
       && (!filters.origin || same(offer.origin, filters.origin) || same(offer.originCode, filters.origin))
       && (!filters.destination || same(offer.destination, filters.destination) || same(offer.destinationCode, filters.destination))
       && (!filters.departure || offer.outbound.date === filters.departure)

@@ -1,4 +1,6 @@
 "use client";
+import { useManagedSearch } from "@/components/managed-search";
+import { cleanBusValues } from "@/lib/search-box-filters";
 import Image from "next/image";
 import { HeroArtwork } from "@/components/hero-artwork";
 import Link from "next/link";
@@ -6,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePurchaseGuard } from "@/components/purchase-guard";
 import { recordTravelView, TravelViewTracker } from "@/components/travel-view-tracker";
 import { BusIcon } from "@/components/buses/controls";
-import { BusSearchForm } from "@/components/buses/search-form";
+import { BusSearchPanel } from "@/components/buses/search-panel";
 import { ServiceCard, ServiceDetails, Route } from "@/components/buses/service";
 import { InstallmentPlan } from "@/components/buses/installment-plan";
 import { BusRequest } from "@/components/buses/request";
@@ -27,9 +29,12 @@ function routeView(filters: Filters, offers: BusOffer[]) {
 }
 
 export function BusBrowser({ catalog, initial, today, unavailable, directory = emptyTravelDirectory }: { catalog:BusCatalog; initial:Record<string,string>; today:string; unavailable:boolean; directory?: TravelDirectory }) {
-  const [filters,setFilters]=useState(()=>restoreFilters(initial,catalog.offers)), [details,setDetails]=useState<BusOffer|null>(null), [selected,setSelected]=useState<BusOffer|null>(null), [error,setError]=useState("");
+  const management = useManagedSearch("bus");
+  const [draftFilters,setFilters]=useState(()=>restoreFilters(initial,catalog.offers)), [details,setDetails]=useState<BusOffer|null>(null), [selected,setSelected]=useState<BusOffer|null>(null), [error,setError]=useState("");
+  const filters = cleanBusValues(management, draftFilters);
   const [showResults, setShowResults] = useState(() => hasTravelSearch(initial));
-  const [regionId, setRegionId] = useState(initial.region || "");
+  const [selectedRegionId, setRegionId] = useState(initial.region || "");
+  const regionId = management.isShown("destination") ? selectedRegionId : "";
   const [returnSelected,setReturnSelected]=useState<BusOffer|null>(null);
   const outbound=filters.trip === "round" ? catalog.offers.find(o=>o.id===filters.outbound && matchesRoute(o,filters) && !["closed","sold_out"].includes(o.availability)) : undefined;
   const results=useRef<HTMLHeadingElement>(null);
@@ -45,7 +50,7 @@ export function BusBrowser({ catalog, initial, today, unavailable, directory = e
     const limit=Math.min(20,offer.max_passengers,outbound?.max_passengers || 20);
     if(Number(filters.travelers)>limit){setError(`سقف مسافران این سرویس ${limit.toLocaleString("fa-IR")} نفر است؛ تعداد را تغییر دهید یا سرویس دیگری انتخاب کنید.`);return;}
     if (filters.trip === "round") {
-      const problem=searchError(filters,today); if(problem){setError(problem);return;}
+      const problem=searchError(filters,today, { origin: !management.isShown("origin"), destination: !management.isShown("destination"), departure: !management.isShown("departure"), return_date: !management.isShown("return_date") }); if(problem){setError(problem);return;}
       if (!outbound) {
         setDetails(null);
         commit({...filters,outbound:offer.id,company:"",terminalFrom:"",terminalTo:"",vehicle:"",grade:"",time:"",amenity:"",budget:"",availability:""});
@@ -77,7 +82,7 @@ export function BusBrowser({ catalog, initial, today, unavailable, directory = e
   const effectiveFilters=outbound ? returnFilters(filters,outbound) : filters;
   const routeScoped=scoped.filter(o=>matchesRoute(o,effectiveFilters) && (!outbound || compatibleReturn(outbound,o)));
   const currency=comparisonCurrency(routeScoped), found=filterOffers(outbound ? scoped.filter(o=>compatibleReturn(outbound,o)) : regionOffers,effectiveFilters);
-  function commit(next:Filters) { const changedRoute = ["origin", "destination", "date", "scope"].some(key => next[key as keyof Filters] !== filters[key as keyof Filters]); if (changedRoute) setRegionId(""); if (["origin","destination","date","return_date","trip","travelers","scope"].some(key=>next[key as keyof Filters] !== filters[key as keyof Filters])) next={...next,outbound:""}; setFilters(next); setError(""); const query=new URLSearchParams(Object.entries(next).filter(([,v])=>!!v)); if (regionId && !changedRoute) query.set("region", regionId); if (showResults) query.set("results", "1"); window.history.pushState(null,"",`/buses?${query}`); }
+  function commit(next:Filters) { next = cleanBusValues(management, next); const changedRoute = ["origin", "destination", "date", "scope"].some(key => next[key as keyof Filters] !== filters[key as keyof Filters]); if (changedRoute) setRegionId(""); if (["origin","destination","date","return_date","trip","travelers","scope"].some(key=>next[key as keyof Filters] !== filters[key as keyof Filters])) next={...next,outbound:""}; setFilters(next); setError(""); const query=new URLSearchParams(Object.entries(next).filter(([,v])=>!!v)); if (regionId && !changedRoute) query.set("region", regionId); if (showResults) query.set("results", "1"); window.history.pushState(null,"",management.cleanHref(`/buses?${query}`)); }
   function change<K extends keyof Filters>(key:K,value:Filters[K]) { commit({...filters,[key]:value}); }
   function selectScope(scope:BusScope) {
     if (scope===filters.scope) return;
@@ -106,10 +111,7 @@ export function BusBrowser({ catalog, initial, today, unavailable, directory = e
       </div>
     </section>
     <div className={flightSearch.container}>
-    <section className={`${flightSearch.searchPanel} ${search.panel}`} aria-label="جست‌وجوی اتوبوس">
-      <div className={flightSearch.searchTop}><h2>جست‌وجوی بلیط اتوبوس</h2><div className={flightSearch.scopeSwitch} role="group" aria-label="محدودهٔ سفر اتوبوس">{(Object.keys(scopeLabels) as BusScope[]).map(scope=><button key={scope} type="button" aria-pressed={filters.scope===scope} aria-controls="bus-results" onClick={()=>selectScope(scope)}>اتوبوس {scopeLabels[scope]}</button>)}</div></div>
-<BusSearchForm catalog={catalog} filters={filters} today={today} error={error} onChange={commit} onError={setError} onSubmit={() => { setShowResults(true); setRegionId(""); const query = new URLSearchParams(window.location.search); query.delete("region"); query.set("results", "1"); window.history.replaceState(null, "", `/buses?${query}#bus-results`); recordRoute(filters); requestAnimationFrame(() => { results.current?.focus(); results.current?.scrollIntoView({ block: "start" }); }); }} />
-    </section>
+<BusSearchPanel onScopeChange={selectScope} catalog={catalog} filters={filters} today={today} error={error} onChange={commit} onError={setError} onSubmit={() => { setShowResults(true); setRegionId(""); const query = new URLSearchParams(window.location.search); query.delete("region"); query.set("results", "1"); window.history.replaceState(null, "", management.cleanHref(`/buses?${query}#bus-results`)); recordRoute(filters); requestAnimationFrame(() => { results.current?.focus(); results.current?.scrollIntoView({ block: "start" }); }); }} />
     </div>
     <div className={s.page}>
     {filters.trip==="round" && <div className={s.journeyProgress}><strong>{outbound?"۲. انتخاب اتوبوس برگشت":"۱. انتخاب اتوبوس رفت"}</strong><span>رفت و برگشت در یک درخواست، با شرایط و صندلی جداگانه</span>{outbound && <><Route offer={outbound}/><button type="button" className={s.textButton} onClick={()=>commit({...filters,outbound:""})}>تغییر سرویس رفت</button></>}</div>}

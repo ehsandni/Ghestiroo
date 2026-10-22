@@ -115,10 +115,10 @@ export function returnFilters(filters: Filters, outbound: BusOffer): Filters {
   return { ...filters, origin: "city:" + outbound.destination.city_id, destination: "city:" + outbound.origin.city_id,
     destinationText: "", date: filters.return_date };
 }
-export function searchError(filters: Filters, today: string): string {
-  if (!filters.origin || !filters.destination) return "شهر یا پایانه معتبر مبدأ و مقصد را انتخاب کنید.";
-  if (filters.origin === filters.destination) return "مبدأ و مقصد باید متفاوت باشند.";
+export function searchError(filters: Filters, today: string, optional: { origin?: boolean; destination?: boolean; departure?: boolean; return_date?: boolean } = {}): string {
+  if ((!optional.origin && !filters.origin) || (!optional.destination && !filters.destination)) return "شهر یا پایانه معتبر مبدأ و مقصد را انتخاب کنید.";
+  if (filters.origin && filters.origin === filters.destination) return "مبدأ و مقصد باید متفاوت باشند.";
   if (filters.date && (!validDate(filters.date) || filters.date < today)) return "تاریخ رفت معتبر و از امروز به بعد باشد.";
-  if (filters.trip === "round" && (!validDate(filters.date) || !validDate(filters.return_date) || filters.return_date < filters.date)) return "تاریخ رفت و برگشت را انتخاب کنید؛ برگشت نباید قبل از رفت باشد.";
+  if (filters.trip === "round" && ((!optional.departure && !validDate(filters.date)) || (!optional.return_date && !validDate(filters.return_date)) || (filters.date && filters.return_date && filters.return_date < filters.date))) return "تاریخ رفت و برگشت را انتخاب کنید؛ برگشت نباید قبل از رفت باشد.";
   return "";
 }

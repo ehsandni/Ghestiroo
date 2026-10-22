@@ -1,3 +1,6 @@
+import { loadSearchSettings } from "@/lib/search-box-settings";
+import { cleanSearchQuery } from "@/lib/search-box-filters";
+import { SearchSettingsPage } from "@/components/search-settings-page";
 import { travelMetadata } from "@/lib/travel-metadata";
 import { readPublicCatalog } from "@/lib/public-catalog";
 import { flightToday, mapFlightContent, mapFlightOffers, parseFlightMonths } from "@/lib/flights";
@@ -16,8 +19,8 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
     loadTravelDirectory(),
   ]);
   const today = flightToday();
-  const initial = Object.fromEntries(Object.entries(query).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
+  const initial = cleanSearchQuery({ surface: "flights", settings: await loadSearchSettings("flights") }, "flight", query);
   const countries = new Map(directory.countries.map(country => [country.id, country.name]));
   const geography = tickets.data.items.map(item => ({ id: item.id, cardImage: discoveryImage(item.details.discovery_image), province: String(item.details.destination_province || ""), country: countries.get(String(item.details.destination_country)) || "", featured: item.details.featured === true }));
-  return <FlightBrowser key={JSON.stringify(initial)} directory={directory} geography={geography} offers={mapFlightOffers(tickets.data, carriers.items, today)} content={mapFlightContent(content.items)} unavailable={tickets.failed} initial={initial} today={today} defaultMonths={parseFlightMonths("flight_default_months" in tickets.data ? tickets.data.flight_default_months : undefined)} />;
+  return <SearchSettingsPage surface="flights"><FlightBrowser key={JSON.stringify(initial)} directory={directory} geography={geography} offers={mapFlightOffers(tickets.data, carriers.items, today)} content={mapFlightContent(content.items)} unavailable={tickets.failed} initial={initial} today={today} defaultMonths={parseFlightMonths("flight_default_months" in tickets.data ? tickets.data.flight_default_months : undefined)} /></SearchSettingsPage>;
 }

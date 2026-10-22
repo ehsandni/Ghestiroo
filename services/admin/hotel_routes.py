@@ -8,7 +8,7 @@ from sqlalchemy import select, func
 from .db import session
 from .models import Catalog, TravelRequest, RequestMessage, Activity, now
 from .catalog_fields import definitions, public_details
-from .hotel_rules import stay_values, public_rooms, today
+from .hotel_rules import stay_values, public_rooms, today, calendar
 from .finance import fail, audit
 from .journey import portal_customer
 
@@ -65,8 +65,14 @@ def register_hotels(app):
         return hotel_profile(item, {r.id:r for r in relations if r.kind == "countries"}, {r.id:r for r in relations if r.kind == "destinations"}, public_details(db, "hotels", item.details, fields), fields)
 
     @app.get("/internal/hotels")
-    def hotels(checkin: str = "", checkout: str = "", rooms: int = 1, guests: int = 2, db=Depends(session, scope="function")):
-        stay = stay_values(checkin, checkout, rooms, guests)
+    def hotels(checkin: str = "", checkout: str = "", rooms: int = 1, guests: int = 2, partial_dates: bool = False, db=Depends(session, scope="function")):
+        # Browsing may use one date when the other search control is hidden.
+        # Checkout and quotation routes still require the complete stay.
+        if partial_dates and bool(checkin) != bool(checkout):
+            selected=calendar(checkin or checkout)
+            if selected < today() or (checkout and selected == today()): fail("تاریخ اقامت باید از امروز به بعد باشد.")
+            stay={**stay_values(rooms=rooms,guests=guests),"checkin":checkin,"checkout":checkout}
+        else: stay = stay_values(checkin, checkout, rooms, guests)
         records = list(db.scalars(select(Catalog).where(Catalog.status == "published", Catalog.kind.in_(["hotels", "countries", "destinations"])) .order_by(Catalog.sort_order, Catalog.title)))
         countries = {row.id: row for row in records if row.kind == "countries"}
         destinations = {row.id: row for row in records if row.kind == "destinations"}

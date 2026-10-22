@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { homeMoney, homeServiceNames, homeServicePaths, type HomeDiscovery, type HomeService } from "@/lib/home-discovery";
 import { HomeSearchIcon } from "./home-search-icon";
 import s from "./home-service-results.module.css";
+import { DestinationPhoto } from "./destination-photo";
 
 function Photo({ src, service }: { src?: string; service: HomeService }) {
   const [failed, setFailed] = useState(false);
@@ -75,7 +76,7 @@ export function HomeServiceResults({ service, scope, search, onSearch }: {
           {result.pages > 1 && <nav className={s.pagination} aria-label={`صفحه‌بندی ${name}ها`}><button type="button" disabled={result.page <= 1} onClick={() => page(result.page - 1)}>قبلی</button><span>{result.page.toLocaleString("fa-IR")} از {result.pages.toLocaleString("fa-IR")}</span><button type="button" disabled={result.page >= result.pages} onClick={() => page(result.page + 1)}>بعدی</button></nav>}
         </> : !search && result.destinations.length ? <>
           <div className={s.destinations}>{(expanded ? result.destinations : result.destinations.slice(0, 6)).map(destination => <button type="button" className={s.destination} key={destination.id} onClick={() => choose(destination.id)}>
-            <div className={s.destinationPhoto}><Photo key={destination.image} src={destination.image} service={service} /></div><div className={s.destinationBody}><h3>{destination.name}</h3><p>{destination.count.toLocaleString("fa-IR")} {name} منتشرشده</p><div className={s.destinationPrice}><span>شروع قیمت از</span><strong>{destination.starting.length ? destination.starting.map(homeMoney).join(" / ") : "مشاهدهٔ نرخ‌ها"}</strong></div><span className={s.arrow} aria-hidden="true">←</span></div>
+            <div className={s.destinationPhoto}><DestinationPhoto key={destination.image} src={destination.image} alt={destination.imageAlt || destination.name} /></div><div className={s.destinationBody}><h3>{destination.name}</h3><p>{destination.count.toLocaleString("fa-IR")} {name} منتشرشده</p><div className={s.destinationPrice}><span>شروع قیمت از</span><strong>{destination.starting.length ? destination.starting.map(homeMoney).join(" / ") : "مشاهدهٔ نرخ‌ها"}</strong></div><span className={s.arrow} aria-hidden="true">←</span></div>
           </button>)}</div>
           {!expanded && result.destinations.length > 6 && <button type="button" className={s.more} onClick={() => setExpanded(true)}>نمایش همهٔ مقصدها ({result.destinations.length.toLocaleString("fa-IR")})</button>}
         </> : <div className={s.empty} role="status"><HomeSearchIcon name={service} /><h3>{search && result.inventory ? "گزینه‌ای مطابق جست‌وجوی شما پیدا نشد" : "هنوز گزینه‌ای در این بخش ثبت نشده است"}</h3><p>{search && result.inventory ? "مقصد، تاریخ یا فیلترها را تغییر بده و دوباره جست‌وجو کن." : "پس از انتشار اطلاعات این خدمت، مقصدها و گزینه‌ها همین‌جا نمایش داده می‌شوند."}</p>{search && <button type="button" onClick={() => onSearch()}>بازگشت به مقصدها</button>}</div>}

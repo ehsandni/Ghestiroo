@@ -34,8 +34,8 @@ def client():
         assert client.post("/admin/login", data=dict(csrf=csrf(login), username="importtest", password="Import-test-only-password-9187")).status_code == 303
         with SessionLocal.begin() as db:
             db.add_all([
-                Catalog(id="country-ir", kind="countries", title="ایران", details={"flag":"IR"}, status="published"),
-                Catalog(id="country-tr", kind="countries", title="ترکیه", details={"flag":"TR"}, status="published"),
+                Catalog(id="country-ir", kind="countries", title="ایران", details={"flag":"IR"}, status="published", sort_order=1),
+                Catalog(id="country-tr", kind="countries", title="ترکیه", details={"flag":"TR"}, status="published", sort_order=2),
             ])
             db.flush()
             db.add_all([
@@ -135,7 +135,9 @@ def test_update_preserves_prices_rooms_images_and_identity(client):
 def test_row_errors_block_entire_batch(client, changes, expected):
     identifier,page=preview(client,[hotel("HTL-invalid",**changes),hotel("HTL-must-not-save")],blank_row=True)
     assert expected in page.text and "نیازمند اصلاح" in page.text
-    assert "تأیید و ثبت نهایی" not in page.text
+    # The shared import page also names this step in its navigation; only the
+    # actual confirmation action must be absent for an invalid batch.
+    assert f'action="/admin/imports/{identifier}/apply"' not in page.text
     with SessionLocal() as db:
         batch=db.get(ImportBatch,identifier)
         assert batch.status=="invalid" and batch.rows[0]["row"]==3

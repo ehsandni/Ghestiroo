@@ -223,6 +223,8 @@ from .discovery_catalog import configure as configure_discovery
 configure_discovery(CATALOG, f)
 from .catalog_form_rules import configure as configure_forms
 configure_forms(CATALOG, f)
+from .geo_catalog import configure as configure_geo
+configure_geo(CATALOG, f)
 
 ROLES = {"owner":"مدیر کل", "finance":"مدیر مالی", "reviewer":"کارشناس مالی", "sales":"کارشناس فروش", "operations":"عملیات سفر", "content":"مدیر محتوا", "support":"پشتیبانی", "auditor":"ناظر"}
 PERMISSIONS = {

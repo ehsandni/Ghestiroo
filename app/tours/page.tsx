@@ -1,3 +1,6 @@
+import { loadSearchSettings } from "@/lib/search-box-settings";
+import { cleanSearchQuery } from "@/lib/search-box-filters";
+import { SearchSettingsPage } from "@/components/search-settings-page";
 import { travelMetadata } from "@/lib/travel-metadata";
 import Link from "next/link";
 import { loadTours } from "./tour-data";
@@ -19,7 +22,8 @@ function HiddenFilters({ filters, except = [] }: { filters: Filters; except?: st
 function unique(items: TourItem[], key: "origin" | "carrier" | "destination") { return [...new Set(items.map((item) => item[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fa")); }
 
 export default async function ToursPage({ searchParams }: { searchParams: Promise<Query> }) {
-  const [query, data, directory] = await Promise.all([searchParams, loadTours(), loadTravelDirectory()]);
+  const [rawQuery, data, directory, settings] = await Promise.all([searchParams, loadTours(), loadTravelDirectory(), loadSearchSettings("tours")]);
+  const query = cleanSearchQuery({ surface: "tours", settings }, "tour", rawQuery);
   const filters = filtersFrom(query);
   const discoveryOffers = data.items.map(item => ({ id: item.id, title: item.title, city: item.destination, country: item.country, province: item.province, scope: item.scope, image: item.image, cardImage: item.discoveryImage, featured: item.featured, href: `/tours/${encodeURIComponent(item.id)}?travelers=${filters.travelers}`, description: item.summary }));
   const regions = buildTravelRegions(discoveryOffers, directory);
@@ -42,7 +46,7 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
     { label: "هتل ۵ ستاره", active: filters.stars === "5", changes: { stars: filters.stars === "5" ? "" : "5" } },
     { label: "پرواز مستقیم", active: filters.direct, changes: { direct: !filters.direct } },
   ];
-  return <div className={styles.page}>
+  return <SearchSettingsPage surface="tours"><div className={styles.page}>
     <section className={styles.hero} data-page-hero="tours">
       <div className={styles.heroVisual} data-default-hero={!hero?.image || undefined} data-scope={filters.type}><TourPhoto key={hero?.image || filters.type} src={hero?.image || `/images/home-hero/hero-tour-${filters.type === "domestic" ? "domestic" : "international"}.webp`} alt={hero?.alt || ""} hero /></div>
       <div className={styles.container}>
@@ -71,5 +75,5 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
       {content.filter((section) => section.section !== "hero").map((section) => <Editorial key={section.id} section={section} />)}
       {data.contentUnavailable && <p className={styles.previewNote}>راهنمای تکمیلی سفر موقتاً در دسترس نیست. <Link href="/contact">ارتباط با کارشناس</Link></p>}
     </div>
-  </div>;
+  </div></SearchSettingsPage>;
 }

@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block content %}
+<link rel="stylesheet" href="/admin/static/search-boxes.css?v={{ asset_versions['search-boxes.css'] }}">
+<section class="panel search-manager" data-search-manager>
+  <header class="section-heading"><div><span class="search-eyebrow">مدیریت سرچ باکس</span><h1>{{ search_page.title }}</h1></div><a class="button small" href="{{ search_page.path }}" target="_blank" rel="noopener">مشاهده صفحه سایت</a></header>
+  <nav class="search-page-tabs" aria-label="صفحه‌های جست‌وجو">{% for key,page in search_pages.items() %}<a href="/admin/search-boxes/{{ key }}" {% if key==surface %}aria-current="page"{% endif %}>{{ page.title }}</a>{% endfor %}</nav>
+  <form action="/admin/search-boxes/{{ surface }}/save" method="post" data-search-settings-form>
+    {{ token() }}<input type="hidden" name="version" value="{{ search_settings.version }}"><input type="hidden" name="settings" value="">
+    <div class="search-toolbar"><label class="checkbox"><input type="checkbox" data-box-enabled {% if search_settings.enabled %}checked{% endif %}>نمایش سرچ‌باکس در این صفحه</label>
+      {% if surface=='home' %}<label>فرم خدمت<select data-active-service>{% for service in search_page.services %}<option value="{{ service }}" {% if service=='tour' %}selected{% endif %}>{{ search_names[service] }}</option>{% endfor %}</select></label>{% endif %}
+      <div class="search-devices" role="group" aria-label="اندازه پیش‌نمایش"><button type="button" data-device="desktop" aria-pressed="true">دسکتاپ</button><button type="button" data-device="mobile" aria-pressed="false">موبایل</button></div>
+    </div>
+    <p class="search-tip">روی هر جزء بزن تا نمایش آن تغییر کند؛ نتیجه را در پیش‌نمایش پایین ببین.</p>
+    <section class="search-preview-section"><header><h2>انتخاب اجزای سرچ‌باکس</h2><span class="search-dirty" data-search-dirty hidden>تغییرات ذخیره نشده</span></header><div class="search-frame-wrap" data-frame-wrap><iframe title="ویرایش سرچ‌باکس {{ search_page.title }}" src="/search-box-preview/{{ surface }}?mode=edit&channel={{ preview_channel }}" data-search-frame="edit" sandbox="allow-scripts allow-same-origin" referrerpolicy="same-origin"></iframe></div></section>
+    <details class="search-controls"><summary>فهرست اجزا و نمایش دوبارهٔ بخش‌های مخفی</summary>{% for group,items in search_controls|groupby('group') %}<fieldset><legend>{{ group }}</legend><div>{% for control in items %}<label class="checkbox"><input type="checkbox" data-control="{{ control.id }}" {% if control.id not in search_settings.hidden %}checked{% endif %}>{{ control.label }}</label>{% endfor %}</div></fieldset>{% endfor %}</details>
+    <section class="search-preview-section search-live"><header><div><span class="search-eyebrow">نمای نهایی</span><h2>آنچه در سایت نمایش داده می‌شود</h2></div><span class="badge" data-visible-count></span></header><div class="search-frame-wrap" data-frame-wrap><iframe title="پیش‌نمایش سایت {{ search_page.title }}" src="/search-box-preview/{{ surface }}?mode=view&channel={{ preview_channel }}" data-search-frame="view" sandbox="allow-scripts allow-same-origin" referrerpolicy="same-origin"></iframe></div></section>
+    <div class="search-savebar"><p role="status" aria-live="polite" data-search-feedback></p><div><button type="button" class="button" data-search-reset>نمایش همه اجزا</button><button type="submit" class="button primary">ذخیره و اعمال در سایت</button></div></div>
+  </form>
+</section>
+{% if surface=='home' %}{% include 'home-flight-picks.html' %}{% endif %}
+<script type="application/json" data-search-bootstrap>{{ {'surface':surface,'settings':search_settings,'controls':search_controls,'channel':preview_channel}|tojson }}</script>
+<script src="/admin/static/search-boxes.js?v={{ asset_versions['search-boxes.js'] }}" defer></script>
+{% endblock %}

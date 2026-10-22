@@ -19,8 +19,8 @@ with tempfile.TemporaryDirectory(prefix="ghestiroo-flight-preview-", ignore_clea
     with SessionLocal.begin() as db:
         airline = Catalog(id="flight-test-airline", kind="airlines", title="هواپیمایی آزمایشی", status="published", details={"transport": "flight"})
         db.add(airline)
-        for code, title in [("IR", "ایران"), ("TR", "ترکیه")]:
-            db.add(Catalog(id="flight-country-" + code, kind="countries", title=title, status="published", details={"flag": code}))
+        for priority, (code, title) in enumerate([("IR", "ایران"), ("TR", "ترکیه")], start=1):
+            db.add(Catalog(id="flight-country-" + code, kind="countries", title=title, status="published", sort_order=priority, details={"flag": code}))
         rows = [
             ("kish", "domestic", "کیش", "KIH", "IRT", 3_000_000, 750_000, "08:30", "10:15", 105, 0, "one-way"),
             ("mashhad", "domestic", "مشهد", "MHD", "IRT", 2_400_000, 450_000, "15:00", "16:20", 80, 0, "one-way"),

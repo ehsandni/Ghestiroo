@@ -1,5 +1,8 @@
 {{ nav('dashboard','داشبورد','/admin','grid') }}
 {% if can(user,'catalog') %}
+{% call nav_group('search-boxes','مدیریت سرچ باکس','search',active.startswith('search-boxes-')) %}
+  {% for key,label in [('home','صفحه خانه'),('tours','صفحه تور'),('flights','صفحه پرواز'),('trains','صفحه قطار'),('buses','صفحه اتوبوس'),('hotels','صفحه هتل'),('visas','صفحه ویزا')] %}{{ nav('search-boxes-'+key,label,'/admin/search-boxes/'+key,'search') }}{% endfor %}
+{% endcall %}
 {% call nav_group('travel','خدمات سفر','plane',active in ['tours','hotels','tickets','trains','visas'] or request.url.path in ['/admin/buses','/admin/buses/services']) %}
   {{ nav('tours','تورها','/admin/catalog/tours','plane') }}
   {{ nav('hotels','هتل‌ها','/admin/catalog/hotels','hotel') }}
