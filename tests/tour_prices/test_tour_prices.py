@@ -301,6 +301,18 @@ def test_native_totals_fx_purchase_and_fixed_debt(client):
     c=client.get(url,headers=headers,params={"deposit_percent":50}).json()
     assert c["status"]=="ready",c
     assert c["details"]["tour"]["party"]==party
+    # A saved but disabled rate cannot fund a new purchase, even from an old quote.
+    from services.admin.exchange import currency_cards
+    with SessionLocal() as db:
+        eur=next(rate for rate in currency_cards(db) if rate["currency"]=="EUR")
+    disabled=client.post("/admin/pricing",data=dict(csrf=client.csrf,section="currency",currency="EUR",action="disable",revision=eur["revision"]),headers={"Accept":"application/json"})
+    assert disabled.status_code==200,disabled.text
+    blocked=client.get("/api/public/tours/tour/quote",params=params).json()
+    assert blocked["settlement"] is None and blocked["missing_rates"]==["EUR"]
+    old_accept=dict(months=12,fingerprint=c["fingerprint"],accepted="yes",deposit_percent=50)
+    assert client.post(f"/internal/customer/requests/{rid}/confirm",headers=headers,data=old_accept).status_code==409
+    enabled=client.post("/admin/pricing",data=dict(csrf=client.csrf,section="currency",currency="EUR",action="enable",revision=disabled.json()["currency"]["revision"]),headers={"Accept":"application/json"})
+    assert enabled.status_code==200,enabled.text
     # Changed FX invalidates acceptance and requires the fresh amount/rate to be shown.
     with SessionLocal.begin() as db:db.get(Setting,"exchange").value={"EUR":110000,"updated_at":now().isoformat()}
     body=dict(months=12,fingerprint=c["fingerprint"],accepted="yes",deposit_percent=50)
@@ -316,6 +328,11 @@ def test_native_totals_fx_purchase_and_fixed_debt(client):
         initial=passenger_payload(db,case)
         assert [p["fare_group"] for p in initial["passengers"]]==["double","single","child_bed","child_no_bed","infant"]
         assert case.travel_snapshot["tour"]["exchange_rates"]["EUR"]["rate"]==110000
+        eur=next(rate for rate in currency_cards(db) if rate["currency"]=="EUR")
+    assert client.post("/admin/pricing",data=dict(csrf=client.csrf,section="currency",currency="EUR",action="disable",revision=eur["revision"]),headers={"Accept":"application/json"}).status_code==200
+    with SessionLocal() as db:
+        assert db.get(Case,case_id).total==total
+        assert db.get(Case,case_id).travel_snapshot["tour"]["exchange_rates"]["EUR"]["rate"]==110000
     with SessionLocal.begin() as db:db.get(Setting,"exchange").value={"EUR":500000}
     with SessionLocal() as db:assert db.get(Case,case_id).total==total
     people=[dict(first_name="Test",last_name="Passenger",nationality="IR",gender="female",birth_date=born,
