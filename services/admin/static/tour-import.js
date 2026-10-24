@@ -4,6 +4,12 @@
  if(!upload)return;
  const panel=upload.closest('section');
  const status=document.createElement('div');status.className='notice';status.setAttribute('role','status');status.hidden=true;upload.after(status);
+ document.addEventListener('input',event=>{
+  if(event.target instanceof HTMLInputElement&&event.target.form?.id==='tour-room-form'){
+   document.querySelectorAll('#tour-price-preview form[data-confirm] button').forEach(button=>button.disabled=true);
+   status.hidden=false;status.textContent='نوع اتاق تغییر کرده است؛ ابتدا «بررسی دوباره اتاق‌ها» را بزنید.';
+  }
+ });
  document.addEventListener('submit',async event=>{
   const form=event.target;
   if(!(form instanceof HTMLFormElement)||form!==upload&&!form.closest('#tour-price-preview'))return;
@@ -13,7 +19,7 @@
   panel.querySelector('[data-tour-import-error]')?.remove();
   if(form===upload)document.querySelector('#tour-price-preview')?.setAttribute('hidden','');
   const controls=[...form.querySelectorAll('button[type="submit"],button:not([type])')];
-  form.dataset.busy='true';controls.forEach(b=>b.disabled=true);status.hidden=false;status.textContent=form===upload?'در حال بررسی فایل…':'در حال ثبت قیمت‌ها…';status.setAttribute('role','status');
+  form.dataset.busy='true';controls.forEach(b=>b.disabled=true);status.hidden=false;status.textContent=form===upload?'در حال بررسی فایل…':form.id==='tour-room-form'?'در حال بررسی اتاق‌ها…':'در حال ثبت قیمت‌ها…';status.setAttribute('role','status');
   try{
    const response=await fetch(form.action,{method:'POST',body:new FormData(form),credentials:'same-origin'});
    if(new URL(response.url).pathname==='/admin/login')throw Error('نشست مدیریت پایان یافته است؛ در یک تب دیگر وارد شوید و دوباره تلاش کنید.');

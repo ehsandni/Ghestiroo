@@ -277,7 +277,7 @@ def test_missing_groups_and_invalid_counts(client):
             with pytest.raises(HTTPException):quote(db,db.get(Catalog,"tour"),dict(departure_id=rate["departure_id"],hotel_option_id=rate["external_id"],party=party))
 
 
-def test_owner_legacy_workbook_optional_extra_and_default_room(client):
+def test_owner_legacy_workbook_optional_extra_and_reviewed_room(client):
     from openpyxl import Workbook
     with SessionLocal.begin() as db:
         hotel=db.get(Catalog,"hotel");hotel.details={**hotel.details,"room":"Double"}
@@ -292,14 +292,54 @@ def test_owner_legacy_workbook_optional_extra_and_default_room(client):
     identifier=response.headers["location"].split("batch=")[1]
     with SessionLocal() as db:
         batch=db.get(ImportBatch,identifier)
-        assert batch.status=="preview",batch.rows
-        assert batch.rows[0]["values"]["room"]=="Double"
-        assert batch.rows[0]["values"]["single"]=="1218 USD"
-        assert batch.rows[0]["values"]["extra"]==""
-        assert batch.rows[0]["warnings"]
+        assert batch.status=="invalid",batch.rows
+        assert "نوع اتاق" in batch.rows[0]["errors"][0]
+    assert review_rooms(client,identifier,["Double"]).status_code==303
     assert apply(client,identifier).status_code==303
     with SessionLocal() as db:
         assert db.get(Catalog,"tour").details["dated_rates"][0]["single"]=="1218 USD"
+
+
+def review_rooms(client,identifier,rooms,revision=None):
+    from services.admin.tour_price_import import revision as batch_revision
+    with SessionLocal() as db:
+        batch=db.get(ImportBatch,identifier)
+        data={"csrf":client.csrf,"revision":revision if revision is not None else batch_revision(batch)}
+        data.update({"room_"+str(row["row"]):room for row,room in zip(batch.rows,rooms)})
+    return client.post(f"/admin/imports/{identifier}/rooms",data=data)
+
+
+def test_blank_rooms_review_separate_hotel_options_and_no_preview_catalog_writes(client):
+    identifier,page=preview(client,[row(room="",service="UALL",DBL="€180"),row(room="",service="UALL",DBL="€240")])
+    assert 'name="room_2"' in page.text and 'name="room_3"' in page.text
+    assert apply(client,identifier).status_code==400
+    assert review_rooms(client,identifier,["Standard","Deluxe"]).status_code==303
+    with SessionLocal() as db:
+        batch=db.get(ImportBatch,identifier)
+        assert batch.status=="preview" and len({r["values"]["external_id"] for r in batch.rows})==2
+        assert not db.get(Catalog,"tour").details.get("dated_rates")
+    assert apply(client,identifier).status_code==303
+    config=client.get("/api/public/tours/tour/configuration").json()
+    assert {option["room"] for option in config["hotels"]}=={"Standard","Deluxe"}
+    with SessionLocal() as db:
+        rates=db.get(Catalog,"tour").details["dated_rates"]
+        assert {r["room"]:r["double"] for r in rates}=={"Standard":"180 EUR","Deluxe":"240 EUR"}
+    assert review_rooms(client,identifier,["Other","Room"]).status_code==400
+
+
+def test_room_review_keeps_duplicates_invalid_and_rejects_stale_or_changed_catalog(client):
+    from services.admin.tour_price_import import revision
+    identifier,_=preview(client,[row(room=""),row(room="")])
+    with SessionLocal() as db: old_revision=revision(db.get(ImportBatch,identifier))
+    assert review_rooms(client,identifier,["Same","Same"]).status_code==303
+    with SessionLocal() as db:
+        batch=db.get(ImportBatch,identifier)
+        assert batch.status=="invalid" and all(any("تکراری" in e for e in r["errors"]) for r in batch.rows)
+    assert review_rooms(client,identifier,["Standard","Deluxe"],old_revision).status_code==400
+    with SessionLocal.begin() as db:
+        hotel=db.get(Catalog,"hotel");hotel.version+=1
+    assert review_rooms(client,identifier,["Standard","Deluxe"]).status_code==400
+    assert apply(client,identifier).status_code==400
 
 
 def test_empty_price_file_error_is_next_to_price_form_and_keeps_tour(client):

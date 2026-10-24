@@ -710,7 +710,7 @@ def import_page(request,db,batch=None,error="",tour_error="",selected_tour=""):
     hotel_batch=hotel_import.is_hotel_batch(batch)
     return render(request,db,"imports.html",title="ورود و خروج Excel",active="imports",batch=batch,sources=list(db.scalars(select(Integration).order_by(Integration.created_at.desc()))),cities=cities,
                   hotel_batch=hotel_batch,hotel_report=hotel_import.report(batch.rows) if hotel_batch else None,hotel_guide=hotel_import.guide_rows(),import_error=error,
-                  tour_batch=tour_price_import.is_batch(batch),tour_report=tour_price_import.report(db,batch),tour_price_guide=tour_price_import.guide_rows(),tour_import_error=tour_error,selected_tour=selected_tour or (batch.rows[0].get("tour_id","") if tour_price_import.is_batch(batch) else ""),
+                  tour_batch=tour_price_import.is_batch(batch),tour_report=tour_price_import.report(db,batch),tour_revision=tour_price_import.revision(batch) if tour_price_import.is_batch(batch) else "",tour_price_guide=tour_price_import.guide_rows(),tour_import_error=tour_error,selected_tour=selected_tour or (batch.rows[0].get("tour_id","") if tour_price_import.is_batch(batch) else ""),
                   tours=list(db.scalars(select(Catalog).where(Catalog.kind=="tours",Catalog.status!="archived").order_by(Catalog.title))))
 
 @app.get("/admin/imports/tour-prices/template")
@@ -844,6 +844,22 @@ async def import_preview(request:Request,db=Depends(session,scope="function")):
     batch=ImportBatch(kind=kind,actor=user.id,rows=rows); db.add(batch); db.flush()
     audit(db,user.username,"import.preview",batch.id,str(len(rows)))
     return redirect("/admin/imports?batch="+batch.id)
+
+@app.post("/admin/imports/{batch_id}/rooms")
+async def tour_import_rooms(request:Request,batch_id:str,db=Depends(session,scope="function")):
+    from . import tour_price_import
+    user,data=await form_data(request,db,"catalog")
+    batch=db.scalar(select(ImportBatch).where(ImportBatch.id==batch_id).with_for_update())
+    if not batch or batch.status not in {"preview","invalid"} or batch.actor!=user.id or not tour_price_import.is_batch(batch):
+        fail("این پیش‌نمایش قابل ویرایش نیست.")
+    try:
+        tour_price_import.revise_rooms(db,user,batch,data)
+    except HTTPException as exc:
+        response=import_page(request,db,batch=batch,tour_error=str(exc.detail))
+        response.status_code=exc.status_code
+        return response
+    return redirect("/admin/imports?batch="+batch.id+"#tour-price-preview")
+
 
 @app.post("/admin/imports/{batch_id}/apply")
 async def import_apply(request:Request,batch_id:str,db=Depends(session,scope="function")):
