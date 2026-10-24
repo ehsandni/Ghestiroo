@@ -77,7 +77,7 @@ def passenger_payload(db, case):
         source = snapshot.get("flight_intake") or snapshot.get("train") or snapshot.get("bus") or {}
         initial = source.get("passengers", []) or request_passengers(lead)
         if not initial: initial = [{"fare_group": group, "fare_label": label} for group, label in tour_passenger_groups(case)]
-    return {"count":case.traveler_count,"passport_required":case.passport_required,"revision":item.revision if item else 0,"status":item.status if item else "missing","note":item.note if item else "","passengers":item.passengers if item else initial,"can_edit_before_payment": bool((case.checkout_snapshot or {}).get("booking_flow") and case.state in {"awaiting_deposit", "awaiting_payment"}),"issuance":issuance_payload(db, case)}
+    return {"count":case.traveler_count,"passport_required":case.passport_required,"revision":item.revision if item else 0,"status":item.status if item else "missing","note":item.note if item else "","passengers":item.passengers if item else initial,"can_edit_before_payment": bool((case.checkout_snapshot or {}).get("booking_flow") and case.state != "cancelled" and case.booking_state == "pending"),"issuance":issuance_payload(db, case)}
 
 def tour_passenger_groups(case):
     from .occupancy_pricing import GROUPS
@@ -87,7 +87,7 @@ def tour_passenger_groups(case):
 
 async def submit_passengers(db, case, data, actor):
     from .booking_review import booking_flow
-    early = booking_flow(case) and case.state in {"awaiting_deposit", "awaiting_payment"} and case.checkout_snapshot.get("accepted_at")
+    early = booking_flow(case) and case.state != "cancelled" and case.checkout_snapshot.get("accepted_at")
     if (not early and (not case.financial_approved_by or case.state not in {"approved","contracted","settled"})) or case.booking_state!="pending":
         fail("ثبت اطلاعات مسافران پس از تأیید نهایی مالی و پیش از صدور مجاز است.")
     previous=latest_passengers(db,case)
@@ -117,19 +117,28 @@ async def submit_passengers(db, case, data, actor):
                 fail("سن مسافر با گروه خریداری‌شده «"+label+"» در تاریخ حرکت یکسان نیست.")
             entry.update(fare_group=group, fare_label=label, passenger_type="infant" if group=="infant" else "child" if group.startswith("child_") else "adult")
         gender = str(row.get("gender", "")).strip()
+        if not gender and (case.checkout_snapshot or {}).get("journey_version") == 2:
+            fail("جنسیت هر مسافر را مشخص کنید.")
         if gender:
             if gender not in {"male", "female"}: fail("جنسیت مسافر معتبر نیست.")
             entry["gender"] = gender
         entry["document_type"]=text(row,"document_type",20,True)
         if entry["document_type"] not in {"national_id","passport"}: fail("نوع مدرک معتبر نیست.")
         if case.passport_required and entry["document_type"]!="passport": fail("برای این پرونده، گذرنامه همه مسافران لازم است.")
+        if entry["nationality"] != "IR" and entry["document_type"] != "passport": fail("برای مسافر غیرایرانی، مشخصات گذرنامه لازم است.")
         number=digits(row.get("document_number","")).upper()
         if entry["document_type"]=="national_id":
             if not re.fullmatch(r"[0-9]{10}",number): fail("شماره مدرک ملی باید ده رقم باشد.")
+            if (case.checkout_snapshot or {}).get("journey_version") == 2:
+                remainder = sum(int(number[i]) * (10-i) for i in range(9)) % 11
+                if len(set(number)) == 1 or int(number[-1]) != (remainder if remainder < 2 else 11-remainder):
+                    fail("رقم کنترل کد ملی معتبر نیست.")
         else:
             if not re.fullmatch(r"[A-Z0-9]{5,20}",number): fail("شماره گذرنامه معتبر نیست.")
             expiry=iso_date(row.get("expiry"),True)
-            if expiry<max(date.today(),iso_date(case.travel_date) or date.today()): fail("گذرنامه در تاریخ سفر معتبر نیست.")
+            travel = case.travel_snapshot or {}
+            return_day = (travel.get("tour") or {}).get("departure", {}).get("return_date") or (travel.get("hotel") or {}).get("stay", {}).get("checkout") or case.travel_date
+            if expiry<max(date.today(),iso_date(return_day) or date.today()): fail("گذرنامه باید تا پایان سفر معتبر باشد.")
             entry["expiry"]=expiry.isoformat()
             for key in ["latin_first_name","latin_last_name"]:
                 entry[key]=text(row,key,100,True)

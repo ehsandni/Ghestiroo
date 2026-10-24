@@ -1,4 +1,5 @@
 {% include 'case-service-summary.html' %}
+{% if case.checkout_snapshot and case.checkout_snapshot.get('journey_version')==2 %}<section class="panel"><h2>مسیر تکمیل همین خرید</h2><p>{{ 'مسافران ← پرداخت کامل ← بررسی و صدور بلیط و واچر' if case.payment_mode=='cash' else 'اقساط و پیش‌پرداخت ← مسافران ← پرداخت پیش‌پرداخت ← ارسال چک ← تأیید چک ← صدور بلیط و واچر' }}</p><p class="muted">وضعیت پرداخت با استعلام درگاه ثبت می‌شود. عملیات، تأمین و مشخصات مسافران را بررسی می‌کند؛ مالی، چک خرید اقساطی یا تسویه خرید نقدی را تأیید می‌کند. اسناد واقعی از بخش صدور پایین همین پرونده ثبت می‌شوند.</p></section>{% endif %}
 <section class="panel" id="passengers"><div class="section-heading"><h2>اطلاعات {{ case.traveler_count|fa }} مسافر همین خرید</h2>{% if passenger_submission %}<span class="badge">{{ PASSENGER_STATES[passenger_submission.status] }}</span>{% endif %}</div>
 <p>خریدار و صاحب حساب: <b>{{ customer.name }}</b> · {{ customer.phone }}. خریدار می‌تواند برای اشخاص دیگر خرید کند.</p>
 {% include 'passenger-list.html' %}
