@@ -248,8 +248,9 @@ def validate_travel_record(db,kind,details,values,item):
     scope=details.get("scope")
     if kind!="hotels" and values.get("status")=="published" and scope not in SCOPES: fail("پیش از انتشار، محدوده داخلی یا خارجی را تعیین کنید.")
     for key in ("origin_airport","destination_airport"):
-        code=details.get(key,"").upper()
-        if code and not re.fullmatch(r"[A-Z]{3}",code):
+        raw_code=details.get(key,"")
+        code=raw_code.upper()
+        if code and (not raw_code.isascii() or not re.fullmatch(r"[A-Z]{3}",code)):
             with field_location(key): fail("کد فرودگاه باید سه حرف انگلیسی باشد.")
         if key in details: details[key]=code
     def country_code(identifier):

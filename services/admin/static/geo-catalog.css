@@ -1,19 +1,11 @@
-.geo-editor .section-heading h1,.geo-directory h2{font-size:19px;margin:0}
+.geo-editor .section-heading h1,.geo-directory h2{font-size:22px;margin:0}
 .admin-shell .geo-form{gap:18px 16px;padding-top:8px}
 .admin-shell .geo-form [data-field=country],.admin-shell .geo-form [data-field=title]{grid-column:span 2}
 .admin-shell .geo-form [data-field=body]{grid-column:1/-1}
 .admin-shell .geo-form [data-field=image],.admin-shell .geo-form [data-field=flag_image]{grid-column:span 3}
 .admin-shell .geo-form [data-field=sort_order]{grid-column:span 2}
-.geo-form [data-field=airport]{position:relative}
-.geo-airport-control{display:flex;gap:4px}
-.geo-airport-control input{width:100%;min-width:0;flex:1;letter-spacing:.12em}
-.geo-airport-control button{width:34px;flex:none;border:1px solid #d9e2ec;border-radius:8px;color:#214763;background:#f4f8fb;font:inherit;cursor:pointer}
-.geo-airports{position:absolute;inset-inline:0;top:66px;z-index:25;max-height:230px;overflow:auto;border:1px solid #dce5ee;box-shadow:0 12px 25px #142f4917;border-radius:10px;padding:6px;background:white}
-.geo-airports button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;padding:9px 12px;font:inherit;color:#173959;border:0;border-radius:7px;background:white;cursor:pointer}
-.geo-airports button:hover,.geo-airports button[aria-selected=true]{background:#edf4fa}
-.geo-airports small{font-size:11px;line-height:1.9;color:#687b90;padding:3px}
 .geo-upload{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px dashed #d1dce7;border-radius:10px;background:#f9fbfd}
-.admin-shell .geo-form .geo-upload input[type=file]{height:auto;min-height:38px;width:100%;padding:5px;border:0;background:transparent;font-size:11px}
+.admin-shell .geo-form .geo-upload input[type=file]{height:auto;min-height:38px;width:100%;padding:5px;border:0;background:transparent;font-size:13px}
 .geo-upload input::file-selector-button{font:inherit;background:#eaf0f6;color:#20415f;border:0;border-radius:6px;padding:7px 10px;margin-inline-end:8px;cursor:pointer}
 .geo-upload>small{font-size:10px;color:#6f8093}
 .geo-upload-preview{display:flex;align-items:center;gap:10px}
@@ -22,19 +14,19 @@
 [data-field=flag_image] .geo-upload{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
 [data-field=flag_image] .geo-upload-preview{grid-column:2;grid-row:1/3;flex-direction:column;gap:5px}
 [data-field=flag_image] .geo-upload>small{grid-column:1}
-.geo-upload-error{display:block;color:#a72846;font-size:11px}
-.geo-priority-warning{margin-top:8px;padding:10px 12px;border:1px solid #efd9ab;border-radius:8px;background:#fffaf0;color:#80591b;font-size:11px}
+.geo-upload-error{display:block;color:#a72846;font-size:13px}
+.geo-priority-warning{margin-top:8px;padding:10px 12px;border:1px solid #efd9ab;border-radius:8px;background:#fffaf0;color:#80591b;font-size:13px}
 .geo-priority-warning p{margin:0 0 7px;line-height:1.9}
-.geo-priority-warning .checkbox{font-size:11px;line-height:1.9;display:flex;gap:6px;align-items:flex-start}
+.geo-priority-warning .checkbox{font-size:13px;line-height:1.9;display:flex;gap:6px;align-items:flex-start}
 .geo-directory>.filter-form{margin:20px 0;display:flex;align-items:end;gap:10px;flex-wrap:wrap}
-.geo-directory>.filter-form label{display:flex;flex-direction:column;gap:6px;font-size:11px;min-width:150px}
-.geo-directory>.filter-form :is(input,select){min-height:38px;height:38px;padding:7px 10px;font:inherit;font-size:12px;border-radius:8px}
+.geo-directory>.filter-form label{display:flex;flex-direction:column;gap:6px;font-size:13px;min-width:150px}
+.geo-directory>.filter-form :is(input,select){min-height:46px;height:46px;padding:7px 10px;font:inherit;font-size:14px;border-radius:8px}
 .geo-list-heading{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #e9eef3}
-.geo-list-heading small,.geo-list-feedback{font-size:11px;color:#708299}
+.geo-list-heading small,.geo-list-feedback{font-size:13px;color:#708299}
 .geo-row{display:flex;gap:13px;align-items:center;padding:14px 0}
 .geo-row .record-info{flex:1;min-width:0}
 .geo-row .record-info b{font-size:13px}
-.geo-row .record-info small{font-size:11px}
+.geo-row .record-info small{font-size:13px}
 .geo-rank{display:grid;place-items:center;min-width:32px;height:32px;padding:3px;background:#eef3f8;border:1px solid #dce6ef;border-radius:9px;color:#234c6b;font-size:13px}
 .geo-flag{width:43px;height:29px;object-fit:contain;background:#f6f8fa;border:1px solid #e3e8ee;border-radius:4px}
 .geo-letter{display:grid;place-items:center;width:40px;height:34px;border-radius:7px;background:#f3f6fa;color:#627b91}
@@ -42,14 +34,12 @@
 .geo-status[data-status=published]{color:#217a5d;background:#eaf7f1}
 .geo-status[data-status=archived]{color:#93694a;background:#faf1e8}
 .geo-form [hidden]{display:none!important}
-.admin-shell .catalog-form.geo-form[data-catalog-kind=countries] [data-field=title]{grid-column:span 4}
-.admin-shell .catalog-form.geo-form[data-catalog-kind=countries] [data-field=flag]{grid-column:span 2}
-.admin-shell .catalog-form.geo-form[data-catalog-kind=countries] [data-field=status]{grid-column:span 1}
-.admin-shell .catalog-form.geo-form[data-catalog-kind=destinations] [data-field=title]{grid-column:span 3}
-.admin-shell .catalog-form.geo-form[data-catalog-kind=destinations] [data-field=summary]{grid-column:span 4}
-.admin-shell .catalog-form.geo-form[data-catalog-kind=destinations] [data-field=airport]{grid-column:span 1}
-.admin-shell .catalog-form.geo-form[data-catalog-kind=destinations] [data-field=status]{grid-column:span 2}
-@media(max-width:1100px){.admin-shell .geo-form [data-field=image],.admin-shell .geo-form [data-field=flag_image]{grid-column:span 2}}
-@media(min-width:761px) and (max-width:1200px){.admin-shell .catalog-form.geo-form[data-catalog-kind] [data-field]{grid-column:span 2}.admin-shell .catalog-form.geo-form[data-catalog-kind] [data-field=body]{grid-column:1/-1}}
+.admin-shell .catalog-form.geo-form[data-catalog-kind] [data-field]{grid-column:span 3}
+.admin-shell .catalog-form.geo-form[data-catalog-kind] [data-field=title],.admin-shell .catalog-form.geo-form[data-catalog-kind] [data-field=country],.admin-shell .catalog-form.geo-form[data-catalog-kind] [data-field=airport]{grid-column:span 4}
+.admin-shell .catalog-form.geo-form[data-catalog-kind] [data-field=summary]{grid-column:span 9}
+.admin-shell .catalog-form.geo-form[data-catalog-kind=countries] [data-field=title]{grid-column:span 6}
+.admin-shell .catalog-form.geo-form[data-catalog-kind] [data-field=image],.admin-shell .catalog-form.geo-form[data-catalog-kind] [data-field=flag_image]{grid-column:span 6}
+.admin-shell .catalog-form.geo-form[data-catalog-kind] [data-field=body]{grid-column:1/-1}
+@media(max-width:1200px){.admin-shell .catalog-form.geo-form[data-catalog-kind] [data-field]{grid-column:span 3}.admin-shell .catalog-form.geo-form[data-catalog-kind] [data-field=body],.admin-shell .catalog-form.geo-form[data-catalog-kind] [data-field=summary]{grid-column:1/-1}}
 @media(max-width:760px){.admin-shell .catalog-form.geo-form[data-catalog-kind] [data-field]{grid-column:1/-1}}
-@media(max-width:600px){.geo-row{flex-wrap:wrap;gap:8px}.geo-row .row-actions{margin-inline-start:42px}.geo-directory>.filter-form label{flex:1;min-width:120px}.admin-shell .geo-form [data-field]{grid-column:1/-1}.geo-row .record-info{min-width:50%}}
+@media(max-width:600px){.geo-row{flex-wrap:wrap;gap:8px}.geo-row .row-actions{margin-inline-start:42px}.geo-directory>.filter-form label{flex:1;min-width:120px}.geo-row .record-info{min-width:50%}}

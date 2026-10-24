@@ -50,7 +50,7 @@ templates.env.filters["money"]=lambda n: f"{int(n or 0):,}".translate(str.maketr
 templates.env.filters["grouped_price"]=lambda n: format(Decimal(str(n or 0)),",f").translate(str.maketrans("0123456789,","۰۱۲۳۴۵۶۷۸۹٬"))
 
 templates.env.filters["fa"]=lambda n: str(n).translate(str.maketrans("0123456789","۰۱۲۳۴۵۶۷۸۹"))
-for name in ("imports.css", "tour-import.js"):
+for name in ("imports.css", "tour-import.js", "admin-shell.css"):
     templates.env.globals["asset_versions"][name] = hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12]
 for name in ("search-boxes.js", "search-boxes.css", "home-flight-picks.js", "home-flight-picks.css"):
     templates.env.globals["asset_versions"][name] = hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12]
