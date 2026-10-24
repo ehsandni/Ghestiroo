@@ -34,6 +34,7 @@ from .case_presentation import finance_facts, service_details
 from .website_users import register_website_users
 from .journey import register_journey, latest_passengers, passenger_payload, submit_passengers, travel_selection, PASSENGER_STATES
 from .pricing import change_prices, PRICE_FIELDS
+from .exchange import currency_cards, save_currency
 from .catalog_fields import catalog_config, definitions, public_details, save_field, toggle_builtin, protected, FIELD_TYPES
 from .catalog_editor import editor_sections, editor_relations, tour_rate_label
 from .transport_companies import company_page, company_choices, register_companies
@@ -51,7 +52,7 @@ templates.env.filters["grouped_price"]=lambda n: format(Decimal(str(n or 0)),",f
 templates.env.filters["tour_rate_label"]=tour_rate_label
 
 templates.env.filters["fa"]=lambda n: str(n).translate(str.maketrans("0123456789","۰۱۲۳۴۵۶۷۸۹"))
-for name in ("imports.css", "tour-import.js", "admin-shell.css"):
+for name in ("imports.css", "tour-import.js", "admin-shell.css", "exchange-rates.css", "exchange-rates.js"):
     templates.env.globals["asset_versions"][name] = hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12]
 for name in ("search-boxes.js", "search-boxes.css", "home-flight-picks.js", "home-flight-picks.css"):
     templates.env.globals["asset_versions"][name] = hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12]
@@ -685,18 +686,17 @@ async def settings_save(request:Request,db=Depends(session,scope="function")):
 @app.get("/admin/pricing",response_class=HTMLResponse)
 def pricing(request:Request,db=Depends(session,scope="function")):
     require(request,db,"finance")
-    return render(request,db,"pricing.html",title="نرخ ارز و مدیریت قیمت‌ها",active="pricing",price_fields=PRICE_FIELDS,rates=db.get(Setting,"exchange"),products=list(db.scalars(select(Catalog).where(Catalog.kind.in_(["tours","hotels","tickets","visas"]),Catalog.status!="archived").order_by(Catalog.title))))
+    return render(request,db,"pricing.html",title="نرخ ارز و مدیریت قیمت‌ها",active="pricing",price_fields=PRICE_FIELDS,exchange_cards=currency_cards(db),products=list(db.scalars(select(Catalog).where(Catalog.kind.in_(["tours","hotels","tickets","visas"]),Catalog.status!="archived").order_by(Catalog.title))))
 
 @app.post("/admin/pricing")
 async def pricing_save(request:Request,db=Depends(session,scope="function")):
     user,data=await form_data(request,db,"finance")
     if data.get("section")=="currency":
-        value={key:integer(data.get(key)) for key in ["USD","EUR","TRY"]}
-        if any(n > 1_000_000_000 for n in value.values()): fail("نرخ ارز خارج از محدوده مجاز است.")
-        value["updated_at"]=now().isoformat(); item=db.get(Setting,"exchange")
-        if item: item.value=value
-        else: db.add(Setting(key="exchange",value=value))
-        audit(db,user.username,"exchange.updated","exchange",json.dumps(value))
+        state=save_currency(db,user,data)
+        message={"save":"نرخ ذخیره شد.","enable":"نرخ در محاسبات اعمال شد.","disable":"نرخ ذخیره می‌ماند و در خریدهای جدید اعمال نمی‌شود."}[data["action"]]
+        if "application/json" in request.headers.get("accept",""):
+            return JSONResponse({"ok":True,"detail":message,"currency":state})
+        return redirect("/admin/pricing",message)
     else:
         change_prices(db,user,data)
     return redirect("/admin/pricing","قیمت‌های کاتالوگ به‌روز شدند؛ قراردادهای قبلی ثابت می‌مانند.")
