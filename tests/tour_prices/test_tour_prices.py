@@ -23,7 +23,7 @@ from services.admin.app import app
 from services.admin.db import Base, SessionLocal, engine
 from services.admin.models import Catalog, CatalogLink, Departure, ImportBatch, Staff, LoginSession, Policy, Setting, TravelRequest, WebsiteUser, Case, now
 from services.admin.security import COOKIE, hash_token
-from services.admin.occupancy_pricing import money, parts, aggregate, basket
+from services.admin.occupancy_pricing import money, parts, aggregate, basket, MONEY_KEYS
 from services.admin.persian_dates import departure_date
 from services.admin.tour_price_import import TEMPLATE, COLUMNS
 from services.admin.tour_rules import quote
@@ -83,6 +83,94 @@ def install(client,rows=None):
         batch=db.get(ImportBatch,identifier)
         assert batch.status=="applied",batch.rows
         return deepcopy(db.get(Catalog,"tour").details)
+
+
+def tour_form(**changes):
+    from services.admin.catalog import CATALOG
+    return {**{field["key"]:field["options"][0][0] for field in CATALOG["tours"]["fields"] if field["type"]=="select"},
+            "title":"تور آزمون فرم", "status":"draft", "nights":"7", "price_mode":"dated", **changes}
+
+
+@pytest.mark.parametrize("scope", ["domestic", "international"])
+@pytest.mark.parametrize("currency", ["IRT", "EUR", "USD"])
+def test_flight_currency_is_independent_from_tour_scope(client,scope,currency):
+    response=client.post("/admin/catalog/tours/save",data={"csrf":client.csrf,**tour_form(scope=scope,flight_price="250",flight_currency=currency,tour_rating="4")},headers={"Accept":"application/json"})
+    assert response.status_code==200,response.text
+    identifier=response.json()["redirect"].split("edit=")[1].split("&")[0]
+    with SessionLocal() as db:
+        tour=db.get(Catalog,identifier)
+        assert tour.details["flight_currency"]==currency and tour.details["flight_price"]==250
+        assert tour.details["tour_rating"]=="4" and tour.details["scope"]==scope
+
+
+@pytest.mark.parametrize("rating", ["0", "6", "-1", "1.5", "invalid"])
+def test_tour_rating_rejects_values_outside_one_to_five(client,rating):
+    response=client.post("/admin/catalog/tours/save",data={"csrf":client.csrf,**tour_form(tour_rating=rating)},headers={"Accept":"application/json"})
+    assert response.status_code==400,response.text
+    assert response.json()["errors"][0]["field"]=="tour_rating"
+
+
+def test_new_tours_start_with_excel_and_existing_tours_keep_their_mode(client):
+    page=client.get("/admin/catalog/tours")
+    assert page.status_code==200,page.text
+    assert '<option value="dated" selected>' in page.text
+    assert 'data-tour-manual-rooms hidden' in page.text
+    assert 'ابتدا تور را ذخیره کنید' in page.text
+    old=client.get("/admin/catalog/tours?edit=tour")
+    assert old.status_code==200,old.text
+    assert '<option value="inquiry" selected>' in old.text
+    assert '<option value="EUR" selected>' in old.text  # Legacy flight currency follows its former base currency.
+    assert 'data-tour-manual-rooms hidden' not in old.text
+
+
+def test_excel_link_preselects_only_a_real_tour(client):
+    page=client.get("/admin/imports?tour=tour")
+    assert page.status_code==200,page.text
+    assert 'value="tour" selected' in page.text
+    assert 'value="tour" selected' not in client.get("/admin/imports?tour=hotel").text
+
+
+def test_import_preserves_rating_and_separate_flight_currency_and_shows_read_only_rates(client):
+    with SessionLocal.begin() as db:
+        tour=db.get(Catalog,"tour"); tour.details={**tour.details,"tour_rating":"5","flight_currency":"USD","flight_price":250}
+    details=install(client)
+    assert details["tour_rating"]=="5" and details["flight_currency"]=="USD"
+    assert money(details["dated_rates"][0]["flight_adult"])=={"amount":"10000000","currency":"IRT"}  # Unsuffixed Excel amounts remain toman.
+    page=client.get("/admin/catalog/tours?edit=tour")
+    assert page.status_code==200,page.text
+    assert 'href="/admin/imports?tour=tour#tour-price-import"' in page.text
+    assert 'مشاهده هتل‌ها و اتاق‌های خوانده‌شده از فایل' in page.text
+    assert '۸۵۰ یورو' in page.text and '۱۰٬۰۰۰٬۰۰۰ تومان' in page.text
+    assert 'data-tour-manual-rooms hidden' in page.text
+    assert 'name="dated_rates"' in page.text
+
+
+def test_invalid_flight_currency_is_a_field_error(client):
+    response=client.post("/admin/catalog/tours/save",data={"csrf":client.csrf,**tour_form(flight_currency="TRY")},headers={"Accept":"application/json"})
+    assert response.status_code==400,response.text
+    assert response.json()["errors"][0]["field"]=="flight_currency"
+
+
+def test_editing_tour_metadata_keeps_imported_room_and_flight_tariffs(client):
+    import html
+    import re
+    details=install(client)
+    page=client.get("/admin/catalog/tours?edit=tour")
+    # Submit the exact hidden rate payload rendered by the new read-only section.
+    raw=re.search(r'name="dated_rates" value=\'([^\']*)\'',page.text).group(1)
+    rates=html.unescape(raw)
+    with SessionLocal() as db: version=db.get(Catalog,"tour").version
+    data=tour_form(id="tour",version=str(version),tour_rating="4",scope="international",currency="EUR",
+                   title="عنوان ویرایش‌شده",dated_rates=rates,departures=json.dumps(details["departures"]),hotels=details["hotels"])
+    response=client.post("/admin/catalog/tours/save",data={"csrf":client.csrf,**data},headers={"Accept":"application/json"})
+    assert response.status_code==200,response.text
+    with SessionLocal() as db:
+        saved=db.get(Catalog,"tour")
+        assert saved.title=="عنوان ویرایش‌شده" and saved.details["tour_rating"]=="4"
+        assert saved.details["hotels"]==details["hotels"]
+        assert [r["external_id"] for r in saved.details["dated_rates"]]==[r["external_id"] for r in details["dated_rates"]]
+        for key in MONEY_KEYS:
+            assert saved.details["dated_rates"][0][key]==details["dated_rates"][0][key]
 
 
 def test_hotel_popup_uses_live_public_hotel_record_without_inventory(client):

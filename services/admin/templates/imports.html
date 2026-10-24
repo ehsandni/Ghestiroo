@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block styles %}<link rel="stylesheet" href="/admin/static/imports.css?v={{ asset_versions['imports.css'] }}"><script src="/admin/static/tour-import.js?v={{ asset_versions['tour-import.js'] }}" defer></script>{% endblock %}
 {% block content %}
-<section class="panel hotel-import">
+<section class="panel hotel-import" id="tour-price-import">
   <div class="section-heading"><h1>قیمت هتل و پرواز یک تور</h1><a class="button" href="/admin/imports/tour-prices/template">دانلود قالب قیمت تاریخ‌دار</a></div>
   <form method="post" action="/admin/imports/tour-prices/preview" enctype="multipart/form-data" class="form-grid">{{ token() }}
     <label>تور موجود<select name="tour_id" required><option value="">انتخاب تور…</option>{% for tour in tours %}<option value="{{ tour.id }}" {% if selected_tour==tour.id %}selected{% endif %}>{{ tour.title }}</option>{% endfor %}</select></label>

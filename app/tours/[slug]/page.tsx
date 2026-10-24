@@ -7,6 +7,7 @@ import { TourPhoto } from "../tour-interactions";
 import { TourBuilder } from "../tour-builder";
 import { DatedTourBuilder } from "../dated-tour-builder";
 import { money, persianDate, type Query } from "../tour-model";
+import { TourRating } from "../tour-rating";
 import styles from "../tour-detail.module.css";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +28,7 @@ export default async function TourDetailsPage({ params, searchParams }: {
     <div className={styles.container}>
       <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/tours">تورهای داخلی و خارجی</Link><span aria-hidden="true">/</span><span>{tour.title}</span></nav>
       <header className={styles.hero}>
-        <div className={styles.heroCopy}><span className={styles.eyebrow}>{tour.scope === "domestic" ? "سفر در ایران" : "کشف یک مقصد تازه"}</span><h1>{tour.title}</h1><p>{tour.summary}</p>
+        <div className={styles.heroCopy}><span className={styles.eyebrow}>{tour.scope === "domestic" ? "سفر در ایران" : "کشف یک مقصد تازه"}</span><h1>{tour.title}</h1><TourRating value={tour.tourRating} /><p>{tour.summary}</p>
           <div className={styles.facts}>{tour.destination && <span>{tour.destination}{tour.country && `، ${tour.country}`}</span>}{tour.origin && <span>حرکت از {tour.origin}</span>}{tour.nights > 0 && <span>{tour.nights.toLocaleString("fa-IR")} شب اقامت</span>}{tour.days > 0 && <span>{tour.days.toLocaleString("fa-IR")} روز سفر</span>}</div>
           <a href="#choose-tour" className={styles.heroLink}>سفرت را انتخاب کن <span aria-hidden="true">↓</span></a>
         </div>

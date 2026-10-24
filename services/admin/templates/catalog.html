@@ -14,7 +14,11 @@
       {% for part in editor %}
       <section class="editor-section wide" id="editor-{{ part.key }}" data-editor-section="{{ part.key }}">
         <header><span class="editor-step">{{ loop.index|fa }}</span><h2>{{ part.title }}</h2></header>
-        <div class="form-grid">{% for field in part.fields %}{% include 'catalog-field.html' %}{% endfor %}</div>
+        {% if kind=='tours' and part.key=='rooms' %}
+          {% include 'tour-excel-pricing.html' %}
+          <div class="form-grid" data-tour-manual-rooms {% if values.get('price_mode')=='dated' %}hidden{% endif %}>{% for field in part.fields if field.key!='dated_rates' %}{% include 'catalog-field.html' %}{% endfor %}</div>
+          {% for field in part.fields if field.key=='dated_rates' %}{% include 'catalog-field.html' %}{% endfor %}
+        {% else %}<div class="form-grid">{% for field in part.fields %}{% include 'catalog-field.html' %}{% endfor %}</div>{% endif %}
         {% if part.key=='pricing' and kind=='tickets' %}<div class="inset" data-flight-payment-note hidden><output data-flight-total aria-live="polite"></output><p class="error" data-flight-currency-error hidden>واحد پول این پرواز را اصلاح کنید.</p></div>{% endif %}
         {% if kind=='tours' and part.key=='pricing' %}<div class="form-grid" data-dated-finance-preview hidden><label>نرخ اتاق برای پیش‌نمایش<select name="preview_rate_id"><option value="">انتخاب نرخ…</option></select></label><label>ماه‌های اقساط برای پیش‌نمایش<select name="preview_months"><option value="">دوره پیش‌فرض تور</option>{% for m in [3,4,6,9,12] %}<option value="{{ m }}">{{ m|fa }} ماه</option>{% endfor %}</select></label><p class="hint">محاسبه برای یک بزرگسال در اتاق دوتخته، با نرخ ارز پنل و شرایط همین فرم است. تغییر این دو انتخاب فقط پیش‌نمایش را به‌روز می‌کند.</p></div>{% endif %}
         {% include 'catalog-preview.html' %}

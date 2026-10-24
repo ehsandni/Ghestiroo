@@ -46,6 +46,9 @@ def client(browser):
 
 
 def save(client, kind, data, **kwargs):
+    if kind in {"tours", "tickets"}:
+        from services.admin.catalog import CATALOG
+        data={**{f["key"]:f["options"][0][0] for f in CATALOG[kind]["fields"] if f["type"]=="select"}, **data}
     page=client.get("/admin/catalog/"+kind)
     assert page.status_code==200, page.text[:500]
     csrf=re.search(r'name="csrf" value="([^"]*)"', page.text).group(1)
@@ -120,6 +123,58 @@ def test_invalid_codes_and_missing_country_are_field_errors(client):
         assert response.status_code==400 and response.json()["errors"][0]["field"]=="airport"
     response=save(client,"destinations",dict(title="مقصد",status="draft"))
     assert response.status_code==400 and response.json()["errors"][0]["field"]=="country"
+
+
+@pytest.mark.parametrize("kind", ["tours", "tickets"])
+def test_manual_airport_codes_round_trip_without_creating_a_destination(client, kind):
+    response=save(client,kind,dict(title="آزمون ورود دستی",status="draft",origin="تهران",destination_text="استانبول",
+                                  origin_airport="ika",destination_airport="saw",time="00:07",arrival="23:59"))
+    assert response.status_code==200,response.text
+    identifier=response.json()["redirect"].split("edit=")[1].split("&")[0]
+    details=record(identifier)["details"]
+    assert details["origin_airport"]=="IKA" and details["destination_airport"]=="SAW"
+    if kind=="tickets": assert details["time"]=="00:07" and details["arrival"]=="23:59"
+    with SessionLocal() as db:
+        assert not db.scalars(select(Catalog).where(Catalog.kind=="destinations")).all()
+    page=client.get("/admin/catalog/"+kind+"?edit="+identifier)
+    assert page.status_code==200
+    assert page.text.count('data-airport-control')==2
+    assert 'name="origin_airport" value="IKA" type="text"' in page.text
+    assert 'aria-label="کد فرودگاه' in page.text and 'ورود دستی' in page.text
+
+
+@pytest.mark.parametrize("kind", ["tours", "tickets"])
+@pytest.mark.parametrize("code", ["ıka", "İST", "۱۲۳", "A1B", "تهر", "ABCD", "AB"])
+def test_manual_airport_codes_reject_non_ascii_and_wrong_length(client, kind, code):
+    response=save(client,kind,dict(title="داده آزمایشی",status="draft",origin="تهران",destination_text="استانبول",origin_airport=code))
+    assert response.status_code==400,response.text
+    assert response.json()["errors"][0]["field"]=="origin_airport"
+
+
+def test_destination_has_separate_manual_code_and_dropdown(client):
+    tr=country(client)
+    identifier=city(client,tr,airport="saw")
+    page=client.get("/admin/catalog/destinations?edit="+identifier)
+    assert page.status_code==200
+    assert page.text.count('data-airport-control')==1
+    assert 'name="airport" value="SAW" type="text"' in page.text
+    assert 'data-airport-picker' in page.text
+
+
+def test_tour_repeated_times_round_trip_and_errors_identify_column(client):
+    import json
+    data=dict(title="آزمون ساعت نوبت",status="draft",departures=json.dumps([
+        dict(external_id="time-test",departure="2030-01-10",departure_time="00:07",arrival_time="23:59")]))
+    response=save(client,"tours",data)
+    assert response.status_code==200,response.text
+    identifier=response.json()["redirect"].split("edit=")[1].split("&")[0]
+    row=record(identifier)["details"]["departures"][0]
+    assert row["departure_time"]=="00:07" and row["arrival_time"]=="23:59"
+    data["departures"]=json.dumps([dict(external_id="bad-time",departure="2030-01-10",departure_time="24:01")])
+    response=save(client,"tours",data)
+    assert response.status_code==400
+    error=response.json()["errors"][0]
+    assert (error["field"],error["row"],error["column"])==("departures",0,"departure_time")
 
 
 def test_draft_archive_and_parent_publication_are_real(client):
