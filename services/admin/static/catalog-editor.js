@@ -74,7 +74,7 @@ document.querySelectorAll('[data-travel-editor]').forEach(form => {
     dl.replaceChildren();
     if (!internal && !extra) for (const wrapper of sectionFields(section)) {
       const name = wrapper.dataset.field || wrapper.dataset.busField;
-      if (privateKeys.has(name) || ['file','files'].includes(wrapper.querySelector('input')?.type)) continue;
+      if (name==='dated_rates' || wrapper.closest('[data-tour-manual-rooms][hidden]') || privateKeys.has(name) || ['file','files'].includes(wrapper.querySelector('input')?.type)) continue;
       const repeat = wrapper.querySelector('[data-repeat]');
       const checks = wrapper.querySelectorAll('input[type="checkbox"]');
       let shown = '';
@@ -166,7 +166,8 @@ document.querySelectorAll('[data-travel-editor]').forEach(form => {
       const facts = preview.querySelector('[data-preview-facts]'); facts.replaceChildren();
       let chips = [];
       if (kind === 'tours') {
-        chips = [value('duration') && `${number.format(Number(value('duration')))} روز`, value('nights') && `${number.format(Number(value('nights')))} شب`, value('hotel_stars') && `${choice('hotel_stars')}`, value('board') && choice('board'), value('origin') && `از ${value('origin')}`, rows('departures')[0]?.departure && `حرکت از ${day(rows('departures')[0].departure)}`, company.title];
+        chips = [value('tour_rating') && `امتیاز تور: ${number.format(Number(value('tour_rating')))} ستاره`, value('duration') && `${number.format(Number(value('duration')))} روز`, value('nights') && `${number.format(Number(value('nights')))} شب`, value('hotel_stars') && `هتل ${choice('hotel_stars')}`, value('board') && choice('board'), value('origin') && `از ${value('origin')}`, rows('departures')[0]?.departure && `حرکت از ${day(rows('departures')[0].departure)}`, company.title];
+        if(Number(value('flight_price'))>0)chips.push(`هزینه جداگانه پرواز: ${number.format(Number(value('flight_price')))} ${{IRT:'تومان',EUR:'یورو',USD:'دلار'}[value('flight_currency')]||''}`);
       } else if (travel) {
         chips = [value('flight_number') && `شماره پرواز ${value('flight_number')}`, kind === 'tickets' && value('luggage') !== '' && `${value('luggage')} کیلوگرم بار`, kind === 'trains' && vehicle.number && `شماره قطار ${vehicle.number}`, ({available:'قابل درخواست',on_request:'نیازمند استعلام',sold_out:'تکمیل ظرفیت',closed:'بسته'})[state]];
         if (['trains','buses'].includes(kind)) chips.push(quoteState?.ready && quoteState.capacity !== null && quoteState.capacity !== undefined ? `${number.format(quoteState.capacity)} جایگاه` : 'ظرفیت نیازمند تأیید');

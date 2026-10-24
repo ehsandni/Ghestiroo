@@ -55,6 +55,10 @@ async def save_record(db,user,kind,data,item=None):
                 details.pop(key,None)
                 continue
             if key in {"scope","transport","trip_type","availability","placement"}: raw=context.get(key,"")
+            if kind=="tours" and key=="flight_currency" and not raw:
+                raw=details.get("flight_currency") or context.get("currency") or "IRT"
+            if kind=="tours" and key=="tour_rating" and key not in data:
+                raw=details.get("tour_rating", "")
             if kind=="hotels" and key in {"country","province"}: raw=context.get(key,"")
             if kind=="hotels" and typ=="select" and not field["required"] and not raw:
                 raw=context.get(key,"")
@@ -248,8 +252,9 @@ def validate_travel_record(db,kind,details,values,item):
     scope=details.get("scope")
     if kind!="hotels" and values.get("status")=="published" and scope not in SCOPES: fail("پیش از انتشار، محدوده داخلی یا خارجی را تعیین کنید.")
     for key in ("origin_airport","destination_airport"):
-        code=details.get(key,"").upper()
-        if code and not re.fullmatch(r"[A-Z]{3}",code):
+        raw_code=details.get(key,"")
+        code=raw_code.upper()
+        if code and (not raw_code.isascii() or not re.fullmatch(r"[A-Z]{3}",code)):
             with field_location(key): fail("کد فرودگاه باید سه حرف انگلیسی باشد.")
         if key in details: details[key]=code
     def country_code(identifier):

@@ -20,7 +20,7 @@ def formatted_currency(number_format):
     return next(iter(codes), "")
 
 
-async def read_sheets(upload, *, locations=False, ignored_columns=(), money_columns=()):
+async def read_sheets(upload, *, locations=False, ignored_columns=(), money_columns=(), table_columns=()):
     if not getattr(upload,"filename","").lower().endswith(".xlsx"): fail("فایل XLSX معتبر انتخاب کنید.")
     raw=await upload.read(5*1024*1024+1)
     if len(raw)>5*1024*1024: fail("حداکثر حجم فایل ۵ مگابایت است.")
@@ -34,10 +34,24 @@ async def read_sheets(upload, *, locations=False, ignored_columns=(), money_colu
             if sheet.title in {"Guide", "راهنما"}: continue
             iterator=sheet.iter_rows(); header=next(iterator,[])
             keys=[str(c.value or "").strip() for c in header]
+            if table_columns:
+                # Excel can retain formatting or pasted notes far beyond the rate table.
+                # Only trailing unlabelled columns are outside the table; never shift
+                # internal blanks, duplicate headers or unknown named columns.
+                while keys and not keys[-1]: keys.pop()
             if len(keys)>80 or len(keys)!=len(set(keys)) or any(not k or k.startswith("__excel_") for k in keys): fail("نام ستون‌ها خالی یا تکراری نباشد؛ حداکثر ۸۰ ستون مجاز است.")
+            if table_columns and set(keys)-set(table_columns):
+                fail("ستون‌های ناشناخته: "+"، ".join(sorted(set(keys)-set(table_columns))))
             rows=[]
+            outside_count=0
+            outside_examples=[]
             for index,cells in enumerate(iterator,2):
                 if index>1001: fail("هر شیت حداکثر ۱۰۰۰ ردیف داشته باشد.")
+                if table_columns:
+                    for cell in cells[len(keys):]:
+                        if cell.value is not None:
+                            outside_count+=1
+                            if len(outside_examples)<3: outside_examples.append(cell.coordinate)
                 cells=[(n,c) for n,c in enumerate(cells) if n<len(keys) and keys[n] not in ignored_columns]
                 if not any(c.value is not None for _,c in cells): continue
                 errors=[]
@@ -55,6 +69,10 @@ async def read_sheets(upload, *, locations=False, ignored_columns=(), money_colu
                 row={keys[n]:value(c,keys[n]) for n,c in cells}
                 if locations: row.update(__excel_row=index, __excel_errors=errors)
                 rows.append(row)
+            if table_columns and outside_count and rows:
+                rows[0]["__excel_warnings"]=[
+                    f"{outside_count} سلول دارای محتوا بیرون از جدولِ {len(keys)} ستونی (مانند {'، '.join(outside_examples)}) در قیمت‌ها وارد نمی‌شود؛ جدول قیمت را پیش از ثبت نهایی بررسی کنید."
+                ]
             sheets[sheet.title]=rows
         return sheets
     except HTTPException: raise

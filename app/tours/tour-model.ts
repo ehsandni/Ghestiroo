@@ -11,7 +11,7 @@ export type Payment = { total: number; down: number; monthly: number; currency: 
 export type TourItem = {
   id: string; title: string; scope: Scope; destination: string; country: string; province?: string; origin: string;
   summary: string; body: string; image: string; discoveryImage?: string; alt: string; gallery: string[];
-  days: number; nights: number; stars: string; board: string; carrier: string; transport: string;
+  days: number; nights: number; stars: string; tourRating?: number; board: string; carrier: string; transport: string;
   direct: boolean; featured: boolean; payment: Payment | null; sample?: boolean; nativePrice?: MoneyComponent[];
   departures: { date: string; returnDate: string; availability: string; capacity?: number }[];
   itinerary: { title: string; city: string; body: string; days: number }[];
@@ -78,7 +78,7 @@ export function normalizeTours(catalog: PublishedCatalog, related: PublishedReco
     return [{ id: record.id, title: record.title, scope: d.scope, destination: name(d.destination), country: name(d.country), province: text(d.province), origin: text(d.origin),
       summary: text(d.summary), body: text(d.body), image: media(d.image), discoveryImage: media(d.discovery_image), alt: text(d.alt),
       gallery: Array.isArray(d.gallery) ? d.gallery.map(media).filter(Boolean) : [],
-      days: amount(d.duration), nights: amount(d.nights), stars: text(d.hotel_stars), board: text(d.board), carrier: name(d.airline), transport: text(d.transport),
+      days: amount(d.duration), nights: amount(d.nights), stars: text(d.hotel_stars), tourRating: /^[1-5]$/.test(String(d.tour_rating)) ? Number(d.tour_rating) : 0, board: text(d.board), carrier: name(d.airline), transport: text(d.transport),
       direct: d.direct_flight === true, featured: d.featured === true, payment: paymentFor(record, today), nativePrice: componentSchema.array().max(4).safeParse(d.dated_starting_price).success ? d.dated_starting_price as MoneyComponent[] : [], departures,
       itinerary: rows(d.itinerary).map((row) => ({ title: text(row.title), city: text(row.city), body: text(row.body), days: amount(row.days) })),
       hotels: Array.isArray(d.hotels) ? d.hotels.map(name).filter(Boolean) : [], services: text(d.services).split(/\r?\n/).filter(Boolean),

@@ -24,45 +24,9 @@
       input.setCustomValidity(input.validity.patternMismatch ? (input.name === 'flag' ? 'کد کشور باید دو حرف انگلیسی باشد.' : 'کد فرودگاه باید سه حرف انگلیسی باشد.') : '');
     });
   });
-  const airport = form.querySelector('[data-airport-input]'), list = form.querySelector('[role=listbox]'), toggle = form.querySelector('[data-airport-toggle]');
-  let active = -1;
-  function airportOpen(open) {
-    if (!list) return;
-    list.hidden = !open; airport.setAttribute('aria-expanded', String(open)); toggle.setAttribute('aria-expanded', String(open));
-    if (!open) { active = -1; airport.removeAttribute('aria-activedescendant'); }
-  }
-  function airports(filter = '') {
-    list.replaceChildren(); active = -1;
-    const seen = new Set();
-    data.airports.filter(row => row.country === country.value && (!filter || `${row.code} ${row.city}`.toLocaleLowerCase('fa').includes(filter.toLocaleLowerCase('fa')))).forEach((row, index) => {
-      if (seen.has(row.code)) return; seen.add(row.code);
-      const option = document.createElement('button'); option.type = 'button'; option.id = `airport-${index}`; option.setAttribute('role', 'option'); option.setAttribute('aria-selected', 'false');
-      const code = document.createElement('bdi'), city = document.createElement('small'); code.textContent = row.code; city.textContent = row.city; option.append(code, city);
-      option.addEventListener('click', () => { airport.value = row.code; airport.dispatchEvent(new Event('input', { bubbles: true })); airportOpen(false); airport.focus(); });
-      list.append(option);
-    });
-    if (!list.children.length) { const empty = document.createElement('small'); empty.textContent = country.value ? 'کدی برای این کشور پیدا نشد؛ کد سه‌حرفی را بنویسید.' : 'ابتدا کشور را انتخاب کنید.'; list.append(empty); }
-  }
-  if (airport) {
-    toggle.addEventListener('click', () => { const open = list.hidden; airports(); airportOpen(open); if (open) airport.focus(); });
-    airport.addEventListener('input', () => { airports(airport.value); airportOpen(true); });
-    airport.addEventListener('keydown', event => {
-      if (event.key === 'Escape') { airportOpen(false); return; }
-      if (event.key === 'Tab') { airportOpen(false); return; }
-      const options = [...list.querySelectorAll('[role=option]')];
-      if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
-        event.preventDefault(); if (list.hidden) airports(); airportOpen(true);
-        const choices = [...list.querySelectorAll('[role=option]')]; if (!choices.length) return;
-        active = (active + (event.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length;
-        choices.forEach((option, i) => option.setAttribute('aria-selected', String(i === active)));
-        airport.setAttribute('aria-activedescendant', choices[active].id); choices[active].scrollIntoView({ block: 'nearest' });
-      } else if (event.key === 'Enter' && !list.hidden && active >= 0) { event.preventDefault(); options[active]?.click(); }
-    });
-    document.addEventListener('click', event => { if (!airport.closest('[data-field]').contains(event.target)) airportOpen(false); });
-  }
   country?.addEventListener('change', () => {
     rank.value = String(Math.max(0, ...data.priorities.filter(row => row.id !== id && row.country === country.value).map(row => row.rank)) + 1);
-    insert.checked = false; priority(); airport.value = ''; airport.setCustomValidity(''); airport.dispatchEvent(new Event('input', { bubbles: true })); airportOpen(false);
+    insert.checked = false; priority();
   });
   priority();
   form.querySelectorAll('[data-geo-upload]').forEach(wrapper => {
