@@ -312,6 +312,87 @@ def test_empty_price_file_error_is_next_to_price_form_and_keeps_tour(client):
         assert db.get(Catalog,"tour").details["price_mode"]=="inquiry"
 
 
+def rate_upload(client, book):
+    stream=io.BytesIO();book.save(stream);book.close()
+    return client.post("/admin/imports/tour-prices/preview",data={"csrf":client.csrf,"tour_id":"tour"},files={"file":("rates.xlsx",stream.getvalue())})
+
+
+def test_tour_table_ignores_unlabelled_tail_with_visible_warning_and_no_price_changes(client):
+    with SessionLocal.begin() as db:
+        tour=db.get(Catalog,"tour");tour.details={**tour.details,"nights":6}
+    book=load_workbook(io.BytesIO(workbook([row(DBL=180)])))
+    sheet=book["قیمت تور"]
+    sheet["F2"].number_format='[$$-2809]#,##0'
+    for column in range(1630,16330): sheet.cell(12,column,"Copied note outside table")
+    response=rate_upload(client,book)
+    assert response.status_code==303,response.text
+    identifier=response.headers["location"].split("batch=")[1]
+    page=client.get(response.headers["location"])
+    assert "بیرون از جدول" in page.text and "BJR12" in page.text
+    with SessionLocal() as db:
+        batch=db.get(ImportBatch,identifier)
+        assert batch.status=="preview" and len(batch.rows)==1
+        assert batch.rows[0]["row"]==2 and batch.rows[0]["values"]["double"]=="180 USD"
+        assert "14700" in batch.rows[0]["warnings"][0]
+        assert not db.get(Catalog,"tour").details.get("dated_rates")
+    assert apply(client,identifier).status_code==303
+    with SessionLocal() as db:
+        assert db.get(Catalog,"tour").details["dated_rates"][0]["double"]=="180 USD"
+        assert db.get(Catalog,"tour").details["departures"][-1]["return_date"]=="2030-02-07"
+        assert db.get(ImportBatch,identifier).rows[0]["warnings"]
+
+
+def test_tour_table_empty_formatted_tail_needs_no_warning(client):
+    from openpyxl.styles import PatternFill
+    book=load_workbook(io.BytesIO(workbook([row(service="UALL")])))
+    book["قیمت تور"].cell(12,16329).fill=PatternFill("solid",fgColor="FFFF00")
+    response=rate_upload(client,book)
+    assert response.status_code==303,response.text
+    identifier=response.headers["location"].split("batch=")[1]
+    with SessionLocal() as db:
+        batch=db.get(ImportBatch,identifier)
+        assert batch.status=="preview" and len(batch.rows)==1
+        assert batch.rows[0]["warnings"]==[]
+
+
+def test_other_importers_keep_strict_header_validation():
+    import asyncio
+    from starlette.datastructures import UploadFile
+    from services.admin.spreadsheets import read_sheets
+    book=load_workbook(io.BytesIO(workbook([row()])))
+    book["قیمت تور"].cell(12,100,"Outside table")
+    stream=io.BytesIO();book.save(stream);book.close();stream.seek(0)
+    upload=UploadFile(filename="rates.xlsx",file=stream)
+    try:
+        with pytest.raises(HTTPException,match="نام ستون‌ها"):
+            asyncio.run(read_sheets(upload,locations=True))
+    finally: stream.close()
+
+
+@pytest.mark.parametrize("mutation,expected",[
+    ("duplicate","نام ستون‌ها"),("internal_blank","نام ستون‌ها"),
+    ("unknown","ستون‌های ناشناخته"),("formula","فرمول یا خطای Excel"),
+    ("too_many","نام ستون‌ها"),
+])
+def test_tour_table_still_validates_real_headers_and_price_cells(client,mutation,expected):
+    book=load_workbook(io.BytesIO(workbook([row()])))
+    sheet=book["قیمت تور"]
+    if mutation=="duplicate": sheet["N1"]="DBL"
+    elif mutation=="internal_blank": sheet["D1"]=None
+    elif mutation=="unknown": sheet["N1"]="DBLL"
+    elif mutation=="formula": sheet["F2"]="=100+80"
+    else: sheet.cell(1,81,"unexpected")
+    response=rate_upload(client,book)
+    if mutation=="formula":
+        assert response.status_code==303,response.text
+        page=client.get(response.headers["location"])
+        assert expected in page.text
+    else:
+        assert response.status_code==400 and expected in response.text
+    with SessionLocal() as db:
+        assert not db.get(Catalog,"tour").details.get("dated_rates")
+
+
 def test_import_validation_failure_returns_report_without_partial_save(client):
     identifier,_=preview(client,[row()])
     # A legacy inconsistent plan makes final validation fail after rates are built.

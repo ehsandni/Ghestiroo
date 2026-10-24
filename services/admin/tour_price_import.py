@@ -62,9 +62,9 @@ def prepare(db, tour_id, raw_rows):
     for raw in raw_rows:
         entry = {"__tour_prices": 1, "tour_id": tour.id, "tour_version": tour.version,
                  "row": raw.get("__excel_row", 0), "raw": raw, "errors": list(raw.get("__excel_errors", [])),
-                 "values": {}, "hotel_id": None, "hotel_version": 0, "prices": [], "new_date": False, "warnings": []}
+                 "values": {}, "hotel_id": None, "hotel_version": 0, "prices": [], "new_date": False, "warnings": list(raw.get("__excel_warnings", []))}
         try:
-            if set(raw)-set(COLUMNS)-{"__excel_row", "__excel_errors"}: fail("ستون ناشناخته در شیت قیمت تور وجود دارد.")
+            if set(raw)-set(COLUMNS)-{"__excel_row", "__excel_errors", "__excel_warnings"}: fail("ستون ناشناخته در شیت قیمت تور وجود دارد.")
             values = {key: str(raw.get(column, "")).strip() for column, key in COLUMNS.items()}
             if any(len(value) > 2000 for value in values.values()): fail("متن یا مبلغ سلول بیش از اندازه طولانی است.")
             values["date"] = departure_date(values["date"])

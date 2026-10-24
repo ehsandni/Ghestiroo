@@ -724,10 +724,10 @@ async def tour_price_preview(request:Request,db=Depends(session,scope="function"
     from . import tour_price_import
     user,data=await form_data(request,db,"catalog")
     try:
-        sheets=await read_sheets(data.get("file"),locations=True,money_columns={column for column,key in tour_price_import.COLUMNS.items() if key in tour_price_import.MONEY_KEYS})
+        sheets=await read_sheets(data.get("file"),locations=True,money_columns={column for column,key in tour_price_import.COLUMNS.items() if key in tour_price_import.MONEY_KEYS},table_columns=tour_price_import.COLUMNS)
         if set(sheets)!={"قیمت تور"}: fail("فقط شیت «قیمت تور» و «راهنما» را در قالب نگه دارید.")
         raw=sheets["قیمت تور"]
-        if raw: tour_price_import.check_columns(set(raw[0]) - {"__excel_row","__excel_errors"})
+        if raw: tour_price_import.check_columns(set(raw[0]) - {"__excel_row","__excel_errors","__excel_warnings"})
         rows=tour_price_import.prepare(db,str(data.get("tour_id","")),raw)
         batch=ImportBatch(kind="tours",actor=user.id,rows=rows,status="invalid" if any(r["errors"] for r in rows) else "preview")
         db.add(batch); db.flush()
