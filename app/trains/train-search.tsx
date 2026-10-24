@@ -93,7 +93,7 @@ export function TrainSearchForm({
         )}
         <SearchItem service="train" field="payment_note"><span className={s.settingsNote}>پیش‌پرداخت + {fa(filters.months)} قسط</span></SearchItem>
       </div>
-      <div className={`${s.searchFields} ${filters.trip === "round" ? s.roundSearch : ""}`} data-managed-grid>
+      <div className={`${s.searchFields} ${filters.trip === "round" ? s.roundSearch : ""}`} data-managed-grid data-ticket-search-grid>
         <SearchItem service="train" field="origin"><StationPicker label="مبدأ" value={filters.origin} options={origins} onChange={(origin) => onChange({ origin, destination: "" })} /></SearchItem>
         <SearchItem service="train" field="swap"><button
           type="button"
