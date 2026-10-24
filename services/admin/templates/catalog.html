@@ -14,7 +14,11 @@
       {% for part in editor %}
       <section class="editor-section wide" id="editor-{{ part.key }}" data-editor-section="{{ part.key }}">
         <header><span class="editor-step">{{ loop.index|fa }}</span><h2>{{ part.title }}</h2></header>
-        <div class="form-grid">{% for field in part.fields %}{% include 'catalog-field.html' %}{% endfor %}</div>
+        {% if kind=='tours' and part.key=='rooms' %}
+          {% include 'tour-excel-pricing.html' %}
+          <div class="form-grid" data-tour-manual-rooms {% if values.get('price_mode')=='dated' %}hidden{% endif %}>{% for field in part.fields if field.key!='dated_rates' %}{% include 'catalog-field.html' %}{% endfor %}</div>
+          {% for field in part.fields if field.key=='dated_rates' %}{% include 'catalog-field.html' %}{% endfor %}
+        {% else %}<div class="form-grid">{% for field in part.fields %}{% include 'catalog-field.html' %}{% endfor %}</div>{% endif %}
         {% if part.key=='pricing' and kind=='tickets' %}<div class="inset" data-flight-payment-note hidden><output data-flight-total aria-live="polite"></output><p class="error" data-flight-currency-error hidden>واحد پول این پرواز را اصلاح کنید.</p></div>{% endif %}
         {% include 'catalog-preview.html' %}
       </section>

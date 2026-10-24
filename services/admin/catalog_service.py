@@ -55,6 +55,10 @@ async def save_record(db,user,kind,data,item=None):
                 details.pop(key,None)
                 continue
             if key in {"scope","transport","trip_type","availability","placement"}: raw=context.get(key,"")
+            if kind=="tours" and key=="flight_currency" and not raw:
+                raw=details.get("flight_currency") or context.get("currency") or "IRT"
+            if kind=="tours" and key=="tour_rating" and key not in data:
+                raw=details.get("tour_rating", "")
             if kind=="hotels" and key in {"country","province"}: raw=context.get(key,"")
             if kind=="hotels" and typ=="select" and not field["required"] and not raw:
                 raw=context.get(key,"")

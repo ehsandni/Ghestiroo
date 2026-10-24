@@ -35,7 +35,7 @@ from .website_users import register_website_users
 from .journey import register_journey, latest_passengers, passenger_payload, submit_passengers, travel_selection, PASSENGER_STATES
 from .pricing import change_prices, PRICE_FIELDS
 from .catalog_fields import catalog_config, definitions, public_details, save_field, toggle_builtin, protected, FIELD_TYPES
-from .catalog_editor import editor_sections, editor_relations
+from .catalog_editor import editor_sections, editor_relations, tour_rate_label
 from .transport_companies import company_page, company_choices, register_companies
 
 HERE=Path(__file__).parent
@@ -48,6 +48,7 @@ templates.env.globals.update(finance_facts=finance_facts, service_details=servic
 templates.env.globals["asset_versions"]={name:hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12] for name in ["admin.js","admin.css","catalog-editor.js","catalog-editor.css","companies.js","companies.css","catalog-forms.js","catalog-forms.css","flights.js","geo-catalog.js","geo-catalog.css"]}
 templates.env.filters["money"]=lambda n: f"{int(n or 0):,}".translate(str.maketrans("0123456789,","۰۱۲۳۴۵۶۷۸۹٬"))
 templates.env.filters["grouped_price"]=lambda n: format(Decimal(str(n or 0)),",f").translate(str.maketrans("0123456789,","۰۱۲۳۴۵۶۷۸۹٬"))
+templates.env.filters["tour_rate_label"]=tour_rate_label
 
 templates.env.filters["fa"]=lambda n: str(n).translate(str.maketrans("0123456789","۰۱۲۳۴۵۶۷۸۹"))
 for name in ("imports.css", "tour-import.js", "admin-shell.css"):
@@ -191,6 +192,9 @@ def catalog_page(request:Request,kind:str,db=Depends(session,scope="function")):
         if field.get("row_relations"):
             field["row_options"] = {key: [["", "انتخاب کنید…"], *[[row.id, row.title] for row in db.scalars(select(Catalog).where(Catalog.kind == target, Catalog.status != "archived").order_by(Catalog.title))]] for key, target in field["row_relations"].items()}
     values={**item.details,"title":item.title,"external_id":item.external_id or "","price":item.price,"currency":item.currency,"status":item.status,"sort_order":item.sort_order} if item else {"status":"draft","currency":"IRT"}
+    if kind == "tours":
+        if not item: values["price_mode"] = "dated"
+        values.setdefault("flight_currency", item.currency if item and item.currency in {"IRT", "EUR", "USD"} else "IRT")
     if kind == "tickets" and not item:
         if scope_filter in SCOPES: values["scope"] = scope_filter
         if transport_filter: values["transport"] = transport_filter
@@ -702,7 +706,9 @@ def imports(request:Request,db=Depends(session,scope="function")):
     user=require(request,db,"catalog")
     batch=db.get(ImportBatch,request.query_params.get("batch",""))
     if batch and batch.actor!=user.id: raise HTTPException(404)
-    return import_page(request,db,batch)
+    tour=db.get(Catalog,request.query_params.get("tour",""))
+    selected=tour.id if tour and tour.kind=="tours" and tour.status!="archived" else ""
+    return import_page(request,db,batch,selected_tour=selected)
 
 def import_page(request,db,batch=None,error="",tour_error="",selected_tour=""):
     from . import tour_price_import

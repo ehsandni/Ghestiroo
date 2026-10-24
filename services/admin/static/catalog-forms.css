@@ -99,3 +99,18 @@
  .admin-shell .catalog-form .editor-section{padding:14px}
  .admin-shell .catalog-form .choice-grid{grid-template-columns:minmax(0,1fr)}
 }
+
+.tour-excel-panel{border:1px solid #c8e1e4;border-radius:14px;padding:20px;background:linear-gradient(135deg,#f0faf9,#f5f8fc)}
+.tour-excel-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.tour-excel-heading>div{flex:1;min-width:min(100%,240px)}
+.tour-excel-heading h3{font-size:18px;margin:12px 0 7px}
+.tour-excel-heading p,.tour-excel-empty{font-size:14px;line-height:2;margin-bottom:0;color:#446375}
+.tour-excel-heading>.button{flex-shrink:0}
+.tour-excel-stats{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}
+.tour-excel-stats>span{padding:10px 14px;background:white;border:1px solid #d9e7ec;border-radius:10px;font-size:13px;color:#3b5b71}
+.tour-excel-stats b{font-size:19px;color:#1b5663;margin-inline-end:5px}
+.tour-excel-panel details>summary{font-size:14px}
+.tour-excel-panel .table-wrap{margin-top:14px;background:#fff;max-height:460px;overflow:auto}
+.tour-rate-value{display:block;font-size:13px;line-height:2;white-space:nowrap}
+.admin-shell .catalog-form [data-field=tour_rating] select{background:#fffbf1;border-color:#e2cca3;color:#79591d}
+#tour-price-import{scroll-margin-top:95px}

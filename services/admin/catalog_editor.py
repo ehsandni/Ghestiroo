@@ -1,5 +1,18 @@
 """Presentation-only catalog sections. Storage, publication and finance rules stay authoritative."""
 from collections import OrderedDict
+from decimal import Decimal
+from fastapi import HTTPException
+
+
+def tour_rate_label(value):
+    from .occupancy_pricing import money
+    try:
+        parsed = money(value)
+    except HTTPException:
+        return "نیازمند بررسی"
+    if parsed is None: return "اعلام نشده"
+    amount = format(Decimal(parsed["amount"]), ",f").translate(str.maketrans("0123456789,", "۰۱۲۳۴۵۶۷۸۹٬"))
+    return amount+" "+{"IRT":"تومان", "USD":"دلار", "EUR":"یورو", "TRY":"لیر"}[parsed["currency"]]
 
 EDITOR_KINDS = {"tours", "hotels", "destinations", "tickets", "trains"}
 
@@ -19,7 +32,7 @@ SECTIONS = {
         section("rooms", "اتاق و خدمات اقامت", "اتاق و خدمات پیش‌فرض را تعیین کنید؛ نرخ‌های تاریخ‌دار می‌توانند اتاق و خدمات متفاوت داشته باشند.", "room service check_in check_out amenities"),
         section("pricing", "نرخ پایه و بازه‌های قیمت", "هر ردیف نرخ، بازه تاریخ، نوع اتاق، خدمات، گروه سنی و ارز مستقل دارد. قیمت پایه را با قیمت یک پکیج تور اشتباه نگیرید.", "price currency child_bed child_no_bed infant rates"), RULES, MEDIA, PUBLISH],
     "tours": [IDENTITY,
-        section("location", "مسیر و حمل‌ونقل", "مبدأ و مقصد تور، شرکت اصلی و خدمات حمل‌ونقل پکیج را مشخص کنید.", "country province origin destination origin_airport destination_airport airline direct_flight flight_included transfer flight_price"),
+        section("location", "مسیر و حمل‌ونقل", "مبدأ و مقصد تور، شرکت اصلی و خدمات حمل‌ونقل پکیج را مشخص کنید.", "country province origin destination origin_airport destination_airport airline direct_flight flight_included transfer flight_price flight_currency"),
         section("schedule", "نوبت‌ها و برنامه سفر", "برای هر تاریخ یک نوبت جدا ثبت کنید. ظرفیت و مهلت درخواست متعلق به همان نوبت است؛ مراحل سفر به ترتیب ردیف‌ها هستند.", "duration nights departures itinerary"),
         section("pricing", "قیمت و طرح پرداخت تور", "در حالت انتخابی، قیمت از جمع کامل هتل، رفت‌وبرگشت، خدمات و ویزا به دست می‌آید. در قیمت تاریخ‌دار، هر نرخ ارز خودش را دارد؛ مبالغ برای هر نفر و کل اقامت هستند.", "price_mode currency deposit_percent monthly_interest_percent default_months service_amount visa_mode visa_amount down_payment monthly_payment price price_basis price_source price_valid_until"),
         section("transport-options", "گزینه‌های رفت‌وبرگشت", "برای هر نوبت یک یا چند رفت‌وبرگشت ثبت کنید؛ شناسه‌ها را پس از انتشار ثابت نگه دارید.", "transport_options"),
@@ -40,6 +53,10 @@ def editor_sections(kind, fields):
     if kind not in EDITOR_KINDS:
         return []
     remaining = {f["key"]: f for f in fields}
+    if kind == "tours":
+        specs = [{**spec, "keys": [*spec["keys"], "tour_rating"]} if spec["key"] == "identity" else spec for spec in SECTIONS[kind]]
+    else:
+        specs = SECTIONS[kind]
     # Older shared field dictionaries carry tour-specific captions into tickets.
     # Override presentation only; never mutate the schema or pricing contract.
     if kind == "tickets":
@@ -51,7 +68,7 @@ def editor_sections(kind, fields):
             remaining["price"] = {**remaining["price"], "label":"جمع کل پیشنهاد",
                 "help":"برای پرواز، از پیش‌پرداخت و تعداد اقساط همان طرح محاسبه می‌شود."}
     result = []
-    for spec in SECTIONS[kind]:
+    for spec in specs:
         selected = [remaining.pop(key) for key in spec["keys"] if key in remaining]
         if selected:
             result.append({**spec, "fields": selected})

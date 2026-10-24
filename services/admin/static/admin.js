@@ -107,6 +107,10 @@ document.querySelectorAll('[data-tour-pricing]').forEach(form=>{
  const price=form.elements.price, currency=form.elements.currency;
  function update(){
   const manual=form.elements.price_mode.value==='installments', priced=manual||form.elements.price_mode.value==='configurable';
+  const excel=form.elements.price_mode.value==='dated';
+  form.querySelector('[data-tour-excel-panel]')?.toggleAttribute('hidden',!excel);
+  form.querySelector('[data-tour-manual-rooms]')?.toggleAttribute('hidden',excel);
+  form.querySelectorAll('[data-field=currency],[data-field=price]').forEach(field=>field.hidden=excel);
   price.readOnly=priced;
   if(manual){
    const down=Number(form.elements.down_payment.value), monthly=Number(form.elements.monthly_payment.value);

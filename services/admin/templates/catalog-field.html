@@ -3,7 +3,9 @@
       {% set value=values.get(field.key,'') %}
       {% set required=field_required(field,values) %}
       <div class="catalog-field {{ 'wide' if field.type in ['repeat','multirelation'] else 'field-long' if field.type=='textarea' or field.key in ['title','summary','address','body','alt'] else 'field-short' if field.type in ['number','date','time','checkbox'] or field.get('airport_picker') else '' }}" data-field="{{ field.key }}" data-when='{{ field.get("when",{})|tojson }}' data-required-when='{{ field.get("required_when",{})|tojson }}' data-always-required="{{ 'true' if field.required else 'false' }}" data-publish-required="{{ 'true' if field.get('publish_required') else 'false' }}" {% if not field_active(field,values) %}hidden{% endif %}>
-        {% if field.type=='repeat' %}
+        {% if kind=='tours' and field.key=='dated_rates' %}
+          <input type="hidden" name="dated_rates" value='{{ (value or [])|tojson }}'>
+        {% elif field.type=='repeat' %}
           <fieldset class="repeat" data-repeat data-fields='{{ field.options|tojson }}' data-row-options='{{ field.get("row_options",{})|tojson }}' data-column-rules='{{ field.get("column_rules",{})|tojson }}'><legend>{{ field.label }}</legend><input type="hidden" name="{{ field.key }}" value='{{ (value or [])|tojson }}'><div class="repeat-rows"></div><button type="button" class="button small" data-add-row>+ افزودن ردیف جدید</button></fieldset>
         {% elif field.type=='checkbox' %}
           <label class="checkbox"><input type="checkbox" name="{{ field.key }}" {% if value %}checked{% endif %}>{{ field.label }}</label>
