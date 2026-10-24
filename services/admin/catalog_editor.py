@@ -90,20 +90,22 @@ def register_editor(app):
         if kind not in {"trains", "buses", "tours"}: raise HTTPException(404)
         fields = CATALOG[kind]["fields"] if kind in {"trains", "tours"} else SCHEMA["services"][1]
         try:
+            dated_rates = []
+            preview_message = ""
             details = {}
             context = defaults(kind, dict(data)) if kind == "tours" else {}
             for field in fields:
                 key, typ = field["key"], field["type"]
                 if kind == "tours" and not field_active(field, context): continue
                 raw = str(data.get(key, "")).strip()
-                if len(raw) > 64000: raise ValueError()
+                if len(raw) > (2_000_000 if kind == "tours" and key == "dated_rates" else 64000): raise ValueError()
                 if typ in {"file", "files"}: continue
                 if typ == "number": value = int(digits(raw)) if raw else (field.get("default", 0) if kind == "tours" else 0 if kind == "trains" else None)
                 elif typ == "checkbox": value = raw == "on"
                 elif typ == "multirelation": value = data.getlist(key)
                 elif typ == "repeat":
                     value = json.loads(raw or "[]")
-                    if not isinstance(value, list) or len(value) > 100 or any(not isinstance(r, dict) for r in value): raise ValueError()
+                    if not isinstance(value, list) or len(value) > (1000 if kind == "tours" and key == "dated_rates" else 200) or any(not isinstance(r, dict) for r in value): raise ValueError()
                     for row in value:
                         for col, _, coltype in field["options"]:
                             entry = str(row.get(col, "")).strip()
@@ -112,10 +114,23 @@ def register_editor(app):
                 details[key] = value
             row = Catalog(id="editor-preview", kind=kind if kind in {"trains", "tours"} else "bus-services", status="published", title=str(data.get("title", "")), currency=str(data.get("currency", "IRT")), details=details, version=1)
             if kind == "tours":
-                from .tour_rules import starting_plan
-                plan = starting_plan(db, row)
-                offer = dict(availability="on_request") if plan else None
-                quote = dict(total=plan["price"], down_payment=plan["down_payment"], monthly_installment=plan["monthly_installment"], months=12) if plan else None
+                if details.get("price_mode") == "dated":
+                    from .dated_tours import configuration, quote as dated_quote
+                    config = configuration(db, row)
+                    dated_rates = [{"id":h["id"], "label":h["title"]+" · "+h["room"]+" · "+h["board"]+" · "+next(d["date"] for d in config["departures"] if d["id"]==h["departure_id"])} for h in config["hotels"]]
+                    selected = next((h for h in config["hotels"] if h["id"]==data.get("preview_rate_id")), next(iter(config["hotels"]), None))
+                    if not selected: raise ValueError()
+                    calculated = dated_quote(db, row, {"departure_id":selected["departure_id"], "hotel_option_id":selected["id"],
+                        "installment_months":int(data.get("preview_months") or details.get("default_months",12)), "travelers":1}, settle=True)
+                    quote = calculated["settlement"]
+                    if calculated["missing_rates"]:
+                        preview_message = "برای محاسبه اقساط، نرخ تبدیل "+ "، ".join(calculated["missing_rates"]) +" را در تنظیمات مالی پنل ثبت کنید."
+                    offer = dict(availability=calculated["availability"])
+                else:
+                    from .tour_rules import starting_plan
+                    plan = starting_plan(db, row)
+                    offer = dict(availability="on_request") if plan else None
+                    quote = dict(total=plan["price"], down_payment=plan["down_payment"], monthly_installment=plan["monthly_installment"], months=12) if plan else None
             elif kind == "trains":
                 train_rules.validate_train_record(db, "trains", details, {"status":"published"})
                 offer = train_rules.public_offer(db, row)
@@ -127,10 +142,10 @@ def register_editor(app):
                 months = int(data.get("preview_months", bus_rules.DEFAULT_MONTHS))
                 bus_rules.installment_months(months)
                 quote = offer.get("installment_quotes", {}).get(str(months)) if offer else None
-            result = dict(ready=bool(offer), quote=quote, availability=offer.get("availability") if offer else None,
+            result = dict(ready=bool(offer), quote=quote, dated_rates=dated_rates, availability=offer.get("availability") if offer else None,
                           capacity=offer.get("capacity") if offer else None,
                           duration_minutes=offer.get("duration_minutes") if offer else None,
-                          message=("" if quote else "برای نمایش اقساط، اعتبار قواعد و قیمت و وضعیت عرضه باید تأیید شده باشند.") if offer else "مسیر و تاریخ معتبر را کامل کنید؛ پیشنهاد هنوز قابل نمایش نیست.")
+                          message=preview_message or (("" if quote else "برای نمایش اقساط، اعتبار قواعد و قیمت و وضعیت عرضه باید تأیید شده باشند.") if offer else "مسیر و تاریخ معتبر را کامل کنید؛ پیشنهاد هنوز قابل نمایش نیست."))
         except (HTTPException, ValueError, TypeError, KeyError) as exc:
             result = dict(ready=False, quote=None, message=exc.detail if isinstance(exc, HTTPException) else "اطلاعات فرم هنوز کامل و معتبر نیست.")
         return JSONResponse(result, headers={"Cache-Control":"no-store"})
