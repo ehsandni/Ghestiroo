@@ -26,5 +26,5 @@ export const datedQuoteSchema = z.object({ tour_id:id, version:amount.positive()
 }).refine(q => q.travelers===Object.values(q.party).reduce((a,b)=>a+b,0) && q.hotel.departure_id===q.departure.id && q.lines.every(l=>q.party[l.group]===l.count));
 export type DatedConfiguration = z.infer<typeof datedConfigurationSchema>;
 export type DatedQuote = z.infer<typeof datedQuoteSchema>;
-const labels: Record<string,string> = {IRT:"تومان",USD:"دلار",EUR:"یورو",TRY:"لیر"};
-export function mixedMoney(parts:MoneyComponent[]) { return parts.map(p=>`${Number(p.amount).toLocaleString("fa-IR",{maximumFractionDigits:2})} ${labels[p.currency]}`).join(" + "); }
+const labels: Record<string,string> = {IRT:"تومان",USD:"$",EUR:"€",TRY:"₺"};
+export function mixedMoney(parts:MoneyComponent[]) { return [...parts].sort((a,b)=>Number(a.currency==="IRT")-Number(b.currency==="IRT")).map(p=>p.currency==="IRT"?`${Number(p.amount).toLocaleString("fa-IR",{maximumFractionDigits:2})} تومان`:`${labels[p.currency]}${Number(p.amount).toLocaleString("fa-IR",{maximumFractionDigits:2})}`).join(" + "); }

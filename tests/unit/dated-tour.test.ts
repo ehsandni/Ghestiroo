@@ -17,7 +17,8 @@ describe("dated tour contract",()=>{
   it("accepts explicit tariffs and retains mixed amounts as strings",()=>{
     expect(datedConfigurationSchema.safeParse(configuration).success).toBe(true);
     expect(datedQuoteSchema.safeParse(quote).success).toBe(true);
-    expect(mixedMoney(components as Parameters<typeof mixedMoney>[0])).toBe("۱٬۲۵۰ یورو + ۱۸٬۰۰۰٬۰۰۰ تومان");
+    expect(mixedMoney(components as Parameters<typeof mixedMoney>[0])).toBe("€۱٬۲۵۰ + ۱۸٬۰۰۰٬۰۰۰ تومان");
+    expect(mixedMoney([{amount:"42000000",currency:"IRT"},{amount:"402",currency:"USD"}])).toBe("$۴۰۲ + ۴۲٬۰۰۰٬۰۰۰ تومان");
     expect(partySchema.safeParse({...party,double:10}).success).toBe(false);
     expect(partySchema.safeParse({...party,double:0}).success).toBe(false);
     expect(datedQuoteSchema.safeParse({...quote,travelers:3}).success).toBe(false);

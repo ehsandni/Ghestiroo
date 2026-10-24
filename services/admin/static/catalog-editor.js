@@ -20,8 +20,8 @@ document.querySelectorAll('[data-travel-editor]').forEach(form => {
   const relation = name => relations[value(name)] || {};
   const choice = name => field(name)?.selectedOptions?.[0]?.textContent.trim() || value(name) || '';
   const currency = () => kind === 'trains' ? 'IRT' : value('currency');
-  const money = amount => Number.isSafeInteger(Number(amount)) && amount !== '' && amount !== null && amount !== undefined
-    ? `${number.format(Number(amount))} ${{IRT:'تومان', USD:'دلار', EUR:'یورو', TRY:'لیر'}[currency()] || currency()}` : '—';
+  const money = (amount,unit=currency()) => Number.isSafeInteger(Number(amount)) && amount !== '' && amount !== null && amount !== undefined
+    ? `${number.format(Number(amount))} ${{IRT:'تومان', USD:'دلار', EUR:'یورو', TRY:'لیر'}[unit] || unit}` : '—';
   const day = input => {
     if (!/^\d{4}-\d{2}-\d{2}/.test(input || '')) return input || 'تاریخ تعیین نشده';
     const d = new Date(input.slice(0, 10) + 'T12:00:00Z');
@@ -98,6 +98,10 @@ document.querySelectorAll('[data-travel-editor]').forEach(form => {
     show(preview, 'detail', !!dl.children.length && (kind === 'hotels' || !['identity','carrier','route','location','pricing','media'].includes(key)));
   }
   function render() {
+    form.querySelector("[data-dated-finance-preview]")?.toggleAttribute("hidden",value("price_mode")!=="dated");
+    const rateSelect=field("preview_rate_id");
+    if(rateSelect&&quoteState?.dated_rates){const selected=rateSelect.value;rateSelect.replaceChildren(...quoteState.dated_rates.map(rate=>new Option(rate.label,rate.id)));if([...rateSelect.options].some(o=>o.value===selected))rateSelect.value=selected;}
+
     if (kind === 'tickets' && field('title')) {
       const manual = form.querySelector('[data-manual-title]').checked;
       field('title_mode').value = manual ? 'manual' : 'auto';
@@ -131,7 +135,7 @@ document.querySelectorAll('[data-travel-editor]').forEach(form => {
       quote = {total:value('price'), down_payment:value('down_payment'), monthly_installment:value('monthly_payment'), months:12};
     } else if (kind === 'tickets' && transport === 'flight' && !expired && Number(value('price')) > 0 && Number(value('down_payment')) > 0 && Number(value('monthly_installment')) > 0 && !field('currency')?.validationMessage) {
       quote = {total:value('price'), down_payment:value('down_payment'), monthly_installment:value('monthly_installment'), months:Number(value('cash_price')) > 0 ? 6 : 12};
-    } else if (['trains','buses'].includes(kind) || kind === 'tours' && value('price_mode') === 'configurable') quote = quoteState?.quote || null;
+    } else if (['trains','buses'].includes(kind) || kind === 'tours' && ['configurable','dated'].includes(value('price_mode'))) quote = quoteState?.quote || null;
     if (kind === 'tours' && field('price')) field('price').readOnly = ['installments','configurable','dated'].includes(value('price_mode'));
     if (kind === 'tours' && value('price_mode') === 'configurable') field('price').value = quote?.total ?? '';
     const state = quoteState?.availability || value('availability');
@@ -174,10 +178,10 @@ document.querySelectorAll('[data-travel-editor]').forEach(form => {
       }
       chips.filter(Boolean).forEach(chip => { const span = document.createElement('span'); span.textContent = chip; facts.append(span); });
       show(preview, 'payment', kind !== 'destinations');
-      text(preview, 'price-label', kind === 'tours' && value('price_mode') === 'configurable' ? 'پیشنهاد پایه ۱۲ماهه از (هر نفر)' : kind === 'buses' ? 'جمع اقساط نرخ کامل یک صندلی' : kind === 'trains' ? 'جمع اقساط یک بزرگسال' : 'مبلغ کل برای هر نفر');
-      text(preview, 'total', kind === 'tours' && value('price_mode') === 'dated' ? 'انتخاب تاریخ، اتاق و گروه مسافر در سایت' : quotePending ? 'در حال بررسی…' : quote ? money(quote.total) : 'استعلام قیمت و اقساط');
+      text(preview, 'price-label', kind === 'tours' && value('price_mode') === 'configurable' ? 'پیشنهاد پایه ۱۲ماهه از (هر نفر)' : kind === 'tours' && value('price_mode') === 'dated' ? 'مبلغ نهایی اقساط انتخابی (هر نفر)' : kind === 'buses' ? 'جمع اقساط نرخ کامل یک صندلی' : kind === 'trains' ? 'جمع اقساط یک بزرگسال' : 'مبلغ کل برای هر نفر');
+      text(preview, 'total', quotePending ? 'در حال بررسی…' : quote ? money(quote.total,quote.currency||currency()) : 'استعلام قیمت و اقساط');
       show(preview, 'down-row', !!quote); show(preview, 'monthly-row', !!quote);
-      text(preview, 'down', quote ? money(quote.down_payment) : '—'); text(preview, 'monthly', quote ? money(quote.monthly_installment) : '—');
+      text(preview, 'down', quote ? money(quote.down_payment,quote.currency||currency()) : '—'); text(preview, 'monthly', quote ? money(quote.monthly_installment,quote.currency||currency()) : '—');
       text(preview, 'months', quote ? `هر یک از ${number.format(quote.months)} قسط` : 'هر قسط');
       text(preview, 'validity', quoteState?.message || (expired ? 'اعتبار قیمت گذشته است' : validity ? `اعتبار قیمت تا ${day(validity)}` : ''));
       text(preview, 'action', ({flight:'انتخاب پرواز',train:'انتخاب قطار',bus:'انتخاب سرویس'})[transport] || 'مشاهده تور');
@@ -199,7 +203,7 @@ document.querySelectorAll('[data-travel-editor]').forEach(form => {
   }
   async function refreshQuote() {
     if (!['trains','buses','tours'].includes(kind)) return;
-    if (kind === 'tours' && value('price_mode') !== 'configurable') { ++revision; request?.abort(); quoteState = null; quotePending = false; render(); return; }
+    if (kind === 'tours' && !['configurable','dated'].includes(value('price_mode'))) { ++revision; request?.abort(); quoteState = null; quotePending = false; render(); return; }
     const current = ++revision;
     request?.abort(); request = new AbortController();
     quotePending = true; quoteState = null; render();
@@ -216,6 +220,7 @@ document.querySelectorAll('[data-travel-editor]').forEach(form => {
     } finally { if (current === revision) { quotePending = false; render(); } }
   }
   function changed(event) {
+    if(event.target.name==="default_months"&&field("preview_months"))field("preview_months").value="";
     if (event.target.type === 'file' && event.target.name === 'image') {
       const currentUpload = ++uploadRevision;
       const file = event.target.files[0];

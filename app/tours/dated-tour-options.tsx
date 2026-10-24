@@ -4,19 +4,17 @@ import { useRef, useState } from "react";
 import { type DatedConfiguration, type Party } from "@/lib/dated-tour";
 import { media, persianDate } from "./tour-model";
 import { TourPhoto } from "./tour-interactions";
-import { FarePrice } from "./tour-fare-price";
 import { TourHotelDialog } from "./tour-hotel-dialog";
 import { TourPartySelector } from "./tour-party-selector";
 import s from "./dated-tour.module.css";
 
 type Hotel = DatedConfiguration["hotels"][number];
-const rateNames = { double: "دو تخت؛ هر نفر", single: "یک تخت؛ هر نفر", child_bed: "کودک با تخت", child_no_bed: "کودک بدون تخت", infant: "نوزاد", extra: "تخت اضافه" };
 export function canChooseDate(c:DatedConfiguration,id:string) {
   const date=c.departures.find(d=>d.id===id);
   return !!date && !["sold_out","closed"].includes(date.availability) && c.hotels.some(h=>h.departure_id===id);
 }
 
-export function DatedTourOptions({configuration:c,departure,hotel,party,onParty,onDate,onHotel,disabled}:{configuration:DatedConfiguration;departure:string;hotel:string;party:Party;onParty:(party:Party)=>void;onDate:(id:string)=>void;onHotel:(h:Hotel)=>void;disabled:boolean}) {
+export function DatedTourOptions({configuration:c,departure,hotel,party,onParty,onDate,onHotel,disabled}:{configuration:DatedConfiguration;departure:string;hotel:string;party:Party;onParty:(party:Party)=>void;onDate:(id:string)=>void;onHotel:(h:Hotel,party?:Party)=>void;disabled:boolean}) {
   const [search,setSearch]=useState(""),[stars,setStars]=useState(""),[board,setBoard]=useState(""),[region,setRegion]=useState("");
   const [details,setDetails]=useState<Hotel|null>(null);
   const trigger=useRef<HTMLButtonElement|null>(null);
@@ -54,10 +52,8 @@ export function DatedTourOptions({configuration:c,departure,hotel,party,onParty,
         <label>منطقه<select value={region} onChange={e=>setRegion(e.target.value)}><option value="">همه مناطق</option>{[...new Set(available.map(h=>h.location).filter(Boolean))].sort().map(r=><option key={r}>{r}</option>)}</select></label>
       </div>}
       <div className={s.hotels}>{filtered.map(h=><article key={h.id} className={s.hotel} data-selected={h.id===hotel}>
-        <div className={s.hotelTop}><HotelCardGallery hotel={h} onDetails={button=>{trigger.current=button;setDetails(h);}}/><div className={s.hotelCopy}><div className={s.hotelHeading}><h3><bdi>{h.title}</bdi></h3>{h.stars>0&&<span className={s.stars}>{"★".repeat(h.stars)} <small>{h.stars.toLocaleString("fa-IR")} ستاره</small></span>}</div><p className={s.hotelLocation}>{h.location&&`${h.location} · `}<b><bdi>{h.board}</bdi></b> · <bdi>{h.room}</bdi></p>{h.summary&&<p className={s.description}>{h.summary}</p>}{h.amenities&&<ul className={s.chips}>{h.amenities.split(/\r?\n/).filter(Boolean).slice(0,5).map((a,i)=><li key={i}><span aria-hidden="true">✓</span>{a}</li>)}</ul>}<button type="button" className={s.infoLink} aria-haspopup="dialog" onClick={e=>{trigger.current=e.currentTarget;setDetails(h);}}>ⓘ اطلاعات کامل، قوانین و تصاویر هتل</button><div className={s.actions}>
-          <button type="button" disabled={disabled} aria-label={`انتخاب ${h.title}، ${h.room}، ${h.board}`} aria-pressed={h.id===hotel} onClick={()=>onHotel(h)}>{h.id===hotel?"✓ هتل انتخاب‌شده؛ ترکیب مسافران را مشخص کن":"انتخاب این هتل و ادامه"}</button>
-        </div></div></div>
-        {h.id===hotel?<TourPartySelector hotel={h} party={party} onChange={onParty} disabled={disabled}/>:<div className={s.rates}>{h.categories.map(g=><div key={g.group}><span>{rateNames[g.group]}</span><FarePrice components={g.components}/></div>)}</div>}
+        <div className={s.hotelTop}><HotelCardGallery hotel={h} onDetails={button=>{trigger.current=button;setDetails(h);}}/><div className={s.hotelCopy}><div className={s.hotelHeading}><h3><bdi>{h.title}</bdi></h3>{h.stars>0&&<span className={s.stars}>{"★".repeat(h.stars)} <small>{h.stars.toLocaleString("fa-IR")} ستاره</small></span>}</div><p className={s.hotelLocation}>{h.location&&`${h.location} · `}<b><bdi>{h.board}</bdi></b> · <bdi>{h.room}</bdi></p>{h.summary&&<p className={s.description}>{h.summary}</p>}{h.amenities&&<ul className={s.chips}>{h.amenities.split(/\r?\n/).filter(Boolean).slice(0,5).map((a,i)=><li key={i}><span aria-hidden="true">✓</span>{a}</li>)}</ul>}<button type="button" className={s.infoLink} aria-haspopup="dialog" onClick={e=>{trigger.current=e.currentTarget;setDetails(h);}}>ⓘ اطلاعات کامل، قوانین و تصاویر هتل</button></div></div>
+        <TourPartySelector hotel={h} party={h.id===hotel?party:{double:0,single:0,extra:0,child_bed:0,child_no_bed:0,infant:0}} onChange={value=>h.id===hotel?onParty(value):onHotel(h,value)} disabled={disabled}/>
       </article>)}</div>
       {departure&&!filtered.length&&<div className={s.empty}>{available.length?<>هتلی با این فیلترها پیدا نشد. <button type="button" onClick={()=>{setSearch("");setStars("");setBoard("");setRegion("");}}>پاک‌کردن فیلترها</button></>:"نرخ هتل منتشرشده‌ای برای این تاریخ موجود نیست."}</div>}
     </section>

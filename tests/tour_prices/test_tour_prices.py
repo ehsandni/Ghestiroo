@@ -397,6 +397,36 @@ def review_rooms(client,identifier,rooms,revision=None):
     return client.post(f"/admin/imports/{identifier}/rooms",data=data)
 
 
+def test_admin_dated_preview_matches_public_monthly_quote_without_saving(client):
+    details=install(client)
+    with SessionLocal.begin() as db: db.add(Setting(key="exchange",value={"EUR":90000}))
+    from services.admin.catalog import CATALOG
+    fields={field["key"]:field for field in CATALOG["tours"]["fields"]}
+    data={"csrf":client.csrf,"title":"پیش‌نمایش","currency":"EUR"}
+    for key,value in details.items():
+        if key not in fields: continue
+        data[key]=json.dumps(value) if fields[key]["type"]=="repeat" else value
+    rate=details["dated_rates"][0]
+    totals=[]
+    for months in (3,6,12):
+        response=client.post("/admin/editor/preview/tours",data={**data,"preview_months":str(months),"preview_rate_id":rate["external_id"]})
+        assert response.status_code==200,response.text
+        result=response.json()
+        assert result["ready"] and result["quote"],result
+        public_response=client.get("/api/public/tours/tour/quote",params={"departure":rate["departure_id"],"transport":"priced-flight","hotel":rate["external_id"],"months":months,"travelers":1})
+        assert public_response.status_code==200,public_response.text
+        public=public_response.json()
+        assert result["quote"]==public["settlement"]
+        assert result["quote"]["currency"]=="IRT" and result["quote"]["months"]==months
+        assert result["dated_rates"][0]["id"]==rate["external_id"]
+        totals.append(result["quote"]["total"])
+    assert totals[0]<totals[1]<totals[2]
+    with SessionLocal.begin() as db: db.delete(db.get(Setting,"exchange"))
+    missing=client.post("/admin/editor/preview/tours",data={**data,"preview_months":"6","preview_rate_id":rate["external_id"]}).json()
+    assert missing["quote"] is None and "EUR" in missing["message"]
+    with SessionLocal() as db: assert db.get(Catalog,"tour").details==details
+
+
 def test_blank_rooms_review_separate_hotel_options_and_no_preview_catalog_writes(client):
     identifier,page=preview(client,[row(room="",service="UALL",DBL="€180"),row(room="",service="UALL",DBL="€240")])
     assert 'name="room_2"' in page.text and 'name="room_3"' in page.text

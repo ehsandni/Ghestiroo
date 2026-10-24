@@ -11,7 +11,7 @@ const hotel:DatedConfiguration["hotels"][number]={id:"rate",hotel_id:"hotel",dep
 describe("tour passenger selection",()=>{
   it("renders editable counts under server tariffs and prevents removing the last adult",()=>{
     const html=renderToStaticMarkup(createElement(TourPartySelector,{hotel,party,onChange:()=>{},disabled:false}));
-    expect(html).toContain("۴۰۲ دلار");expect(html).toContain("۴۲٬۰۰۰٬۰۰۰ تومان");
+    expect(html).toContain("$۴۰۲");expect(html).toContain("۴۲٬۰۰۰٬۰۰۰ تومان");
     expect(html).toMatch(/aria-label="کاهش بزرگسال در اتاق دوتخته"[^>]*disabled/);
     expect(html).toMatch(/aria-label="افزایش کودک با تخت"[^>]*disabled/);
     expect(html).not.toContain("<select");
@@ -21,7 +21,7 @@ describe("tour passenger selection",()=>{
     const html=renderToStaticMarkup(createElement(TourPartySelector,{hotel,party:{...party,double:9},onChange:()=>{},disabled:false}));
     expect(html).toMatch(/aria-label="افزایش بزرگسال در اتاق دوتخته"[^>]*disabled/);
     expect(html).toMatch(/aria-label="افزایش بزرگسال در اتاق یک‌تخته"[^>]*disabled/);
-    expect(html).toContain("۶۳۶ دلار");
+    expect(html).toContain("$۶۳۶");
   });
   it("shows the cash choice as a radio preference rather than a payment confirmation",()=>{
     const html=renderToStaticMarkup(createElement(PaymentModeChoice,{value:"cash",onChange:()=>{}}));
