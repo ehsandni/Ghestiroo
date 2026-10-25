@@ -32,7 +32,7 @@ def validate_flight_intake(db, payload):
         fail("پرواز انتخاب‌شده معتبر نیست.")
     offer = db.scalar(select(Catalog).where(Catalog.id == identifier).with_for_update())
     today = datetime.now(timezone(timedelta(hours=3, minutes=30))).date()
-    if not offer or offer.kind != "tickets" or offer.status != "published" or offer.details.get("transport") != "flight" or offer.details.get("scope") not in {"domestic", "international"} or not flight_is_publishable(offer, today.isoformat()):
+    if not offer or offer.kind != "tickets" or offer.status != "published" or offer.details.get("transport") != "flight" or offer.details.get("scope") not in {"domestic", "international"} or not flight_is_publishable(offer):
         raise HTTPException(410, "این پرواز دیگر قابل انتخاب نیست؛ پرواز دیگری را انتخاب کنید.")
     details = offer.details
     count = payload.get("travelers")

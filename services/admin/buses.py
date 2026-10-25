@@ -130,6 +130,9 @@ def register_buses(app, render, redirect):
         if kind == "companies":
             from urllib.parse import urlencode
             return redirect("/admin/catalog/airlines?" + urlencode({"transport":"bus", "edit":request.query_params.get("edit", "")}))
+        if kind == "services":
+            from .ticket_lifecycle import archive_expired_tickets
+            archive_expired_tickets(db)
         rows = records(db)
         item = rows.get(request.query_params.get("edit", ""))
         if item and item.kind != "bus-"+kind: raise HTTPException(404)
