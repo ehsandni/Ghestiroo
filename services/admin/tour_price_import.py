@@ -54,6 +54,9 @@ def one_letter_apart(left, right):
 
 
 def prepare(db, tour_id, raw_rows):
+    if raw_rows and "stays" in raw_rows[0]:
+        from .combined_tour_import import prepare as combined_prepare
+        return combined_prepare(db, tour_id, raw_rows)
     tour = db.get(Catalog, tour_id)
     if not tour or tour.kind != "tours" or tour.status == "archived": fail("تور موجود و بایگانی‌نشده را انتخاب کنید.")
     if not raw_rows: fail("فایل فقط سرستون دارد؛ حداقل یک ردیف تاریخ، نام هتل، اتاق، خدمات و مبلغ DBL را زیر سرستون‌ها وارد کنید.")
@@ -136,7 +139,7 @@ def prepare(db, tour_id, raw_rows):
 def report(db, batch):
     if not is_batch(batch): return None
     tour = db.get(Catalog, batch.rows[0]["tour_id"])
-    return dict(tour=tour, total=len(batch.rows), hotels=len({r.get("hotel_id") for r in batch.rows if r.get("hotel_id")}),
+    return dict(tour=tour, total=len(batch.rows), hotels=len({identifier for r in batch.rows for identifier in (r.get("hotel_versions") or {r.get("hotel_id"): 0}) if identifier}),
                 dates=len({r.get("values", {}).get("departure_id") for r in batch.rows if r.get("values", {}).get("departure_id")}),
                 invalid=sum(bool(r["errors"]) for r in batch.rows), warnings=sum(bool(r.get("warnings")) for r in batch.rows))
 
@@ -148,18 +151,22 @@ def revision(batch):
 def revise_rooms(db, user, batch, data):
     if data.get("revision") != revision(batch):
         fail("پیش‌نمایش تغییر کرده است؛ صفحه را تازه‌سازی و دوباره بررسی کنید.")
-    expected = {"room_"+str(row["row"]) for row in batch.rows}
+    sources = [s for row in batch.rows for s in (row["raw"].get("stays") or [dict(row["raw"], __excel_row=row["row"])])]
+    expected = {"room_"+str(row["__excel_row"]) for row in sources}
     supplied = {key for key in data if key.startswith("room_")}
     if supplied != expected or any(len(data.getlist(key)) != 1 for key in expected):
         fail("نوع اتاق همه سطرهای همین پیش‌نمایش را ارسال کنید.")
     raw_rows = []
     for row in batch.rows:
-        room = str(data["room_"+str(row["row"])]).strip()
-        if len(room) > 200: fail("نوع اتاق حداکثر ۲۰۰ نویسه باشد.")
-        raw_rows.append({**row["raw"], "room":room})
+        raw = deepcopy(row["raw"])
+        for source in raw.get("stays") or [raw]:
+            room = str(data["room_"+str(source.get("__excel_row", row["row"]))]).strip()
+            if len(room) > 200: fail("نوع اتاق حداکثر ۲۰۰ نویسه باشد.")
+            source["room"] = room
+        raw_rows.append(raw)
     refreshed = prepare(db, batch.rows[0]["tour_id"], raw_rows)
     for old, fresh in zip(batch.rows, refreshed):
-        if any(old[key] != fresh[key] for key in ("tour_version", "hotel_id", "hotel_version")):
+        if any(old.get(key) != fresh.get(key) for key in ("tour_version", "hotel_id", "hotel_version", "hotel_versions")):
             fail("تور یا هتل پس از پیش‌نمایش تغییر کرده است؛ فایل را دوباره بارگذاری کنید.")
     batch.rows = refreshed
     batch.status = "invalid" if any(row["errors"] for row in refreshed) else "preview"
@@ -171,11 +178,11 @@ def apply(db, user, batch):
     # A consistent lock order is shared with purchase confirmation: parent tour,
     # then hotels. Neither preview nor an invalid batch changes catalog records.
     tour = db.scalar(select(Catalog).where(Catalog.id == tour_id).with_for_update().execution_options(populate_existing=True))
-    ids = sorted({r["hotel_id"] for r in batch.rows if r["hotel_id"]})
+    ids = sorted({identifier for r in batch.rows for identifier in (r.get("hotel_versions") or {r.get("hotel_id"): 0}) if identifier})
     list(db.scalars(select(Catalog).where(Catalog.id.in_(ids)).order_by(Catalog.id).with_for_update().execution_options(populate_existing=True)))
     refreshed = prepare(db, tour_id, [r["raw"] for r in batch.rows])
     for old, fresh in zip(batch.rows, refreshed):
-        if any(old[k] != fresh[k] for k in ("tour_version", "hotel_id", "hotel_version")):
+        if any(old.get(k) != fresh.get(k) for k in ("tour_version", "hotel_id", "hotel_version", "hotel_versions")):
             fresh["errors"].append("تور یا هتل پس از پیش‌نمایش تغییر کرده است؛ فایل را دوباره بررسی کنید.")
     if any(r["errors"] for r in refreshed):
         batch.rows, batch.status = refreshed, "invalid"; return False
@@ -191,7 +198,8 @@ def apply(db, user, batch):
         row.pop("return_date", None)
         row.pop("date", None)
         rates[row["external_id"]] = {**rates.get(row["external_id"], {}), **row}
-        if not db.get(CatalogLink, (tour.id, "hotels", row["hotel_id"])): db.add(CatalogLink(source_id=tour.id, field="hotels", target_id=row["hotel_id"]))
+    for identifier in ids:
+        if not db.get(CatalogLink, (tour.id, "hotels", identifier)): db.add(CatalogLink(source_id=tour.id, field="hotels", target_id=identifier))
     if len(rates) > 1000 or len(departures) > 200: fail("این تور حداکثر ۱۰۰۰ نرخ هتل و ۲۰۰ نوبت دارد؛ تور را تفکیک کنید.")
     details.update(dated_rates=list(rates.values()), departures=list(departures.values()), price_mode="dated",
                    hotels=sorted(set(details.get("hotels", [])) | set(ids)))

@@ -15,7 +15,7 @@ def selection_source(db, lead):
         source = lead.tour_details
         tour = db.get(Catalog, source["tour_id"])
         if not tour: fail("تور انتخابی دیگر موجود نیست.")
-        ids = {source["hotel"]["hotel_id"]}
+        ids = {stay["hotel_id"] for stay in source["hotel"].get("stays", [source["hotel"]])}
         transport = next((row for row in tour.details.get("transport_options", []) if row["external_id"] == source["transport"]["id"]), {})
         ids.update(transport.get(key) for key in ("carrier_id", "return_carrier_id") if transport.get(key))
         return {"tour_id": source["tour_id"], "departure": source["departure"]["id"], "transport": source["transport"]["id"],

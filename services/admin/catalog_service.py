@@ -94,7 +94,8 @@ async def save_record(db,user,kind,data,item=None):
                 if not isinstance(value,list) or len(value)>limit or any(not isinstance(r,dict) for r in value): fail(f"حداکثر {limit} ردیف مجاز است.")
                 allowed={r[0]:r[2] for r in field["options"]}
                 for row_index, row in enumerate(value):
-                    if set(row)-set(allowed): fail("ستون ناشناخته در ردیف‌ها وجود دارد.")
+                    extra = {"stays"} if kind == "tours" and key == "dated_rates" else set()
+                    if set(row)-set(allowed)-extra: fail("ستون ناشناخته در ردیف‌ها وجود دارد.")
                     for column,field_type in allowed.items():
                         with field_location(key, row_index, column):
                             if not matches(field.get("column_rules",{}).get(column),context):

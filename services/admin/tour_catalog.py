@@ -10,6 +10,10 @@ def configure(catalog, f):
           help="برای تور داخلی و خارجی قابل انتخاب است. ارز پروازهای فایل Excel از همان مبلغ داخل فایل خوانده می‌شود."),
     ]
     for field in catalog["tours"]["fields"]:
+        if field["key"] == "itinerary":
+            field["row_relations"] = {"stay_destination": "destinations"}
+            field["options"] += [("stay_destination", "مقصد اقامت ترکیبی", "select"), ("nights", "تعداد شب اقامت در این مقصد", "number")]
+            field["help"] = "برای تور ترکیبی، مقصد و شب هر اقامت را به ترتیب هتل‌های فایل مشخص کنید. برای رویدادها و مسیرهای بدون اقامت، این دو فیلد خالی بماند."
         if field["key"] == "departures":
             field["row_relations"] = {"carrier_id": "airlines", "return_carrier_id": "airlines"}
             field["options"] += [("carrier_id", "شرکت رفت این نوبت؛ خالی یعنی شرکت اصلی تور", "select"),
