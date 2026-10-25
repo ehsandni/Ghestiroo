@@ -53,12 +53,16 @@ def validate_flight(details, values):
                 fail("ساعت برگشت نباید پیش از رسیدن پرواز رفت باشد.")
 
 
-def flight_is_publishable(record, today=None):
+def flight_is_publishable(record, at=None):
     """Hide legacy/incomplete, closed and expired offers; never invent payment terms."""
+    from .ticket_lifecycle import ticket_has_departed
+    clock = at or datetime.now(timezone.utc)
+    if ticket_has_departed(record, clock):
+        return False
     details = record.details
     if details.get("transport") != "flight":
         return True
-    today = today or datetime.now(timezone(timedelta(hours=3, minutes=30))).date().isoformat()
+    today = clock.astimezone(timezone(timedelta(hours=3, minutes=30))).date().isoformat()
     down, monthly = details.get("down_payment"), details.get("monthly_installment")
     if not all(type(amount) is int and 0 < amount <= MAX_AMOUNT for amount in (down, monthly)):
         return False

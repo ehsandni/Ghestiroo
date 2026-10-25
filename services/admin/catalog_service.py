@@ -34,6 +34,10 @@ async def save_record(db,user,kind,data,item=None):
         from .geo_catalog import lock_editor
         lock_editor(db, item)
     config=catalog_config(db,kind); details=dict(item.details) if item else {}; links=[]
+    if data.get("copy_from"):
+        if kind != "tours": fail("کپی فقط برای تور قابل استفاده است.")
+        from .tour_copy import copied_details
+        details = copied_details(db, data)
     context=defaults(kind,dict(data))
     if kind == "hotels" and context.get("destination"):
         destination=db.get(Catalog,context["destination"])
