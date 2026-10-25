@@ -4,7 +4,7 @@
   top: 0;
   border-bottom: 1px solid transparent;
   background: var(--page-background);
-  font-family: var(--font-estedad), sans-serif;
+  font-family: var(--font-ui);
   transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }
 

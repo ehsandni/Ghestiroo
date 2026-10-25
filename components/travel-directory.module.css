@@ -2,7 +2,7 @@
   min-height: 70vh;
   color: #071a33;
   background: var(--page-background);
-  font-family: var(--font-estedad), sans-serif;
+  font-family: var(--font-ui);
 }
 
 .container { width: min(1180px, calc(100% - 48px)); margin-inline: auto; }

@@ -1,4 +1,4 @@
-.preview{padding:18px 20px 22px;min-width:0;max-width:1250px;margin:auto;background:#fff;font-family:var(--font-estedad),Tahoma,sans-serif;color:#14354e}
+.preview{padding:18px 20px 22px;min-width:0;max-width:1250px;margin:auto;background:#fff;font-family: var(--font-ui);color:#14354e}
 :global(body):has(.preview)>:not(main){display:none!important}
 :global(body):has(.preview){margin:0;background:#fff}
 .preview :global([data-managed-search]){max-width:100%;margin:0}
