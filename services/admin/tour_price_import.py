@@ -66,6 +66,7 @@ def prepare(db, tour_id, raw_rows):
         try:
             if set(raw)-set(COLUMNS)-{"__excel_row", "__excel_errors", "__excel_warnings"}: fail("ستون ناشناخته در شیت قیمت تور وجود دارد.")
             values = {key: str(raw.get(column, "")).strip() for column, key in COLUMNS.items()}
+            values["room"] = str(raw.get("room") or "").strip() or "Standard"
             if any(len(value) > 2000 for value in values.values()): fail("متن یا مبلغ سلول بیش از اندازه طولانی است.")
             values["date"] = departure_date(values["date"])
             if not values["hotel_name"]: fail("نام هتل الزامی است.")
@@ -84,8 +85,6 @@ def prepare(db, tour_id, raw_rows):
             if len(candidates) != 1: fail("نام هتل پیدا نشد یا تکراری است؛ ابتدا هتل یکتا را در پنل تعریف کنید.")
             hotel = candidates[0]
             entry.update(hotel_id=hotel.id, hotel_version=hotel.version)
-            if not values["room"]:
-                fail("نوع اتاق این سطر را در پیش‌نمایش مشخص و «بررسی دوباره اتاق‌ها» را بزنید.")
             if len(values["room"]) > 200: fail("نوع اتاق حداکثر ۲۰۰ نویسه باشد.")
             if hotel.status != "published": entry["warnings"].append("هتل پیش‌نویس است؛ پس از انتشار هتل در سایت دیده می‌شود.")
             from .tour_rules import today

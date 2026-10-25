@@ -1,39 +1,49 @@
 <link rel="stylesheet" href="/admin/static/home-flight-picks.css?v={{ asset_versions['home-flight-picks.css'] }}">
 {% for pick in home_pick_editors %}
 <section class="panel flight-picks-manager" data-flight-picks-manager data-service="{{ pick.service }}">
-  <header class="section-heading"><div><span class="search-eyebrow">نمایش منتخب‌های صفحه خانه</span><h2>باکس‌های {{ pick.label }} بر اساس مبدأ</h2><p>سه باکس اول نمایش داده می‌شوند؛ باکس‌های بعدی با «نمایش موارد بیشتر» باز می‌شوند.</p></div><button type="button" class="button primary" data-add-group>افزودن مبدأ</button></header>
-  <p class="flight-picks-notice">قیمت هر مسیر: ارزان‌ترین قیمت نقدی میان تاریخ‌های آینده، با وضعیت قابل درخواست و ظرفیت مشخص. استعلامی‌ها، ظرفیت نامشخص و قیمت‌های منقضی در قیمت شروع لحاظ نمی‌شوند. واحد پول هر مقصد مستقل است و تبدیل ارز انجام نمی‌شود.</p>
+  <header class="section-heading"><div><span class="search-eyebrow">مسیرهای منتخب صفحهٔ خانه</span><h2>{{ pick.label }}؛ انتخاب مسیر و ترتیب نمایش</h2><p>مبدأ و مقصد را انتخاب کن؛ ارزان‌ترین بلیط همان مسیر خودکار از بخش بلیط‌ها خوانده می‌شود.</p></div><span class="flight-picks-auto">قیمت‌گذاری خودکار</span></header>
+  <div class="flight-picks-builder" data-route-builder>
+    <label>محدوده<select data-new="scope"><option value="domestic">داخلی</option>{% if pick.service != 'train' %}<option value="international">خارجی</option>{% endif %}</select></label>
+    <label>مبدأ<select data-new="origin"><option value="">انتخاب مبدأ</option></select></label>
+    <label>مقصد<select data-new="destination"><option value="">انتخاب مقصد</option></select></label>
+    <label data-new-currency>واحد قیمت<select data-new="currency"></select></label>
+    <button type="button" class="button primary" data-add-route>افزودن مسیر</button>
+    <p data-builder-hint role="status" aria-live="polite"></p>
+  </div>
   <form method="post" action="/admin/search-boxes/home/{{ pick.service }}-picks/save" enctype="multipart/form-data" data-flight-picks-form>
     {{ token() }}<input type="hidden" name="version" value="{{ pick.settings.version }}"><input type="hidden" name="settings">
     <div class="flight-picks-groups" data-flight-groups></div>
-    <p class="flight-picks-blank" data-no-groups>هنوز باکس مبدأیی تعریف نکرده‌اید؛ با «افزودن مبدأ» شروع کنید.</p>
-    <div class="flight-picks-save"><p role="status" aria-live="polite" data-flight-feedback></p><button type="submit" class="button primary">ذخیرهٔ مسیرهای منتخب {{ pick.label }}</button></div>
+    <p class="flight-picks-blank" data-no-groups>اولین مسیر را از کادر بالا اضافه کن. مقصدهای هر مبدأ در یک باکس قرار می‌گیرند.</p>
+    <div class="flight-picks-save"><p role="status" aria-live="polite" data-flight-feedback>ترتیب باکس‌ها و مقصدها را با ↑ و ↓ تغییر بده، سپس ذخیره کن.</p><button type="submit" class="button primary">ذخیره و نمایش {{ pick.label }}‌ها</button></div>
   </form>
+  <details class="flight-picks-rules"><summary>قیمت‌ها چگونه انتخاب می‌شوند؟</summary><p>کمترین قیمت نقدی بلیط‌های منتشرشدهٔ همان مبدأ، مقصد و واحد پول، برای حرکت‌های آینده و ظرفیت قابل خرید نمایش داده می‌شود. قیمت و بلیط با تغییر اطلاعات به‌روز می‌شوند. بلیط‌های منقضی، تکمیل‌ظرفیت و استعلامی در کمترین قیمت محاسبه نمی‌شوند. قیمت‌های ارزهای مختلف با هم مقایسه نمی‌شوند.</p><p>هر باکس تا ۴ مقصد دارد. سه باکس اول هر محدوده در سایت دیده می‌شوند و باقی با «نمایش موارد بیشتر» باز می‌شوند.</p></details>
 <template data-flight-group-template>
   <article class="flight-picks-group" data-flight-group>
-    <header><h3 data-group-title>مبدأ جدید</h3><button type="button" class="button small" data-remove-group>حذف باکس</button></header>
-    <div class="flight-picks-fields">
-      <label>محدودهٔ نمایش<select data-field="scope"><option value="domestic">داخلی</option>{% if pick.service != "train" %}<option value="international">خارجی</option>{% endif %}</select></label>
-      <label>مبدأ {{ pick.label }} (عنوان بزرگ باکس)<select data-field="origin" required><option value="">انتخاب مبدأ</option></select></label>
-      <label>اولویت نمایش<input type="number" data-field="priority" min="1" max="9999" required><small>۱ = اولین باکس سمت راست؛ ترتیب در هر محدوده مستقل است.</small></label>
-      <label {% if pick.service != "flight" %}hidden{% endif %}>کد فرودگاه یا شهر<input data-field="code" maxlength="4" placeholder="THR" dir="ltr" pattern="[A-Za-z]{3,4}"></label>
-      <label class="flight-picks-wide">زیرعنوان {{ pick.subtitle }}<input data-field="subtitle" maxlength="160" placeholder="نام {{ pick.subtitle }} ..."></label>
-      <label>تصویر از کتابخانه<select data-field="image"><option value="">تصویر شهر / تصویر پیش‌فرض {{ pick.label }}</option></select></label>
-      <label>یا بارگذاری تصویر جدید<input type="file" data-field="upload" accept="image/jpeg,image/png,image/webp"><small>تا ۸ مگابایت؛ به WebP تبدیل می‌شود.</small></label>
-      <div class="flight-picks-photo"><img data-photo alt="پیش‌نمایش تصویر مبدأ" hidden></div>
-      <label class="checkbox"><input type="checkbox" data-field="enabled" checked>نمایش این باکس در سایت</label>
-    </div>
-    <div class="flight-picks-route-heading"><h4>مقصدهای منتخب این مبدأ</h4><button type="button" class="button small" data-add-route>افزودن مقصد</button></div>
+    <header>
+      <div class="flight-picks-group-title"><span class="flight-picks-position" data-group-position></span><div><h3 data-group-title></h3><span data-group-scope></span></div></div>
+      <div class="flight-picks-actions"><label class="checkbox"><input type="checkbox" data-field="enabled">نمایش در سایت</label><button type="button" class="button small" data-move-group="up" aria-label="انتقال باکس به بالا" title="اولویت بالاتر">↑</button><button type="button" class="button small" data-move-group="down" aria-label="انتقال باکس به پایین" title="اولویت پایین‌تر">↓</button><button type="button" class="button small" data-remove-group>حذف باکس</button></div>
+    </header>
     <div data-flight-routes></div>
-    <label class="flight-picks-footer">متن پایین باکس<input data-field="footer" maxlength="180" placeholder="مثلاً پیش‌پرداخت + اقساط ۶ ماهه"><small>این متن مستقل از قیمت است؛ شرایط درج‌شده باید با طرح‌های پرداخت واقعی هماهنگ باشد.</small></label>
+    <button type="button" class="button small flight-picks-another" data-another-route>+ مقصد دیگر برای این مبدأ</button>
+    <details class="flight-picks-options"><summary>تصویر و متن باکس <span>اختیاری</span></summary>
+      <div class="flight-picks-fields">
+        <label {% if pick.service != 'flight' %}hidden{% endif %}>کد فرودگاه یا شهر<input data-field="code" maxlength="4" placeholder="THR" dir="ltr" pattern="[A-Z]{3,4}"></label>
+        <label>نام {{ pick.subtitle }}<input data-field="subtitle" maxlength="160"></label>
+        <label>تصویر از کتابخانه<select data-field="image"><option value="">تصویر خودکار شهر</option></select></label>
+        <label>بارگذاری تصویر<input type="file" data-field="upload" accept="image/jpeg,image/png,image/webp"><small>تا ۸ مگابایت؛ ذخیره به صورت WebP.</small></label>
+        <div class="flight-picks-photo"><img data-photo alt="پیش‌نمایش تصویر مبدأ" hidden></div>
+        <label class="flight-picks-wide">متن پایین باکس<input data-field="footer" maxlength="180" placeholder="مثلاً شرایط اقساط این مسیر"><small>متن را مطابق شرایط واقعی بلیط‌ها بنویس.</small></label>
+      </div>
+    </details>
   </article>
 </template>
 <template data-flight-route-template>
   <div class="flight-picks-route" data-flight-route>
+    <span class="flight-picks-position" data-route-position></span>
     <label>مقصد<select data-route-field="destination" required></select></label>
-    <label>اولویت<input type="number" data-route-field="priority" min="1" max="4" required></label>
-    <label>واحد پول قیمت شروع<select data-route-field="currency"><option value="IRT">تومان</option><option value="USD">دلار</option><option value="EUR">یورو</option></select></label>
-    <button type="button" class="button small" data-remove-route aria-label="حذف مقصد">حذف</button>
+    <label data-route-currency>واحد قیمت<select data-route-field="currency"></select></label>
+    <div class="flight-picks-fare"><span>ارزان‌ترین بلیط به‌صورت خودکار</span><small data-route-fare></small></div>
+    <div class="flight-picks-actions"><button type="button" class="button small" data-move-route="up" aria-label="انتقال مقصد به بالا" title="اولویت بالاتر">↑</button><button type="button" class="button small" data-move-route="down" aria-label="انتقال مقصد به پایین" title="اولویت پایین‌تر">↓</button><button type="button" class="button small" data-remove-route aria-label="حذف مقصد">حذف</button></div>
   </div>
 </template>
 <script type="application/json" data-flight-picks-bootstrap>{{ {'settings':pick.settings,'choices':pick.choices,'images':pick.images,'label':pick.label,'service':pick.service}|tojson }}</script>
