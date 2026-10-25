@@ -337,5 +337,34 @@
 }
 @media (forced-colors: active) { .searchPanel :is(button,a,input,select,summary):focus-visible { outline-color: Highlight; } }
 .searchPanel.embeddedSearch { width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+/* Hotel details follow the flight results' centered shell and sidebar spacing. */
+.detailPage .container { width: min(1360px, calc(100% - 64px)); }
+.detailPage .stayPanel { padding: 24px; border-color: #071a330d; border-radius: 20px; box-shadow: 0 12px 36px #071a3309; }
+.detailPage .stayPanel .searchFields { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.detailPage .stayPanel .searchFields > .primary { width: 100%; margin-top: 25px; }
+.detailPage .stayPanel .searchControl > span { font-size: 11px; }
+.detailPage .stayPanel .searchFieldButton { margin-top: 6px; padding: 10px; border-color: #071a3324; border-radius: 9px; font-size: 12px; }
+.detailPage .resultsSection { margin-top: 44px; }
+.detailPage .resultsLayout { grid-template-columns: 292px minmax(0, 1fr); gap: 28px; }
+.detailPage .sidebar { position: static; padding: 20px; border: 1px solid #071a3312; border-radius: 14px; background: #fff; }
+.detailPage .roomMain > div { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 1100px) {
+  .detailPage .resultsLayout { grid-template-columns: 270px minmax(0, 1fr); gap: 20px; }
+  .detailPage .roomCard { grid-template-columns: minmax(0, 1fr); }
+  .detailPage .roomPayment { border-inline-start: 0; border-top: 1px solid #e9eaeb; }
+}
+@media (max-width: 900px) {
+  .detailPage .resultsLayout { grid-template-columns: minmax(0, 1fr); }
+  .detailPage .stayPanel .searchFields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .detailPage .stayPanel .searchFields > * { grid-column: auto; }
+}
+@media (max-width: 600px) {
+  .detailPage .container { width: calc(100% - 32px); }
+  .detailPage .stayPanel { padding: 18px 14px; border-radius: 15px; }
+  .detailPage .stayPanel .guestField,
+  .detailPage .stayPanel .searchFields > .primary { grid-column: 1 / -1; }
+  .detailPage .stayPanel .searchFields > .primary { margin-top: 3px; }
+  .detailPage .resultsSection { margin-top: 30px; }
+}
 .embeddedSearch .searchOptions { margin-top: 0; }
 @media (prefers-reduced-motion: no-preference) { .primary, .scopeSwitch button, .installmentOptions button { transition: background .15s ease,border-color .15s ease; } }
