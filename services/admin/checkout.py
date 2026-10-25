@@ -193,6 +193,11 @@ def tour_quotes(db, lead, deposit_percent=None):
                 if capacity is not None and used + lead.travelers > capacity:
                     fail("ظرفیت این گزینه در خریدهای دیگر استفاده شده است؛ بررسی دوباره ظرفیت لازم است.")
         require_same_itinerary(source["departure"], result["departure"], ("date", "return_date"))
+        if source["hotel"].get("stays") or result["hotel"].get("stays"):
+            keys = ("hotel_id", "room", "board", "destination_id", "nights")
+            previous = [tuple(s.get(k) for k in keys) for s in source["hotel"].get("stays", [])]
+            current = [tuple(s.get(k) for k in keys) for s in result["hotel"].get("stays", [])]
+            if previous != current: fail("ترکیب هتل‌ها یا مدت اقامت پس از درخواست تغییر کرده است؛ انتخاب جدید مسافر لازم است.")
         if not result["settlement"]: fail("ابتدا نرخ تبدیل ارز به تومان در پنل ثبت شود.")
         plans.append(normalized(result["settlement"]))
         snapshots[months] = {"scope": product.details["scope"], "transport": result["transport"]["transport"], "tour": result}

@@ -710,14 +710,21 @@ def imports(request:Request,db=Depends(session,scope="function")):
     selected=tour.id if tour and tour.kind=="tours" and tour.status!="archived" else ""
     return import_page(request,db,batch,selected_tour=selected)
 
-def import_page(request,db,batch=None,error="",tour_error="",selected_tour=""):
+def import_page(request,db,batch=None,error="",tour_error="",selected_tour="",combined=False):
     from . import tour_price_import
     cities=sorted({city for city in db.scalars(select(Catalog.details["city"].as_string()).where(Catalog.kind=="hotels",Catalog.status!="archived")) if city})
     hotel_batch=hotel_import.is_hotel_batch(batch)
     return render(request,db,"imports.html",title="ورود و خروج Excel",active="imports",batch=batch,sources=list(db.scalars(select(Integration).order_by(Integration.created_at.desc()))),cities=cities,
                   hotel_batch=hotel_batch,hotel_report=hotel_import.report(batch.rows) if hotel_batch else None,hotel_guide=hotel_import.guide_rows(),import_error=error,
                   tour_batch=tour_price_import.is_batch(batch),tour_report=tour_price_import.report(db,batch),tour_revision=tour_price_import.revision(batch) if tour_price_import.is_batch(batch) else "",tour_price_guide=tour_price_import.guide_rows(),tour_import_error=tour_error,selected_tour=selected_tour or (batch.rows[0].get("tour_id","") if tour_price_import.is_batch(batch) else ""),
+                  combined_import=combined or bool(batch and batch.rows and batch.rows[0].get("__combined")),
                   tours=list(db.scalars(select(Catalog).where(Catalog.kind=="tours",Catalog.status!="archived").order_by(Catalog.title))))
+
+@app.get("/admin/imports/tour-prices/combined-template")
+def combined_tour_template(request:Request,db=Depends(session,scope="function")):
+    from .combined_tour_import import TEMPLATE
+    require(request,db,"catalog")
+    return FileResponse(TEMPLATE,filename="tour-combined-hotels-template.xlsx",media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 @app.get("/admin/imports/tour-prices/template")
 def tour_price_template(request:Request,db=Depends(session,scope="function")):
@@ -730,17 +737,21 @@ async def tour_price_preview(request:Request,db=Depends(session,scope="function"
     from . import tour_price_import
     user,data=await form_data(request,db,"catalog")
     try:
-        sheets=await read_sheets(data.get("file"),locations=True,money_columns={column for column,key in tour_price_import.COLUMNS.items() if key in tour_price_import.MONEY_KEYS},table_columns=tour_price_import.COLUMNS)
-        if set(sheets)!={"قیمت تور"}: fail("فقط شیت «قیمت تور» و «راهنما» را در قالب نگه دارید.")
-        raw=sheets["قیمت تور"]
-        if raw: tour_price_import.check_columns(set(raw[0]) - {"__excel_row","__excel_errors","__excel_warnings"})
+        if data.get("pricing_mode") == "combined":
+            from .combined_tour_import import read_packages
+            raw=await read_packages(data.get("file"))
+        else:
+            sheets=await read_sheets(data.get("file"),locations=True,money_columns={column for column,key in tour_price_import.COLUMNS.items() if key in tour_price_import.MONEY_KEYS},table_columns=tour_price_import.COLUMNS)
+            if set(sheets)!={"قیمت تور"}: fail("فقط شیت «قیمت تور» و «راهنما» را در قالب نگه دارید.")
+            raw=sheets["قیمت تور"]
+            if raw: tour_price_import.check_columns(set(raw[0]) - {"__excel_row","__excel_errors","__excel_warnings"})
         rows=tour_price_import.prepare(db,str(data.get("tour_id","")),raw)
         batch=ImportBatch(kind="tours",actor=user.id,rows=rows,status="invalid" if any(r["errors"] for r in rows) else "preview")
         db.add(batch); db.flush()
         audit(db,user.username,"tour_prices.preview",batch.id,str(len(rows)))
         return redirect("/admin/imports?batch="+batch.id)
     except HTTPException as exc:
-        response=import_page(request,db,tour_error=str(exc.detail),selected_tour=str(data.get("tour_id",""))); response.status_code=exc.status_code
+        response=import_page(request,db,tour_error=str(exc.detail),selected_tour=str(data.get("tour_id","")),combined=data.get("pricing_mode")=="combined"); response.status_code=exc.status_code
         return response
 
 def workbook_response(book,name):

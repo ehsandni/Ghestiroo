@@ -14,7 +14,7 @@ export type TourItem = {
   days: number; nights: number; stars: string; tourRating?: number; board: string; carrier: string; transport: string;
   direct: boolean; featured: boolean; payment: Payment | null; sample?: boolean; nativePrice?: MoneyComponent[];
   departures: { date: string; returnDate: string; availability: string; capacity?: number }[];
-  itinerary: { title: string; city: string; body: string; days: number }[];
+  itinerary: { title: string; city: string; body: string; days: number; nights?: number }[];
   hotels: string[]; services: string[]; documents: string; terms: string; refund: string;
   custom: { label: string; value: string }[];
 };
@@ -80,7 +80,7 @@ export function normalizeTours(catalog: PublishedCatalog, related: PublishedReco
       gallery: Array.isArray(d.gallery) ? d.gallery.map(media).filter(Boolean) : [],
       days: amount(d.duration), nights: amount(d.nights), stars: text(d.hotel_stars), tourRating: /^[1-5]$/.test(String(d.tour_rating)) ? Number(d.tour_rating) : 0, board: text(d.board), carrier: name(d.airline), transport: text(d.transport),
       direct: d.direct_flight === true, featured: d.featured === true, payment: paymentFor(record, today), nativePrice: componentSchema.array().max(4).safeParse(d.dated_starting_price).success ? d.dated_starting_price as MoneyComponent[] : [], departures,
-      itinerary: rows(d.itinerary).map((row) => ({ title: text(row.title), city: text(row.city), body: text(row.body), days: amount(row.days) })),
+      itinerary: rows(d.itinerary).map((row) => ({ title: text(row.title), city: name(row.stay_destination) || text(row.city), body: text(row.body), days: amount(row.days), nights: amount(row.nights) })),
       hotels: Array.isArray(d.hotels) ? d.hotels.map(name).filter(Boolean) : [], services: text(d.services).split(/\r?\n/).filter(Boolean),
       documents: [text(d.documents), text(d.passport_notes), text(d.entry_requirements)].filter(Boolean).join("\n\n"),
       terms: text(d.installment_terms), refund: text(d.refund_rules), custom }];

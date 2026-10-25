@@ -65,6 +65,7 @@ export function purchaseDetails(value: unknown, request?: { travelers?: unknown;
     add("ساعت رفت و برگشت", [text(transport.outbound_time), text(transport.return_time)].filter(Boolean).join(" / "));
     add("شمارهٔ سرویس رفت", transport.outbound_number); add("شرکت و شمارهٔ سرویس برگشت", [text(transport.return_carrier), text(transport.return_number)].filter(Boolean).join(" · "));
     add("هتل تور", room.title || room.hotel_title); add("اتاق", room.room); add("خدمات پذیرایی", room.board); add("تعداد شب", room.nights);
+    list(room.stays).forEach((value,index)=>{const stay=object(value);add(`اقامت ${(index+1).toLocaleString("fa-IR")} پکیج`,[text(stay.title),text(stay.destination),`${text(stay.nights)} شب`,text(stay.room),text(stay.board)].filter(Boolean).join(" · "));});
     if(tour.mode==="dated") {
       const price=(v:unknown)=>{const parsed=componentSchema.array().safeParse(v);return parsed.success?mixedMoney(parsed.data):"";};
       add("قیمت اصلی پکیج",price(tour.components));

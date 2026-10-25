@@ -3,6 +3,11 @@
  const upload=document.querySelector('form[action="/admin/imports/tour-prices/preview"]');
  if(!upload)return;
  const panel=upload.closest('section');
+ upload.querySelectorAll('[name="pricing_mode"]').forEach(input=>input.addEventListener('change',()=>{
+  const combined=new FormData(upload).get('pricing_mode')==='combined';
+  panel.querySelector('[data-combined-guide]').hidden=!combined;
+  panel.querySelector('[data-single-guide]').hidden=combined;
+ }));
  const status=document.createElement('div');status.className='notice';status.setAttribute('role','status');status.hidden=true;upload.after(status);
  document.addEventListener('input',event=>{
   if(event.target instanceof HTMLInputElement&&event.target.form?.id==='tour-room-form'){
