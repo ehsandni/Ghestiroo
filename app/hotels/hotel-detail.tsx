@@ -30,7 +30,7 @@ export function HotelDetail({ hotel, catalog, initial }: { hotel?: Hotel; catalo
   if (!hotel) return <div className={`${styles.page} ${styles.container}`}><CatalogError message={catalog.error} retry={() => catalog.error ? router.push(pathname) : router.refresh()} /><Link className={styles.textLink} href="/hotels">بازگشت به هتل‌ها</Link></div>;
   const gallery = [...new Set([hotel.image, ...(Array.isArray(hotel.gallery) ? hotel.gallery : [])].filter(Boolean))];
   const amenities = hotel.amenities.split(/\r?\n/).filter(Boolean);
-  return <div className={styles.page}><div className={styles.container}>
+  return <div className={`${styles.page} ${styles.detailPage}`}><div className={styles.container}>
     <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/home">خانه</Link><span aria-hidden="true">/</span><Link href={`/hotels?${hotelQuery(filters, catalog.stay)}`}>هتل‌ها</Link><span aria-hidden="true">/</span><span><bdi>{hotel.title}</bdi></span></nav>
     <header className={styles.detailHeader}><div><HotelStars stars={hotel.stars} /><h1><bdi>{hotel.title}</bdi></h1>{hotel.latin_title && <p dir="ltr" className={styles.latin}>{hotel.latin_title}</p>}<p className={styles.location}><HotelIcon kind="pin" />{[hotel.country, hotel.province, hotel.city, hotel.address].filter(Boolean).join("، ")}</p></div><a className={styles.primary} href="#rooms">مشاهده اتاق‌ها <HotelIcon kind="arrow" /></a></header>
     <div className={styles.gallery} data-multiple={gallery.length > 1}>{gallery.length ? gallery.slice(0, 3).map((id, index) => <HotelImage key={id} id={id} alt={index === 0 ? hotel.alt || hotel.title : `تصویر ${fa(index + 1)} از ${hotel.title}`} />) : <HotelImage />}</div>
