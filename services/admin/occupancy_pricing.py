@@ -49,7 +49,7 @@ def parts(row, group, *, nights=1):
     flight = None
     if group in {"double", "single"} or group == "extra" and base["currency"] != "IRT":
         flight = money(row.get("flight_adult"))
-    elif group == "child_bed" or group == "child_no_bed" and base["currency"] != "IRT":
+    elif group == "child_bed" or group == "child_no_bed" and base["currency"] != "IRT" and not row.get("stays"):
         flight = money(row.get("flight_child"))
         if flight is None: flight = money(row.get("flight_adult"))
     if flight is not None: result.append({**flight, "kind": "flight"})

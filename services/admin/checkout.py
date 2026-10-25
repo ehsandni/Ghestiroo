@@ -193,6 +193,11 @@ def tour_quotes(db, lead, deposit_percent=None):
                 if capacity is not None and used + lead.travelers > capacity:
                     fail("ظرفیت این گزینه در خریدهای دیگر استفاده شده است؛ بررسی دوباره ظرفیت لازم است.")
         require_same_itinerary(source["departure"], result["departure"], ("date", "return_date"))
+        if source["hotel"].get("stays") or result["hotel"].get("stays"):
+            keys = ("hotel_id", "room", "board", "destination_id", "nights")
+            previous = [tuple(s.get(k) for k in keys) for s in source["hotel"].get("stays", [])]
+            current = [tuple(s.get(k) for k in keys) for s in result["hotel"].get("stays", [])]
+            if previous != current: fail("ترکیب هتل‌ها یا مدت اقامت پس از درخواست تغییر کرده است؛ انتخاب جدید مسافر لازم است.")
         if not result["settlement"]: fail("ابتدا نرخ تبدیل ارز به تومان در پنل ثبت شود.")
         plans.append(normalized(result["settlement"]))
         snapshots[months] = {"scope": product.details["scope"], "transport": result["transport"]["transport"], "tour": result}
@@ -246,14 +251,14 @@ def original_selection(db, lead):
     This is descriptive evidence, never the source of the manual money quote.
     """
     if lead.flight_details:
-        offer = lead.flight_details["offer"]
+        offer = lead.flight_details.get("offer") or {}
         return {"scope": offer.get("scope"), "transport": "flight", "flight": deepcopy(offer), "flight_intake": deepcopy(lead.flight_details)}
     if lead.train_details:
         return {"scope": "domestic", "transport": "train", "train": deepcopy(lead.train_details)}
     if lead.bus_details:
-        return {"scope": lead.bus_details["offer"].get("scope"), "transport": "bus", "bus": deepcopy(lead.bus_details)}
+        return {"scope": (lead.bus_details.get("offer") or {}).get("scope"), "transport": "bus", "bus": deepcopy(lead.bus_details)}
     if lead.tour_details:
-        return {"scope": lead.tour_details.get("scope"), "transport": lead.tour_details["transport"]["transport"], "tour": deepcopy(lead.tour_details)}
+        return {"scope": lead.tour_details.get("scope"), "transport": (lead.tour_details.get("transport") or {}).get("transport"), "tour": deepcopy(lead.tour_details)}
     event = db.scalar(select(Activity).where(Activity.target == lead.id, Activity.action.in_(["hotel.requested", "catalog.requested"])).order_by(Activity.created_at))
     if event:
         try: data = json.loads(event.detail)
@@ -269,7 +274,8 @@ def build_checkout(db, lead, deposit_percent=None, mode="installments", deposit_
     mode = payment_mode(mode)
     from .exchange import deposit
     if deposit_percent is not None: deposit(deposit_percent)
-    response = {"request": request_info(lead), "status": "needs_quote", "plans": [], "default_months": 6, "currency": "IRT", "fingerprint": "", "payment_mode": mode}
+    response = {"request": request_info(lead), "status": "needs_quote", "plans": [], "default_months": 6, "currency": "IRT", "fingerprint": "", "payment_mode": mode,
+                "details": original_selection(db, lead)}
     snapshots, product_id = {}, None
     if lead.kind != "travel" or lead.status == "closed":
         return {**response, "message": "این درخواست برای خرید باز نیست؛ با پشتیبانی گفتگو کنید."}, snapshots, product_id
@@ -277,7 +283,10 @@ def build_checkout(db, lead, deposit_percent=None, mode="installments", deposit_
     if lead.case_id and not case: raise HTTPException(409, "اتصال پرونده این درخواست معتبر نیست.")
     if case:
         if (case.checkout_snapshot or {}).get("accepted_at") or not manual_proposal(db, case):
-            return {**response, "payment_mode": case.payment_mode, "status": "confirmed", "case_id": case.id, "message": "این خرید قبلاً ثبت شده است؛ ادامه مراحل در پرونده خرید انجام می‌شود."}, snapshots, case.product_id
+            return {**response, "payment_mode": case.payment_mode, "status": "confirmed", "case_id": case.id,
+                    "booking_flow": bool((case.checkout_snapshot or {}).get("booking_flow")),
+                    "details": deepcopy((case.checkout_snapshot or {}).get("service") or case.travel_snapshot),
+                    "message": "این خرید قبلاً ثبت شده است؛ ادامه مراحل در پرونده خرید انجام می‌شود."}, snapshots, case.product_id
         # Preserve a staff's exact proposal. A quote's fee is part of financed
         # balance; its final installment may contain an integer remainder.
         balance = case.total - case.down_payment + case.fee
@@ -295,14 +304,20 @@ def build_checkout(db, lead, deposit_percent=None, mode="installments", deposit_
             # Keep the originally requested hotel/room/seats visible as separate
             # evidence if a staff proposal intentionally changes travel choices.
             service_snapshot["requested_selection"] = requested
-        response.update(status="ready", case_id=case.id, plans=[plan], default_months=plan["months"], details=service_snapshot)
+        response.update(status="ready", case_id=case.id, plans=[plan], default_months=plan["months"], details=service_snapshot,
+                        booking_flow=bool(service_snapshot.get("tour") or service_snapshot.get("hotel")))
         response["fingerprint"] = digest({"response": response, "case_version": case.version, "request_version": lead.version})
         return response, {plan["months"]: service_snapshot}, case.product_id
     from .booking_review import review
     db.scalar(select(Setting).where(Setting.key == "exchange").with_for_update().execution_options(populate_existing=True))
-    capacity_review = review(db, lead)
-    if capacity_review and capacity_review["status"] != "approved":
-        return {**response, "capacity_review": capacity_review, "message": "ظرفیت و امکان تأمین سفر باید ابتدا توسط کارشناس تأیید شود. نتیجه از همین صفحه و درخواست‌های من قابل پیگیری است."}, {}, None
+    try: capacity_review = review(db, lead)
+    except (KeyError, TypeError, ValueError):
+        return {**response, "message": "اطلاعات انتخاب قبلی کامل نیست؛ انتخاب سفر را به‌روز کنید یا با پشتیبانی پیگیری کنید."}, {}, None
+    # A priced selection may enter checkout without a separate manual pre-approval.
+    # Re-quote and capacity checks below remain authoritative; a recorded rejection
+    # is never silently overridden. Payment still does NOT mean supplier issuance.
+    if capacity_review and capacity_review["status"] == "rejected":
+        return {**response, "capacity_review": capacity_review, "message": "تأمین این انتخاب توسط عملیات رد شده است؛ انتخاب دیگری انجام دهید یا با پشتیبانی پیگیری کنید."}, {}, None
     if capacity_review:
         from .exchange import deposit
         response["deposit_percent"] = deposit(deposit_percent)
@@ -400,7 +415,8 @@ def confirm_checkout(db, customer, lead, months, fingerprint, accepted, deposit_
     snapshot = {"version": 1, "source_request_id": lead.id, "accepted_at": now().isoformat(), "quote": deepcopy(plan),
                 "terms": plan["terms"], "request": request_info(lead), "first_due_rule": plan.get("first_due_rule"), "payment_mode": mode,
                 "fingerprint": fingerprint, "service": deepcopy(snapshots[months]),
-                "booking_flow": response.get("booking_flow", False), "deposit_percent": response.get("deposit_percent"), "deposit_amount": plan["down_payment"],
+                "booking_flow": response.get("booking_flow", False), "journey_version": 2 if response.get("booking_flow") else 1,
+                "deposit_percent": response.get("deposit_percent"), "deposit_amount": plan["down_payment"],
                 "capacity_review": response.get("capacity_review")}
     if lead.case_id:
         case = db.get(Case, lead.case_id)

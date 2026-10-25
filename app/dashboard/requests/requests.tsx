@@ -6,6 +6,8 @@ import { PassengerDetails } from "./passenger-details";
 import { usePurchaseGuard } from "@/components/purchase-guard";
 import { MonthlyInstallments } from "../monthly-installments";
 import { PurchaseDetails } from "@/components/purchase-details";
+import { checkoutJourneyPath, checkoutJourneyStep } from "@/lib/checkout-journey";
+import { CheckoutSteps } from "@/app/checkout/[requestId]/checkout-steps";
 import { createSubmissionKey } from "@/lib/submission-key";
 import { activeInstallments, caseInstallmentPlan, matchesFinanceView, type FinanceCase, type FinanceView } from "./finance-model";
 import styles from "./requests.module.css";
@@ -101,6 +103,7 @@ export function FinanceRequests({ view = "all" }: { view?: FinanceView }) {
       return <article className={styles.card} key={item.id} id={`case-${item.id}`}>
         <div className={styles.heading}><div><small>{item.code}</small><h2>{item.title}</h2></div><span>{item.state_label}</span></div>
         {modern && <PurchaseStages item={item} />}
+        {item.booking_flow && item.request_id && <Link className={styles.primary} href={checkoutJourneyPath(item.request_id,checkoutJourneyStep(item))}>ادامهٔ خرید و دریافت اسناد سفر</Link>}
         <div className={styles.facts}><p>{typeof item.checkout_snapshot?.quote?.cash === "number" ? "قیمت نقدی خدمت" : "مبلغ مبنای قرارداد"}<strong>{money(typeof item.checkout_snapshot?.quote?.cash === "number" ? item.checkout_snapshot.quote.cash : item.total)}</strong></p><p>{cash ? "پرداخت کامل" : "پیش‌پرداخت"}<strong>{money(item.down_payment)}</strong></p><p>روش پرداخت<strong>{cash ? "نقدی · بدون سود" : `${item.months.toLocaleString("fa-IR")} قسط`}</strong></p><p>کل مبلغ پرداختی<strong>{money(item.total + item.fee)}</strong></p></div>
         <details><summary>شرایط پیشنهاد و قرارداد</summary><p className={styles.terms}>{item.terms}</p>{!cash && <><p>مبلغ چک ضمانت: {money(item.guarantee_amount)} · {item.original_required ? "دریافت اصل چک الزامی است." : "دریافت اصل چک الزامی نیست."}</p><p>{modern && !active ? "برآورد اولین سررسید" : "اولین سررسید"}: {dates(item.first_due)}</p>{modern && !active && <p>تاریخ قطعی قسط اول، یک ماه تقویمی پس از تأیید نهایی چک تعیین می‌شود.</p>}</>}</details>
         {item.travel_snapshot && <p className={styles.notice}>جزئیات توافق سفر: {item.travel_snapshot.scope && `${item.travel_snapshot.scope === "domestic" ? "داخلی" : "خارجی"} · `}{item.travel_snapshot.departure ? `رفت ${dates(item.travel_snapshot.departure.departure)}` : item.travel_date ? dates(item.travel_date) : "تاریخ در شرایط پرونده"}{item.travel_snapshot.hotel && ` · هتل ${item.travel_snapshot.hotel.title}`}{item.travel_snapshot.room && ` · اتاق ${item.travel_snapshot.room}`}{item.travel_snapshot.board && ` · خدمات ${item.travel_snapshot.board}`}</p>}
@@ -130,6 +133,7 @@ export function FinanceRequests({ view = "all" }: { view?: FinanceView }) {
 }
 
 function PurchaseStages({ item }: { item: FinanceCase }) {
+  if(item.booking_flow)return <CheckoutSteps cash={item.payment_mode==="cash"} step={checkoutJourneyStep(item)}/>;
   if (item.payment_mode === "cash") {
     const current = item.stage === "deposit" ? 0 : item.stage === "review" ? 1 : item.stage === "paid" ? 2 : -1;
     return <ol className={styles.purchaseStages} aria-label="مراحل خرید نقدی">{["پرداخت کامل", "تأیید مالی و تأمین", "تسویه و صدور"].map((label, index) => <li key={label} aria-current={index === current ? "step" : undefined} data-complete={index < current}><span>{index < current ? "✓" : (index+1).toLocaleString("fa-IR")}</span>{label}</li>)}</ol>;

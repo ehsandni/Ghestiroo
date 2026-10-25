@@ -61,6 +61,42 @@
     dialog.addEventListener('close',()=>{dialog.remove();display.focus()},{once:true});
     render();dialog.showModal();monthSelect.focus();
   }
+  const timeLabel = value => value ? value.slice(0, 5) : '';
+  function timePicker(input, display) {
+    if (input.disabled || input.readOnly || document.querySelector('[data-time-dialog]')) return;
+    const dialog = document.createElement('dialog');
+    dialog.className = 'catalog-calendar catalog-timepicker';
+    dialog.dataset.timeDialog = '';
+    dialog.setAttribute('aria-labelledby', 'catalog-time-title');
+    const header = document.createElement('header'), title = document.createElement('h2'), close = document.createElement('button');
+    title.id = 'catalog-time-title'; title.textContent = display.getAttribute('aria-label') || 'انتخاب ساعت';
+    close.type = 'button'; close.textContent = '×'; close.setAttribute('aria-label', 'بستن انتخاب ساعت'); header.append(title, close);
+    const preview = document.createElement('output'); preview.className = 'time-preview'; preview.dir = 'ltr'; preview.setAttribute('aria-live', 'polite');
+    const values = (input.value || new Intl.DateTimeFormat('en-GB', {timeZone: 'Asia/Tehran', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(new Date())).split(':');
+    const columns = document.createElement('div'); columns.className = 'time-columns';
+    const selects = ['ساعت', 'دقیقه'].map((name, index) => {
+      const column = document.createElement('div'), label = document.createElement('label'), select = document.createElement('select');
+      const up = document.createElement('button'), down = document.createElement('button');
+      label.textContent = name; select.size = 5; select.setAttribute('aria-label', name);
+      for (let n = 0; n < (index ? 60 : 24); n++) select.add(new Option(String(n).padStart(2, '0'), String(n).padStart(2, '0')));
+      select.value = values[index]; label.append(select);
+      up.type = down.type = 'button'; up.textContent = '+'; down.textContent = '−';
+      up.setAttribute('aria-label', `افزایش ${name}`); down.setAttribute('aria-label', `کاهش ${name}`);
+      const step = delta => { select.selectedIndex = (select.selectedIndex + delta + select.options.length) % select.options.length; select.dispatchEvent(new Event('change')); };
+      up.onclick = () => step(1); down.onclick = () => step(-1);
+      column.append(up, label, down); columns.append(column); return select;
+    });
+    const update = () => { preview.value = `${selects[0].value}:${selects[1].value}`; };
+    selects.forEach(select => select.addEventListener('change', update)); update();
+    const note = document.createElement('p'); note.className = 'time-note'; note.textContent = 'ساعت به صورت ۲۴ ساعته است؛ مثلاً ۱۸:۳۰.';
+    const footer = document.createElement('footer'), confirm = document.createElement('button'), clear = document.createElement('button');
+    confirm.type = clear.type = 'button'; confirm.className = 'time-confirm'; confirm.textContent = 'تأیید ساعت'; clear.textContent = 'پاک کردن'; footer.append(confirm, clear);
+    const choose = value => { if (input.disabled || input.readOnly) { dialog.close(); return; } input.value = value; display.value = timeLabel(value); emit(input); dialog.close(); };
+    confirm.onclick = () => choose(preview.value); clear.onclick = () => choose(''); close.onclick = () => dialog.close();
+    dialog.addEventListener('keydown', event => { if (event.key === 'Enter' && event.target.tagName === 'SELECT') { event.preventDefault(); confirm.click(); } });
+    dialog.addEventListener('close', () => { dialog.remove(); display.focus(); }, {once: true});
+    dialog.append(header, preview, columns, note, footer); document.body.append(dialog); dialog.showModal(); selects[0].focus();
+  }
   document.querySelectorAll('[data-catalog-form],[data-bus-form],[data-company-editor]').forEach(form=>{
     const feedback=form.querySelector('[data-form-feedback]'),cities=JSON.parse(document.querySelector('[data-catalog-cities]')?.textContent||'[]');
     form.noValidate=true;
@@ -85,6 +121,15 @@
           wrap.className='jalali-control';display.type='text';display.readOnly=true;display.placeholder='انتخاب تاریخ شمسی';display.value=dateLabel(input.value);display.setAttribute('aria-haspopup','dialog');
           open.type='button';const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.6');svg.setAttribute('aria-hidden','true');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M5 5h14v15H5z M5 10h14 M9 3v4 M15 3v4 M9 14h2 M14 14h2 M9 17h2');svg.append(path);open.append(svg);open.setAttribute('aria-label','باز کردن تقویم شمسی');input.type='hidden';input.after(wrap);wrap.append(display,open);input._display=display;
           display.addEventListener('click',()=>calendar(input,display));open.addEventListener('click',()=>calendar(input,display));display.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();calendar(input,display)}});
+        }else if(input.type==='time'){
+          input.dataset.enhanced='time';input.dataset.catalogValue='time';
+          const display=document.createElement('input'),open=document.createElement('button'),wrap=document.createElement('span');
+          const name=input.getAttribute('aria-label')||input.closest('label')?.textContent.replace('*','').trim()||'انتخاب ساعت';
+          wrap.className='jalali-control time-control';display.type='text';display.readOnly=true;display.dir='ltr';display.placeholder='انتخاب ساعت';display.value=timeLabel(input.value);display.dataset.displayFor='time';display.setAttribute('aria-haspopup','dialog');display.setAttribute('aria-label',name);
+          open.type='button';open.setAttribute('aria-label',`انتخاب ${name}`);
+          open.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+          input.hidden=true;input.after(wrap);wrap.append(display,open);input._display=display;
+          display.addEventListener('click',()=>timePicker(input,display));open.addEventListener('click',()=>timePicker(input,display));display.addEventListener('keydown',event=>{if(['Enter',' ','ArrowDown'].includes(event.key)){event.preventDefault();timePicker(input,display)}});
         }else if(input.hasAttribute('data-money-input')||input.type==='number'&&amounts.has(input.dataset.key||input.name)||input.placeholder.includes('€850')){
           input.dataset.enhanced='money';input.dataset.catalogValue='money';const display=document.createElement('input');display.type='text';display.inputMode='decimal';display.dir='ltr';display.value=grouped(input.value);display.placeholder=input.placeholder||'0';display.dataset.displayFor='amount';input.type='hidden';input.after(display);input._display=display;
           display.addEventListener('input',()=>{
@@ -94,14 +139,39 @@
           });
         }
       });
+      displays();
     }
-    function displays(){form.querySelectorAll('input[data-enhanced]').forEach(input=>{const display=input._display;if(!display)return;display.value=input.dataset.enhanced==='date'?dateLabel(input.value):grouped(input.value);display.readOnly=input.dataset.enhanced==='date'||input.readOnly;display.disabled=input.disabled})}
+    function displays(){form.querySelectorAll('input[data-enhanced]').forEach(input=>{const display=input._display;if(!display)return;const type=input.dataset.enhanced;display.value=type==='date'?dateLabel(input.value):type==='time'?timeLabel(input.value):grouped(input.value);display.readOnly=type==='date'||type==='time'||input.readOnly;display.disabled=input.disabled;const button=display.closest('.jalali-control')?.querySelector('button');if(button)button.disabled=input.disabled||input.readOnly})}
     function citySelection(select){const option=select.selectedOptions[0];return cities.find(c=>c.id===option?.dataset.cityId)}
+    const geo=JSON.parse(document.querySelector('[data-geo-data]')?.textContent||'{}');
+    const airports=geo.airports||cities.filter(city=>/^[a-z]{3}$/i.test(city.airport)).map(city=>({code:city.airport.toUpperCase(),city:city.title,country:city.country}));
+    const airportControls=[...form.querySelectorAll('[data-airport-control]')].map(wrapper=>{
+      const input=wrapper.querySelector('[data-airport-input]'),select=wrapper.querySelector('[data-airport-picker]');
+      function countryId(){
+        if(form.dataset.catalogKind==='destinations')return form.elements.namedItem('country')?.value||'';
+        const origin=input.name==='origin_airport',cityPicker=form.elements.namedItem(origin?'origin':form.dataset.catalogKind==='tours'?'destination':'destination_text');
+        return cityPicker?citySelection(cityPicker)?.country||'':'';
+      }
+      function render(){
+        const country=countryId(),seen=new Set(),needsCountry=form.dataset.catalogKind==='destinations';
+        select.replaceChildren(new Option(needsCountry&&!country?'ابتدا کشور را انتخاب کنید':'انتخاب کد…',''));
+        airports.filter(row=>(!needsCountry||country)&&(!country||row.country===country)).forEach(row=>{if(seen.has(row.code))return;seen.add(row.code);select.add(new Option(`${row.code} · ${row.city}`,row.code))});
+        if(input.value&&!seen.has(input.value))select.add(new Option(`${input.value} · کد دستی`,input.value));
+        select.value=input.value;
+      }
+      input.addEventListener('input',()=>{
+        const caret=input.selectionStart,raw=input.value;
+        input.value=raw.replace(/[^A-Za-z]/g,'').toUpperCase().slice(0,3);
+        input.setSelectionRange(raw.slice(0,caret).replace(/[^A-Za-z]/g,'').length,raw.slice(0,caret).replace(/[^A-Za-z]/g,'').length);render();
+      });
+      select.addEventListener('change',()=>{input.value=select.value;emit(input)});
+      input.value=input.value.replace(/[a-z]/g,char=>char.toUpperCase());render();
+      return {input,render};
+    });
     function routeChanged(select){
       const city=citySelection(select),name=select.name,origin=name==='origin',airport=form.elements.namedItem(origin?'origin_airport':'destination_airport');
       if(airport&&name!=='city'){
-        airport.replaceChildren(new Option(city?.airport?'انتخاب کد فرودگاه…':'کد فرودگاه برای این شهر ثبت نشده',''));
-        if(city?.airport){airport.add(new Option(`${city.airport} · ${city.title}`,city.airport));airport.value=city.airport}
+        airport.value=city?.airport?.toUpperCase()||'';emit(airport);
       }
       if(city){
         const country=form.elements.namedItem(form.dataset.catalogKind==='tickets'?(origin?'origin_country':'destination_country'):'country');
@@ -111,8 +181,10 @@
         if(form.dataset.catalogKind==='hotels'&&name==='city'){const destination=form.elements.namedItem('destination');if(destination)destination.value=city.id}
         if(form.dataset.catalogKind==='hotels'&&name==='destination'){const cityInput=form.elements.namedItem('city');if(cityInput)cityInput.value=city.title;const province=form.elements.namedItem('province');if(province&&city.province)province.value=city.province}
       }
+      airportControls.forEach(control=>control.render());
     }
     form.querySelectorAll('[data-city-picker]').forEach(select=>select.addEventListener('change',()=>routeChanged(select)));
+    if(form.dataset.catalogKind==='destinations')form.elements.namedItem('country')?.addEventListener('change',()=>airportControls.forEach(({input,render})=>{input.value='';emit(input);render()}));
     form.addEventListener('input',event=>{const control=event.target,display=control._display||control;display.classList.remove('invalid-control');display.removeAttribute('aria-invalid');control.closest('[data-field]')?.classList.remove('field-error');control.closest('label')?.querySelector('.field-error-message')?.remove();if(!form.querySelector('.field-error-message'))feedback.hidden=true;queueMicrotask(displays)});
     form.addEventListener('change',()=>queueMicrotask(displays));
     new MutationObserver(enhance).observe(form,{childList:true,subtree:true});enhance();queueMicrotask(displays);document.addEventListener('DOMContentLoaded',displays,{once:true});

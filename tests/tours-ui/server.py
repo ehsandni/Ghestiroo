@@ -119,6 +119,21 @@ with tempfile.TemporaryDirectory(prefix="ghestiroo-tours-ui-", ignore_cleanup_er
         for order, (identifier, section, scope, title, details) in enumerate(sections):
             db.add(Catalog(id="content-"+identifier, kind="tour-content", title=title, status="published", sort_order=order,
                            details={"section": section, "scope": scope, **details}))
+    if os.environ.get("TEST_COMBINED_TOURS") == "1":
+        from services.admin.models import CatalogLink, Setting
+        with SessionLocal.begin() as db:
+            start = date.today() + timedelta(days=45)
+            exchange=db.get(Setting,"exchange")
+            if exchange: exchange.value={"EUR":100000,"updated_at":"2030-01-01T00:00:00Z"}
+            else: db.add(Setting(key="exchange",value={"EUR":100000,"updated_at":"2030-01-01T00:00:00Z"}))
+            db.add(Catalog(id="hotel-combined-second",kind="hotels",title="Lagoon Singapore",status="published",details={"scope":"international","country":"country-th","destination":"city-phuket","city":"پوکت","stars":5,"image":image_id("phuket"),"body":"اطلاعات اختصاصی هتل دوم پکیج","amenities":"استخر\nصبحانه"}))
+            stays=[dict(hotel_id="hotel-antalya-standard",room="Standard",board="BB",location="LARA"),dict(hotel_id="hotel-combined-second",room="Deluxe",board="UALL",location="Beach")]
+            db.add(Catalog(id="tour-combined",kind="tours",title="تور آزمایشی هتل‌های ترکیبی",status="published",details={"scope":"international","country":"country-tr","destination":"city-antalya","origin":"تهران","price_mode":"dated","nights":7,"duration":8,"transport":"flight","airline":"airline-test","deposit_percent":30,"monthly_interest_percent":6,"default_months":12,
+                "itinerary":[{"title":"اقامت اول","stay_destination":"city-antalya","nights":3},{"title":"اقامت دوم","stay_destination":"city-phuket","nights":4}],"hotels":[s["hotel_id"] for s in stays],
+                "departures":[{"external_id":"D1","departure":start.isoformat(),"return_date":(start+timedelta(days=7)).isoformat(),"availability":"on_request","capacity":0}],
+                "dated_rates":[{"external_id":"combined-rate","departure_id":"D1",**stays[0],"stays":stays,"double":"850 EUR","single":"1000 EUR","child_bed":"400 EUR","child_no_bed":"200 EUR","infant":"500000 IRT","flight_adult":"10000000 IRT","flight_child":"8000000 IRT"}]}))
+            db.flush()
+            for stay in stays: db.add(CatalogLink(source_id="tour-combined",field="hotels",target_id=stay["hotel_id"]))
     import uvicorn
     try:
         uvicorn.run("services.admin.app:app", host="127.0.0.1", port=3151, log_level="warning")

@@ -28,3 +28,46 @@
 @media(max-width:600px){.hotel h3{font-size:17px}.heading h2,.dialog h2{font-size:19px}.hotelCopy .description,.dialogBody,.multiline{font-size:14px}.rates .farePrice,.partyPrice .farePrice{font-size:14px!important}}
 
 .farePrice>span{font-size:inherit!important;font-weight:inherit}.farePrice>span>small{font-size:12px}
+
+/* Always-visible passenger tariffs; equal-height surfaces for mixed and IRT prices. */
+.builder{gap:28px;grid-template-columns:minmax(0,1fr) 350px}
+.hotel{border-radius:22px;box-shadow:0 12px 30px -24px #19385865}
+.hotel[data-selected=true]{border-color:#b5164d;box-shadow:0 0 0 2px #b5164d16,0 16px 32px -26px #76223f70}
+.hotel>.party{margin:12px 16px 20px;padding:18px;border-color:#e6dce6;background:linear-gradient(135deg,#fff9fc,#f1f6fb);border-radius:18px;box-shadow:inset 0 1px 0 #fff}
+.hotel>.party legend{color:#173959;font-weight:700;font-size:14px}
+.partyGrid{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px 12px;align-items:stretch}
+.partyItem{display:flex;flex-direction:column}
+.hotel>.party .partyPrice{flex:1;min-height:164px;padding:14px 10px;gap:12px;border:1px solid #e3dce8;border-bottom:4px solid #ddd8e5;border-radius:16px;background:radial-gradient(ellipse at top,#fff,#faf7fc);box-shadow:0 9px 18px -14px #3b315a70,inset 0 1px 0 #fff}
+.partyPrice>strong{display:flex;align-items:center;justify-content:center;min-height:44px;padding-bottom:10px;border-bottom:1px solid #e8e4ed;color:#193959;font-size:12px;line-height:1.8}
+.partyPrice .farePrice{flex:1;min-height:72px;font-size:16px!important;font-weight:700;line-height:1.8;justify-content:center}
+.farePrice>span{gap:2px;justify-content:center}
+.farePrice bdi{letter-spacing:normal;word-spacing:normal;font-variant-numeric:tabular-nums;overflow-wrap:normal}
+.hotel>.party .stepper{margin-top:12px;width:126px;max-width:100%;border-color:#d9cbd9;box-shadow:0 3px 0 #e6dfe8}
+.hotel>.party .stepper>button{width:42px;min-height:42px;background:#fff;color:#9d174a}
+.hotel>.party .stepper>button:disabled{color:#8c969f;background:#f2f4f7;cursor:not-allowed}
+.hotel>.party .stepper>output{min-width:38px}
+.party>p{font-size:12px;color:#576d80}
+.summary{box-shadow:0 6px 0 #e5e0e9,0 18px 36px -25px #283c6266!important}
+.summary .finalPrice{display:grid;gap:10px;padding:20px 16px;margin:18px 0;border:1px solid #e3cada;border-bottom:4px solid #d9bdd1;border-radius:16px;background:radial-gradient(ellipse at top right,#fff,#fff4fa);text-align:center;box-shadow:0 10px 20px -16px #73244770}
+.finalPrice>span{font-size:13px;font-weight:650;color:#712344}
+.finalPrice>strong{font-size:23px;line-height:1.8;color:#9d174a;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.finalPrice>small{font-size:12px;color:#596b80}
+.summary .sourceTotal{font-size:12px;color:#5a6e83;text-align:center}
+.summary .pendingPrice{font-size:12px;color:#5b6b7d}
+.summary dl>div{align-items:center}
+.summary .paymentModes>button{min-height:44px}
+.heading p,.date>span:last-child,.flight header small,.legHeading>span,.route small,.route bdi,.leg footer,.flightFacts{color:#52667f}
+.farePrice small{color:#627389}
+.partyItem[data-unavailable=true]{opacity:1}
+.partyPrice>span:not(.farePrice){color:#5e6c80}
+.stars{color:#986400}
+@media(max-width:1100px){.builder{grid-template-columns:minmax(0,1fr) 310px;gap:20px}.partyGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){.builder{grid-template-columns:minmax(0,1fr)}.summary{position:static!important}.partyGrid{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}}
+@media(max-width:600px){.hotel>.party{margin:8px 10px 16px;padding:12px}.partyGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}.hotel>.party .partyPrice{min-height:156px;padding:12px 8px}.partyPrice .farePrice{font-size:15px!important}.summary .finalPrice>strong{font-size:22px}}
+.combinedPackage{background:linear-gradient(140deg,#f2f9f8,#f7f9fd);border-radius:20px 20px 0 0;overflow:hidden}
+.packageHeading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;border-bottom:1px solid #dbe8e6;color:#185d57}
+.packageHeading strong{font-size:18px}.packageHeading span{font-size:13px;line-height:1.8;color:#536b7e}
+.packageStay{background:#ffffffb8}.packageStay+.packageStay{border-top:1px dashed #cfdae7}
+.stayHeading{display:flex;align-items:center;gap:12px;padding:16px 22px 0;color:#335775}.stayHeading b{background:#e9f3f2;color:#166a5c;border-radius:8px;padding:5px 12px;font-size:13px}.stayHeading span{font-size:14px;font-weight:600}
+.packagePriceLabel{margin:0;padding:16px 22px 0;background:#f1faf7;font-weight:700;color:#185d57;font-size:16px}
+@media(max-width:640px){.packageHeading{align-items:flex-start;flex-direction:column;padding:14px 16px}.packageHeading strong{font-size:16px}.stayHeading{padding:14px 16px 0;flex-wrap:wrap}.packagePriceLabel{padding:14px 16px 0;font-size:14px}}

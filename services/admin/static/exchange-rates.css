@@ -1,0 +1,28 @@
+.exchange-panel .muted{max-width:920px;margin-bottom:22px}
+.exchange-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.exchange-card{min-width:0;margin:0;padding:20px;border:1px solid #dce5ed;border-radius:18px;background:linear-gradient(145deg,#fff,#f7fafc);box-shadow:0 4px 13px #172e4b08}
+.exchange-card-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.exchange-card-heading h2{display:flex;align-items:center;gap:8px;margin:0;font-size:16px}
+.exchange-card-heading bdi{padding:2px 7px;border-radius:6px;background:#edf2f7;color:#53657c;font-size:12px;letter-spacing:.04em}
+.exchange-status{display:inline-flex;padding:3px 10px;border:1px solid #dce3eb;border-radius:30px;background:#f1f4f7;color:#58697b;font-size:11px;font-weight:700}
+.exchange-status[data-enabled=true]{background:#e6f7ef;color:#087a60;border-color:#bfe7d4}
+.exchange-card>label{display:block;margin-bottom:8px;font-size:13px;font-weight:700}
+.exchange-input{position:relative}
+.admin-shell .exchange-input input{width:100%;padding-inline:14px 68px;min-height:48px;font-size:20px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.exchange-input>span{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);color:#6c7d90;font-size:12px;pointer-events:none}
+.exchange-input input[aria-invalid=true]{border-color:#b72c42;box-shadow:0 0 0 3px #b72c4215}
+.exchange-saved{display:grid;gap:8px;margin:18px 0;padding:14px 0;border-block:1px solid #e5ebf1}
+.exchange-saved>span{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:#718095}
+.exchange-saved strong{color:#183652;font-size:14px;font-variant-numeric:tabular-nums}
+.exchange-saved time{color:#52657a;font-size:12px}
+.exchange-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.exchange-actions .button{min-width:0;min-height:42px;padding:8px 10px;white-space:normal}
+.exchange-save{background:#193d60;color:white;border-color:#193d60}
+.exchange-save:hover{background:#102e4a}
+.exchange-toggle{background:#e8f6ef;color:#087a60;border-color:#b7dfcb}
+.exchange-toggle[aria-pressed=true]{background:white;color:#52657a;border-color:#cfd9e4}
+.exchange-feedback{min-height:24px;margin:9px 0 0;font-size:12px;line-height:1.8;color:#087a60;overflow-wrap:anywhere}
+.exchange-feedback[data-error=true]{color:#b72c42}
+.exchange-feedback[data-dirty=true]{color:#8a641b}
+@media(max-width:1200px){.exchange-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}}
+@media(max-width:600px){.exchange-grid{grid-template-columns:minmax(0,1fr)}.exchange-card{padding:17px}.exchange-card-heading{margin-bottom:15px}}

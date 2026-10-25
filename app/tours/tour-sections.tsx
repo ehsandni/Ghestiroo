@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TourRating } from "./tour-rating";
 import { mixedMoney } from "@/lib/dated-tour";
 import { TomanEquivalent } from "@/components/toman-equivalent";
 import { PurchaseButton } from "@/app/account/purchase-button";
@@ -20,7 +21,8 @@ export function TourCard({ item, travelers = 1 }: { item: TourItem; travelers?: 
   return <article className={styles.card}>
     <div className={styles.cardVisual}><TourPhoto src={item.image} alt={item.alt} /><span className={styles.location}>{item.destination || (item.scope === "domestic" ? "سفر داخلی" : "سفر خارجی")}{item.country && `، ${item.country}`}</span>{item.sample && <span className={styles.sampleBadge}>پیشنهاد نمونه</span>}</div>
     <div className={styles.cardBody}>
-      <div className={styles.cardMeta}><span>{transports[item.transport] || "تور گردشگری"}</span>{item.stars && <span>{Number(item.stars).toLocaleString("fa-IR")} ستاره <span aria-hidden="true">✧</span></span>}</div>
+      <div className={styles.cardMeta}><span>{transports[item.transport] || "تور گردشگری"}</span>{item.stars && <span>هتل {Number(item.stars).toLocaleString("fa-IR")} ستاره <span aria-hidden="true">✧</span></span>}</div>
+      <TourRating value={item.tourRating} />
       <h3><Link href={detailUrl}>{item.title}</Link></h3>
       <div className={styles.facts}><span><i aria-hidden="true">◷</i>{item.nights ? `${item.nights.toLocaleString("fa-IR")} شب و ` : ""}{item.days ? `${item.days.toLocaleString("fa-IR")} روز` : "مدت با هماهنگی"}</span><span><i aria-hidden="true">↗</i>{item.origin ? `از ${item.origin}` : "مبدأ با هماهنگی"}</span></div>
       <p className={styles.departure}>{item.departures[0] ? `حرکت از ${persianDate(item.departures[0].date)}` : "زمان سفر با هماهنگی"}{item.carrier && ` · ${item.carrier}`}</p>

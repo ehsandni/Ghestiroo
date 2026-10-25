@@ -2,7 +2,18 @@
 
 
 def configure(catalog, f):
+    catalog["tours"]["fields"] += [
+        f("tour_rating", "امتیاز تور", "select", options=[("", "بدون امتیاز"), *[(str(n), "★"*n+f" · {n} ستاره") for n in range(1,6)]],
+          help="امتیاز خود تور است و با درجه هتل تفاوت دارد."),
+        f("flight_currency", "ارز هزینه جداگانه پرواز", "select", options=[("IRT", "تومان"), ("EUR", "یورو"), ("USD", "دلار")],
+          when={"transport":["flight", "mixed"]}, inline_help=True,
+          help="برای تور داخلی و خارجی قابل انتخاب است. ارز پروازهای فایل Excel از همان مبلغ داخل فایل خوانده می‌شود."),
+    ]
     for field in catalog["tours"]["fields"]:
+        if field["key"] == "itinerary":
+            field["row_relations"] = {"stay_destination": "destinations"}
+            field["options"] += [("stay_destination", "مقصد اقامت ترکیبی", "select"), ("nights", "تعداد شب اقامت در این مقصد", "number")]
+            field["help"] = "برای تور ترکیبی، مقصد و شب هر اقامت را به ترتیب هتل‌های فایل مشخص کنید. برای رویدادها و مسیرهای بدون اقامت، این دو فیلد خالی بماند."
         if field["key"] == "departures":
             field["row_relations"] = {"carrier_id": "airlines", "return_carrier_id": "airlines"}
             field["options"] += [("carrier_id", "شرکت رفت این نوبت؛ خالی یعنی شرکت اصلی تور", "select"),

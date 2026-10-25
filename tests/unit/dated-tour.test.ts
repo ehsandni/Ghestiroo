@@ -13,11 +13,24 @@ const configuration={id:"tour1",title:"تور",version:1,mode:"dated",scope:"int
 const quote={tour_id:"tour1",version:1,mode:"dated",departure,hotel,party,travelers:2,installment_months:12,deposit_percent:30,components,
   lines:[{group:"double",label:"دوتخته",count:1,per_person:components,total:components},{group:"child_bed",label:"کودک با تخت",count:1,per_person:components,total:components}],exchange_rates:{EUR:{currency:"EUR",rate:100000,updated_at:"2030-01-01T00:00:00Z",revision:"r1"}},missing_rates:[],settlement:{cash:143000000,down_payment:42900000,monthly_installment:14000000,total:210900000,months:12,currency:"IRT"},fingerprint:"a".repeat(64)};
 describe("dated tour contract",()=>{
+  it("preserves every combined stay and one shared tariff through parsing and purchase summaries",()=>{
+    const stays=[{...hotel,hotel_id:"kul",title:"Kuala Hotel",destination_id:"kul-city",destination:"کوالالامپور",nights:3},{...hotel,hotel_id:"sing",title:"Singapore Hotel",destination_id:"sing-city",destination:"سنگاپور",nights:4}];
+    const combined={...hotel,title:"Kuala Hotel + Singapore Hotel",stays};
+    const parsed=datedConfigurationSchema.parse({...configuration,hotels:[combined]});
+    expect(parsed.hotels).toHaveLength(1);
+    expect(parsed.hotels[0].stays).toHaveLength(2);
+    expect(parsed.hotels[0].categories).toEqual(hotel.categories);
+    const rows=purchaseDetails({tour:datedQuoteSchema.parse({...quote,hotel:combined})});
+    expect(rows.find(r=>r.label==="اقامت ۱ پکیج")?.value).toContain("Kuala Hotel");
+    expect(rows.find(r=>r.label==="اقامت ۲ پکیج")?.value).toContain("۴ شب");
+    expect(datedConfigurationSchema.safeParse({...configuration,hotels:[{...combined,stays:[stays[0]]}]}).success).toBe(false);
+  });
   beforeEach(()=>{vi.restoreAllMocks();process.env.ADMIN_API_ORIGIN="http://admin-api:8040";});
   it("accepts explicit tariffs and retains mixed amounts as strings",()=>{
     expect(datedConfigurationSchema.safeParse(configuration).success).toBe(true);
     expect(datedQuoteSchema.safeParse(quote).success).toBe(true);
-    expect(mixedMoney(components as Parameters<typeof mixedMoney>[0])).toBe("۱٬۲۵۰ یورو + ۱۸٬۰۰۰٬۰۰۰ تومان");
+    expect(mixedMoney(components as Parameters<typeof mixedMoney>[0])).toBe("€۱٬۲۵۰ + ۱۸٬۰۰۰٬۰۰۰ تومان");
+    expect(mixedMoney([{amount:"42000000",currency:"IRT"},{amount:"402",currency:"USD"}])).toBe("$۴۰۲ + ۴۲٬۰۰۰٬۰۰۰ تومان");
     expect(partySchema.safeParse({...party,double:10}).success).toBe(false);
     expect(partySchema.safeParse({...party,double:0}).success).toBe(false);
     expect(datedQuoteSchema.safeParse({...quote,travelers:3}).success).toBe(false);
