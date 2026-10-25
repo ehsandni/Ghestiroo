@@ -382,7 +382,7 @@ def test_missing_groups_and_invalid_counts(client):
             with pytest.raises(HTTPException):quote(db,db.get(Catalog,"tour"),dict(departure_id=rate["departure_id"],hotel_option_id=rate["external_id"],party=party))
 
 
-def test_owner_legacy_workbook_optional_extra_and_reviewed_room(client):
+def test_owner_legacy_workbook_optional_extra_and_default_standard_room(client):
     from openpyxl import Workbook
     with SessionLocal.begin() as db:
         hotel=db.get(Catalog,"hotel");hotel.details={**hotel.details,"room":"Double"}
@@ -397,12 +397,49 @@ def test_owner_legacy_workbook_optional_extra_and_reviewed_room(client):
     identifier=response.headers["location"].split("batch=")[1]
     with SessionLocal() as db:
         batch=db.get(ImportBatch,identifier)
-        assert batch.status=="invalid",batch.rows
-        assert "نوع اتاق" in batch.rows[0]["errors"][0]
-    assert review_rooms(client,identifier,["Double"]).status_code==303
+        assert batch.status=="preview",batch.rows
+        assert batch.rows[0]["values"]["room"]=="Standard"
     assert apply(client,identifier).status_code==303
     with SessionLocal() as db:
         assert db.get(Catalog,"tour").details["dated_rates"][0]["single"]=="1218 USD"
+        assert db.get(Catalog,"tour").details["dated_rates"][0]["room"]=="Standard"
+        assert db.get(Catalog,"hotel").details["room"]=="Double"
+
+
+@pytest.mark.parametrize("blank", ["", " \t ", None])
+def test_blank_excel_room_defaults_in_preview_storage_and_public_options(client, blank):
+    identifier,page=preview(client,[row(room=blank,DBL="€180"),row(room="Deluxe Sea View",DBL="€240")])
+    assert 'value="Standard"' in page.text
+    with SessionLocal() as db:
+        batch=db.get(ImportBatch,identifier)
+        assert batch.status=="preview",batch.rows
+        assert [r["values"]["room"] for r in batch.rows]==["Standard","Deluxe Sea View"]
+        assert not db.get(Catalog,"tour").details.get("dated_rates")
+    assert apply(client,identifier).status_code==303
+    config=client.get("/api/public/tours/tour/configuration").json()
+    assert {option["room"] for option in config["hotels"]}=={"Standard","Deluxe Sea View"}
+    # Reimporting the same blank room updates Standard, without making another option.
+    again,_=preview(client,[row(room=blank,DBL="€190")])
+    assert apply(client,again).status_code==303
+    with SessionLocal() as db:
+        rates=db.get(Catalog,"tour").details["dated_rates"]
+        assert {r["room"]:r["double"] for r in rates}=={"Standard":"190 EUR","Deluxe Sea View":"240 EUR"}
+
+
+def test_workbook_without_room_column_uses_standard(client):
+    from openpyxl import Workbook
+    book=Workbook();sheet=book.active;sheet.title="قیمت تور"
+    columns=[key for key in COLUMNS if key!="room"]
+    sheet.append(columns)
+    values=row()
+    sheet.append([values.get(key,"") for key in columns])
+    stream=io.BytesIO();book.save(stream);book.close()
+    response=client.post("/admin/imports/tour-prices/preview",data={"csrf":client.csrf,"tour_id":"tour"},files={"file":("no-room.xlsx",stream.getvalue())})
+    assert response.status_code==303,response.text
+    identifier=response.headers["location"].split("batch=")[1]
+    assert apply(client,identifier).status_code==303
+    with SessionLocal() as db:
+        assert db.get(Catalog,"tour").details["dated_rates"][0]["room"]=="Standard"
 
 
 def review_rooms(client,identifier,rooms,revision=None):
