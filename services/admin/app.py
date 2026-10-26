@@ -77,6 +77,8 @@ async def lifespan(app):
             await expiry
 
 app=FastAPI(title="Ghestiroo administration",version="1.0.0",lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
+from .home_search import register_home_search
+register_home_search(app)
 app.mount("/admin/static",StaticFiles(directory=HERE/"static"),name="static")
 
 @app.middleware("http")
@@ -1055,7 +1057,9 @@ def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="f
     if kind=="tickets" and transport: query=query.where(Catalog.details["transport"].as_string()==transport)
     if kind=="destinations":
         query=query.where(Catalog.details["country"].as_string().in_(select(Catalog.id).where(Catalog.kind=="countries",Catalog.status=="published")))
-    items=db.scalars(query.order_by(Catalog.sort_order,Catalog.title))
+    items=list(db.scalars(query.order_by(Catalog.sort_order,Catalog.title)))
+    from .catalog_reads import related_records
+    _related = related_records(db, [item.details for item in items]) if kind == "tours" else []
     field_rows=definitions(db,kind)
     result=[]
     for i in items:

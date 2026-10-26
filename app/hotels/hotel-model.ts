@@ -60,7 +60,7 @@ export function filterHotels(hotels: Hotel[], filters: HotelFilters) {
   }
   return result;
 }
-export function hotelDestinations(hotels: Hotel[], scope: HotelScope, kind: "city" | "province" | "country") {
+export function hotelDestinations(hotels: Pick<Hotel, "scope" | "city" | "province" | "country">[], scope: HotelScope, kind: "city" | "province" | "country") {
   const names = [...new Set(hotels.filter(hotel => hotel.scope === scope).map(hotel => hotel[kind]).filter(Boolean))];
   return names.sort((a, b) => a.localeCompare(b, "fa")).map(name => ({ name, value: `${kind}:${name}`, count: hotels.filter(hotel => hotel.scope === scope && hotel[kind] === name).length }));
 }

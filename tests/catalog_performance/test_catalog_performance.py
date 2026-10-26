@@ -1,0 +1,167 @@
+"""Read scaling and fresh publication checks in a disposable database.
+
+Run separately from suites which configure their own module-level database.
+"""
+import os
+import tempfile
+from copy import deepcopy
+from pathlib import Path
+
+import pytest
+
+TEMP = tempfile.TemporaryDirectory(prefix="ghestiroo-catalog-perf-", ignore_cleanup_errors=True)
+os.environ.update(
+    ADMIN_DATABASE_URL="sqlite:///" + str(Path(TEMP.name) / "test.db"),
+    ADMIN_DATA_DIR=TEMP.name, ADMIN_REQUIRE_POSTGRES="false",
+    ADMIN_AUTO_MIGRATE="false", WEBSITE_PROFILE_DIR=str(Path(TEMP.name) / "profiles"),
+)
+
+from sqlalchemy import event
+from fastapi.testclient import TestClient
+from services.admin.app import app, public_catalog
+from services.admin.db import Base, SessionLocal, engine
+from services.admin.models import Catalog
+from services.admin.dated_tours import configuration
+
+
+@pytest.fixture
+def tariffs():
+    Base.metadata.drop_all(engine)
+    Base.metadata.create_all(engine)
+    with SessionLocal.begin() as db:
+        db.add(Catalog(id="hotel", kind="hotels", title="Published hotel", status="published",
+                       details={"scope": "international", "internal_note": "PRIVATE"}))
+        db.add(Catalog(id="tour", kind="tours", title="Tour", status="published", details={
+            "scope": "international", "price_mode": "dated", "transport": "flight",
+            "hotels": ["hotel"], "nights": 7,
+            "departures": [{"external_id": "D1", "departure": "2030-01-10",
+                            "return_date": "2030-01-17", "availability": "available", "capacity": 9}],
+            "dated_rates": [],
+        }))
+
+
+def set_rows(count):
+    with SessionLocal.begin() as db:
+        tour = db.get(Catalog, "tour")
+        details = deepcopy(tour.details)
+        details["dated_rates"] = [dict(external_id=f"R{i}", departure_id="D1", hotel_id="hotel",
+                                      room=f"Room {i:04}", board="BB", double="100 EUR") for i in range(count)]
+        tour.details = details
+
+
+def measure(operation):
+    statements = []
+    def record(_connection, _cursor, statement, _parameters, _context, _many):
+        if statement.lstrip().upper().startswith("SELECT"):
+            statements.append(statement)
+    event.listen(engine, "before_cursor_execute", record)
+    try:
+        with SessionLocal() as db:
+            result = operation(db)
+    finally:
+        event.remove(engine, "before_cursor_execute", record)
+    return result, len(statements)
+
+
+def test_catalog_queries_do_not_grow_with_tariff_rows(tariffs):
+    counts = []
+    for count in (5, 300):
+        set_rows(count)
+        result, queries = measure(lambda db: public_catalog("tours", db=db))
+        assert len(result["items"][0]["details"]["dated_rates"]) == count
+        assert result["items"][0]["details"]["dated_starting_price"] == [{"currency": "EUR", "amount": "100"}]
+        counts.append(queries)
+    print("catalog SELECTs (5, 300 tariffs):", counts)
+    assert counts[1] <= counts[0] + 2 and counts[1] <= 12
+
+
+def test_configuration_queries_do_not_grow_with_tariff_rows(tariffs):
+    set_rows(300)
+    result, queries = measure(lambda db: configuration(db, db.get(Catalog, "tour")))
+    assert len(result["hotels"]) == 300
+    assert all("PRIVATE" not in str(option) for option in result["hotels"])
+    assert queries <= 8
+
+
+def test_distinct_hotels_are_loaded_in_a_batch(tariffs):
+    set_rows(300)
+    with SessionLocal.begin() as db:
+        tour = db.get(Catalog, "tour")
+        details = deepcopy(tour.details)
+        details["hotels"] = []
+        for index, row in enumerate(details["dated_rates"]):
+            identifier = f"hotel-{index}"
+            db.add(Catalog(id=identifier, kind="hotels", title=identifier, status="published",
+                           details={"scope": "international"}))
+            row["hotel_id"] = identifier
+            details["hotels"].append(identifier)
+        tour.details = details
+    result, queries = measure(lambda db: public_catalog("tours", db=db))
+    assert result["items"][0]["details"]["dated_starting_price"]
+    assert queries <= 12
+
+
+def test_each_request_observes_hotel_publication_changes(tariffs):
+    set_rows(5)
+    read = lambda db: configuration(db, db.get(Catalog, "tour"))
+    assert len(measure(read)[0]["hotels"]) == 5
+    with SessionLocal.begin() as db:
+        db.get(Catalog, "hotel").status = "draft"
+    assert measure(read)[0]["hotels"] == []
+
+
+def test_invalid_tariff_is_still_rejected(tariffs):
+    from fastapi import HTTPException
+    set_rows(5)
+    with SessionLocal.begin() as db:
+        tour = db.get(Catalog, "tour")
+        details = deepcopy(tour.details)
+        details["dated_rates"][0]["double"] = "-10 EUR"
+        tour.details = details
+    with pytest.raises(HTTPException):
+        measure(lambda db: configuration(db, db.get(Catalog, "tour")))
+
+
+@pytest.mark.parametrize("service", ["tour", "hotel"])
+def test_search_metadata_never_calculates_or_returns_tariffs(tariffs, monkeypatch, service):
+    set_rows(300)
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Search control loaded full pricing")
+    monkeypatch.setattr("services.admin.dated_tours.configuration", forbidden)
+    monkeypatch.setattr("services.admin.tour_rules.starting_plan", forbidden)
+    client = TestClient(app)  # No lifespan/migrations against the disposable fixture.
+    try:
+        response = client.get(f"/internal/home-search/{service}")
+        assert response.status_code == 200, response.text
+        assert len(response.json()["items"]) == 1
+        assert len(response.content) < 500
+        assert all(key not in response.text for key in ("dated_rates", "room_offers", "PRIVATE", "100 EUR"))
+        with SessionLocal.begin() as db:
+            db.get(Catalog, "tour" if service == "tour" else "hotel").status = "draft"
+        assert client.get(f"/internal/home-search/{service}").json()["items"] == []
+    finally:
+        client.close()
+
+
+def test_search_metadata_respects_hidden_fields_and_published_relations(tariffs):
+    from services.admin.models import CatalogField
+    with SessionLocal.begin() as db:
+        db.add_all([
+            Catalog(id="country", kind="countries", title="Country", status="published", details={}),
+            Catalog(id="city", kind="destinations", title="City", status="published", details={"country": "country"}),
+            Catalog(id="airline", kind="airlines", title="Carrier", status="published", details={}),
+            CatalogField(kind="tours", key="origin", label="Origin", field_type="builtin", active=False),
+        ])
+        tour = db.get(Catalog, "tour")
+        tour.details = {**tour.details, "origin": "PRIVATE ORIGIN", "destination": "city", "airline": "airline"}
+    client = TestClient(app)
+    try:
+        item = client.get("/internal/home-search/tour").json()["items"][0]
+        assert item == dict(scope="international", origin="", destination="City", carrier="Carrier")
+        with SessionLocal.begin() as db:
+            db.get(Catalog, "airline").status = "draft"
+            db.get(Catalog, "country").status = "draft"
+        item = client.get("/internal/home-search/tour").json()["items"][0]
+        assert item["destination"] == item["carrier"] == ""
+    finally:
+        client.close()

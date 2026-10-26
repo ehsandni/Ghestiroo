@@ -1,4 +1,4 @@
-import { hotelDestinations, type HotelCatalog, type HotelScope, type HotelStay } from "@/app/hotels/hotel-model";
+import { hotelDestinations, type Hotel, type HotelCatalog, type HotelScope, type HotelStay } from "@/app/hotels/hotel-model";
 import type { Scope, TourItem } from "@/app/tours/tour-model";
 import type { TourSearchOptions } from "@/app/tours/tour-search";
 
@@ -16,7 +16,12 @@ export type HomeHotelSearchData = {
   unavailable: boolean;
 };
 
-export function homeTourSearchData(items: TourItem[], today: string, unavailable = false): HomeTourSearchData {
+export type HomeTourSearchItem = Pick<TourItem, "scope" | "destination" | "origin" | "carrier">;
+export type HomeHotelSearchCatalog = Pick<HotelCatalog, "today" | "stay" | "unavailable" | "error"> & {
+  items: Pick<Hotel, "scope" | "city" | "province" | "country">[];
+};
+
+export function homeTourSearchData(items: HomeTourSearchItem[], today: string, unavailable = false): HomeTourSearchData {
   const options = (scope: Scope): TourSearchOptions => {
     const scoped = items.filter(item => item.scope === scope);
     const unique = (key: "destination" | "origin" | "carrier") => [...new Set(scoped.map(item => item[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fa"));
@@ -25,7 +30,7 @@ export function homeTourSearchData(items: TourItem[], today: string, unavailable
   return { optionsByScope: { domestic: options("domestic"), international: options("international") }, today, unavailable };
 }
 
-export function homeHotelSearchData(catalog: HotelCatalog): HomeHotelSearchData {
+export function homeHotelSearchData(catalog: HomeHotelSearchCatalog): HomeHotelSearchData {
   const options = (scope: HotelScope): HotelSearchOptions => ({
     regions: hotelDestinations(catalog.items, scope, scope === "domestic" ? "province" : "country"),
     cities: hotelDestinations(catalog.items, scope, "city"),

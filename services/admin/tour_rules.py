@@ -9,6 +9,7 @@ from .models import Catalog
 from .finance import fail
 from .flight_pricing import FLIGHT_PERIODS, MAX_AMOUNT, flight_plans
 from .exchange import deposit, conversion, settlement
+from .catalog_reads import related_records
 
 IDENTIFIER = re.compile(r"[A-Za-z0-9_-]{1,100}")
 STATES = {"available", "on_request", "sold_out", "closed"}
@@ -54,6 +55,7 @@ def visible(row, day):
 
 def validate_configuration(db, details, currency, published=True):
     """Also runs on reads so old/imported malformed records cannot yield prices."""
+    _related = related_records(db, [details])
     if details.get("price_mode") == "dated":
         from .dated_tours import validate
         return validate(db, details, published)
@@ -136,6 +138,7 @@ def require_tour(db, identifier):
 
 
 def configuration(db, tour):
+    _related = related_records(db, [tour.details])
     if tour.details.get("price_mode") == "dated":
         from .dated_tours import configuration as dated_configuration
         return dated_configuration(db, tour)
