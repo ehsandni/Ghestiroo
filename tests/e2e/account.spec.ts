@@ -81,7 +81,7 @@ test("calendar day/month/year views, calendar conversion, keyboard focus and pro
   await expect(page.getByRole("radio", { name: "زن", exact: true })).toBeChecked();
   // This account-only harness has no live catalog. Check the shared guard on
   // sample-tour consultation; configurable booking guards use disposable backends.
-  await page.goto("/tours");
+  await page.goto("/tours?results=1");
   await page.getByRole("button", { name: /^مشاهده تور / }).first().click();
   await page.getByRole("button", { name: "درخواست سفر و مشاوره", exact: true }).click();
   await expect(page).toHaveURL(/\/contact$/);

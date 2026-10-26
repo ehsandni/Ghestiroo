@@ -20,7 +20,7 @@ async function fillPassenger(page: Page) {
 
 test.beforeEach(async ({ page, baseURL }) => {
   await purchaseAccount(page, "complete", baseURL!);
-  await page.route(`**/api/finance/requests/${id}/checkout`, route => route.fulfill({ json: quote }));
+  await page.route(`**/api/finance/requests/${id}/checkout?*`, route => route.fulfill({ json: quote }));
 });
 
 test("LAN HTTP: native crypto works without randomUUID, retry retains the key and continues to checkout", async ({ page, baseURL }) => {

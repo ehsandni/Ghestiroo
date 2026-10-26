@@ -36,15 +36,16 @@ test("home search changes available services and remembers each scope's destinat
   await expect(destination).toContainText("همه مقصدها");
   await chooseDestination("استانبول");
   await tabs.getByRole("tab", { name: "ویزا", exact: true }).click();
-  const budget = search.getByRole("combobox", { name: "بودجه یا نوع درخواست", exact: true });
-  await expect(budget).toHaveValue("ویزای توریستی");
+  const visaType = search.getByRole("combobox", { name: "نوع ویزا", exact: true });
+  await visaType.selectOption({ label: "توریستی" });
+  await expect(visaType).toHaveValue("tourist");
 
   await domestic.click();
   await expect(domestic).toHaveAttribute("aria-pressed", "true");
   await expect(international).toHaveAttribute("aria-pressed", "false");
   await expect(tabs.getByRole("tab")).toHaveText(domesticServices);
   await expect(tabs.getByRole("tab", { selected: true })).toHaveText("تور");
-  await expect(budget).toHaveCount(0);
+  await expect(visaType).toHaveCount(0);
   await expect(destination).toContainText("همه مقصدها");
   await chooseDestination("شیراز");
   await tabs.getByRole("tab", { name: "هتل", exact: true }).click();
@@ -170,25 +171,25 @@ test("bus scope keeps date and passenger count, resets incompatible filters and 
 });
 
 test("bus installment selection defaults to six and survives scope, reload and history", async ({ page }) => {
-  await page.goto("/buses?scope=domestic&travelers=3");
-  const six = page.getByRole("radio", { name: "۶ ماهه، پیش‌فرض", exact: true });
-  const nine = page.getByRole("radio", { name: "۹ ماهه", exact: true });
-  await expect(six).toBeChecked();
-  await nine.check();
+  await page.goto("/buses?scope=domestic&travelers=3&results=1");
+  const six = page.getByRole("group", { name: "تعداد اقساط", exact: true }).getByRole("button", { name: "۶ ماه", exact: true });
+  const nine = page.getByRole("group", { name: "تعداد اقساط", exact: true }).getByRole("button", { name: "۹ ماه", exact: true });
+  await expect(six).toHaveAttribute("aria-pressed", "true");
+  await nine.click();
   await expect(page).toHaveURL(/months=9/);
   await page.getByRole("group", { name: "محدودهٔ سفر اتوبوس", exact: true }).getByRole("button", { name: "اتوبوس خارجی", exact: true }).click();
-  await expect(nine).toBeChecked();
+  await expect(nine).toHaveAttribute("aria-pressed", "true");
   expect(new URL(page.url()).searchParams.get("travelers")).toBe("3");
   await page.reload();
-  await expect(nine).toBeChecked();
+  await expect(nine).toHaveAttribute("aria-pressed", "true");
   await six.focus();
   await six.press("Space");
-  await expect(six).toBeChecked();
+  await expect(six).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(/months=6/);
   await page.goBack();
-  await expect(nine).toBeChecked();
+  await expect(nine).toHaveAttribute("aria-pressed", "true");
   await page.goForward();
-  await expect(six).toBeChecked();
+  await expect(six).toHaveAttribute("aria-pressed", "true");
 });
 
 for (const width of [1440, 360]) {

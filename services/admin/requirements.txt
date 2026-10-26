@@ -7,6 +7,6 @@ python-multipart==0.0.32
 argon2-cffi==25.1.0
 httpx==0.28.1
 openpyxl==3.1.5
-Pillow==12.3.0
+Pillow==13.0.0
 python-dotenv==1.2.4
 alembic==1.20.0

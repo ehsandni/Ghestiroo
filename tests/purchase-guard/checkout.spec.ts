@@ -173,12 +173,14 @@ test("compact checkout keeps details and full terms accessible without repeating
   await page.goto(`/checkout/${requestId}`);
   const details = page.locator("details").filter({ has: page.locator("summary", { hasText: "جزئیات سفر و مسافران" }) });
   const terms = page.locator("details").filter({ has: page.locator("summary", { hasText: "شرایط و قوانین خرید" }) });
-  await expect(details).not.toHaveAttribute("open");
+  await expect(details).toHaveAttribute("open", "");
   await expect(terms).not.toHaveAttribute("open");
   await expect(page.getByRole("region", { name: "خلاصهٔ انتخاب سفر" })).toContainText("۲ مسافر");
   await expect(page.getByText("تعداد مسافران", { exact: true })).toHaveCount(0);
   await expect(page.getByText("مقصد", { exact: true })).toHaveCount(0);
   await details.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(details).not.toHaveAttribute("open");
   await page.keyboard.press("Enter");
   await expect(details.getByText("IR3496", { exact: true })).toBeVisible();
   await expect(details.getByText("مسافر آزمایشی", { exact: true })).toBeVisible();

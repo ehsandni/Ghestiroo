@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-test("tour scopes, currency-aware budgets, clear, and browser history", async ({ page }) => {
-  await page.goto("/tours");
+test("tour scopes, hotel grade filtering, clear, and browser history", async ({ page }) => {
+  await page.goto("/tours?results=1");
   const cards = page.locator("#tour-results article");
   await expect(cards).toHaveCount(3);
   await page.getByRole("navigation", { name: "نوع تور", exact: true }).getByRole("link", { name: "تور داخلی", exact: true }).click();
@@ -13,10 +13,9 @@ test("tour scopes, currency-aware budgets, clear, and browser history", async ({
   await expect(cards).toHaveCount(3);
   await page.getByRole("navigation", { name: "نوع تور", exact: true }).getByRole("link", { name: "تور خارجی", exact: true }).click();
   await expect(cards).toHaveCount(2);
-  await page.getByRole("button", { name: /^سقف قسط ماهانه:/ }).click();
-  await page.getByRole("textbox", { name: "سقف قسط ماهانه", exact: true }).fill("۶۰");
-  await page.getByRole("radio", { name: "دلار" }).check();
-  await page.getByRole("button", { name: "تأیید بودجه" }).click();
+  await page.locator("summary").filter({ hasText: "فیلترهای بیشتر" }).click();
+  await page.getByRole("button", { name: /^درجه هتل:/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "۴ ستاره", exact: true }).click();
   await page.getByRole("button", { name: "جست‌وجوی تور", exact: true }).click();
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText("استانبول");
@@ -34,7 +33,7 @@ test("foreign currencies cannot be sorted as equivalent amounts", async ({ page 
   await expect(page.getByRole("heading", { name: "هنوز تور مطابق انتخابت پیدا نشد" })).toBeVisible();
 });
 
-test("professional tour search preserves travelers, payment limits and advanced choices", async ({ page }) => {
+test("professional tour search preserves travelers and advanced hotel choices", async ({ page }) => {
   await page.goto("/tours?type=international");
   await page.getByRole("button", { name: /^مقصد:/ }).click();
   await page.getByLabel("جست‌وجوی مقصد").fill("استانبول");
@@ -42,23 +41,18 @@ test("professional tour search preserves travelers, payment limits and advanced 
   await page.getByRole("button", { name: /^تعداد مسافر:/ }).click();
   for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "افزایش تعداد مسافر" }).click();
   await page.getByRole("button", { name: "تأیید مسافران" }).click();
-  await page.getByRole("button", { name: /^سقف قسط ماهانه:/ }).click();
-  await page.getByRole("textbox", { name: "سقف قسط ماهانه", exact: true }).fill("۵۰");
-  await page.getByRole("radio", { name: "دلار" }).check();
-  await page.getByRole("button", { name: "تأیید بودجه" }).click();
   await page.locator("summary").filter({ hasText: "فیلترهای بیشتر" }).click();
-  await page.getByRole("button", { name: /^سقف پیش‌پرداخت:/ }).click();
-  await page.getByRole("textbox", { name: "سقف پیش‌پرداخت", exact: true }).fill("۳۰۰");
-  await page.getByRole("button", { name: "تأیید بودجه" }).click();
+  await page.getByRole("button", { name: /^خدمات هتل:/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "صبحانه", exact: true }).click();
   await page.getByLabel("فقط تورهای با قیمت مشخص").check();
   await page.getByRole("button", { name: "جست‌وجوی تور", exact: true }).click();
   await expect(page.locator("#tour-results article")).toHaveCount(1);
   await expect(page.getByRole("button", { name: /^تعداد مسافر:/ })).toContainText("۴ نفر");
-  expect(new URL(page.url()).searchParams.get("downBudget")).toBe("300");
+  expect(new URL(page.url()).searchParams.get("board")).toBe("BB");
   await page.getByRole("combobox", { name: "مرتب‌سازی", exact: true }).selectOption("shortest");
   await page.getByRole("button", { name: "اعمال", exact: true }).click();
   await expect(page.getByRole("button", { name: /^تعداد مسافر:/ })).toContainText("۴ نفر");
-  await expect(page.getByRole("button", { name: /^سقف پیش‌پرداخت:/ })).toContainText("۳۰۰ دلار");
+  await expect(page.getByRole("button", { name: /^خدمات هتل:/ })).toContainText("صبحانه");
   await page.goBack();
   await expect(page.getByLabel("فقط تورهای با قیمت مشخص")).toBeChecked();
   await page.getByRole("link", { name: "پاک‌کردن فیلترها" }).click();
@@ -67,7 +61,7 @@ test("professional tour search preserves travelers, payment limits and advanced 
 });
 
 test("departure range validates, commits, cancels and restores focus", async ({ page }) => {
-  await page.goto("/tours");
+  await page.goto("/tours?results=1");
   const trigger = page.getByRole("button", { name: /^زمان حرکت:/ });
   await trigger.focus(); await trigger.press("Enter");
   await page.getByLabel("تاریخ حرکت از", { exact: true }).fill("2030-04-01");
@@ -112,7 +106,7 @@ test("search remains a usable GET form without JavaScript", async ({ browser, ba
 for (const width of [1440, 1024, 768, 390, 360]) {
   test(`tours stay readable, accessible, and keyboard operable at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/tours");
+    await page.goto("/tours?results=1");
     await expect(page.locator("#tour-results article")).toHaveCount(3);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const opener = page.getByRole("button", { name: /^مشاهده تور / }).first();
