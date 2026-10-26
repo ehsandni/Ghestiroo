@@ -1,6 +1,6 @@
 @charset "UTF-8";
 
-:root { --focus-ring: #b98294; --focus-halo: rgb(181 22 77 / 6%); }
+:root { --font-ui: var(--font-inter), var(--font-inter-ext), var(--font-estedad), Tahoma, sans-serif; --focus-ring: #b98294; --focus-halo: rgb(181 22 77 / 6%); }
 
 /* Native keyboard and mobile behavior, with a consistent search-control finish. */
 html body select:not([multiple]):not([size]) {
@@ -37,7 +37,7 @@ html body select:focus { outline: 1px solid var(--focus-ring); outline-offset: 2
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; background: var(--page-background); }
 /* Latin glyphs use Inter; Persian glyphs fall through to Estedad. Both are self-hosted. */
-body { min-width: 320px; margin: 0; color: var(--navy); background: var(--page-background); font-family: var(--font-inter), var(--font-inter-ext), var(--font-estedad), sans-serif; font-size: 16px; line-height: 1.75; }
+body { min-width: 320px; margin: 0; color: var(--navy); background: var(--page-background); font-family: var(--font-ui); font-size: 16px; line-height: 1.75; }
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }

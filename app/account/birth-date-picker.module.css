@@ -5,7 +5,7 @@
 .trigger:disabled { background: #f6f7f9; color: #778394; cursor: not-allowed; }
 .trigger svg { flex-shrink: 0; width: 23px; height: 23px; color: #b5164d; }
 .filled { color: #132d4b; background: #fff; font-weight: 550; }
-.popup { position: fixed; inset: auto; width: min(360px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: 0; padding: 16px; overflow: auto; border: 1px solid #dce3ed; border-radius: 22px; background: #fff; color: #132d4b; box-shadow: 0 20px 80px #071a3330, 0 3px 12px #071a330d; font-family: var(--font-estedad), sans-serif; }
+.popup { position: fixed; inset: auto; width: min(360px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: 0; padding: 16px; overflow: auto; border: 1px solid #dce3ed; border-radius: 22px; background: #fff; color: #132d4b; box-shadow: 0 20px 80px #071a3330, 0 3px 12px #071a330d; font-family: var(--font-ui); }
 .popup::backdrop { background: #071a3320; }
 .topLine { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px; }
 .topLine h2 { margin: 0; font-size: 14px; font-weight: 650; }

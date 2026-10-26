@@ -63,13 +63,18 @@ async def lifespan(app):
     if os.getenv("ADMIN_AUTO_MIGRATE", "true") == "true": initialize()
     else: verify_schema()
     from .login_history import retention_loop
+    from .ticket_lifecycle import expiry_loop
     retention = asyncio.create_task(retention_loop())
+    expiry = asyncio.create_task(expiry_loop())
     try:
         yield
     finally:
         retention.cancel()
+        expiry.cancel()
         with suppress(asyncio.CancelledError):
             await retention
+        with suppress(asyncio.CancelledError):
+            await expiry
 
 app=FastAPI(title="Ghestiroo administration",version="1.0.0",lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
 app.mount("/admin/static",StaticFiles(directory=HERE/"static"),name="static")
@@ -170,8 +175,17 @@ def catalog_page(request:Request,kind:str,db=Depends(session,scope="function")):
     if kind in {"countries", "destinations"}:
         from .geo_catalog import page as geo_page
         return geo_page(request, db, kind, render)
+    if kind in {"tickets", "trains"}:
+        from .ticket_lifecycle import archive_expired_tickets
+        archive_expired_tickets(db)
     item=db.get(Catalog,getattr(request.state,"catalog_edit",request.query_params.get("edit","")))
     if item and item.kind!=kind: raise HTTPException(404)
+    copy_id=getattr(request.state,"catalog_copy",request.query_params.get("copy",""))
+    copy_source=None
+    if copy_id:
+        if kind!="tours" or item: raise HTTPException(400,"برای کپی، یک تور را در حالت ساخت تور جدید انتخاب کنید.")
+        from .tour_copy import source_tour
+        copy_source=source_tour(db,copy_id)
     q=request.query_params.get("q","")[:100]
     page=max(1,min(10000,integer(request.query_params.get("page","1"))))
     archived=request.query_params.get("view")=="deleted"
@@ -193,9 +207,12 @@ def catalog_page(request:Request,kind:str,db=Depends(session,scope="function")):
         if field.get("row_relations"):
             field["row_options"] = {key: [["", "انتخاب کنید…"], *[[row.id, row.title] for row in db.scalars(select(Catalog).where(Catalog.kind == target, Catalog.status != "archived").order_by(Catalog.title))]] for key, target in field["row_relations"].items()}
     values={**item.details,"title":item.title,"external_id":item.external_id or "","price":item.price,"currency":item.currency,"status":item.status,"sort_order":item.sort_order} if item else {"status":"draft","currency":"IRT"}
+    if copy_source:
+        from .tour_copy import tour_form_values
+        values=tour_form_values(copy_source)
     if kind == "tours":
-        if not item: values["price_mode"] = "dated"
-        values.setdefault("flight_currency", item.currency if item and item.currency in {"IRT", "EUR", "USD"} else "IRT")
+        if not item and not copy_source: values["price_mode"] = "dated"
+        values.setdefault("flight_currency", (item or copy_source).currency if (item or copy_source) and (item or copy_source).currency in {"IRT", "EUR", "USD"} else "IRT")
     if kind == "tickets" and not item:
         if scope_filter in SCOPES: values["scope"] = scope_filter
         if transport_filter: values["transport"] = transport_filter
@@ -207,14 +224,14 @@ def catalog_page(request:Request,kind:str,db=Depends(session,scope="function")):
     for field in config["fields"]:
         if field["type"]=="repeat" and any(col[0]=="city" for col in field["options"]):
             field.setdefault("row_options",{})["city"]=[["","انتخاب شهر…"],*[[c["title"],c["title"]] for c in city_choices]]
-    if hasattr(request.state,"catalog_values"): values=request.state.catalog_values
+    if hasattr(request.state,"catalog_values"): values.update(request.state.catalog_values)
     editor = editor_sections(kind, config["fields"])
     preview_rows = [row for rows in relations.values() for row in rows] if editor else []
     if kind == "trains":
         preview_rows += list(db.scalars(select(Catalog).where(Catalog.kind == "airlines", Catalog.status != "archived")))
     vehicle = db.get(Catalog, values.get("vehicle")) if kind == "trains" and values.get("vehicle") else None
     from .dated_tours import hotel_tours
-    return render(request,db,"catalog.html",archived=archived,city_choices=city_choices,form_errors=getattr(request.state,"catalog_errors",[]),linked_tour_rates=hotel_tours(db,item.id) if kind=="hotels" and item else [],title=config["title"],active=kind,kind=kind,config=config,items=items,item=item,values=defaults(kind,values),relations=relations,q=q,page=page,total=total,scoped=kind in SCOPED_KINDS,scope_filter=scope_filter,transport_filter=transport_filter,editor=editor,preview_relations=editor_relations(preview_rows),company_choices=company_choices(db, [v for v in [values.get("airline"),values.get("return_airline"),values.get("carrier"),vehicle.details.get("carrier") if vehicle else None] if v]) if kind in {"tickets","tours","train-vehicles","trains"} else [],train_carrier=vehicle.details.get("carrier", "") if vehicle else "")
+    return render(request,db,"catalog.html",copy_source=copy_source,copy_version=getattr(request.state,"catalog_copy_version",copy_source.version if copy_source else ""),archived=archived,city_choices=city_choices,form_errors=getattr(request.state,"catalog_errors",[]),linked_tour_rates=hotel_tours(db,item.id) if kind=="hotels" and item else [],title=config["title"],active=kind,kind=kind,config=config,items=items,item=item,values=defaults(kind,values),relations=relations,q=q,page=page,total=total,scoped=kind in SCOPED_KINDS,scope_filter=scope_filter,transport_filter=transport_filter,editor=editor,preview_relations=editor_relations(preview_rows),company_choices=company_choices(db, [v for v in [values.get("airline"),values.get("return_airline"),values.get("carrier"),vehicle.details.get("carrier") if vehicle else None] if v]) if kind in {"tickets","tours","train-vehicles","trains"} else [],train_carrier=vehicle.details.get("carrier", "") if vehicle else "")
 
 @app.get("/admin/catalog-fields/{kind}",response_class=HTMLResponse)
 def catalog_fields_page(request:Request,kind:str,db=Depends(session,scope="function")):
@@ -273,6 +290,8 @@ async def catalog_save(request:Request,kind:str,db=Depends(session,scope="functi
         if "title_mode" in data: values["title_mode"]=str(data["title_mode"])
         request.state.catalog_values=values
         request.state.catalog_edit=str(data.get("id",""))
+        request.state.catalog_copy=str(data.get("copy_from",""))
+        request.state.catalog_copy_version=str(data.get("copy_version",""))
         request.state.catalog_errors=getattr(exc,"catalog_errors",[]) or [dict(message=str(exc.detail))]
         response=catalog_page(request,kind,db)
         response.status_code=exc.status_code
