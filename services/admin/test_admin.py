@@ -276,6 +276,47 @@ def image():
     buffer=io.BytesIO(); Image.new("RGB",(80,40),"white").save(buffer,"PNG")
     return {"file":("receipt.png",buffer.getvalue(),"image/png")}
 
+
+def test_saved_hotel_edit_page_renders(client):
+    hotel_id = uuid4().hex
+    with SessionLocal() as db:
+        db.add(Catalog(id=hotel_id, kind="hotels", title="Hotel edit regression",
+                       status="published", details={"scope": "international", "stars": 4}))
+        db.commit()
+    response = client.get("/admin/catalog/hotels", params={"edit": hotel_id})
+    assert response.status_code == 200
+    assert "Hotel edit regression" in response.text
+
+
+def test_hotel_linked_tours_are_unique_and_filtered(client, monkeypatch):
+    from . import dated_tours
+    from .models import CatalogLink
+    hotel_id, other_id = uuid4().hex, uuid4().hex
+    tour_ids = [uuid4().hex for _ in range(4)]
+    with SessionLocal() as db:
+        db.add_all([Catalog(id=hid, kind="hotels", title=hid, details={}) for hid in (hotel_id, other_id)])
+        db.add_all([Catalog(id=tid, kind="tours", title=tid,
+                            status="draft" if i == 1 else "published",
+                            details={"price_mode": "inquiry" if i == 2 else "dated"})
+                    for i, tid in enumerate(tour_ids)])
+        db.flush()
+        db.add_all([CatalogLink(source_id=tid, field="hotels", target_id=other_id if i == 3 else hotel_id)
+                    for i, tid in enumerate(tour_ids)])
+        db.add(CatalogLink(source_id=tour_ids[0], field="second_hotel_link", target_id=hotel_id))
+        db.flush()
+        calls = []
+        def configuration(_db, tour):
+            calls.append(tour.id)
+            return {"departures": [{"id": "departure-1"}], "hotels": [
+                {"id": "rate-1", "departure_id": "departure-1", "stays": [{"hotel_id": hotel_id}]}]}
+        monkeypatch.setattr(dated_tours, "configuration", configuration)
+        result = dated_tours.hotel_tours(db, hotel_id)
+        assert calls == [tour_ids[0]]
+        assert len(result) == 1
+        assert result[0]["tour_id"] == tour_ids[0]
+        assert result[0]["departure"] == {"id": "departure-1"}
+        db.rollback()
+
 def test_editable_catalog_fields_preserve_values_and_filter_public_data(client):
     from .models import CatalogField
     key="view_"+uuid4().hex[:8]
