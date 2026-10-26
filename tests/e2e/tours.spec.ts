@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 test("tour scopes, currency-aware budgets, clear, and browser history", async ({ page }) => {
-  await page.goto("/tours");
+  await page.goto("/tours?results=1");
   const cards = page.locator("#tour-results article");
   await expect(cards).toHaveCount(3);
   await page.getByRole("navigation", { name: "نوع تور", exact: true }).getByRole("link", { name: "تور داخلی", exact: true }).click();
@@ -67,7 +67,7 @@ test("professional tour search preserves travelers, payment limits and advanced 
 });
 
 test("departure range validates, commits, cancels and restores focus", async ({ page }) => {
-  await page.goto("/tours");
+  await page.goto("/tours?results=1");
   const trigger = page.getByRole("button", { name: /^زمان حرکت:/ });
   await trigger.focus(); await trigger.press("Enter");
   await page.getByLabel("تاریخ حرکت از", { exact: true }).fill("2030-04-01");
@@ -112,7 +112,7 @@ test("search remains a usable GET form without JavaScript", async ({ browser, ba
 for (const width of [1440, 1024, 768, 390, 360]) {
   test(`tours stay readable, accessible, and keyboard operable at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/tours");
+    await page.goto("/tours?results=1");
     await expect(page.locator("#tour-results article")).toHaveCount(3);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const opener = page.getByRole("button", { name: /^مشاهده تور / }).first();

@@ -205,7 +205,7 @@ test("home hotel search keeps the selected scope and stay", async ({ page }) => 
 test("tour list opens its twelve-month offer details", async ({ page }) => {
   const tours = new ToursPage(page);
   await tours.openFirstTour();
-  await expect(page).toHaveURL(/\/tours$/);
+  await expect(page).toHaveURL(/\/tours\?results=1$/);
   await tours.expectDetail();
 });
 
