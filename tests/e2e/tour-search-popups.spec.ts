@@ -4,7 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 test("every tour selection opens a centered, keyboard-dismissible dialog", async ({ page }) => {
   await page.goto("/tours");
   await page.locator("summary").filter({ hasText: "فیلترهای بیشتر" }).click();
-  for (const label of ["مقصد", "زمان حرکت", "تعداد مسافر", "سقف قسط ماهانه", "مبدأ", "درجه هتل", "خدمات هتل", "مدت سفر", "شیوه سفر", "شرکت حمل‌ونقل", "سقف پیش‌پرداخت"]) {
+  for (const label of ["مقصد", "زمان حرکت", "تعداد مسافر", "مبدأ", "درجه هتل", "خدمات هتل", "مدت سفر", "شیوه سفر"]) {
     const trigger = page.getByRole("button", { name: new RegExp("^" + label + ":") });
     await trigger.focus(); await trigger.press("Enter");
     const dialog = page.getByRole("dialog");
@@ -53,24 +53,20 @@ test("travelers enforce one to nine and cancel does not change committed count",
   await expect(trigger).toContainText("۲ نفر");
 });
 
-test("budget validates numeric amounts, requires currency and restricts currencies by scope", async ({ page }) => {
+test("hotel grade choices commit, reset with scope and survive a search reload", async ({ page }) => {
   await page.goto("/tours?type=international");
-  await page.getByRole("button", { name: /^سقف قسط ماهانه:/ }).click();
-  await expect(page.getByRole("radio", { name: "تومان" })).toHaveCount(0);
-  const amount = page.getByRole("textbox", { name: "سقف قسط ماهانه", exact: true });
-  await amount.fill("-1");
-  await page.getByRole("button", { name: "تأیید بودجه" }).click();
-  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("عدد صحیح");
-  await amount.fill("۱۲٬۵۰۰");
-  await page.getByRole("button", { name: "تأیید بودجه" }).click();
-  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("واحد پول");
-  await page.getByRole("radio", { name: "یورو" }).check();
-  await page.getByRole("button", { name: "تأیید بودجه" }).click();
-  await expect(page.getByRole("button", { name: /^سقف قسط ماهانه:/ })).toContainText("۱۲٬۵۰۰ یورو");
-  await page.goto("/tours?type=domestic");
-  await page.getByRole("button", { name: /^سقف قسط ماهانه:/ }).click();
-  await expect(page.getByRole("radio")).toHaveCount(1);
-  await expect(page.getByRole("radio", { name: "تومان" })).toBeChecked();
+  await page.locator("summary").filter({ hasText: "فیلترهای بیشتر" }).click();
+  await page.getByRole("button", { name: /^درجه هتل:/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "۵ ستاره", exact: true }).click();
+  await page.getByRole("button", { name: "جست‌وجوی تور", exact: true }).click();
+  await expect(page.locator("#tour-results article")).toHaveCount(1);
+  expect(new URL(page.url()).searchParams.get("stars")).toBe("5");
+  await page.reload();
+  await expect(page.getByRole("button", { name: /^درجه هتل:/ })).toContainText("۵ ستاره");
+  await page.getByRole("navigation", { name: "نوع تور", exact: true }).getByRole("link", { name: "تور داخلی", exact: true }).click();
+  await expect(page).toHaveURL(/type=domestic/);
+  expect(new URL(page.url()).searchParams.has("stars")).toBe(false);
+  await expect(page.locator("#tour-results article")).toHaveCount(1);
 });
 
 test("Persian calendar crosses year boundaries, supports keyboard and rejects past dates", async ({ page }) => {
@@ -100,7 +96,7 @@ for (const width of [360, 1440]) {
   test(`search dialogs are accessible and fit the viewport at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/tours");
-    for (const label of ["مقصد", "زمان حرکت", "تعداد مسافر", "سقف قسط ماهانه"]) {
+    for (const label of ["مقصد", "زمان حرکت", "تعداد مسافر"]) {
       await page.getByRole("button", { name: new RegExp("^" + label + ":") }).click();
       const dialog = page.getByRole("dialog");
       const bounds = await dialog.boundingBox();

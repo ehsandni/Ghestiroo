@@ -88,7 +88,7 @@ test("customer submits a travel inquiry and revises passenger documents", async 
     await route.fulfill({ json: { ok: true } });
   });
   await page.goto("/dashboard/requests");
-  await page.getByText("ثبت درخواست سفر اقساطی یا پیام پشتیبانی", { exact: true }).click();
+  await page.getByText("ثبت درخواست سفر یا پیام پشتیبانی", { exact: true }).click();
   await page.getByLabel("موضوع", { exact: true }).fill("سفر خانوادگی آزمون");
   await page.getByLabel("مقصد", { exact: true }).fill("شیراز");
   await page.getByLabel("تعداد مسافران", { exact: true }).fill("2");
@@ -105,15 +105,16 @@ test("customer submits a travel inquiry and revises passenger documents", async 
   const person = page.getByRole("group", { name: "مسافر ۱" });
   await person.getByLabel("نام", { exact: true }).fill("مسافر");
   await person.getByLabel("نام خانوادگی", { exact: true }).fill("آزمون");
+  await person.locator('[name="gender_0"]').selectOption("female");
   await person.getByLabel("تاریخ تولد").fill("1990-01-01");
-  await person.getByLabel("شماره مدرک", { exact: true }).fill("0123456789");
+  await person.getByLabel("شماره مدرک", { exact: true }).fill("0012345679");
   await person.getByLabel("تصویر مدرک یا PDF").setInputFiles({ name: "identity.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 test fixture") });
   await page.getByRole("button", { name: "ارسال اطلاعات مسافران برای بررسی" }).click();
   await expect(page.getByText("اطلاعات مسافران ثبت شد و منتظر بررسی عملیات است.")).toBeVisible();
-  expect(passengerBody).toContain('"document_number":"0123456789"'); expect(passengerBody).toContain("identity.pdf");
+  expect(passengerBody).toContain('"document_number":"0012345679"'); expect(passengerBody).toContain("identity.pdf");
   await expect(page.getByRole("button", { name: "ارسال اطلاعات مسافران برای بررسی" })).toHaveCount(0);
   passengers.status = "correction"; passengers.note = "نام را مطابق مدرک اصلاح کنید";
-  passengers.passengers = [{ first_name: "مسافر", last_name: "آزمون", nationality: "IR", birth_date: "1990-01-01", document_type: "national_id", document_number: "0123456789", file_id: "d".repeat(32) }];
+  passengers.passengers = [{ first_name: "مسافر", last_name: "آزمون", gender: "female", nationality: "IR", birth_date: "1990-01-01", document_type: "national_id", document_number: "0012345679", file_id: "d".repeat(32) }];
   await page.reload();
   await expect(page.getByText(passengers.note, { exact: true })).toBeVisible();
   await page.getByText("تکمیل یا اصلاح اطلاعات و مدارک مسافران", { exact: true }).click();

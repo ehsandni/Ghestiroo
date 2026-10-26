@@ -121,7 +121,7 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
   });
 }
 
-test("all home images, including header and footer logos, use WebP sources", async ({ page }) => {
+test("home photography uses WebP while the transparent header keeps its PNG source", async ({ page }) => {
   await page.goto("/home");
   await expect(page.getByRole("banner").getByRole("img")).toHaveCount(1);
   await expect(page.getByRole("contentinfo", { name: "اطلاعات و پیوندهای قسطی روو" }).getByRole("img")).toHaveCount(1);
@@ -130,8 +130,8 @@ test("all home images, including header and footer logos, use WebP sources", asy
     const source = url.searchParams.get("url") ?? url.pathname;
     return new URL(source, window.location.href).pathname;
   }));
-  expect(sources.length).toBeGreaterThanOrEqual(5);
-  for (const source of sources) expect(source).toMatch(/\.webp$|^\/api\/catalog\/media\//i);
+  expect(sources.length).toBeGreaterThanOrEqual(3);
+  for (const source of sources) expect(source).toMatch(/\.webp$|^\/api\/catalog\/media\/|^\/_next\/static\/media\/brand-logo-header-transparent\.[a-z0-9_-]+\.png$/i);
 });
 
 test("/home renders the current home page", async ({ page }) => {
