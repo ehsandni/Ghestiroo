@@ -4,7 +4,7 @@ import { purchaseAccount as account } from "./account";
 import { completePurchaseProfile } from "../e2e/helpers/profile";
 
 const cases = [
-  ["تور", "/tours/tour-one", "ثبت درخواست این تور"],
+  ["تور", "/tours/tour-one", "بررسی ظرفیت و ادامه خرید"],
   ["هتل", "/hotels/hotel-one?date=2030-01-10&until=2030-01-12", "رزرو این اتاق"],
   ["ویزا", "/visas", "درخواست خرید اقساطی"],
   ["پرواز", "/flights", "انتخاب پرواز"],
