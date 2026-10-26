@@ -63,7 +63,7 @@ title = "هتل آزمون Docker " + uuid4().hex[:8]
 def chunk(name,data):
     return struct.pack("!I",len(data))+name+data+struct.pack("!I",binascii.crc32(name+data)&0xffffffff)
 image=b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack("!IIBBBBB",1,1,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(b"\x00\xff\xff\xff"))+chunk(b"IEND",b"")
-post("/admin/catalog/hotels/save", {"csrf": csrf(get("/admin")), "title": title, "scope": "domestic", "city": "تهران", "address": "نشانی تست", "status": "published", "currency": "IRT", "custom_" + key: "باغ"},image)
+post("/admin/catalog/hotels/save", {"csrf": csrf(get("/admin")), "external_id": "smoke-" + uuid4().hex, "title": title, "scope": "domestic", "city": "تهران", "address": "نشانی تست", "status": "published", "currency": "IRT", "custom_" + key: "باغ"},image)
 catalog = json.loads(get("/api/catalog/hotels"))
 item = next(item for item in catalog["items"] if item["title"] == title)
 assert item["details"]["custom_" + key] == "باغ"

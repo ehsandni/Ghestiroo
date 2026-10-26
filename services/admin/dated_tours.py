@@ -166,8 +166,11 @@ def hotel_tours(db, hotel_id):
     from sqlalchemy import select
     from .models import CatalogLink
     result = []
-    for tour in db.scalars(select(Catalog).join(CatalogLink, CatalogLink.source_id == Catalog.id).where(
-            CatalogLink.target_id == hotel_id, Catalog.kind == "tours", Catalog.status == "published").distinct()):
+    # EXISTS avoids duplicate tours without comparing PostgreSQL JSON columns.
+    linked = select(CatalogLink.source_id).where(
+        CatalogLink.source_id == Catalog.id, CatalogLink.target_id == hotel_id).exists()
+    for tour in db.scalars(select(Catalog).where(
+            linked, Catalog.kind == "tours", Catalog.status == "published")):
         if tour.details.get("price_mode") != "dated": continue
         try: config = configuration(db, tour)
         except (HTTPException, ValueError, KeyError): continue

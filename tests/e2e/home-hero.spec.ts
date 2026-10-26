@@ -9,8 +9,8 @@ const services = [
 type HeroKey = "tour-international" | "tour-domestic" | Exclude<(typeof services)[number][0], "tour">;
 
 function expectedHeroHeight(page: Page) {
-  const { width, height } = page.viewportSize()!;
-  return width <= 760 ? Math.min(420, Math.max(240, width * 0.75)) : height / 2;
+  const { width } = page.viewportSize()!;
+  return width <= 760 ? Math.min(270, Math.max(200, width * 0.56)) : Math.min(310, Math.max(230, width * 0.277));
 }
 
 function controls(page: Page) {
@@ -92,7 +92,7 @@ test("foreign visa switching to domestic keeps Hero aligned with the final tour 
   await expectFrame(page, "tour-domestic");
   const domesticTour = search.getByRole("form", { name: "جست‌وجوی تور داخلی", exact: true });
   await expect(domesticTour.getByRole("button", { name: "مقصد: همه مقصدها", exact: true })).toBeVisible();
-  await expect(domesticTour.getByRole("button", { name: "سقف قسط ماهانه: نامحدود", exact: true })).toBeVisible();
+  await expect(domesticTour.getByRole("button", { name: /^تعداد مسافر:/ })).toBeVisible();
   await international.click();
   await expectFrame(page, "tour-international");
   await expect(tabs.getByRole("tab", { selected: true })).toHaveText("تور");
@@ -114,11 +114,9 @@ test("service image changes preserve trip choices and submit only when requested
   await passengers.getByRole("button", { name: "افزایش تعداد مسافر" }).click();
   await passengers.getByRole("button", { name: "افزایش تعداد مسافر" }).click();
   await passengers.getByRole("button", { name: "تأیید مسافران" }).click();
-  await foreignTour.getByRole("button", { name: /^سقف قسط ماهانه:/ }).click();
-  const budget = page.getByRole("dialog", { name: "سقف قسط ماهانه", exact: true });
-  await budget.getByRole("textbox", { name: "سقف قسط ماهانه", exact: true }).fill("150");
-  await budget.getByRole("radio", { name: "دلار", exact: true }).check();
-  await budget.getByRole("button", { name: "تأیید بودجه" }).click();
+  await foreignTour.locator("summary").filter({ hasText: "فیلترهای بیشتر" }).click();
+  await foreignTour.getByRole("button", { name: /^درجه هتل:/ }).click();
+  await page.getByRole("dialog", { name: "انتخاب درجه هتل" }).getByRole("button", { name: "۵ ستاره", exact: true }).click();
   for (const label of ["پرواز", "قطار", "اتوبوس", "هتل", "پیشنهاد هوشمند", "تور"]) {
     await tabs.getByRole("tab", { name: label, exact: true }).click();
     await expect(page).toHaveURL(/\/home$/);
@@ -133,13 +131,13 @@ test("service image changes preserve trip choices and submit only when requested
   await expect(domesticTour.getByRole("button", { name: /^مقصد:/ })).toContainText("کیش");
   await international.click();
   await expect(foreignTour.getByRole("button", { name: /^تعداد مسافر:/ })).toContainText("۳ نفر");
-  await expect(foreignTour.getByRole("button", { name: /^سقف قسط ماهانه:/ })).toContainText("۱۵۰ دلار");
+  await expect(foreignTour.getByRole("button", { name: /^درجه هتل:/ })).toContainText("۵ ستاره");
   await expectFrame(page, "tour-international");
   await foreignTour.getByRole("button", { name: /جست‌وجو/ }).click();
   await expect(page).toHaveURL(/\/tours\?/);
   expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({
     type: "international", destination: "استانبول", date: "2030-01-10",
-    travelers: "3", budget: "150", currency: "USD"
+    travelers: "3", stars: "5"
   });
 });
 

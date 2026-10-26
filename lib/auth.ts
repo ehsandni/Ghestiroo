@@ -29,7 +29,7 @@ export const registerSchema = z.object({
   email: z.string().trim().email("ایمیل معتبر نیست.").transform((value) => value.toLowerCase()),
   password: passwordSchema,
   confirmPassword: z.string(),
-  terms: z.literal("yes", { errorMap: () => ({ message: "پذیرش قوانین لازم است." }) })
+  terms: z.literal("yes", { error: "پذیرش قوانین لازم است." })
 }).refine((input) => input.password === input.confirmPassword, { path: ["confirmPassword"], message: "تکرار رمز عبور یکسان نیست." });
 
 export const loginSchema = z.object({
