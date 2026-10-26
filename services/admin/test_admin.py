@@ -600,14 +600,14 @@ def test_excel_atomic_idempotent_and_formulas(client):
         batch=r.headers["location"].split("batch=")[1]
         assert client.get(r.headers["location"]).status_code==200
         return post(client,f"/admin/imports/{batch}/apply")
-    rows=[["external_id","title","flag","status"],[ext,"کشور نمونه","TR","published"]]
+    rows=[["external_id","title","flag","status"],[ext,"کشور نمونه","QZ","published"]]
     assert apply(rows).status_code==303
     rows[1][1]="کشور ویرایش‌شده"
     assert apply(rows).status_code==303
     with SessionLocal() as db:
         records=list(db.scalars(select(Catalog).where(Catalog.external_id==ext)))
         assert len(records)==1 and records[0].title=="کشور ویرایش‌شده"
-    broken=[["external_id","title","flag","status"],[ext,"نباید ذخیره شود","TR","published"],[uuid4().hex,"خراب","TR","wrong-status"]]
+    broken=[["external_id","title","flag","status"],[ext,"نباید ذخیره شود","QZ","published"],[uuid4().hex,"خراب","QZ","wrong-status"]]
     assert apply(broken).status_code==400
     with SessionLocal() as db: assert db.scalar(select(Catalog).where(Catalog.external_id==ext)).title=="کشور ویرایش‌شده"
     assert post(client,"/admin/imports/preview",{"kind":"countries"},excel([["external_id","title"],[uuid4().hex,"=1+1"]])).status_code==400

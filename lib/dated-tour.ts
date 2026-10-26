@@ -24,7 +24,7 @@ export const datedConfigurationSchema = z.object({ id, title: text, version: amo
 const fx = z.object({currency, rate:amount.positive(), updated_at:text, revision:text});
 export const datedQuoteSchema = z.object({ tour_id:id, version:amount.positive(), mode:z.literal("dated"), departure, hotel, party:partySchema, travelers:z.number().int().min(1).max(9), installment_months:months, deposit_percent:z.number().int().min(30).max(90), deposit_amount:amount.positive().optional(), components,
   lines:z.array(z.object({group:category.shape.group,label:text,count:z.number().int().min(1).max(9),per_person:components,total:components})).min(1).max(6),
-  exchange_rates:z.record(fx), missing_rates:z.array(currency).max(3), settlement:z.object({cash:amount.positive(),down_payment:amount.positive(),monthly_installment:amount.positive(),total:amount.positive(),months,currency:z.literal("IRT")}).nullable(), fingerprint:z.string().regex(/^[a-f0-9]{64}$/),
+  exchange_rates:z.record(z.string(),fx), missing_rates:z.array(currency).max(3), settlement:z.object({cash:amount.positive(),down_payment:amount.positive(),monthly_installment:amount.positive(),total:amount.positive(),months,currency:z.literal("IRT")}).nullable(), fingerprint:z.string().regex(/^[a-f0-9]{64}$/),
 }).refine(q => q.travelers===Object.values(q.party).reduce((a,b)=>a+b,0) && q.hotel.departure_id===q.departure.id && q.lines.every(l=>q.party[l.group]===l.count));
 export type DatedConfiguration = z.infer<typeof datedConfigurationSchema>;
 export type DatedQuote = z.infer<typeof datedQuoteSchema>;

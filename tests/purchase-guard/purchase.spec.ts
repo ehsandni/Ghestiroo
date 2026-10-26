@@ -11,12 +11,17 @@ const cases = [
   ["قطار", "/trains?origin=a&destination=b&date=2030-01-10", "انتخاب قطار"],
   ["اتوبوس", "/buses?travelers=2", "انتخاب سرویس"],
 ];
+async function openServicePage(page: Page, path: string) {
+  const url = new URL(path, "http://purchase.test");
+  if (["/flights", "/buses"].includes(url.pathname)) url.searchParams.set("results", "1");
+  await page.goto(url.pathname + url.search + url.hash);
+}
 async function openPurchase(page: Page, path: string, button: string) {
-  await page.goto(path);
+  await openServicePage(page, path);
   if (path === "/tours/tour-one") {
     await expect(page.getByRole("heading", { name: "تور داخلی آزمایشی", exact: true })).toBeVisible();
     await expect(page.getByTestId("tour-quote")).toContainText("۱۵٬۰۳۹٬۹۹۶ تومان");
-    await page.getByRole("checkbox", { name: "انتخاب‌ها و برنامه پرداخت نمایش‌داده‌شده را بررسی کردم.", exact: true }).check();
+    await page.getByRole("checkbox", { name: "انتخاب‌های سفر و برآورد پرداخت را بررسی کردم.", exact: true }).check();
   }
   return page.getByRole("button", { name: button, exact: true }).first();
 }
@@ -51,7 +56,7 @@ for (const [name, path, button] of cases) {
   });
 }
 test("complete account selects a flight and opens passenger forms without another profile popup", async ({ page }) => {
-  await account(page, "complete"); await page.goto("/flights?travelers=2&adults=1&children=1&infants=0");
+  await account(page, "complete"); await openServicePage(page, "/flights?travelers=2&adults=1&children=1&infants=0");
   await page.getByRole("button", { name: "انتخاب پرواز", exact: true }).click();
   const selection = page.getByRole("dialog"); await expect(selection).toContainText("چند نفر همراهت هستند");
   await selection.getByRole("button", { name: /ادامه و تکمیل اطلاعات مسافران/ }).click();
@@ -61,13 +66,13 @@ test("complete account selects a flight and opens passenger forms without anothe
 });
 test("direct passenger URLs are gated before rendering fields", async ({ page }) => {
   for (const path of ["/flights/flight-one/passengers?travelers=1", "/trains/passengers?legs=rail-one&adults=1&children=0&infants=0&infant_seats=0"]) {
-    await page.goto(path); await expect(page.getByRole("dialog", { name: "برای ادامه وارد حساب شوید" })).toBeVisible();
+    await openServicePage(page, path); await expect(page.getByRole("dialog", { name: "برای ادامه وارد حساب شوید" })).toBeVisible();
     await expect(page.locator('input[name^="first_name_"]')).toHaveCount(0); await expect(page.getByRole("button", { name: "تأیید و ثبت درخواست سفر" })).toHaveCount(0);
   }
 });
 
 test("checking a complete profile does not drop disabled passenger form values", async ({ page }) => {
-  await account(page, "complete"); await page.goto("/flights/flight-one/passengers?travelers=1");
+  await account(page, "complete"); await openServicePage(page, "/flights/flight-one/passengers?travelers=1");
   for (const [key, value] of Object.entries({ first_name: "مسافر", last_name: "آزمایشی", birth_date: "1990-01-01", document_number: "0012345679" })) await page.locator(`[name="${key}_0"]`).fill(value);
   await page.locator('[name="gender_0"]').selectOption("female"); await page.getByRole("checkbox").check();
   await page.route("**/api/flights/requests", route => {
@@ -79,7 +84,7 @@ test("checking a complete profile does not drop disabled passenger form values",
 });
 
 test("bus wizard rechecks expired sessions and retains the selected service", async ({ page }) => {
-  await account(page, "complete"); await page.goto("/buses?travelers=2");
+  await account(page, "complete"); await openServicePage(page, "/buses?travelers=2");
   await page.getByRole("button", { name: "انتخاب سرویس", exact: true }).click();
   await expect(page.getByRole("dialog")).toContainText("تعداد و ترکیب مسافران");
   await page.context().clearCookies();
@@ -90,7 +95,7 @@ test("bus wizard rechecks expired sessions and retains the selected service", as
   expect(new URL(next, page.url()).searchParams.get("returnTo")).toContain("service=bus-one");
 });
 test("login and registration navigation preserve the selected flight and profile return", async ({ page }) => {
-  await page.goto("/flights?travelers=2&adults=1&children=1&infants=0"); await page.getByRole("button", { name: "انتخاب پرواز", exact: true }).click();
+  await openServicePage(page, "/flights?travelers=2&adults=1&children=1&infants=0"); await page.getByRole("button", { name: "انتخاب پرواز", exact: true }).click();
   await page.getByRole("dialog").getByRole("link", { name: "ورود به حساب" }).click();
   const authNav = page.getByRole("navigation", { name: "حساب کاربری" });
   await authNav.getByRole("link", { name: "ساخت حساب" }).click(); await expect(page).toHaveURL(/register\?next=/);
@@ -102,12 +107,12 @@ test("login and registration navigation preserve the selected flight and profile
   await expect(page).toHaveURL(/\/flights\/flight-one\/passengers\?travelers=2/);
 });
 test("session expiration is rechecked instead of trusting an earlier visit", async ({ page }) => {
-  await account(page, "complete"); await page.goto("/flights"); await page.context().clearCookies();
+  await account(page, "complete"); await openServicePage(page, "/flights"); await page.context().clearCookies();
   await page.getByRole("button", { name: "انتخاب پرواز", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "برای ادامه وارد حساب شوید" })).toBeVisible();
 });
 test("network failure fails closed and retry recovers without duplicate actions", async ({ page }) => {
-  await page.goto("/flights");
+  await openServicePage(page, "/flights");
   await page.route("**/flights**", route => route.request().headers()["next-action"] ? route.abort() : route.continue());
   await page.getByRole("button", { name: "انتخاب پرواز", exact: true }).click();
   const error = page.getByRole("dialog", { name: "بررسی اطلاعات انجام نشد" }); await expect(error).toBeVisible();
@@ -115,7 +120,7 @@ test("network failure fails closed and retry recovers without duplicate actions"
   await expect(page.getByRole("dialog", { name: "برای ادامه وارد حساب شوید" })).toBeVisible();
 });
 test("profile read error does not allow selection and dialogs fit mobile with accessible controls", async ({ page }) => {
-  await account(page, "broken"); await page.goto("/flights"); await page.getByRole("button", { name: "انتخاب پرواز", exact: true }).click();
+  await account(page, "broken"); await openServicePage(page, "/flights"); await page.getByRole("button", { name: "انتخاب پرواز", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "بررسی اطلاعات انجام نشد" })).toBeVisible();
   await page.context().clearCookies(); await page.reload(); await page.setViewportSize({ width: 360, height: 800 });
   await page.getByRole("button", { name: "انتخاب پرواز", exact: true }).click();
@@ -125,7 +130,7 @@ test("profile read error does not allow selection and dialogs fit mobile with ac
 });
 
 test("selection inside a details modal is gated without closing public details", async ({ page }) => {
-  await page.goto("/flights"); await page.getByRole("button", { name: "جزئیات پرواز و شرایط پرداخت" }).click();
+  await openServicePage(page, "/flights"); await page.getByRole("button", { name: "جزئیات پرواز و شرایط پرداخت" }).click();
   await page.getByRole("button", { name: "انتخاب این پرواز" }).click();
   const gate = page.getByRole("dialog", { name: "برای ادامه وارد حساب شوید" }); await expect(gate).toBeVisible();
   await page.keyboard.press("Escape"); await expect(gate).not.toBeVisible();
@@ -133,7 +138,7 @@ test("selection inside a details modal is gated without closing public details",
 });
 
 test("duplicate selection clicks use a single eligibility request", async ({ page }) => {
-  await account(page, "complete"); await page.goto("/flights");
+  await account(page, "complete"); await openServicePage(page, "/flights");
   let checks = 0;
   await page.route("**/flights**", route => {
     if (route.request().headers()["next-action"]) checks++;
@@ -144,8 +149,8 @@ test("duplicate selection clicks use a single eligibility request", async ({ pag
 });
 
 test("dashboard travel requests are gated but support and direct profile checks are not bypassed", async ({ page }) => {
-  await account(page, "incomplete"); await page.goto("/dashboard/requests");
-  await page.getByText("ثبت درخواست سفر اقساطی یا پیام پشتیبانی", { exact: true }).click();
+  await account(page, "incomplete"); await openServicePage(page, "/dashboard/requests");
+  await page.getByText("ثبت درخواست سفر یا پیام پشتیبانی", { exact: true }).click();
   await page.getByLabel("موضوع", { exact: true }).fill("درخواست آزمایشی");
   await page.getByLabel("توضیحات", { exact: true }).fill("توضیحات آزمایشی");
   await page.getByRole("button", { name: "ثبت درخواست در پنل", exact: true }).click();
@@ -162,7 +167,7 @@ test("dashboard travel requests are gated but support and direct profile checks 
 });
 
 test("completing and saving the profile returns to the selected flight", async ({ page }) => {
-  await account(page, "incomplete"); await page.goto("/flights?travelers=2&adults=2&children=0&infants=0");
+  await account(page, "incomplete"); await openServicePage(page, "/flights?travelers=2&adults=2&children=0&infants=0");
   await page.getByRole("button", { name: "انتخاب پرواز", exact: true }).click();
   await page.getByRole("dialog").getByRole("link", { name: "تکمیل پروفایل" }).click();
   await expect(page).toHaveURL(/\/account\?returnTo=/);
