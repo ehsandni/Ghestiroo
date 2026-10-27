@@ -148,6 +148,41 @@ def test_combined_toman_child_without_bed_and_infant_remain_final(client):
         assert aggregate(parts(rate,'infant'))==[{'currency':'IRT','amount':'500000'}]
 
 
+@pytest.mark.parametrize('extra_flight,expected', [('143000000','143000000'), (None,'10000000'), (0,'0')])
+def test_combined_extra_flight_import_configuration_and_quote(client,extra_flight,expected):
+    combined_setup()
+    def change(s):
+        headers={c.value:c.column for c in s[1]}
+        s.cell(2,headers['flight extra'],extra_flight)
+    identifier,_=combined_preview(client,change=change);apply(client,identifier)
+    with SessionLocal() as db:
+        tour=db.get(Catalog,'tour');rate=tour.details['dated_rates'][0]
+        expected_parts=[{'currency':'EUR','amount':'600'},{'currency':'IRT','amount':expected}]
+        assert aggregate(parts(rate,'extra'))==expected_parts
+        from services.admin.dated_tours import configuration
+        option=configuration(db,tour)['hotels'][0]
+        assert next(c for c in option['categories'] if c['group']=='extra')['components']==expected_parts
+        result=quote(db,tour,{'departure_id':rate['departure_id'],'hotel_option_id':rate['external_id'],
+                            'travelers':2,'party':{'double':1,'extra':1},'installment_months':6})
+        assert result['components']==[{'currency':'EUR','amount':'1450'},
+                                      {'currency':'IRT','amount':str(10000000+int(expected))}]
+        # Toman EXTRA remains a final fare even when a separate flight was supplied.
+        assert aggregate(parts({**rate,'extra':'2000000 IRT'},'extra'))==[{'currency':'IRT','amount':'2000000'}]
+
+
+def test_extra_flight_rejects_invalid_and_foreign_domestic_fares(client):
+    from services.admin.dated_tours import validate
+    details=install(client)
+    with SessionLocal() as db:
+        details['dated_rates'][0]['flight_extra']='invalid'
+        with pytest.raises(HTTPException): validate(db,details)
+        details['dated_rates'][0]['flight_extra']='10 EUR'
+        details['scope']='domestic'
+        db.get(Catalog,'hotel').details={'scope':'domestic'}
+        details['dated_rates'][0].update(double='100 IRT',single='',child_bed='',extra='',child_no_bed='',infant='',flight_adult='',flight_child='')
+        with pytest.raises(HTTPException): validate(db,details)
+
+
 @pytest.mark.parametrize('mutation', ['missing_id','unknown_id','wrong_order','different_date','bad_room','missing_nights','bad_total','duplicate_price','formula','mismatched_merge'])
 def test_combined_invalid_package_never_partially_applies(client,mutation):
     combined_setup()

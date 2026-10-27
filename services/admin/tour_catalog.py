@@ -74,4 +74,5 @@ def configure(catalog, f):
                  ("double", "دوتخته؛ هر نفر", "money"), ("single", "یک‌تخته؛ هر نفر", "money"),
                  ("child_bed", "کودک با تخت", "money"), ("child_no_bed", "کودک بدون تخت؛ تومان نهایی", "money"),
                  ("infant", "نوزاد؛ نهایی", "money"), ("extra", "تخت اضافه؛ تومان نهایی", "money"),
-                 ("flight_adult", "پرواز بزرگسال", "money"), ("flight_child", "پرواز کودک؛ خالی یعنی پرواز بزرگسال", "money")]))
+                 ("flight_adult", "پرواز بزرگسال", "money"), ("flight_child", "پرواز کودک؛ خالی یعنی پرواز بزرگسال", "money"),
+                 ("flight_extra", "پرواز تخت اضافه؛ خالی یعنی پرواز بزرگسال", "money")]))

@@ -6,7 +6,7 @@ from fastapi import HTTPException
 from .models import Catalog
 from .finance import fail, INSTALLMENT_MONTHS
 from .exchange import deposit
-from .occupancy_pricing import money, parts, aggregate, GROUPS, basket
+from .occupancy_pricing import money, parts, aggregate, GROUPS, MONEY_KEYS, basket
 from .combined_tours import stays_for, identity, hotel_ids
 from .catalog_reads import related_records
 
@@ -71,7 +71,7 @@ def validate(db, details, published=False):
         if not row.get("room") or row.get("board") not in {"RO", "BB", "HB", "FB", "ALL", "UALL"}:
             fail("نوع اتاق و خدمات نرخ تاریخ‌دار را کامل کنید.")
         if money(row.get("double"), True)["amount"] == "0": fail("نرخ دوتخته مثبت باشد.")
-        for group in (*GROUPS, "flight_adult", "flight_child"):
+        for group in MONEY_KEYS:
             value = money(row.get(group))
             if details.get("scope") == "domestic" and value and value["currency"] != "IRT": fail("نرخ تور داخلی باید تومانی باشد.")
     if published and not seen: fail("حداقل یک نرخ تاریخ‌دار برای تور ثبت کنید.")
