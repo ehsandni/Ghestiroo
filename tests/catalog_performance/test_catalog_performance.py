@@ -3,6 +3,7 @@
 Run separately from suites which configure their own module-level database.
 """
 import os
+import json
 import tempfile
 from copy import deepcopy
 from pathlib import Path
@@ -122,6 +123,25 @@ def test_invalid_tariff_is_still_rejected(tariffs):
         measure(lambda db: configuration(db, db.get(Catalog, "tour")))
 
 
+def test_listing_view_keeps_prices_but_omits_raw_tariff_arrays(tariffs):
+    set_rows(300)
+    full, _ = measure(lambda db: public_catalog("tours", db=db))
+    listing, queries = measure(lambda db: public_catalog("tours", db=db, view="listing"))
+    details = listing["items"][0]["details"]
+    assert details["dated_starting_price"] == full["items"][0]["details"]["dated_starting_price"]
+    assert listing["fields"] == [field for field in full["fields"] if field["custom"]]
+    assert "dated_rates" not in details
+    assert len(json.dumps(listing)) < len(json.dumps(full)) / 10
+    assert queries <= 12
+    with SessionLocal() as db:
+        assert len(db.get(Catalog, "tour").details["dated_rates"]) == 300
+    client = TestClient(app)
+    try:
+        assert client.get("/internal/catalog/tours?view=unknown").status_code == 400
+    finally:
+        client.close()
+
+
 @pytest.mark.parametrize("service", ["tour", "hotel"])
 def test_search_metadata_never_calculates_or_returns_tariffs(tariffs, monkeypatch, service):
     set_rows(300)
@@ -163,5 +183,22 @@ def test_search_metadata_respects_hidden_fields_and_published_relations(tariffs)
             db.get(Catalog, "country").status = "draft"
         item = client.get("/internal/home-search/tour").json()["items"][0]
         assert item["destination"] == item["carrier"] == ""
+    finally:
+        client.close()
+
+
+def test_tour_search_metadata_deduplicates_identical_controls(tariffs):
+    with SessionLocal.begin() as db:
+        for index in range(300):
+            db.add(Catalog(id=f"duplicate-{index}", kind="tours", title=f"Tour {index}", status="published",
+                           details={"scope": "international", "origin": "City", "dated_rates": [{"private": "large tariff"}] * 50}))
+    client = TestClient(app)
+    try:
+        response = client.get("/internal/home-search/tour")
+        assert response.status_code == 200
+        # One fixture tour and one distinct combination shared by 300 tours.
+        assert len(response.json()["items"]) == 2
+        assert len(response.content) < 500
+        assert "large tariff" not in response.text
     finally:
         client.close()

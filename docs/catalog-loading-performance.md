@@ -32,6 +32,40 @@ the hotel inventory also builds linked dated tour configurations.
 - The complete admin search-control preview still loads all its controls
   intentionally, using the same lightweight metadata paths.
 
+## Further scaling and bounded loading
+
+- Tour listing requests opt into `view=listing`. The response retains computed
+  starting prices and public custom fields, while omitting raw dated tariffs,
+  hotel/transport option arrays and unused builtin field descriptions. Related
+  hotel names also use this view without transferring their room inventories.
+  Default catalog responses remain compatible with existing API consumers.
+- Home discovery starts the directory and only the selected inventory together.
+  It does not fetch tour article content for destination cards, and unsupported
+  international rail/domestic visa scopes return an empty result without I/O.
+- Destination joins, directory priorities, deduplication and minimum prices use
+  maps and sets. Directory resolution and grouping require approximately
+  O(offers + directory entries + region memberships), followed by group sorting,
+  instead of repeated full-array scans. Existing first-match CMS priorities,
+  mixed-currency boundaries and authoritative country publication are preserved.
+- Client search forms are split with `next/dynamic` inside a Client Component;
+  inactive forms are not loaded until their data is needed. Metadata requests
+  have a 12-second deadline, are cancelled on tab changes and expose a retry.
+- Tour search metadata deduplicates identical scalar option combinations in SQL.
+  Hotel rows retain multiplicity so displayed hotel destination counts are exact.
+
+Reproducible local benchmark against `b4d6c52`:
+
+```sh
+node scripts/benchmark-catalog-loading.mjs
+```
+
+With 3,000 offers and 300 destinations, median grouping time over three runs was
+1,950.22 ms before and 73.43 ms after (26.6x), with identical output asserted.
+In the 300-tariff SQL fixture, UTF-8 catalog response size was 44,108 bytes in
+the default view and 425 bytes in listing view, with equal starting prices and
+all stored tariff rows retained. Timings and ratios depend on inventory and
+hardware; neither result is a claim about deployed production performance.
+
 Validation, tariff contents, installment formulas, publication checks and
 purchase fingerprints remain in their existing paths. No schema, migration,
 account, upload, environment file or Docker volume changes are required.
@@ -58,9 +92,10 @@ pnpm build
 pnpm exec playwright test --config playwright.catalog-performance.config.ts
 ```
 
-The browser test uses a disposable backend with a deliberately blocked tour
-catalog. It verifies that the home page and tabs render before that request is
-released, and that failed control loading can be retried.
+The browser tests use a disposable backend with a deliberately blocked tour
+catalog. They verify real form rendering before inventory is released, retries,
+timeouts and tab cancellation. Operation-count tests guard grouping complexity
+without relying on flaky wall-clock thresholds.
 
 ## Deployment and limits
 

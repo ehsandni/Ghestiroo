@@ -30,11 +30,37 @@ const countryNames: Record<string, string> = { TR: "ترکیه", AE: "امارا
 
 export function buildTravelRegions(offers: DiscoveryOffer[], directory: TravelDirectory): TravelRegion[] {
   const groups = new Map<string, TravelRegion>();
+  const cityIds = new Map<string, number>(), cityNames = new Map<string, number>();
+  const configuredNames = new Map<string, number>(), configuredIds = new Map<string, number>();
+  const countryKeys = new Map<string, number>();
+  const regionRanks = new Map<string, number>(), countryRanks = new Map<string, number>(), cityRanks = new Map<string, number>();
+  const first = (map: Map<string, number>, key: string, index: number) => { if (!map.has(key)) map.set(key, index); };
+  directory.cities.forEach((city, index) => {
+    first(cityIds, city.id, index); first(cityNames, normalizePlace(city.name), index); first(cityRanks, city.name, index);
+  });
+  directory.regions.forEach((region, index) => {
+    first(regionRanks, region.id, index);
+    for (const city of region.cities) {
+      first(configuredNames, `${region.scope}:${normalizePlace(city)}`, index);
+      first(configuredIds, `${region.scope}:${city}`, index);
+    }
+  });
+  directory.countries.forEach((country, index) => {
+    first(countryRanks, country.name, index);
+    for (const key of [country.id, country.name, country.code]) if (key) first(countryKeys, normalizePlace(key), index);
+  });
+  const seenOffers = new Map<string, Set<string>>(), seenCities = new Map<string, Set<string>>();
   for (const offer of offers) {
-    const city = directory.cities.find(entry => offer.cityId && entry.id === offer.cityId || normalizePlace(entry.name) === normalizePlace(offer.city));
-    const configured = directory.regions.find(region => region.scope === offer.scope && region.cities.some(name => normalizePlace(name) === normalizePlace(offer.city) || name === offer.cityId));
+    const normalizedCity = normalizePlace(offer.city);
+    // Preserve the directory's first-match priority when a name and ID both
+    // match different entries, without scanning the directory for every offer.
+    const cityIndex = Math.min(cityNames.get(normalizedCity) ?? Infinity, offer.cityId ? cityIds.get(offer.cityId) ?? Infinity : Infinity);
+    const city = directory.cities[cityIndex];
+    const configuredIndex = Math.min(configuredNames.get(`${offer.scope}:${normalizedCity}`) ?? Infinity,
+      offer.cityId === undefined ? Infinity : configuredIds.get(`${offer.scope}:${offer.cityId}`) ?? Infinity);
+    const configured = directory.regions[configuredIndex];
     const countryValue = offer.country || city?.country || "";
-    const country = directory.countries.find(entry => [entry.id, entry.name, entry.code].some(value => value && normalizePlace(value) === normalizePlace(countryValue)));
+    const country = directory.countries[countryKeys.get(normalizePlace(countryValue)) ?? Infinity];
     // A draft/archived country must not reappear as an inferred country card
     // merely because an older, separately published service still names it.
     if (directory.authoritative && offer.scope === "international" && countryValue && !country) continue;
@@ -46,20 +72,23 @@ export function buildTravelRegions(offers: DiscoveryOffer[], directory: TravelDi
     const id = configured?.id || `${kind}:${normalizePlace(name)}`;
     const key = `${offer.scope}:${id}`;
     const group = groups.get(key) || { id, name, scope: offer.scope, kind, image: configured?.image || country?.image || city?.image || "", imageAlt: configured?.imageAlt || country?.imageAlt || city?.imageAlt || name, flagImage: country?.flagImage, summary: configured?.summary || city?.summary || "", body: configured?.body || city?.body || "", cities: [], offerIds: [] };
-    if (!group.offerIds.includes(offer.id)) group.offerIds.push(offer.id);
-    if (offer.city && !group.cities.includes(offer.city)) group.cities.push(offer.city);
+    const offerIds = seenOffers.get(key) || new Set<string>(), cityValues = seenCities.get(key) || new Set<string>();
+    if (!offerIds.has(offer.id)) { offerIds.add(offer.id); group.offerIds.push(offer.id); }
+    if (offer.city && !cityValues.has(offer.city)) { cityValues.add(offer.city); group.cities.push(offer.city); }
+    seenOffers.set(key, offerIds); seenCities.set(key, cityValues);
     if (!group.image && !country && !city && !configured) group.image = offer.image || "";
     groups.set(key, group);
   }
   const rank = (region: TravelRegion) => {
-    const configured = directory.regions.findIndex(item => item.id === region.id);
-    if (configured >= 0) return configured;
-    const country = directory.countries.findIndex(item => item.name === region.name);
-    if (country >= 0) return directory.regions.length + country;
-    const city = directory.cities.findIndex(item => item.name === region.name);
-    return city < 0 ? Number.MAX_SAFE_INTEGER : directory.regions.length + directory.countries.length + city;
+    const configured = regionRanks.get(region.id);
+    if (configured !== undefined) return configured;
+    const country = countryRanks.get(region.name);
+    if (country !== undefined) return directory.regions.length + country;
+    const city = cityRanks.get(region.name);
+    return city === undefined ? Number.MAX_SAFE_INTEGER : directory.regions.length + directory.countries.length + city;
   };
-  return [...groups.values()].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, "fa"));
+  const compareNames = new Intl.Collator("fa").compare;
+  return [...groups.values()].sort((a, b) => rank(a) - rank(b) || compareNames(a.name, b.name));
 }
 
 export function regionDisplayName(id: string, directory: TravelDirectory) {

@@ -61,6 +61,7 @@ export function filterHotels(hotels: Hotel[], filters: HotelFilters) {
   return result;
 }
 export function hotelDestinations(hotels: Pick<Hotel, "scope" | "city" | "province" | "country">[], scope: HotelScope, kind: "city" | "province" | "country") {
-  const names = [...new Set(hotels.filter(hotel => hotel.scope === scope).map(hotel => hotel[kind]).filter(Boolean))];
-  return names.sort((a, b) => a.localeCompare(b, "fa")).map(name => ({ name, value: `${kind}:${name}`, count: hotels.filter(hotel => hotel.scope === scope && hotel[kind] === name).length }));
+  const counts = new Map<string, number>();
+  for (const hotel of hotels) if (hotel.scope === scope && hotel[kind]) counts.set(hotel[kind], (counts.get(hotel[kind]) || 0) + 1);
+  return [...counts].sort(([a], [b]) => a.localeCompare(b, "fa")).map(([name, count]) => ({ name, value: `${kind}:${name}`, count }));
 }

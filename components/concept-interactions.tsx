@@ -1,29 +1,32 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { FormEvent, KeyboardEvent, ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { HomeVisualVariant } from "@/components/concept-home";
 import { PassengerCounter } from "./passenger-counter";
 import styles from "./concept-home.module.css";
 import { HomeSearchIcon } from "./home-search-icon";
-import { HomeSmartSearch } from "./home-smart-search";
 import { HomeServiceHero } from "./home-service-hero";
 import { busSearchHref } from "@/app/buses/model";
-import { HomeFlightSearch } from "./home-flight-search";
 import { defaultPassengers } from "@/lib/flight-passengers";
 import { emptyHomeFlightDraft, type HomeFlightDraft } from "@/lib/home-flight-search";
 import type { HomeServiceSearchData } from "@/lib/home-service-search";
-import { HomeTourSearch } from "./home-tour-search";
-import { HomeHotelSearch } from "./home-hotel-search";
-import { HomeTrainSearch } from "./home-train-search";
-import { VisaSearch } from "./visa-search";
 import { emptyVisaSearch } from "@/lib/visa-search";
-import { HomeBusSearch } from "./home-bus-search";
 import { HomeServiceResults } from "./home-service-results";
 import { HomeTransportPicks } from "./home-transport-picks";
 import { ManagedSearchBox, SearchItem, useManagedSearch } from "./managed-search";
 import { useHomeSearchData } from "./use-home-search-data";
+
+function SearchControlsLoading() { return <p role="status">در حال آماده‌سازی فرم جست‌وجو…</p>; }
+const HomeTourSearch = dynamic(() => import("./home-tour-search").then(module => module.HomeTourSearch), { loading: SearchControlsLoading });
+const HomeHotelSearch = dynamic(() => import("./home-hotel-search").then(module => module.HomeHotelSearch), { loading: SearchControlsLoading });
+const HomeFlightSearch = dynamic(() => import("./home-flight-search").then(module => module.HomeFlightSearch), { loading: SearchControlsLoading });
+const HomeTrainSearch = dynamic(() => import("./home-train-search").then(module => module.HomeTrainSearch), { loading: SearchControlsLoading });
+const HomeBusSearch = dynamic(() => import("./home-bus-search").then(module => module.HomeBusSearch), { loading: SearchControlsLoading });
+const VisaSearch = dynamic(() => import("./visa-search").then(module => module.VisaSearch), { loading: SearchControlsLoading });
+const HomeSmartSearch = dynamic(() => import("./home-smart-search").then(module => module.HomeSmartSearch), { loading: SearchControlsLoading });
 
 type ConceptEvent =
   | "theme_variant_viewed"

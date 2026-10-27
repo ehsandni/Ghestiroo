@@ -14,12 +14,16 @@ def register_home_search(app):
         if service not in {"tour", "hotel"}:
             raise HTTPException(404)
         kind = "tours" if service == "tour" else "hotels"
-        keys = ["scope", "origin", "destination", "airline", "country", "province", "city"]
+        keys = ["scope", "origin", "destination", "airline"] if service == "tour" else ["scope", "destination", "country", "province", "city"]
         # Project only scalar metadata: large dated_rates/room_offers JSON arrays
         # never cross the database connection or enter this response.
-        rows = db.execute(select(
+        query = select(
             *[Catalog.details[key].as_string().label(key) for key in keys],
-        ).where(Catalog.kind == kind, Catalog.status == "published")).mappings()
+        ).where(Catalog.kind == kind, Catalog.status == "published")
+        # Tour controls use unique values; unlike hotel counts, duplicate
+        # combinations do not contribute any information to these controls.
+        if service == "tour": query = query.distinct()
+        rows = db.execute(query).mappings()
         relations = db.execute(select(
             Catalog.id, Catalog.kind, Catalog.title,
             Catalog.details["country"].as_string().label("country"),
