@@ -77,6 +77,8 @@ async def lifespan(app):
             await expiry
 
 app=FastAPI(title="Ghestiroo administration",version="1.0.0",lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
+from .home_search import register_home_search
+register_home_search(app)
 app.mount("/admin/static",StaticFiles(directory=HERE/"static"),name="static")
 
 @app.middleware("http")
@@ -1043,9 +1045,10 @@ def customer_file(request:Request,file_id:str,db=Depends(session,scope="function
     return FileResponse(UPLOADS/item.path,filename=item.name,media_type=item.mime)
 
 @app.get("/internal/published/{kind}")
-def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="function")):
+def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="function"),view:str=""):
     from .flight_rules import flight_is_publishable
     if kind not in CATALOG or kind=="suppliers": raise HTTPException(404)
+    if view not in {"", "listing"}: raise HTTPException(400, "Invalid catalog view")
     query=select(Catalog).where(Catalog.kind==kind,Catalog.status=="published")
     if scope and scope not in SCOPES: fail("محدوده معتبر انتخاب کنید.")
     if transport and transport not in dict(TRANSPORTS): fail("نوع حمل‌ونقل معتبر انتخاب کنید.")
@@ -1055,12 +1058,18 @@ def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="f
     if kind=="tickets" and transport: query=query.where(Catalog.details["transport"].as_string()==transport)
     if kind=="destinations":
         query=query.where(Catalog.details["country"].as_string().in_(select(Catalog.id).where(Catalog.kind=="countries",Catalog.status=="published")))
-    items=db.scalars(query.order_by(Catalog.sort_order,Catalog.title))
+    items=list(db.scalars(query.order_by(Catalog.sort_order,Catalog.title)))
+    from .catalog_reads import related_records
+    _related = related_records(db, [item.details for item in items]) if kind == "tours" else []
     field_rows=definitions(db,kind)
     result=[]
     for i in items:
         if kind=="tickets" and not flight_is_publishable(i): continue
-        details=public_details(db,kind,i.details,field_rows)
+        source_details = i.details
+        if view == "listing":
+            omitted = {"dated_rates", "hotel_options", "transport_options"} if kind == "tours" else {"rates", "room_offers"} if kind == "hotels" else set()
+            source_details = {key: value for key, value in i.details.items() if key not in omitted}
+        details=public_details(db,kind,source_details,field_rows)
         if kind=="tickets" and i.details.get("transport")=="flight":
             from .flight_pricing import flight_plans
             details["installment_plans"]=flight_plans(i.details)
@@ -1083,12 +1092,13 @@ def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="f
     return result
 
 @app.get("/internal/catalog/{kind}")
-def public_catalog(kind:str,scope:str="",transport:str="",db=Depends(session,scope="function")):
-    items=published(kind,scope,transport,db)
+def public_catalog(kind:str,scope:str="",transport:str="",db=Depends(session,scope="function"),view:str=""):
+    items=published(kind,scope,transport,db,view=view)
     config=catalog_config(db,kind)
     rows=definitions(db,kind)
     private={row.key for row in rows if not row.public}
     fields=[{"key":field["key"],"label":field["label"],"type":field["type"],"options":field.get("options") or [],"custom":field.get("custom",False)} for field in config["fields"] if field["key"] not in private|{"internal_note","external_id","status","price_source"} and field["type"] not in {"file","files","repeat","relation","multirelation"}]
+    if view == "listing": fields = [field for field in fields if field["custom"]]
     result={"items":items,"fields":fields}
     if kind=="tickets":
         from .flight_pricing import default_flight_months

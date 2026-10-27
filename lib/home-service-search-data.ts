@@ -4,23 +4,58 @@ import { cache } from "react";
 import { flightToday, mapFlightOffers, parseFlightMonths } from "./flights";
 import { homeFlightRoutes } from "./home-flight-search";
 import { readPublicCatalog } from "./public-catalog";
-import { loadTours } from "@/app/tours/tour-data";
-import { loadHotels } from "@/app/hotels/hotel-data";
 import { readTrains } from "@/app/trains/train-data";
 import { readBuses } from "@/app/buses/data";
-import { homeHotelSearchData, homeTourSearchData } from "./home-stay-search";
+import { homeHotelSearchData, homeTourSearchData, type HomeHotelSearchCatalog, type HomeTourSearchItem } from "./home-stay-search";
 import type { HomeServiceSearchData } from "./home-service-search";
+import { homeServices, type HomeService } from "./home-discovery";
 
-export const loadHomeSearchData = cache(async (): Promise<HomeServiceSearchData> => {
-  const [catalog, tours, hotels, trains, buses, visa] = await Promise.all([
-    readPublicCatalog("tickets", "", "flight").catch(() => null), loadTours(), loadHotels({}), readTrains().catch(() => null), readBuses().catch(() => null), loadVisaSearch(),
-  ]);
+async function staySearch<T>(service: "tour" | "hotel"): Promise<T> {
+  const origin = process.env.ADMIN_API_ORIGIN;
+  if (!origin) throw new Error("CATALOG_UNAVAILABLE");
+  const response = await fetch(new URL(`/internal/home-search/${service}`, origin), {
+    cache: "no-store", signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error("CATALOG_UNAVAILABLE");
+  return response.json() as Promise<T>;
+}
+
+// Public home requests one service; tour/hotel controls only need scalar names.
+export const loadHomeServiceSearchData = cache(async (service: HomeService): Promise<Partial<HomeServiceSearchData>> => {
   const today = flightToday();
-  return {
-    visa,
-    flight: { routes: catalog ? homeFlightRoutes(mapFlightOffers(catalog, [], today)) : [], today, defaultMonths: parseFlightMonths(catalog?.flight_default_months), unavailable: catalog === null },
-    tour: homeTourSearchData(tours.items, today, tours.unavailable), hotel: homeHotelSearchData(hotels),
-    train: { catalog: trains ?? { offers: [], content: [], today, car_transport: false, default_months: 6 }, unavailable: !trains },
-    bus: { catalog: buses ?? { offers: [], content: [] }, today, unavailable: !buses },
-  };
+  switch (service) {
+    case "tour": {
+      const data = await staySearch<{ items: HomeTourSearchItem[]; today: string }>("tour");
+      return { tour: homeTourSearchData(data.items, data.today) };
+    }
+    case "hotel": return { hotel: homeHotelSearchData(await staySearch<HomeHotelSearchCatalog>("hotel")) };
+    case "flight": {
+      const catalog = await readPublicCatalog("tickets", "", "flight").catch(() => null);
+      return { flight: { routes: catalog ? homeFlightRoutes(mapFlightOffers(catalog, [], today)) : [], today,
+        defaultMonths: parseFlightMonths(catalog?.flight_default_months), unavailable: catalog === null } };
+    }
+    case "visa": return { visa: await loadVisaSearch() };
+    case "train": {
+      const catalog = await readTrains().catch(() => null);
+      return { train: { catalog: catalog ?? { offers: [], content: [], today, car_transport: false, default_months: 6 }, unavailable: !catalog } };
+    }
+    case "bus": {
+      const catalog = await readBuses().catch(() => null);
+      return { bus: { catalog: catalog ?? { offers: [], content: [] }, today, unavailable: !catalog } };
+    }
+  }
+});
+
+// The admin's complete control preview intentionally requests every control.
+export const loadHomeSearchData = cache(async (): Promise<HomeServiceSearchData> => {
+  const today = flightToday();
+  const data = await Promise.all(homeServices.map(service => loadHomeServiceSearchData(service).catch(reason => {
+    // The admin preview must still show its controls during an inventory outage.
+    // Public per-service requests keep their retryable 503 response.
+    if (service === "tour") return { tour: homeTourSearchData([], today, true) };
+    if (service === "hotel") return { hotel: homeHotelSearchData({ items: [], today, unavailable: true,
+      stay: { checkin: "", checkout: "", rooms: 1, guests: 2, nights: 1 } }) };
+    throw reason;
+  })));
+  return Object.assign({}, ...data) as HomeServiceSearchData;
 });
