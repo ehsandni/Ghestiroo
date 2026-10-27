@@ -19,12 +19,30 @@ const media = (value: unknown) => discoveryImage(value);
 const text = (value: unknown) => typeof value === "string" ? value : "";
 
 export async function loadHomeDiscovery(service: HomeService, scope: TravelScope, query: Record<string, string>, searched: boolean): Promise<HomeDiscovery> {
-  const directory = await loadTravelDirectory();
+  if (service === "train" && scope === "international" || service === "visa" && scope === "domestic") {
+    return { destinations: [], cards: [], total: 0, inventory: 0, page: 1, pages: 1 };
+  }
   let all: HomeOffer[] = [], matches: string[] = [], error = "";
   const q: Record<string, string> = { ...query, scope, type: scope };
+  // Start the directory and selected inventory together. No inactive service
+  // makes an upstream request, and Promise.all owns all rejection paths.
+  const [directory, tours, hotels, flights, trains, buses, visas] = await Promise.all([
+    loadTravelDirectory(),
+    service === "tour" ? loadTours({ includeContent: false }) : null,
+    service === "hotel" ? loadHotels(q) : null,
+    service === "flight" ? Promise.all([readPublicCatalog("tickets", "", "flight"), readPublicCatalog("airlines")]) : null,
+    service === "train" ? readTrains() : null,
+    service === "bus" ? readBuses() : null,
+    service === "visa" ? readPublicCatalog("visas") : null,
+  ]);
+  const countryById = new Map(directory.countries.map(country => [country.id, country]));
+  const countryByReference = new Map<string, typeof directory.countries[number]>();
+  for (const country of directory.countries) for (const key of [country.id, country.name]) {
+    if (!countryByReference.has(key)) countryByReference.set(key, country);
+  }
   const money = (value: number, currency: string) => homeMoney({ amount: value, currency });
   if (service === "tour") {
-    const data = await loadTours();
+    const data = tours!;
     if (data.unavailable) throw new Error("CATALOG_UNAVAILABLE");
     // Preview fixtures are never counted as live inventory on the home page.
     const items = data.preview ? [] : data.items.filter(item => item.scope === scope);
@@ -36,7 +54,7 @@ export async function loadHomeDiscovery(service: HomeService, scope: TravelScope
       amounts: item.nativePrice?.length ? item.nativePrice.map(p => ({ amount: Number(p.amount), currency: p.currency })) : amount(item.payment?.total, item.payment?.currency || "IRT"),
       ...(item.payment && !item.nativePrice?.length ? { down: money(item.payment.down, item.payment.currency), monthly: money(item.payment.monthly, item.payment.currency), months: 12 } : {}) }));
   } else if (service === "hotel") {
-    const data = await loadHotels(q);
+    const data = hotels!;
     if (data.unavailable) throw new Error("CATALOG_UNAVAILABLE");
     error = data.error || "";
     const filters = initialHotelFilters(q);
@@ -49,7 +67,8 @@ export async function loadHomeDiscovery(service: HomeService, scope: TravelScope
         amounts: amount(plan?.total, room?.currency || "IRT"), ...(plan ? { down: money(plan.down_payment, room!.currency), monthly: money(plan.monthly_installment, room!.currency), months: plan.months } : {}) };
     });
   } else if (service === "flight") {
-    const [tickets, carriers] = await Promise.all([readPublicCatalog("tickets", "", "flight"), readPublicCatalog("airlines")]);
+    const [tickets, carriers] = flights!;
+    const ticketById = new Map(tickets.items.map(record => [record.id, record]));
     const items = mapFlightOffers(tickets, carriers.items, flightToday()).filter(item => item.scope === scope);
     const filters = { ...defaultFlightFilters(scope), origin: q.origin || "", destination: q.destination || "", departure: q.departure || q.date || "", returnDate: q.return_date || "",
       months: parseFlightMonths(q.months, parseFlightMonths(tickets.flight_default_months)), passengers: parsePassengers(q) || defaultPassengers() };
@@ -58,15 +77,15 @@ export async function loadHomeDiscovery(service: HomeService, scope: TravelScope
     matches = found.map(item => item.id);
     const priced = new Map(found.map(item => [item.id, item]));
     all = items.map(original => {
-      const item = priced.get(original.id) || original, raw = tickets.items.find(record => record.id === item.id);
+      const item = priced.get(original.id) || original, raw = ticketById.get(item.id);
       return { id: item.id, title: item.title || `${item.origin} به ${item.destination}`, city: item.destination, scope: item.scope,
-        country: directory.countries.find(country => country.id === raw?.details.destination_country)?.name, province: text(raw?.details.destination_province),
+        country: countryById.get(text(raw?.details.destination_country))?.name, province: text(raw?.details.destination_province),
         image: item.image, cardImage: media(raw?.details.discovery_image), description: `${item.origin} ← ${item.destination} · ${item.outbound.airline} · ${item.outbound.date}`,
         href: `/flights?${new URLSearchParams({ ...q, origin: item.origin, destination: item.destination, departure: item.outbound.date, trip_type: item.tripType, results: "1" })}#flight-results-title`,
         amounts: amount(item.price, item.currency), down: money(item.downPayment, item.currency), monthly: money(item.monthly, item.currency), months: item.months };
     });
   } else if (service === "train") {
-    const data = await readTrains();
+    const data = trains!;
     const items = scope === "international" ? [] : data.offers.filter(item => !["closed", "sold_out"].includes(item.availability));
     const filters = trainFilters(q, data.default_months);
     error = searched ? trainError(filters, data.today) : "";
@@ -80,7 +99,7 @@ export async function loadHomeDiscovery(service: HomeService, scope: TravelScope
         amounts: amount(plan?.total, plan?.currency || "IRT"), ...(plan ? { down: money(plan.down_payment, plan.currency), monthly: money(plan.monthly_installment, plan.currency), months: plan.months } : {}) };
     });
   } else if (service === "bus") {
-    const data = await readBuses();
+    const data = buses!;
     const items = data.offers.filter(item => item.scope === scope && !["closed", "sold_out"].includes(item.availability));
     const filters = restoreFilters(q, items);
     // Browsing a destination does not require the complete route needed by a submitted bus search.
@@ -94,9 +113,9 @@ export async function loadHomeDiscovery(service: HomeService, scope: TravelScope
         amounts: amount(plan?.total, item.currency), ...(plan ? { down: money(plan.down_payment, item.currency), monthly: money(plan.monthly_installment, item.currency), months: plan.months } : {}) };
     });
   } else {
-    const data = await readPublicCatalog("visas");
+    const data = visas!;
     all = scope === "domestic" ? [] : data.items.map(item => {
-      const place = directory.countries.find(country => [country.id, country.name].includes(text(item.details.country)))?.name || text(item.details.country) || text(item.details.destination_text) || text(item.details.city);
+      const place = countryByReference.get(text(item.details.country))?.name || text(item.details.country) || text(item.details.destination_text) || text(item.details.city);
       return { id: item.id, title: item.title, city: place || "سایر مقصدها", country: place, scope: "international", image: media(item.details.image),
         href: `/dashboard/requests?${new URLSearchParams({ catalog_id: item.id, catalog_kind: "visas", title: item.title, service: "visa" })}#new-request`, description: text(item.details.processing), amounts: amount(item.price, item.currency) };
     });
@@ -104,9 +123,10 @@ export async function loadHomeDiscovery(service: HomeService, scope: TravelScope
   }
   const regions = buildTravelRegions(all, directory);
   const region = query.region ? regions.find(item => item.id === query.region && item.scope === scope) : undefined;
+  const regionIds = new Set(region?.offerIds || []);
   const byId = new Map(all.map(item => [item.id, item]));
   const ordered = searched ? [...new Set(matches)].flatMap(id => byId.has(id) ? [byId.get(id)!] : []) : all;
-  const found = error ? [] : ordered.filter(item => !query.region || region?.offerIds.includes(item.id));
+  const found = error ? [] : ordered.filter(item => !query.region || regionIds.has(item.id));
   const pages = Math.max(1, Math.ceil(found.length / 9)), page = Math.max(1, Math.min(pages, Math.floor(Number(query.page)) || 1));
-  return { destinations: homeDestinations(all, directory, scope), cards: searched ? found.slice((page - 1) * 9, page * 9) : [], total: found.length, inventory: all.length, page, pages, ...(error ? { error } : {}) };
+  return { destinations: homeDestinations(all, directory, scope, regions), cards: searched ? found.slice((page - 1) * 9, page * 9) : [], total: found.length, inventory: all.length, page, pages, ...(error ? { error } : {}) };
 }

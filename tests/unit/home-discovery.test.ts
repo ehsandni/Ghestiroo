@@ -5,19 +5,20 @@ import { toursPreview } from "@/lib/tours-preview";
 import type { Hotel } from "@/app/hotels/hotel-model";
 import type { BusOffer } from "@/app/buses/model";
 
-const mocks = vi.hoisted(() => ({ tours: vi.fn(), hotels: vi.fn(), trains: vi.fn(), buses: vi.fn(), catalog: vi.fn() }));
+const mocks = vi.hoisted(() => ({ tours: vi.fn(), hotels: vi.fn(), trains: vi.fn(), buses: vi.fn(), catalog: vi.fn(), directory: vi.fn() }));
 vi.mock("@/lib/public-catalog", () => ({ readPublicCatalog: mocks.catalog }));
 vi.mock("@/app/tours/tour-data", () => ({ loadTours: mocks.tours }));
 vi.mock("@/app/hotels/hotel-data", () => ({ loadHotels: mocks.hotels }));
 vi.mock("@/app/trains/train-data", () => ({ readTrains: mocks.trains }));
 vi.mock("@/app/buses/data", () => ({ readBuses: mocks.buses }));
-vi.mock("@/lib/travel-directory", () => ({ loadTravelDirectory: async () => ({ cities: [], countries: [], regions: [] }) }));
+vi.mock("@/lib/travel-directory", () => ({ loadTravelDirectory: mocks.directory }));
 import { loadHomeDiscovery } from "@/lib/home-discovery-data";
 import { GET } from "@/app/api/home/discovery/route";
 
 const items = toursPreview.map(item => ({ ...item, sample: false, departures: [{ date: "2030-01-10", returnDate: "2030-01-15", availability: "available", capacity: 3 }] }));
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.directory.mockResolvedValue({ cities: [], countries: [], regions: [] });
   mocks.tours.mockResolvedValue({ items, preview: false, unavailable: false });
   mocks.hotels.mockResolvedValue({ items: [], today: "2030-01-01", stay: { nights: 1, rooms: 1, guests: 2, checkin: "", checkout: "" } });
   mocks.trains.mockResolvedValue({ offers: [], today: "2030-01-01", default_months: 6 });
@@ -26,6 +27,25 @@ beforeEach(() => {
 });
 
 describe("home destination inventory", () => {
+  it("starts only the selected inventory before a slow directory finishes", async () => {
+    let release!: (value: typeof emptyTravelDirectory) => void;
+    mocks.directory.mockReturnValue(new Promise(resolve => { release = resolve; }));
+    const result = loadHomeDiscovery("tour", "international", {}, false);
+    expect(mocks.tours).toHaveBeenCalledExactlyOnceWith({ includeContent: false });
+    expect(mocks.hotels).not.toHaveBeenCalled();
+    expect(mocks.trains).not.toHaveBeenCalled();
+    expect(mocks.buses).not.toHaveBeenCalled();
+    release(emptyTravelDirectory);
+    expect((await result).inventory).toBeGreaterThan(0);
+  });
+
+  it("does not fetch inventory or the directory for unsupported service scopes", async () => {
+    await loadHomeDiscovery("train", "international", {}, false);
+    await loadHomeDiscovery("visa", "domestic", {}, false);
+    expect(mocks.directory).not.toHaveBeenCalled();
+    expect(mocks.trains).not.toHaveBeenCalled();
+    expect(mocks.catalog).not.toHaveBeenCalled();
+  });
   it("groups all published countries, preserves currency boundaries and ignores the other scope", () => {
     const base: HomeOffer = { id: "a", title: "A", city: "استانبول", country: "ترکیه", scope: "international", href: "/tours/a", amounts: [{ amount: 400, currency: "USD" }] };
     const groups = homeDestinations([base,

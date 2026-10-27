@@ -52,7 +52,7 @@ function TrustSymbol({ step }: { step: 1 | 2 | 3 }) {
   </svg>;
 }
 
-export function ConceptHome({ variant, preview = true, serviceSearch }: { variant: HomeVisualVariant; preview?: boolean; serviceSearch?: HomeServiceSearchData }) {
+export function ConceptHome({ variant, preview = true, serviceSearch, lazySearch = false }: { variant: HomeVisualVariant; preview?: boolean; serviceSearch?: HomeServiceSearchData; lazySearch?: boolean }) {
   const meta = variantMeta[variant];
   const alternate = variant === "premium-vibrant" ? "luxury-minimal" : "premium-vibrant";
 
@@ -98,7 +98,7 @@ export function ConceptHome({ variant, preview = true, serviceSearch }: { varian
         </section>
 
         <div className={`${styles.container} ${styles.searchWrap}`}><ConceptSearch variant={variant} /></div>
-        </> : <ConceptSearch variant={variant} showScopeSelector withHero serviceSearch={serviceSearch} beforeResults={<>{destinationSection}{trustRail}</>} />}
+        </> : <ConceptSearch variant={variant} showScopeSelector withHero serviceSearch={serviceSearch} lazySearch={lazySearch} beforeResults={<>{destinationSection}{trustRail}</>} />}
 
         {preview && <>{trustRail}{destinationSection}</>}
 

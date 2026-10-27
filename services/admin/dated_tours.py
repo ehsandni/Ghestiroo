@@ -8,6 +8,7 @@ from .finance import fail, INSTALLMENT_MONTHS
 from .exchange import deposit
 from .occupancy_pricing import money, parts, aggregate, GROUPS, basket
 from .combined_tours import stays_for, identity, hotel_ids
+from .catalog_reads import related_records
 
 
 def fixed_transport(db, tour, departure):
@@ -31,6 +32,7 @@ def fixed_transport(db, tour, departure):
 
 
 def validate(db, details, published=False):
+    _related = related_records(db, [details])
     seen = set()
     combinations = set()
     percent, interest = details.get("deposit_percent", 30), details.get("monthly_interest_percent", 6)
@@ -78,6 +80,7 @@ def validate(db, details, published=False):
 def configuration(db, tour):
     from .tour_rules import today
     from .catalog_fields import definitions, public_details
+    _related = related_records(db, [tour.details])
     validate(db, tour.details)
     details, departures, options = tour.details, [], []
     for row in details.get("departures", []):
