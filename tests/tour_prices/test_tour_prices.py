@@ -120,16 +120,32 @@ def test_combined_one_price_all_stays_and_idempotent_reimport(client,count):
         assert len(rates)==1 and rates[0]["external_id"]==rate["external_id"] and rates[0]["double"]=="900 EUR"
 
 
-def test_combined_foreign_child_without_bed_is_final_and_blank_is_unavailable(client):
+@pytest.mark.parametrize('child_flight,expected_flight', [('115000000','115000000'), (None,'10000000'), (0,'0')])
+def test_combined_foreign_child_without_bed_adds_child_flight_once(client,child_flight,expected_flight):
     combined_setup()
-    def change(s): s['J2']='€200';s['M2']=0;s['H2']=None
+    def change(s): s['J2']='€200';s['M2']=child_flight;s['H2']=None
     identifier,_=combined_preview(client,change=change);apply(client,identifier)
     with SessionLocal() as db:
         rate=db.get(Catalog,'tour').details['dated_rates'][0]
-        assert aggregate(parts(rate,'child_no_bed'))==[{'currency':'EUR','amount':'200'}]
-        assert aggregate(parts(rate,'child_bed'))==[{'currency':'EUR','amount':'400'},{'currency':'IRT','amount':'0'}]
+        expected=[{'currency':'EUR','amount':'200'},{'currency':'IRT','amount':expected_flight}]
+        assert aggregate(parts(rate,'child_no_bed'))==expected
+        assert aggregate(parts(rate,'child_bed'))==[{'currency':'EUR','amount':'400'},{'currency':'IRT','amount':expected_flight}]
         assert parts(rate,'single') is None
         assert aggregate(parts(rate,'extra'))==[{'currency':'EUR','amount':'600'},{'currency':'IRT','amount':'10000000'}]
+        from services.admin.dated_tours import configuration
+        option=configuration(db,db.get(Catalog,'tour'))['hotels'][0]
+        assert next(c for c in option['categories'] if c['group']=='child_no_bed')['components']==expected
+        result=quote(db,db.get(Catalog,'tour'),{'departure_id':rate['departure_id'],'hotel_option_id':rate['external_id'],'travelers':2,'party':{'double':1,'child_no_bed':1},'installment_months':6})
+        assert result['components']==[{'currency':'EUR','amount':'1050'},{'currency':'IRT','amount':str(10000000+int(expected_flight))}]
+
+
+def test_combined_toman_child_without_bed_and_infant_remain_final(client):
+    combined_setup()
+    identifier,_=combined_preview(client);apply(client,identifier)
+    with SessionLocal() as db:
+        rate=db.get(Catalog,'tour').details['dated_rates'][0]
+        assert aggregate(parts(rate,'child_no_bed'))==[{'currency':'IRT','amount':'2000000'}]
+        assert aggregate(parts(rate,'infant'))==[{'currency':'IRT','amount':'500000'}]
 
 
 @pytest.mark.parametrize('mutation', ['missing_id','unknown_id','wrong_order','different_date','bad_room','missing_nights','bad_total','duplicate_price','formula','mismatched_merge'])
