@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { catalogImage } from "@/lib/catalog-image";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { homeMoney, homeServiceNames, homeServicePaths, type HomeDiscovery, type HomeService } from "@/lib/home-discovery";
@@ -11,7 +12,7 @@ import { DestinationPhoto } from "./destination-photo";
 function Photo({ src, service }: { src?: string; service: HomeService }) {
   const [failed, setFailed] = useState(false);
   const fallback = `/images/home-hero/hero-${service === "tour" ? "tour-international" : service}.webp`;
-  return <Image src={!failed && src || fallback} onError={() => setFailed(true)} alt="" fill loading="lazy" unoptimized sizes="(max-width: 640px) 100vw, (max-width: 1000px) 48vw, 350px" />;
+  return <Image src={catalogImage(!failed && src || fallback,640)} onError={() => setFailed(true)} alt="" fill loading="lazy" unoptimized sizes="(max-width: 640px) 100vw, (max-width: 1000px) 48vw, 350px" />;
 }
 
 export function HomeServiceResults({ service, scope, search, onSearch }: {

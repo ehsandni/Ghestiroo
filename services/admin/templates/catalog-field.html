@@ -37,9 +37,9 @@
               </select>
             {% elif field.type in ['file','files'] %}
               {% if kind in ['countries','destinations'] and field.type=='file' %}
-              <span class="geo-upload" data-geo-upload data-original="{{ value if value and value.startswith(('https://','http://')) else '/admin/files/'+value if value else '' }}">
+              <span class="geo-upload" data-geo-upload data-original="{{ value if value and value.startswith(('https://','http://')) else '/admin/files/'+value+'?w=320' if value else '' }}">
                 <input type="file" name="{{ field.key }}" accept="image/png,image/jpeg,image/webp" data-upload-input>
-                <span class="geo-upload-preview" {% if not value %}hidden{% endif %}><img src="{{ value if value and value.startswith(('https://','http://')) else '/admin/files/'+value if value else '' }}" alt="پیش‌نمایش {{ field.label }}"><button type="button" class="button small danger" data-remove-image>پاک کردن عکس</button></span>
+                <span class="geo-upload-preview" {% if not value %}hidden{% endif %}><img src="{{ value if value and value.startswith(('https://','http://')) else '/admin/files/'+value+'?w=320' if value else '' }}" alt="پیش‌نمایش {{ field.label }}"><button type="button" class="button small danger" data-remove-image>پاک کردن عکس</button></span>
                 <input type="hidden" name="remove_{{ field.key }}" value="" data-remove-value><small>JPG، PNG، WebP · حداکثر ۸ مگابایت · ذخیره با فرمت WebP</small>
               </span>
               {% else %}
@@ -50,7 +50,7 @@
             {% endif %}
           </label>
         {% endif %}
-        {% if copy_source and field.type in ['file','files'] and value %}<div class="row-actions" aria-label="تصاویر کپی‌شده">{% for file_id in (value if field.type=='files' else [value]) %}<a href="{{ file_id if file_id.startswith(('https://','http://')) else '/admin/files/'+file_id }}" target="_blank" rel="noopener noreferrer"><img class="thumb" src="{{ file_id if file_id.startswith(('https://','http://')) else '/admin/files/'+file_id }}" alt="تصویر کپی‌شدهٔ {{ field.label }}"></a>{% endfor %}</div>{% endif %}
+        {% if copy_source and field.type in ['file','files'] and value %}<div class="row-actions" aria-label="تصاویر کپی‌شده">{% for file_id in (value if field.type=='files' else [value]) %}<a href="{{ file_id if file_id.startswith(('https://','http://')) else '/admin/files/'+file_id }}" target="_blank" rel="noopener noreferrer"><img class="thumb" loading="lazy" decoding="async" src="{{ file_id if file_id.startswith(('https://','http://')) else '/admin/files/'+file_id+'?w=96' }}" alt="تصویر کپی‌شدهٔ {{ field.label }}"></a>{% endfor %}</div>{% endif %}
         {% if kind=='tickets' and field.key=='title' %}
         <label class="checkbox"><input type="checkbox" data-manual-title {% if values.get('title_mode')=='manual' %}checked{% endif %}>ویرایش دستی عنوان</label>
         <input type="hidden" name="title_mode" value="{{ values.get('title_mode','auto') }}">

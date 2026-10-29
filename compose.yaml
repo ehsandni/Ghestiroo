@@ -35,6 +35,7 @@ services:
       <<: *database-environment
       ADMIN_REQUIRE_POSTGRES: "true"
       ADMIN_AUTO_MIGRATE: "false"
+      ADMIN_WORKERS: ${ADMIN_WORKERS:-1}
       ADMIN_DATA_DIR: /app/data/admin
       WEBSITE_PROFILE_DIR: /website-data/account-profiles
       ADMIN_BOOTSTRAP_USER: ${ADMIN_BOOTSTRAP_USER:-Admin}

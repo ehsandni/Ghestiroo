@@ -33,7 +33,7 @@ document.querySelectorAll('[data-travel-editor]').forEach(form => {
     catch { return 'زمان نامعتبر'; }
   };
   const rows = name => { try { const result = JSON.parse(value(name) || '[]'); return Array.isArray(result) ? result : []; } catch { return []; } };
-  const mediaUrl = id => /^[a-zA-Z0-9-]{1,80}$/.test(id || '') ? `/admin/files/${id}` : '';
+  const mediaUrl = id => /^[a-zA-Z0-9-]{1,80}$/.test(id || '') ? `/admin/files/${id}?w=96` : '';
   const savedImage = form.querySelector('[data-field="image"] a')?.getAttribute('href') || '';
   let uploadUrl = '', uploadRevision = 0, quoteState = null, quotePending = false, timer, request, revision = 0;
   function setImage(root, key, src, alt = '') {

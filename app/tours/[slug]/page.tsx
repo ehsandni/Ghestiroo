@@ -17,7 +17,7 @@ export default async function TourDetailsPage({ params, searchParams }: {
 }) {
   const { slug } = await params;
   if (!/^[a-zA-Z0-9_-]{1,100}$/.test(slug)) notFound();
-  const [catalog, result, initial] = await Promise.all([loadTours(), loadTourConfiguration(slug), searchParams]);
+  const [catalog, result, initial] = await Promise.all([loadTours({ recordId: slug, includeContent: false }), loadTourConfiguration(slug), searchParams]);
   const tour = catalog.items.find(item => item.id === slug);
   if (!tour) {
     if (catalog.unavailable) return <section className={styles.page}><div className={styles.container}><h1>اطلاعات تور موقتاً در دسترس نیست</h1><p>لطفاً کمی بعد دوباره تلاش کن.</p><Link href="/tours">بازگشت به تورها</Link></div></section>;

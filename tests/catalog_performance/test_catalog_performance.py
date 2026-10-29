@@ -202,3 +202,121 @@ def test_tour_search_metadata_deduplicates_identical_controls(tariffs):
         assert "large tariff" not in response.text
     finally:
         client.close()
+
+
+def test_selected_quote_preserves_full_quote_and_rejects_other_invalid_rates(tariffs, monkeypatch):
+    import services.admin.dated_tours as dated
+    from fastapi import HTTPException
+    set_rows(300)
+    selection = dict(departure_id='D1', hotel_option_id='R299', travelers=1,
+                     party={'double':1,'single':0,'extra':0,'child_bed':0,'child_no_bed':0,'infant':0})
+    with SessionLocal() as db:
+        optimized = dated.quote(db, db.get(Catalog,'tour'), selection, settle=True)
+    original = dated.configuration
+    with monkeypatch.context() as patch:
+        patch.setattr(dated, 'configuration', lambda db, tour, **kwargs: original(db,tour))
+        with SessionLocal() as db:
+            full = dated.quote(db, db.get(Catalog,'tour'), selection, settle=True)
+    assert optimized == full
+    with SessionLocal.begin() as db:
+        tour=db.get(Catalog,'tour');details=deepcopy(tour.details)
+        details['dated_rates'][0]['double']='-10 EUR';tour.details=details
+    with SessionLocal() as db, pytest.raises(HTTPException):
+        dated.quote(db,db.get(Catalog,'tour'),selection,settle=True)
+
+
+def test_public_media_renditions_authorization_cache_and_projection(tariffs, monkeypatch):
+    import io
+    from PIL import Image
+    from services.admin.models import ManagedFile
+    from services.admin.storage import UPLOADS
+    photo='a'*32; private='b'*32
+    raw=io.BytesIO();Image.new('RGB',(1800,1200),'#246aaf').save(raw,'WEBP',quality=88)
+    (UPLOADS/'public.webp').write_bytes(raw.getvalue())
+    (UPLOADS/'private.pdf').write_bytes(b'%PDF-1.4 private document')
+    with SessionLocal.begin() as db:
+        db.add_all([ManagedFile(id=photo,name='Photo',path='public.webp',mime='image/webp',size=len(raw.getvalue()),private=False),
+                    ManagedFile(id=private,name='Document',path='private.pdf',mime='application/pdf',size=25,private=True)])
+        hotel=db.get(Catalog,'hotel');hotel.details={**hotel.details,'gallery':[photo,private]}
+    loads=[]
+    def loaded(record,context): loads.append(record.id)
+    event.listen(Catalog,'load',loaded)
+    try:
+        client=TestClient(app)
+        image=client.get(f'/internal/public-files/{photo}?w=320')
+        assert image.status_code==200,image.text
+        assert Image.open(io.BytesIO(image.content)).size==(320,213)
+        assert len(image.content)<len(raw.getvalue())
+        assert image.headers['cache-control']=='public, max-age=300, must-revalidate'
+        tag=image.headers['etag']
+        again=client.get(f'/internal/public-files/{photo}?w=320',headers={'If-None-Match':tag})
+        assert again.status_code==304 and not again.content
+        assert client.get(f'/internal/public-files/{photo}?w=111').status_code==400
+        assert client.get(f'/internal/public-files/{private}?w=320').status_code==404
+        assert not loads,'Image authorization must not deserialize catalog ORM objects'
+    finally:
+        event.remove(Catalog,'load',loaded)
+    assert (UPLOADS/'public.webp').read_bytes()==raw.getvalue()
+    with SessionLocal.begin() as db:db.get(Catalog,'hotel').status='draft'
+    assert client.get(f'/internal/public-files/{photo}?w=320',headers={'If-None-Match':tag}).status_code==404
+    with SessionLocal.begin() as db:
+        db.add(Catalog(id='new-owner',kind='hotels',title='New owner',status='published',details={'image':photo}))
+    assert client.get(f'/internal/public-files/{photo}?w=320').status_code==200
+    with SessionLocal.begin() as db:db.get(ManagedFile,photo).private=True
+    assert client.get(f'/internal/public-files/{photo}?w=320',headers={'If-None-Match':tag}).status_code==404
+    with SessionLocal.begin() as db:
+        db.get(ManagedFile,photo).private=False
+        db.get(Catalog,'new-owner').details={'gallery':[photo+'-different-file']}
+    assert client.get(f'/internal/public-files/{photo}?w=320').status_code==404
+    client.close()
+
+
+def test_admin_private_documents_remain_uncached_and_audited(tariffs, monkeypatch):
+    from types import SimpleNamespace
+    import services.admin.app as app_module
+    from services.admin.models import ManagedFile
+    from services.admin.storage import UPLOADS
+    private='c'*32
+    (UPLOADS/'proof.pdf').write_bytes(b'%PDF-1.4 PRIVATE')
+    with SessionLocal.begin() as db:
+        db.add(ManagedFile(id=private,name='proof.pdf',path='proof.pdf',mime='application/pdf',size=16,private=True))
+    events=[]
+    monkeypatch.setattr(app_module,'require',lambda *args:SimpleNamespace(username='test',role='operations'))
+    monkeypatch.setattr(app_module,'audit',lambda *args:events.append(args[2]))
+    client=TestClient(app_module.app,follow_redirects=False)
+    try:
+        response=client.get(f'/admin/files/{private}?w=96',headers={'If-None-Match':'*'})
+        assert response.status_code==200
+        assert response.content==b'%PDF-1.4 PRIVATE'
+        assert response.headers['cache-control']=='no-store'
+        assert 'attachment' in response.headers['content-disposition']
+        assert events==['file.downloaded']
+    finally:client.close()
+
+
+def test_detail_reads_only_requested_tour_and_related_published_hotels(tariffs,monkeypatch):
+    import services.admin.dated_tours as dated
+    set_rows(5)
+    with SessionLocal.begin() as db:
+        db.add(Catalog(id='other-tour',kind='tours',title='Unrelated',status='published',details={'scope':'international','price_mode':'dated'}))
+        db.add(Catalog(id='other-hotel',kind='hotels',title='Unrelated',status='published',details={'scope':'international'}))
+    original=dated.configuration
+    called=[]
+    def selected(db,tour,**kwargs):
+        called.append(tour.id)
+        assert tour.id=='tour','Detail must never price an unrelated tour'
+        return original(db,tour,**kwargs)
+    monkeypatch.setattr(dated,'configuration',selected)
+    client=TestClient(app)
+    try:
+        response=client.get('/internal/catalog/tours?view=listing&record_id=tour')
+        assert response.status_code==200
+        assert [i['id'] for i in response.json()['items']]==['tour']
+        assert called==['tour']
+        assert [i['id'] for i in client.get('/internal/catalog/hotels?view=listing&related_to=tour').json()['items']]==['hotel']
+        with SessionLocal.begin() as db:db.get(Catalog,'hotel').status='draft'
+        assert client.get('/internal/catalog/hotels?view=listing&related_to=tour').json()['items']==[]
+        with SessionLocal.begin() as db:db.get(Catalog,'tour').status='draft'
+        assert client.get('/internal/catalog/tours?record_id=tour').json()['items']==[]
+        assert client.get('/internal/catalog/hotels?related_to=tour').json()['items']==[]
+    finally:client.close()
