@@ -51,4 +51,8 @@ export function monthDates(year: number, month: number, kind: CalendarKind): Dat
   const offset = kind === "persian" ? (first.getUTCDay() + 1) % 7 : first.getUTCDay();
   return Array.from({ length: 42 }, (_, index) => new Date(first.getTime() + (index - offset) * DAY_MS));
 }
+export function storedISODate(value: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  return match ? calendarToDate({ year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) }, "gregorian") : null;
+}
 export const MIN_BIRTH_DATE = calendarToDate({ year: 1200, month: 1, day: 1 }, "persian")!;

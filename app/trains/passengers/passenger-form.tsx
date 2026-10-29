@@ -1,4 +1,5 @@
 "use client";
+import { PassengerDateField } from "@/components/passenger-date-field";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PaymentModeChoice, type PaymentMode } from "@/components/payment-mode-choice";
@@ -371,18 +372,7 @@ export function TrainPassengerForm({
                             }
                           />
                         </label>
-                        <label>
-                          انقضای گذرنامه
-                          <input
-                            required
-                            type="date"
-                            min={offers[offers.length - 1].arrival_date}
-                            value={person.expiry}
-                            onChange={(e) =>
-                              update(index, { expiry: e.target.value })
-                            }
-                          />
-                        </label>
+                        <PassengerDateField name={`expiry_${index}`} id={`train-expiry-${index}`} expiry value={person.expiry} min={offers[offers.length - 1].arrival_date} onChange={expiry => update(index, { expiry })} />
                       </>
                     )}
                   </div>

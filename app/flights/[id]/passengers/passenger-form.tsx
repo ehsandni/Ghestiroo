@@ -1,4 +1,5 @@
 "use client";
+import { PassengerDateField } from "@/components/passenger-date-field";
 import { PaymentEstimate } from "@/components/payment-choice";
 
 import Link from "next/link";
@@ -85,11 +86,11 @@ export function PassengerForm({ offer, group, today }: { offer: FlightOffer; gro
             <label>نام<input name={`first_name_${index}`} required maxLength={100} autoComplete="off" /></label>
             <label>نام خانوادگی<input name={`last_name_${index}`} required maxLength={100} autoComplete="off" /></label>
             <label>جنسیت<select name={`gender_${index}`} required defaultValue=""><option value="" disabled>انتخاب کن</option><option value="male">مرد</option><option value="female">زن</option></select></label>
-            <label>تاریخ تولد (میلادی)<input name={`birth_date_${index}`} type="date" required min="1900-01-01" max={today} /></label>
+            <PassengerDateField name={`birth_date_${index}`} id={`flight-birth-${index}`} disabled={busy || checking} />
             <label>ملیت (کد کشور)<input name={`nationality_${index}`} defaultValue="IR" required minLength={2} maxLength={2} pattern="[A-Za-z]{2}" dir="ltr" title="کد دوحرفی کشور؛ برای ایران IR" onChange={event => { if (event.target.value.toUpperCase() !== "IR") setPassport(current => current.map((value, i) => i === index ? true : value)); }} /><small>برای ایران IR؛ مطابق کشور صادرکنندهٔ مدرک.</small></label>
             <label>مدرک شناسایی<select name={`document_type_${index}`} value={passport[index] ? "passport" : "national_id"} onChange={event => setPassport(current => current.map((value, i) => i === index ? event.target.value === "passport" : value))}>{!foreign && <option value="national_id">کد ملی ایران</option>}<option value="passport">گذرنامه</option></select></label>
             <label>{passport[index] ? "شماره گذرنامه" : "کد ملی"}<input name={`document_number_${index}`} key={String(passport[index])} required maxLength={passport[index] ? 20 : 10} minLength={passport[index] ? 5 : 10} pattern={passport[index] ? "[A-Za-z0-9]{5,20}" : "[0-9۰-۹٠-٩]{10}"} inputMode={passport[index] ? "text" : "numeric"} dir="ltr" autoComplete="off" onInput={event => { event.currentTarget.value = digits(event.currentTarget.value).toUpperCase(); }} /></label>
-            {passport[index] && <><label>تاریخ انقضای گذرنامه (میلادی)<input name={`expiry_${index}`} type="date" required min={offer.inbound ? offer.inbound.arrivalDate || offer.inbound.date : offer.outbound.arrivalDate || offer.outbound.date} /></label><label>نام لاتین مطابق گذرنامه<input name={`latin_first_name_${index}`} required maxLength={100} dir="ltr" autoComplete="off" /></label><label>نام خانوادگی لاتین مطابق گذرنامه<input name={`latin_last_name_${index}`} required maxLength={100} dir="ltr" autoComplete="off" /></label></>}
+            {passport[index] && <><PassengerDateField name={`expiry_${index}`} id={`flight-expiry-${index}`} expiry disabled={busy || checking} min={offer.inbound ? offer.inbound.arrivalDate || offer.inbound.date : offer.outbound.arrivalDate || offer.outbound.date} /><label>نام لاتین مطابق گذرنامه<input name={`latin_first_name_${index}`} required maxLength={100} dir="ltr" autoComplete="off" /></label><label>نام خانوادگی لاتین مطابق گذرنامه<input name={`latin_last_name_${index}`} required maxLength={100} dir="ltr" autoComplete="off" /></label></>}
           </div>
         </fieldset>)}
         <label className={styles.consent}><input key={`${offer.version}-${offer.months}`} type="checkbox" required />صحت مشخصات مسافران و شرایط این پرواز را تأیید می‌کنم.</label>
