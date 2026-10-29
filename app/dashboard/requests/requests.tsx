@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { readFinanceResponse, validateFinanceFiles } from "@/lib/finance-response";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { PassengerDetails } from "./passenger-details";
 import { usePurchaseGuard } from "@/components/purchase-guard";
@@ -38,7 +39,7 @@ export function FinanceRequests({ view = "all" }: { view?: FinanceView }) {
     const controller = new AbortController(); refreshController.current = controller;
     try {
       const response = await fetch("/api/finance/cases", { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30_000)]) });
-      const result = await response.json();
+      const result = await readFinanceResponse<Data & { detail?: string }>(response);
       if (response.status === 401) { if (!controller.signal.aborted) clearPrivateView(); return; }
       if (!response.ok) throw new Error(typeof result.detail === "string" ? result.detail : "دریافت اطلاعات انجام نشد.");
       if (!controller.signal.aborted) { setData(result); setSessionRequired(false); if (!quiet || privateSessionLost.current) setError(""); privateSessionLost.current = false; }
@@ -65,8 +66,9 @@ export function FinanceRequests({ view = "all" }: { view?: FinanceView }) {
     inFlight.current = true; setBusy(true); setError(""); setMessage("");
     try {
       if (action === "gateway") { attempts.current[id] ||= createSubmissionKey(); body.set("submission_key", attempts.current[id]); }
+      validateFinanceFiles(body);
       const response = await fetch(`/api/finance/cases/${id}/${action}`, { method: "POST", body, signal: AbortSignal.timeout(30_000) });
-      const result = await response.json();
+      const result = await readFinanceResponse<{detail?:string;code?:string;redirect_url:string}>(response);
       if (response.status === 401) { refreshController.current?.abort(); clearPrivateView(); show({ status: "unauthenticated" }); }
       else if (result.code === "PROFILE_REQUIRED") show({ status: "incomplete", missing: [] });
       if (!response.ok) {
