@@ -16,6 +16,29 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 const context = (path: string) => ({ params: Promise.resolve({ path: path.split("/") }) });
 
+it("keeps authentication failures JSON instead of a Next HTML error page", async () => {
+  mocks.user.mockRejectedValue(new Error("private database failure"));
+  const response = await GET(new Request("https://ghestiroo.test/api/finance/cases"), context("cases"));
+  expect(response.status).toBe(503);
+  expect(await response.json()).not.toHaveProperty("stack");
+});
+
+it("normalizes HTML upstream errors and never follows redirects", async () => {
+  mocks.fetch.mockResolvedValue(new Response("<html>Internal failure</html>", {status:502,headers:{"Content-Type":"text/html"}}));
+  const response = await GET(new Request("https://ghestiroo.test/api/finance/cases"), context("cases"));
+  expect(response.status).toBe(502);
+  expect(response.headers.get("content-type")).toContain("application/json");
+  expect((await response.json()).detail).not.toContain("<html>");
+  expect(mocks.fetch.mock.calls[0][1].redirect).toBe("manual");
+});
+
+it("preserves protected document downloads", async () => {
+  mocks.fetch.mockResolvedValue(new Response("%PDF-test", {headers:{"Content-Type":"application/pdf","Content-Disposition":"attachment; filename=ticket.pdf"}}));
+  const response = await GET(new Request("https://ghestiroo.test/api/finance/x"), context(`files/${"a".repeat(32)}`));
+  expect(response.headers.get("content-type")).toBe("application/pdf");
+  expect(await response.text()).toBe("%PDF-test");
+});
+
 it("blocks an incomplete travel request but permits support without a purchase", async () => {
   mocks.profile.mockResolvedValue({ address: "", postalCode: "", birthDate: "", gender: "", nationalId: "" });
   const request = (kind: string) => new Request("https://ghestiroo.test/api/finance/requests", { method: "POST", headers: { Origin: "https://ghestiroo.test", "Content-Type": "application/x-www-form-urlencoded" }, body: `kind=${kind}` });

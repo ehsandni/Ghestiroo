@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { readFinanceResponse, validateFinanceFiles } from "@/lib/finance-response";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { PurchaseDetails } from "@/components/purchase-details";
@@ -21,7 +22,7 @@ export function JourneyCheckout({ requestId, pageStep }: { requestId: string; pa
     const current=++sequence.current;
     try {
       const response=await fetch("/api/finance/cases",{cache:"no-store",signal:AbortSignal.timeout(30_000)});
-      const result=await response.json();
+      const result=await readFinanceResponse<{cases:FinanceCase[];detail?:string}>(response);
       if(current!==sequence.current)return;
       if(response.status===401){setItem(null);setSessionLost(true);throw Error("نشست شما پایان یافته است؛ دوباره وارد حساب شوید.");}
       if(!response.ok)throw Error(result.detail||"دریافت وضعیت خرید انجام نشد.");
@@ -52,8 +53,9 @@ export function JourneyCheckout({ requestId, pageStep }: { requestId: string; pa
     if(action==="gateway"){attempt.current ||= createSubmissionKey();body.set("submission_key",attempt.current);}
     inFlight.current=true;setBusy(true);setError("");sequence.current++;
     try{
+      validateFinanceFiles(body);
       const response=await fetch(`/api/finance/cases/${id}/${action}`,{method:"POST",body,signal:AbortSignal.timeout(30_000)});
-      const result=await response.json();
+      const result=await readFinanceResponse<{detail?:string;redirect_url:string}>(response);
       if(response.status===401){setItem(null);setSessionLost(true);}
       if(!response.ok){if(action==="gateway"&&response.status===409)attempt.current="";throw Error(result.detail||"ثبت اطلاعات انجام نشد.");}
       if(action==="gateway"){
