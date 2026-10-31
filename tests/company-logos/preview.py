@@ -20,6 +20,11 @@ with tempfile.TemporaryDirectory(prefix="ghestiroo-company-logos-", ignore_clean
     from PIL import Image
     initialize()
     with SessionLocal.begin() as db:
+        db.add_all([
+            Catalog(id='logo-country-ir', kind='countries', title='ایران', status='published', sort_order=1, details={'flag':'IR'}),
+            Catalog(id='logo-city-tehran', kind='destinations', title='تهران', status='published', sort_order=1, details={'country':'logo-country-ir','airport':'THR'}),
+            Catalog(id='logo-city-shiraz', kind='destinations', title='شیراز', status='published', sort_order=2, details={'country':'logo-country-ir','airport':'SYZ'}),
+        ])
         rail = runpy.run_path(str(ROOT / "tests/trains/fixtures.py"))["seed"](db)
         buses = runpy.run_path(str(ROOT / "tests/buses/fixtures.py"))["seed"](db)
         flight = Catalog(id="logo-flight-company", kind="airlines", title="هواپیمایی لوگو", status="published", details={"transport":"flight"})

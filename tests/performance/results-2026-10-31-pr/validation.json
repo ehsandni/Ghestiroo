@@ -1,0 +1,45 @@
+{
+  "date": "2026-10-31",
+  "pull_request": "https://github.com/ehsandni/Ghestiroo/pull/125",
+  "target": "develop",
+  "production_changed": false,
+  "main_changed": false,
+  "capacity_500_certified": false,
+  "local_runtime": {"node": "24.22.1", "pnpm": "11.25.0", "python": "3.13", "postgres": "17"},
+  "local_results": {
+    "frontend_unit": {"passed": 604},
+    "catalog_read_security_and_image_regressions": {"passed": 23},
+    "tour_price_regressions": {"passed": 101},
+    "admin_sqlite": {"passed": 221, "skipped": 1},
+    "checkout_sqlite": {"passed": 41, "skipped": 2},
+    "admin_postgresql": {"passed": 222},
+    "checkout_postgresql": {"passed": 43},
+    "cache_and_image_authorization_postgresql": {"passed": 3},
+    "train_service": {"passed": 63},
+    "bus_service": {"passed": 44},
+    "hotel_service": {"passed": 18},
+    "hotel_import": {"passed": 33},
+    "service_unittest": {"passed": 4},
+    "responsive_home_browser": {"passed": 4},
+    "catalog_editor_browser": {"passed": 8},
+    "company_logo_browser": {"passed": 3},
+    "typescript": "passed",
+    "production_webpack_build": "passed",
+    "production_npm_audit": "No known vulnerabilities found",
+    "production_python_audit": "No known vulnerabilities found"
+  },
+  "regressions_fixed_during_validation": [
+    "Copying or saving a legacy dated tour no longer injects an absent optional flight_extra key; absent, blank and explicit values are tested.",
+    "Catalog browser tests use current city selects and visible enhanced date, time and money controls.",
+    "Company-logo tests inspect result cards and correctly intercept resized media requests."
+  ],
+  "github_actions": {
+    "status": "blocked_before_job_start",
+    "observed_develop_run": "https://github.com/ehsandni/Ghestiroo/actions/runs/41190458060",
+    "observed_performance_run": "https://github.com/ehsandni/Ghestiroo/actions/runs/41190457806",
+    "reason": "GitHub reported failed recent account payments or a spending-limit restriction; no job steps ran.",
+    "local_checks_are_not_a_github_ci_pass": true
+  },
+  "isolation": "All database/browser fixtures were disposable local instances. Temporary PostgreSQL containers were removed after testing. No real customer or production data was changed.",
+  "not_run_locally": ["The entire hosted CI browser matrix", "A new isolated Compose image-build smoke run", "A new load test against production"]
+}

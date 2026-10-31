@@ -1,4 +1,41 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+// Exercise the visible controls; submitted money/date/time values are hidden
+// by the existing catalog enhancements, and city fields are selects.
+async function setField(page: Page, input: Locator, value: string) {
+  const section = input.locator('xpath=ancestor::details[1]');
+  if (await section.count() && !await section.evaluate(el => (el as HTMLDetailsElement).open))
+    await section.locator('summary').first().click();
+  if (await input.evaluate(el => el.tagName === 'SELECT')) {
+    await input.selectOption(value);
+    return;
+  }
+  const enhanced = await input.getAttribute('data-enhanced');
+  if (enhanced === 'money') {
+    await input.locator('..').locator('[data-display-for="amount"]').fill(value);
+  } else if (enhanced === 'date') {
+    await input.locator('..').getByRole('button', { name: 'باز کردن تقویم شمسی', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'انتخاب تاریخ شمسی', exact: true });
+    if (!value) await dialog.getByRole('button', { name: 'پاک کردن', exact: true }).click();
+    else {
+      const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn',
+        { year:'numeric', month:'numeric', day:'numeric', timeZone:'UTC' })
+        .formatToParts(new Date(value+'T12:00:00Z')).map(part => [part.type, part.value]));
+      await dialog.getByRole('combobox', { name:'سال شمسی' }).selectOption(parts.year);
+      await dialog.getByRole('combobox', { name:'ماه شمسی' }).selectOption(parts.month);
+      const day = new Intl.NumberFormat('fa-IR', {useGrouping:false}).format(Number(parts.day));
+      await dialog.getByRole('group', { name:'روزهای ماه' }).getByRole('button').filter({hasText:new RegExp('^'+day+'$')}).click();
+    }
+  } else if (enhanced === 'time') {
+    await input.locator('..').locator('.time-control button').click();
+    const dialog = page.locator('[data-time-dialog]');
+    const [hour, minute] = value.split(':');
+    await dialog.getByRole('listbox', {name:'ساعت',exact:true}).selectOption(hour);
+    await dialog.getByRole('listbox', {name:'دقیقه',exact:true}).selectOption(minute);
+    await dialog.getByRole('button', {name:'تأیید ساعت',exact:true}).click();
+  } else await input.fill(value);
+  await expect(input).toHaveValue(value);
+}
 
 test('company drawer selects existing logos and clears a company of the wrong transport', async ({page}) => {
   await page.goto('/admin/catalog/tickets?edit=logo-flight');
@@ -37,14 +74,14 @@ test('flight sections, live route, company logo and conditional return keep the 
   await page.goto('/admin/catalog/tickets?edit=logo-flight');
   const form = page.locator('[data-travel-editor]');
   await expect(form.locator('[data-editor-section="return"]')).toBeHidden();
-  await form.locator('[name="origin"]').fill('شیراز');
+  await setField(page, form.locator('[name="origin"]'), 'شیراز');
   const route = form.locator('#editor-route');
   await expect(route.locator('[data-preview-origin]')).toHaveText('شیراز');
   await expect(route.locator('[data-preview-logo]')).toHaveAttribute('src', /11111111111111111111111111111111/);
   await expect.poll(() => route.locator('[data-preview-logo]').evaluate((i:HTMLImageElement)=>i.naturalWidth)).toBeGreaterThan(0);
   await form.locator('[name="trip_type"]').selectOption('round-trip');
   await expect(form.locator('#editor-return')).toBeVisible();
-  await form.locator('[name="return_time"]').fill('18:30');
+  await setField(page, form.locator('[name="return_time"]'), '18:30');
   await expect(form.locator('#editor-return [data-preview-return-info]')).toContainText('18:30');
   await form.locator('[name="trip_type"]').selectOption('one-way');
   await expect(form.locator('#editor-return')).toBeHidden();
@@ -52,16 +89,16 @@ test('flight sections, live route, company logo and conditional return keep the 
   await expect(form.locator('[name="origin_country"]')).toBeEnabled();
   await form.locator('[name="scope"]').selectOption('domestic');
   await expect(form.locator('[name="origin_country"]')).toBeDisabled();
-  await form.locator('[name="price_valid_until"]').fill('');
+  await setField(page, form.locator('[name="price_valid_until"]'), '');
   await expect(form.locator('#editor-pricing [data-preview-total]')).toHaveText('۱۲٬۰۰۰٬۰۰۰ تومان');
-  await form.locator('[name="price_valid_until"]').fill('2000-01-01');
+  await setField(page, form.locator('[name="price_valid_until"]'), '2000-01-01');
   await expect(form.locator('#editor-pricing [data-preview-total]')).toHaveText('استعلام قیمت و اقساط');
-  await form.locator('[name="price_valid_until"]').fill('2030-01-09');
+  await setField(page, form.locator('[name="price_valid_until"]'), '2030-01-09');
   await expect(form.locator('[name="title"]')).toHaveAttribute('readonly', '');
   await expect(form.locator('[name="title"]')).toHaveValue(/شیراز/);
   await form.locator('[data-manual-title]').check();
   await form.locator('[name="title"]').fill('<img src=x onerror=alert(1)>');
-  await form.locator('[name="origin"]').fill('تهران');
+  await setField(page, form.locator('[name="origin"]'), 'تهران');
   await expect(form.locator('[name="title"]')).toHaveValue('<img src=x onerror=alert(1)>');
   await expect(form.locator('[data-preview-card] img[src="x"]')).toHaveCount(0);
   await form.getByRole('button', {name:'ذخیره محتوا', exact:true}).click();
@@ -84,7 +121,7 @@ test('tour image and repeated rows preview instantly without saving or showing p
   await form.locator('[name="scope"]').selectOption('domestic');
   await form.locator('[name="transport"]').selectOption('bus');
   await form.locator('[data-field="departures"] [data-add-row]').click();
-  await form.locator('[data-key="departure"]').fill('2030-01-20');
+  await setField(page, form.locator('[data-key="departure"]'), '2030-01-20');
   await expect(form.locator('#editor-schedule [data-preview-detail-fields]')).toContainText(new Intl.DateTimeFormat('fa-IR', {dateStyle:'medium',timeZone:'UTC'}).format(new Date('2030-01-20T12:00:00Z')));
   await expect(form.locator('[data-key="flight_number"]')).toBeHidden();
   await form.locator('[data-field="departures"] .danger').click();
@@ -102,7 +139,7 @@ test('hotel preview matches the existing comparison table and keeps custom struc
   await page.goto('/admin/catalog/hotels');
   const form = page.locator('[data-travel-editor]');
   await form.locator('[name="title"]').fill('هتل آرام');
-  await form.locator('[name="city"]').fill('شیراز');
+  await setField(page, form.locator('[name="city"]'), 'شیراز');
   await form.locator('[name="stars"]').fill('4');
   await expect(form.locator('#editor-location [data-preview-hotel]')).toContainText('شیراز');
   await expect(form.locator('#editor-location [data-preview-hotel]')).toContainText('هتل آرام');
@@ -114,17 +151,19 @@ test('hotel preview matches the existing comparison table and keeps custom struc
   await expect(form.locator('[name="reception_documents"]')).toBeVisible();
 });
 
-test('destination content is sectioned and tour preview hides an incompatible currency', async ({page}) => {
+test('destination form keeps geo content and tour preview hides an incompatible currency', async ({page}) => {
   await page.goto('/admin/catalog/destinations');
   await page.locator('[name="title"]').fill('مقصد آزمایشی');
   await page.locator('[name="body"]').fill('معرفی شهر و زمان مناسب سفر');
-  await expect(page.locator('#editor-details [data-preview-heading]')).toHaveText('مقصد آزمایشی');
-  await expect(page.locator('#editor-details [data-preview-detail-fields]')).toContainText('معرفی شهر');
+  await page.locator('[data-geo-form] [name="country"]').selectOption('logo-country-ir');
+  await expect(page.getByRole('heading', {name:'افزودن شهر و مقصد',exact:true})).toBeVisible();
+  await expect(page.locator('[name="title"]')).toHaveValue('مقصد آزمایشی');
+  await expect(page.locator('[name="body"]')).toHaveValue('معرفی شهر و زمان مناسب سفر');
   await page.goto('/admin/catalog/tours');
   await page.locator('[data-travel-editor] [name="scope"]').selectOption('domestic');
   await page.locator('[name="price_mode"]').selectOption('installments');
   for (const [key, entry] of Object.entries({price_basis:'هر نفر',price_source:'TEST ONLY',price_valid_until:'2030-01-01',down_payment:'3000000',monthly_payment:'1000000'})) {
-    await page.locator(`[name="${key}"]`).fill(entry);
+    await setField(page, page.locator(`[name="${key}"]`), entry);
   }
   await expect(page.locator('#editor-pricing [data-preview-total]')).toHaveText('۱۵٬۰۰۰٬۰۰۰ تومان');
   await page.locator('[data-travel-editor] [name="scope"]').selectOption('international');
@@ -135,7 +174,7 @@ test('rail quote comes from current server rules and never persists preview edit
   await page.goto('/admin/catalog/trains?edit=rail-test-out');
   const form = page.locator('[data-travel-editor]');
   const preview = form.locator('#editor-pricing');
-  await form.locator('[name="adult_fare"]').fill('3000000');
+  await setField(page, form.locator('[name="adult_fare"]'), '3000000');
   await expect(preview.locator('[data-preview-total]')).toHaveText('۳٬۷۵۶٬۰۰۰ تومان');
   await expect(preview.locator('[data-preview-heading]')).toHaveText('شرکت ریلی آزمایشی');
   await form.locator('[name="tariff_confirmed"]').uncheck();
@@ -147,7 +186,7 @@ test('rail quote comes from current server rules and never persists preview edit
 test('bus preview respects foreign local times and shows current quote instead of a stale response', async ({page}) => {
   await page.goto('/admin/buses/services?edit=bus-foreign');
   const form = page.locator('[data-travel-editor]');
-  await form.locator('[name="cash_price"]').fill('200');
+  await setField(page, form.locator('[name="cash_price"]'), '200');
   const preview = form.locator('[data-editor-preview]').first();
   await expect(preview.locator('[data-preview-destination]')).toHaveText('استانبول');
   await expect(preview.locator('[data-preview-arrival]')).toHaveText('۰۹:۰۰');
