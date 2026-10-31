@@ -1,0 +1,932 @@
+[
+  {
+    "unix_time": 1793445196,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 1890635776,
+      "free": 932978688,
+      "shared": 75509760,
+      "buff_cache": 1687773184,
+      "available": 2215440384
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 0.0,
+        "memory": "150.6MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 0.24,
+        "memory": "367.1MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 0.0,
+        "memory": "98.11MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.090375
+  },
+  {
+    "unix_time": 1793445203,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 1860235264,
+      "free": 963207168,
+      "shared": 75526144,
+      "buff_cache": 1687957504,
+      "available": 2245840896
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 0.0,
+        "memory": "150.6MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 0.24,
+        "memory": "367.1MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 0.0,
+        "memory": "98.1MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.058669
+  },
+  {
+    "unix_time": 1793445210,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 1899061248,
+      "free": 924270592,
+      "shared": 75522048,
+      "buff_cache": 1688109056,
+      "available": 2207014912
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 27.6,
+        "memory": "190.4MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 10.6,
+        "memory": "367.4MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 4.0,
+        "memory": "98.11MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.062175
+  },
+  {
+    "unix_time": 1793445217,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 1935659008,
+      "free": 886902784,
+      "shared": 75522048,
+      "buff_cache": 1688891392,
+      "available": 2170417152
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 47.94,
+        "memory": "200.5MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 15.46,
+        "memory": "370.3MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 13.8,
+        "memory": "98.12MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.066961
+  },
+  {
+    "unix_time": 1793445224,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 1955840000,
+      "free": 866996224,
+      "shared": 75522048,
+      "buff_cache": 1688629248,
+      "available": 2150236160
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 20.62,
+        "memory": "202.7MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 5.85,
+        "memory": "367.4MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 3.82,
+        "memory": "98.12MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.065296
+  },
+  {
+    "unix_time": 1793445232,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 1928437760,
+      "free": 893833216,
+      "shared": 75522048,
+      "buff_cache": 1689202688,
+      "available": 2177638400
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 36.32,
+        "memory": "203.1MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 9.9,
+        "memory": "367.4MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 5.89,
+        "memory": "98.13MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.066601
+  },
+  {
+    "unix_time": 1793445239,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 1928650752,
+      "free": 893685760,
+      "shared": 75522048,
+      "buff_cache": 1689141248,
+      "available": 2177425408
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 46.37,
+        "memory": "210.3MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 44.95,
+        "memory": "377MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 3.45,
+        "memory": "98.13MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.205816
+  },
+  {
+    "unix_time": 1793445246,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 1947340800,
+      "free": 872964096,
+      "shared": 75522048,
+      "buff_cache": 1691197440,
+      "available": 2158735360
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 38.52,
+        "memory": "209.2MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 14.94,
+        "memory": "367.4MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 4.75,
+        "memory": "98.12MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.098963
+  },
+  {
+    "unix_time": 1793445253,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 1936748544,
+      "free": 883634176,
+      "shared": 75522048,
+      "buff_cache": 1691115520,
+      "available": 2169327616
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 12.32,
+        "memory": "222.2MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 16.35,
+        "memory": "367.4MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 2.8,
+        "memory": "98.13MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.066673
+  },
+  {
+    "unix_time": 1793445260,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 1958178816,
+      "free": 861904896,
+      "shared": 75522048,
+      "buff_cache": 1691430912,
+      "available": 2147897344
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 24.58,
+        "memory": "232MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 59.09,
+        "memory": "379.8MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 7.28,
+        "memory": "98.13MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.101219
+  },
+  {
+    "unix_time": 1793445268,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 1996034048,
+      "free": 822968320,
+      "shared": 75517952,
+      "buff_cache": 1692545024,
+      "available": 2110042112
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 101.11,
+        "memory": "253.5MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 21.12,
+        "memory": "367.4MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 19.74,
+        "memory": "98.98MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.440524
+  },
+  {
+    "unix_time": 1793445275,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 2027884544,
+      "free": 786432000,
+      "shared": 75522048,
+      "buff_cache": 1697341440,
+      "available": 2078191616
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 102.69,
+        "memory": "284.1MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 16.04,
+        "memory": "367.4MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 6.97,
+        "memory": "98.15MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.188959
+  },
+  {
+    "unix_time": 1793445282,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 2047377408,
+      "free": 764145664,
+      "shared": 75522048,
+      "buff_cache": 1700184064,
+      "available": 2058698752
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 49.19,
+        "memory": "297.3MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 67.68,
+        "memory": "367.4MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 7.96,
+        "memory": "98.15MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.626868
+  },
+  {
+    "unix_time": 1793445290,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 2080018432,
+      "free": 726536192,
+      "shared": 75522048,
+      "buff_cache": 1705287680,
+      "available": 2026057728
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 73.28,
+        "memory": "286.4MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 14.81,
+        "memory": "367.5MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 9.37,
+        "memory": "98.17MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.283712
+  },
+  {
+    "unix_time": 1793445298,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 2072231936,
+      "free": 733302784,
+      "shared": 75522048,
+      "buff_cache": 1706385408,
+      "available": 2033844224
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 95.83,
+        "memory": "301.1MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 19.79,
+        "memory": "367.5MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 10.48,
+        "memory": "98.41MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.610513
+  },
+  {
+    "unix_time": 1793445305,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 2103726080,
+      "free": 695525376,
+      "shared": 75522048,
+      "buff_cache": 1712963584,
+      "available": 2002350080
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 90.16,
+        "memory": "312.7MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 41.06,
+        "memory": "367.5MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 10.8,
+        "memory": "98.15MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 3.613201
+  },
+  {
+    "unix_time": 1793445316,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 2116915200,
+      "free": 682618880,
+      "shared": 75526144,
+      "buff_cache": 1712795648,
+      "available": 1989160960
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 1.55,
+        "memory": "313.3MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 10.64,
+        "memory": "367.5MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 0.0,
+        "memory": "98.14MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.063945
+  },
+  {
+    "unix_time": 1793445323,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 2134196224,
+      "free": 665341952,
+      "shared": 75522048,
+      "buff_cache": 1712775168,
+      "available": 1971879936
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 2.31,
+        "memory": "317MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 0.35,
+        "memory": "367.4MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 0.01,
+        "memory": "98.14MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.065514
+  },
+  {
+    "unix_time": 1793445330,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 2151505920,
+      "free": 648310784,
+      "shared": 75522048,
+      "buff_cache": 1712500736,
+      "available": 1954570240
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 0.01,
+        "memory": "313MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 0.24,
+        "memory": "367.1MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 0.0,
+        "memory": "98.14MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.067284
+  },
+  {
+    "unix_time": 1793445338,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 2113019904,
+      "free": 687210496,
+      "shared": 75522048,
+      "buff_cache": 1712078848,
+      "available": 1993056256
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 0.0,
+        "memory": "313MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 0.26,
+        "memory": "367.1MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 0.0,
+        "memory": "98.14MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.070098
+  },
+  {
+    "unix_time": 1793445345,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 2136797184,
+      "free": 663818240,
+      "shared": 75522048,
+      "buff_cache": 1711685632,
+      "available": 1969278976
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 15.97,
+        "memory": "313MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 0.23,
+        "memory": "367.1MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 0.0,
+        "memory": "98.14MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.059661
+  },
+  {
+    "unix_time": 1793445352,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 2026422272,
+      "free": 775221248,
+      "shared": 75522048,
+      "buff_cache": 1710657536,
+      "available": 2079653888
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 0.0,
+        "memory": "187.2MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 0.22,
+        "memory": "367.1MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 10.39,
+        "memory": "98.16MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.066872
+  },
+  {
+    "unix_time": 1793445359,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 2002493440,
+      "free": 802258944,
+      "shared": 75522048,
+      "buff_cache": 1707544576,
+      "available": 2103582720
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 0.13,
+        "memory": "187.9MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 0.26,
+        "memory": "367.1MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 0.0,
+        "memory": "98.16MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.064451
+  },
+  {
+    "unix_time": 1793445366,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 1990574080,
+      "free": 816705536,
+      "shared": 75522048,
+      "buff_cache": 1705017344,
+      "available": 2115502080
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 0.0,
+        "memory": "188.7MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 0.26,
+        "memory": "367.1MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 0.07,
+        "memory": "98.16MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.069875
+  },
+  {
+    "unix_time": 1793445373,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 2010935296,
+      "free": 802066432,
+      "shared": 75522048,
+      "buff_cache": 1699237888,
+      "available": 2095140864
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 0.0,
+        "memory": "188.9MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 0.26,
+        "memory": "367.1MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 0.79,
+        "memory": "98.16MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.059917
+  },
+  {
+    "unix_time": 1793445380,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 1987584000,
+      "free": 827150336,
+      "shared": 75522048,
+      "buff_cache": 1697472512,
+      "available": 2118492160
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 0.0,
+        "memory": "188.9MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 0.23,
+        "memory": "367.1MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 0.0,
+        "memory": "98.16MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.062661
+  },
+  {
+    "unix_time": 1793445388,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 1990004736,
+      "free": 824737792,
+      "shared": 75522048,
+      "buff_cache": 1697456128,
+      "available": 2116071424
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 0.0,
+        "memory": "189MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 30.09,
+        "memory": "378.2MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 10.34,
+        "memory": "98.16MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.063075
+  },
+  {
+    "unix_time": 1793445395,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 2013716480,
+      "free": 801124352,
+      "shared": 75522048,
+      "buff_cache": 1697259520,
+      "available": 2092359680
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 5.06,
+        "memory": "190.5MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 0.23,
+        "memory": "367.1MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 0.0,
+        "memory": "98.16MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.085312
+  },
+  {
+    "unix_time": 1793445402,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 1996218368,
+      "free": 818622464,
+      "shared": 75522048,
+      "buff_cache": 1697259520,
+      "available": 2109857792
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 0.0,
+        "memory": "189.2MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 0.25,
+        "memory": "367.1MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 10.52,
+        "memory": "98.16MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.06251
+  },
+  {
+    "unix_time": 1793445409,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 1978855424,
+      "free": 835952640,
+      "shared": 75522048,
+      "buff_cache": 1697292288,
+      "available": 2127220736
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 0.0,
+        "memory": "189.2MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 48.59,
+        "memory": "367.1MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 0.07,
+        "memory": "98.16MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.065649
+  },
+  {
+    "unix_time": 1793445416,
+    "memory_bytes": {
+      "total": 4106076160,
+      "used": 2022301696,
+      "free": 792506368,
+      "shared": 75522048,
+      "buff_cache": 1697292288,
+      "available": 2083774464
+    },
+    "containers": [
+      {
+        "name": "ghestiroo-ghestiroo_dev-1",
+        "cpu_percent": 40.44,
+        "memory": "195.3MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-admin-api-1",
+        "cpu_percent": 10.37,
+        "memory": "367.3MiB / 3.824GiB"
+      },
+      {
+        "name": "ghestiroo-db-1",
+        "cpu_percent": 1.02,
+        "memory": "98.17MiB / 3.824GiB"
+      }
+    ],
+    "health_status": 200,
+    "health_seconds": 0.105523
+  }
+]

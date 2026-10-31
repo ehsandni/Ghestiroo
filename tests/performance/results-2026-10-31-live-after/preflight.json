@@ -1,0 +1,104 @@
+[
+  {
+    "path": "/api/health",
+    "status": 200,
+    "bytes": 76,
+    "seconds": 0.6128111999714747
+  },
+  {
+    "path": "/api/tours/8a060f33dfb84747bbca2069b4beeae3/configuration",
+    "status": 200,
+    "bytes": 179571,
+    "seconds": 1.0685585000319406
+  },
+  {
+    "path": "/api/tours/8a060f33dfb84747bbca2069b4beeae3/quote",
+    "status": 200,
+    "bytes": 5594,
+    "seconds": 0.5651104999706149
+  },
+  {
+    "path": "/api/tours/8a060f33dfb84747bbca2069b4beeae3/quote",
+    "status": 200,
+    "bytes": 5423,
+    "seconds": 0.5569537000264972
+  },
+  {
+    "path": "/api/tours/8a060f33dfb84747bbca2069b4beeae3/quote",
+    "status": 200,
+    "bytes": 5365,
+    "seconds": 0.5342840000521392
+  },
+  {
+    "path": "/api/tours/8a060f33dfb84747bbca2069b4beeae3/quote",
+    "status": 200,
+    "bytes": 5374,
+    "seconds": 0.5589357999851927
+  },
+  {
+    "path": "/api/tours/8a060f33dfb84747bbca2069b4beeae3/quote",
+    "status": 200,
+    "bytes": 5496,
+    "seconds": 0.5805055000819266
+  },
+  {
+    "path": "/api/tours/8a060f33dfb84747bbca2069b4beeae3/quote",
+    "status": 200,
+    "bytes": 5416,
+    "seconds": 0.5575304999947548
+  },
+  {
+    "path": "/api/tours/8a060f33dfb84747bbca2069b4beeae3/quote",
+    "status": 200,
+    "bytes": 5457,
+    "seconds": 0.5163198999362066
+  },
+  {
+    "path": "/api/tours/8a060f33dfb84747bbca2069b4beeae3/quote",
+    "status": 200,
+    "bytes": 5356,
+    "seconds": 0.5644365000771359
+  },
+  {
+    "path": "/api/tours/8a060f33dfb84747bbca2069b4beeae3/quote",
+    "status": 200,
+    "bytes": 5495,
+    "seconds": 0.5301510998979211
+  },
+  {
+    "path": "/api/tours/8a060f33dfb84747bbca2069b4beeae3/quote",
+    "status": 200,
+    "bytes": 5483,
+    "seconds": 0.5424875000026077
+  },
+  {
+    "path": "/api/catalog/media/329528ffdfd745889bfbff93a98d89fa",
+    "status": 200,
+    "bytes": 72910,
+    "seconds": 0.8742863000370562
+  },
+  {
+    "path": "/api/catalog/media/4f7f867d9e094a99b3b918f8d55676eb",
+    "status": 200,
+    "bytes": 100570,
+    "seconds": 0.9558794000186026
+  },
+  {
+    "path": "/api/catalog/media/9ab9fddef43642adbf0fa7a5d2e54702",
+    "status": 200,
+    "bytes": 142464,
+    "seconds": 1.200936199980788
+  },
+  {
+    "path": "/api/catalog/media/45183d1c460f4012ae4b6a983e07e8b9",
+    "status": 200,
+    "bytes": 262828,
+    "seconds": 1.3238164000213146
+  },
+  {
+    "path": "/tours/8a060f33dfb84747bbca2069b4beeae3",
+    "status": 200,
+    "bytes": 526372,
+    "seconds": 1.5173212999943644
+  }
+]

@@ -1,0 +1,68 @@
+{
+  "time": 1793445146.0439088,
+  "git_head": "384609dd5dc5a3ad4e9a966c18bea6510d0b49af",
+  "containers": [
+    {
+      "name": "ghestiroo-ghestiroo_dev-1",
+      "id": "bc8ea65d6b1b70c26f8dfe775bfa1695dd2de36f612fab5011c87321333587c8",
+      "image": "sha256:765f88e07fb1c05c79bb7b99d82ebe60645f3f772ae00d4a8e239d017e44ed0e",
+      "started_at": "2026-10-31T11:05:32.441676482Z",
+      "restarts": 0,
+      "oom_killed": false,
+      "health": "healthy",
+      "command": [
+        "node",
+        "server.js"
+      ],
+      "selected_limits": {
+        "ADMIN_WORKERS": null,
+        "ADMIN_THREAD_TOKENS": null,
+        "ADMIN_DB_POOL_SIZE": null,
+        "ADMIN_DB_MAX_OVERFLOW": null,
+        "ADMIN_DB_POOL_TIMEOUT": null
+      }
+    },
+    {
+      "name": "ghestiroo-admin-api-1",
+      "id": "0944c1ec8bf97a941c6b816646ff01f627843579d3eef4b20016af1b15494428",
+      "image": "sha256:6348c193cd7655a9feb9476c4ccfbad11e3f6832f97f43c59f32cf0feb4f9bd2",
+      "started_at": "2026-10-31T10:53:33.614662573Z",
+      "restarts": 0,
+      "oom_killed": false,
+      "health": "healthy",
+      "command": [
+        "sh",
+        "-c",
+        "python -m services.admin.initialize && exec python -m uvicorn services.admin.app:app --host 0.0.0.0 --port 8040 --workers ${ADMIN_WORKERS:-1} --timeout-worker-healthcheck ${ADMIN_WORKER_HEALTHCHECK_TIMEOUT:-30} --no-proxy-headers"
+      ],
+      "selected_limits": {
+        "ADMIN_WORKERS": "1",
+        "ADMIN_THREAD_TOKENS": "8",
+        "ADMIN_DB_POOL_SIZE": "12",
+        "ADMIN_DB_MAX_OVERFLOW": "4",
+        "ADMIN_DB_POOL_TIMEOUT": "5"
+      }
+    },
+    {
+      "name": "ghestiroo-db-1",
+      "id": "a615b50984fe633c8a1124689102add33490ee7b852d9c8bc84a8977ddab8026",
+      "image": "sha256:3645570cccdfa447589da9f57dd740faa29b30938e861289a5574b6ca6b03826",
+      "started_at": "2026-10-21T12:57:18.273525093Z",
+      "restarts": 0,
+      "oom_killed": false,
+      "health": "healthy",
+      "command": [
+        "postgres"
+      ],
+      "selected_limits": {
+        "ADMIN_WORKERS": null,
+        "ADMIN_THREAD_TOKENS": null,
+        "ADMIN_DB_POOL_SIZE": null,
+        "ADMIN_DB_MAX_OVERFLOW": null,
+        "ADMIN_DB_POOL_TIMEOUT": null
+      }
+    }
+  ],
+  "meminfo": "MemTotal:        4009840 kB\nMemFree:          919016 kB\nMemAvailable:    2171036 kB\nBuffers:           76264 kB\nCached:          1411764 kB\nSwapCached:            0 kB\nActive:          1541164 kB\nInactive:        1181620 kB\nActive(anon):    1123120 kB\nInactive(anon):   194132 kB\nActive(file):     418044 kB\nInactive(file):   987488 kB\nUnevictable:       27292 kB\nMlocked:           27292 kB\nSwapTotal:             0 kB\nSwapFree:              0 kB\nZswap:                 0 kB\nZswapped:              0 kB\nDirty:               500 kB\nWriteback:             0 kB\nAnonPages:       1261976 kB\nMapped:           340960 kB\nShmem:             73736 kB\nKReclaimable:     159792 kB\nSlab:             247280 kB\nSReclaimable:     159792 kB\nSUnreclaim:        87488 kB\nKernelStack:        6336 kB\nPageTables:        19788 kB\nSecPageTables:         0 kB\nNFS_Unstable:          0 kB\nBounce:                0 kB\nWritebackTmp:          0 kB\nCommitLimit:     2004920 kB\nCommitted_AS:    3977200 kB\nVmallocTotal:   34359738367 kB\nVmallocUsed:       18416 kB\nVmallocChunk:          0 kB\nPercpu:             2376 kB\nHardwareCorrupted:     0 kB\nAnonHugePages:         0 kB\nShmemHugePages:        0 kB\nShmemPmdMapped:        0 kB\nFileHugePages:         0 kB\nFilePmdMapped:         0 kB\nUnaccepted:            0 kB\nHugePages_Total:       0\nHugePages_Free:        0\nHugePages_Rsvd:        0\nHugePages_Surp:        0\nHugepagesize:       2048 kB\nHugetlb:               0 kB\nDirectMap4k:      188264 kB\nDirectMap2M:     4005888 kB\n",
+  "cpu_count": 2
+}

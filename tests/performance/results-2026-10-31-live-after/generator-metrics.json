@@ -1,0 +1,237 @@
+[
+  {
+    "time": 1793445216,
+    "available_mb": 440,
+    "pages_input_per_second": 253,
+    "committed_bytes": 25795710976,
+    "generator": {
+      "Id": 11408,
+      "CPU": 1.546875,
+      "PrivateMemorySize64": 168087552,
+      "WorkingSet64": 139866112
+    }
+  },
+  {
+    "time": 1793445224,
+    "available_mb": 1059,
+    "pages_input_per_second": 2744,
+    "committed_bytes": 24935034880,
+    "generator": {
+      "Id": 11408,
+      "CPU": 2.8125,
+      "PrivateMemorySize64": 195051520,
+      "WorkingSet64": 167751680
+    }
+  },
+  {
+    "time": 1793445233,
+    "available_mb": 876,
+    "pages_input_per_second": 1068,
+    "committed_bytes": 24975896576,
+    "generator": {
+      "Id": 11408,
+      "CPU": 4.3125,
+      "PrivateMemorySize64": 221319168,
+      "WorkingSet64": 193212416
+    }
+  },
+  {
+    "time": 1793445241,
+    "available_mb": 587,
+    "pages_input_per_second": 590,
+    "committed_bytes": 24987885568,
+    "generator": {
+      "Id": 11408,
+      "CPU": 6.0,
+      "PrivateMemorySize64": 255549440,
+      "WorkingSet64": 227344384
+    }
+  },
+  {
+    "time": 1793445249,
+    "available_mb": 725,
+    "pages_input_per_second": 11535,
+    "committed_bytes": 25075970048,
+    "generator": {
+      "Id": 11408,
+      "CPU": 7.734375,
+      "PrivateMemorySize64": 266960896,
+      "WorkingSet64": 239230976
+    }
+  },
+  {
+    "time": 1793445258,
+    "available_mb": 621,
+    "pages_input_per_second": 164,
+    "committed_bytes": 25047470080,
+    "generator": {
+      "Id": 11408,
+      "CPU": 9.71875,
+      "PrivateMemorySize64": 296808448,
+      "WorkingSet64": 268488704
+    }
+  },
+  {
+    "time": 1793445266,
+    "available_mb": 530,
+    "pages_input_per_second": 177,
+    "committed_bytes": 25072963584,
+    "generator": {
+      "Id": 11408,
+      "CPU": 11.625,
+      "PrivateMemorySize64": 300208128,
+      "WorkingSet64": 272351232
+    }
+  },
+  {
+    "time": 1793445274,
+    "available_mb": 425,
+    "pages_input_per_second": 921,
+    "committed_bytes": 25155354624,
+    "generator": {
+      "Id": 11408,
+      "CPU": 13.6875,
+      "PrivateMemorySize64": 376279040,
+      "WorkingSet64": 347471872
+    }
+  },
+  {
+    "time": 1793445283,
+    "available_mb": 430,
+    "pages_input_per_second": 46438,
+    "committed_bytes": 25281298432,
+    "generator": {
+      "Id": 11408,
+      "CPU": 15.765625,
+      "PrivateMemorySize64": 391905280,
+      "WorkingSet64": 353193984
+    }
+  },
+  {
+    "time": 1793445291,
+    "available_mb": 394,
+    "pages_input_per_second": 7878,
+    "committed_bytes": 25255223296,
+    "generator": {
+      "Id": 11408,
+      "CPU": 17.65625,
+      "PrivateMemorySize64": 447361024,
+      "WorkingSet64": 394780672
+    }
+  },
+  {
+    "time": 1793445299,
+    "available_mb": 436,
+    "pages_input_per_second": 657,
+    "committed_bytes": 25168637952,
+    "generator": {
+      "Id": 11408,
+      "CPU": 19.671875,
+      "PrivateMemorySize64": 480735232,
+      "WorkingSet64": 423677952
+    }
+  },
+  {
+    "time": 1793445307,
+    "available_mb": 378,
+    "pages_input_per_second": 4556,
+    "committed_bytes": 25154179072,
+    "generator": {
+      "Id": 11408,
+      "CPU": 21.65625,
+      "PrivateMemorySize64": 498360320,
+      "WorkingSet64": 425160704
+    }
+  },
+  {
+    "time": 1793445316,
+    "available_mb": 849,
+    "pages_input_per_second": 1297,
+    "committed_bytes": 24614121472,
+    "generator": null
+  },
+  {
+    "time": 1793445324,
+    "available_mb": 880,
+    "pages_input_per_second": 60,
+    "committed_bytes": 24636792832,
+    "generator": null
+  },
+  {
+    "time": 1793445333,
+    "available_mb": 752,
+    "pages_input_per_second": 398,
+    "committed_bytes": 24624799744,
+    "generator": null
+  },
+  {
+    "time": 1793445341,
+    "available_mb": 584,
+    "pages_input_per_second": 1338,
+    "committed_bytes": 24606158848,
+    "generator": null
+  },
+  {
+    "time": 1793445349,
+    "available_mb": 559,
+    "pages_input_per_second": 1363,
+    "committed_bytes": 24574185472,
+    "generator": null
+  },
+  {
+    "time": 1793445357,
+    "available_mb": 784,
+    "pages_input_per_second": 173,
+    "committed_bytes": 24569147392,
+    "generator": null
+  },
+  {
+    "time": 1793445366,
+    "available_mb": 761,
+    "pages_input_per_second": 690,
+    "committed_bytes": 24567324672,
+    "generator": null
+  },
+  {
+    "time": 1793445374,
+    "available_mb": 700,
+    "pages_input_per_second": 1440,
+    "committed_bytes": 24582393856,
+    "generator": null
+  },
+  {
+    "time": 1793445382,
+    "available_mb": 743,
+    "pages_input_per_second": 17175,
+    "committed_bytes": 24468815872,
+    "generator": null
+  },
+  {
+    "time": 1793445391,
+    "available_mb": 705,
+    "pages_input_per_second": 507,
+    "committed_bytes": 24478539776,
+    "generator": null
+  },
+  {
+    "time": 1793445399,
+    "available_mb": 689,
+    "pages_input_per_second": 400,
+    "committed_bytes": 24467034112,
+    "generator": null
+  },
+  {
+    "time": 1793445407,
+    "available_mb": 666,
+    "pages_input_per_second": 1462,
+    "committed_bytes": 24487718912,
+    "generator": null
+  },
+  {
+    "time": 1793445416,
+    "available_mb": 458,
+    "pages_input_per_second": 32322,
+    "committed_bytes": 24708145152,
+    "generator": null
+  }
+]
