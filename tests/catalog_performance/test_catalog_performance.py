@@ -320,3 +320,106 @@ def test_detail_reads_only_requested_tour_and_related_published_hotels(tariffs,m
         assert client.get('/internal/catalog/tours?record_id=tour').json()['items']==[]
         assert client.get('/internal/catalog/hotels?related_to=tour').json()['items']==[]
     finally:client.close()
+
+
+def test_public_json_checks_edits_and_conditional_reads_without_a_time_window(tariffs):
+    from sqlalchemy import update
+    from services.admin.models import Setting
+    from services.admin.public_read_cache import public_json
+    count=[]
+    def produce(db):
+        count.append(1)
+        return {'title':db.get(Catalog,'tour').title,'setting':db.get(Setting,'cache-proof').value if db.get(Setting,'cache-proof') else None}
+    first=public_json(('proof','tour'),produce)
+    assert public_json(('proof','tour'),produce,first.headers['etag']).status_code==304
+    assert len(count)==1
+    with SessionLocal.begin() as db:
+        db.execute(update(Catalog.__table__).where(Catalog.id=='tour').values(title='Edited without ORM version'))
+        db.add(Setting(key='cache-proof',value={'amount':2}))
+    changed=public_json(('proof','tour'),produce,first.headers['etag'])
+    assert changed.status_code==200
+    assert json.loads(changed.body)=={'title':'Edited without ORM version','setting':{'amount':2}}
+    assert changed.headers['etag']!=first.headers['etag'] and len(count)==2
+    assert changed.headers['cache-control']=='no-store'
+
+
+def test_public_json_merges_duplicate_work_without_waiters_holding_connections(tariffs):
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Lock
+    from services.admin.public_read_cache import public_json
+    count=[];guard=Lock()
+    def produce(db):
+        with guard:count.append(1)
+        title=db.get(Catalog,'tour').title
+        time.sleep(.05)
+        return {'title':title}
+    with ThreadPoolExecutor(max_workers=30) as workers:
+        replies=list(workers.map(lambda _:public_json(('concurrent-proof','tour'),produce).body,range(60)))
+    assert len(count)==1
+    assert len(set(replies))==1
+    assert engine.pool.checkedout()==0
+
+
+def test_public_json_does_not_cache_errors_or_reuse_a_different_selection(tariffs):
+    from fastapi import HTTPException
+    from services.admin.public_read_cache import public_json
+    count=[]
+    def fail(db):
+        count.append(1);raise HTTPException(409,'changed')
+    for _ in range(2):
+        with pytest.raises(HTTPException):public_json(('error-proof',),fail)
+    assert len(count)==2
+    first=public_json(('party-proof',{'double':1}),lambda db:{'party':1})
+    second=public_json(('party-proof',{'double':2}),lambda db:{'party':2})
+    assert first.body!=second.body and first.headers['etag']!=second.headers['etag']
+
+
+def test_security_headers_stream_directly_and_preserve_cookie_and_cache_policy():
+    import asyncio
+    from services.admin.security_headers import SecurityHeaders
+    async def exercise(path,method='GET',incoming=(),policy='no-store'):
+        messages=[];called=[]
+        async def send(message):messages.append(message)
+        async def receive():return {'type':'http.request','body':b'','more_body':False}
+        async def downstream(scope,receive,send):
+            called.append(1)
+            await send({'type':'http.response.start','status':200,'headers':[(b'cache-control',policy.encode()),(b'set-cookie',b'first=1'),(b'set-cookie',b'second=2')]})
+            await send({'type':'http.response.body','body':b'first','more_body':True})
+            assert messages[-1]['body']==b'first','Body must reach sender without an intermediate queue'
+            await send({'type':'http.response.body','body':b'second','more_body':False})
+        await SecurityHeaders(downstream)({'type':'http','path':path,'method':method,'headers':list(incoming)},receive,send)
+        return messages,called
+    messages,called=asyncio.run(exercise('/internal/public-files/photo',policy='public, max-age=300, must-revalidate'))
+    assert called==[1]
+    headers=messages[0]['headers']
+    assert (b'cache-control',b'public, max-age=300, must-revalidate') in headers
+    assert (b'x-frame-options',b'DENY') in headers
+    assert len([h for h in headers if h[0]==b'set-cookie'])==2
+    blocked,called=asyncio.run(exercise('/admin/save','POST',[(b'origin',b'https://untrusted.invalid')]))
+    assert blocked[0]['status']==403 and not called
+    large,called=asyncio.run(exercise('/admin/save','POST',[(b'content-length',b'31457281')]))
+    assert large[0]['status']==413 and not called
+    invalid,called=asyncio.run(exercise('/admin/save','POST',[(b'content-length',b'invalid')]))
+    assert invalid[0]['status']==400 and not called
+    private,_=asyncio.run(exercise('/internal/customer/files/proof',policy='public, max-age=300, must-revalidate'))
+    assert (b'cache-control',b'no-store') in private[0]['headers']
+
+
+def test_clock_dependent_ticket_catalog_is_not_served_from_a_snapshot(tariffs,monkeypatch):
+    import services.admin.app as module
+    import services.admin.public_read_cache as snapshots
+    calls=[]
+    def live(*args,**kwargs):
+        calls.append(1)
+        return {'items':[{'availability':'available' if len(calls)==1 else 'expired'}],'fields':[]}
+    def forbidden(*args,**kwargs):raise AssertionError('Clock-dependent ticket publication must remain a live read')
+    monkeypatch.setattr(module,'public_catalog',live)
+    monkeypatch.setattr(snapshots,'public_json',forbidden)
+    client=TestClient(app)
+    try:
+        assert client.get('/internal/catalog/tickets').json()['items'][0]['availability']=='available'
+        response=client.get('/internal/catalog/tickets')
+        assert response.json()['items'][0]['availability']=='expired'
+        assert response.headers['cache-control']=='no-store'
+    finally:client.close()

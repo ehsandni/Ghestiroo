@@ -60,6 +60,8 @@ for name in ("search-boxes.js", "search-boxes.css", "home-flight-picks.js", "hom
 
 @asynccontextmanager
 async def lifespan(app):
+    from anyio import to_thread
+    to_thread.current_default_thread_limiter().total_tokens = int(os.getenv("ADMIN_THREAD_TOKENS", "8"))
     from .initialize import initialize, verify_schema
     if os.getenv("ADMIN_AUTO_MIGRATE", "true") == "true": initialize()
     else: verify_schema()
@@ -82,26 +84,8 @@ from .home_search import register_home_search
 register_home_search(app)
 app.mount("/admin/static",StaticFiles(directory=HERE/"static"),name="static")
 
-@app.middleware("http")
-async def security_headers(request,call_next):
-    try: content_length=int(request.headers.get("content-length","0") or 0)
-    except ValueError: return JSONResponse({"detail":"اندازه درخواست معتبر نیست."},400)
-    if content_length>30*1024*1024:
-        return JSONResponse({"detail":"حجم درخواست بیش از حد مجاز است."},413)
-    if request.method not in {"GET","HEAD","OPTIONS"} and not request.url.path.startswith("/internal/"):
-        allowed=set(os.getenv("ADMIN_ALLOWED_ORIGINS","http://127.0.0.1:8040,http://localhost:8040,http://localhost:3040,http://127.0.0.1:3040").split(","))
-        origin=request.headers.get("origin")
-        if origin and origin not in allowed: return JSONResponse({"detail":"مبدأ درخواست مجاز نیست."},403)
-    response=await call_next(request)
-    response.headers["X-Content-Type-Options"]="nosniff"
-    response.headers["X-Frame-Options"]="DENY"
-    response.headers["Referrer-Policy"]="same-origin"
-    response.headers["Content-Security-Policy"]="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
-    managed_media = (request.method in {"GET", "HEAD"} and response.status_code in {200, 304}
-        and request.url.path.startswith(("/internal/public-files/", "/admin/files/"))
-        and response.headers.get("Cache-Control") in {"public, max-age=300, must-revalidate", "private, max-age=300, must-revalidate"})
-    if not request.url.path.startswith("/admin/static/") and not managed_media: response.headers["Cache-Control"]="no-store"
-    return response
+from .security_headers import SecurityHeaders
+app.add_middleware(SecurityHeaders)
 
 def render(request,db,name,**ctx):
     user=ctx.pop("user",None) or current_staff(request,db)
@@ -1104,7 +1088,6 @@ def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="f
         result.append({"id":i.id,"version":i.version,"title":i.title,"price":display_price,"currency":i.currency,"details":details})
     return result
 
-@app.get("/internal/catalog/{kind}")
 def public_catalog(kind:str,scope:str="",transport:str="",db=Depends(session,scope="function"),view:str="",record_id:str="",related_to:str=""):
     items=published(kind,scope,transport,db,view=view,record_id=record_id,related_to=related_to)
     config=catalog_config(db,kind)
@@ -1118,12 +1101,27 @@ def public_catalog(kind:str,scope:str="",transport:str="",db=Depends(session,sco
         result["flight_default_months"]=default_flight_months(db)
     return result
 
-@app.get("/internal/public-files/{file_id}")
+@app.get("/internal/catalog/{kind}")
+def public_catalog_response(kind:str,request:Request,scope:str="",transport:str="",view:str="",record_id:str="",related_to:str=""):
+    from .public_read_cache import public_json
+    if kind == "tickets":
+        # Flight publication can change with the departure clock even when no
+        # catalog row is edited. Keep that existing real-time read uncached.
+        with SessionLocal() as db:
+            return JSONResponse(public_catalog(kind,scope,transport,db,view,record_id,related_to))
+    return public_json(("catalog",kind,scope,transport,view,record_id,related_to),
+        lambda db: public_catalog(kind,scope,transport,db,view,record_id,related_to), request.headers.get("if-none-match"))
+
 def public_file(file_id:str,request:Request,w:int|None=None,db=Depends(session,scope="function")):
     item=db.get(ManagedFile,file_id)
     if not item or item.private: raise HTTPException(404)
     if not published_image(db,file_id): raise HTTPException(404)
     return image_response(request,item,w)
+
+@app.get("/internal/public-files/{file_id}")
+def public_file_response(file_id:str,request:Request,w:int|None=None):
+    with SessionLocal() as db:
+        return public_file(file_id,request,w,db)
 
 register_journey(app,render,redirect)
 from .tour_routes import register_tours

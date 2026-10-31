@@ -169,3 +169,27 @@ describe("tour request security boundary", () => {
     expect((await POST(postRequest())).status).toBe(503);
   });
 });
+
+it('revalidates a validated public representation before reuse and discards it on withdrawal',async()=>{
+ const {readTourPublicResponse}=await import('@/app/tours/tour-configuration-data');
+ const id='conditional-cache-tour';const etag='"'+'a'.repeat(64)+'"';
+ mocks.fetch.mockResolvedValueOnce(Response.json({...configuration,id,internal_note:'PRIVATE'},{headers:{etag}}));
+ const first=await readTourPublicResponse(id,'configuration');const body=await first.text();
+ expect(first.status).toBe(200);expect(body).not.toContain('PRIVATE');
+ mocks.fetch.mockResolvedValueOnce(new Response(null,{status:304,headers:{etag}}));
+ const second=await readTourPublicResponse(id,'configuration');
+ expect(second.status).toBe(200);expect(await second.text()).toBe(body);
+ expect(second.headers.get('cache-control')).toBe('no-store');
+ expect(mocks.fetch.mock.calls[1][1].headers).toEqual({Accept:'application/json','If-None-Match':etag});
+ mocks.fetch.mockResolvedValueOnce(Response.json({detail:'Withdrawn'},{status:404}));
+ expect((await readTourPublicResponse(id,'configuration')).status).toBe(404);
+ mocks.fetch.mockResolvedValueOnce(Response.json({...configuration,id,version:3}));
+ expect((await readTourPublicResponse(id,'configuration')).status).toBe(200);
+ expect(mocks.fetch.mock.calls[3][1].headers).toEqual({Accept:'application/json'});
+});
+
+it('rejects a conditional response when no validated representation exists',async()=>{
+ const {readTourPublicResponse}=await import('@/app/tours/tour-configuration-data');
+ mocks.fetch.mockResolvedValueOnce(new Response(null,{status:304,headers:{etag:'"'+'b'.repeat(64)+'"'}}));
+ expect((await readTourPublicResponse('no-cache-tour','configuration')).status).toBe(503);
+});

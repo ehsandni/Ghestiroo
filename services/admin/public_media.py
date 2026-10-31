@@ -1,7 +1,9 @@
 """Public image authorization and bounded, reusable WebP renditions."""
 import hashlib
 import os
+import stat as file_stat
 from collections import OrderedDict
+from email.utils import formatdate
 from threading import Lock
 from uuid import uuid4
 
@@ -19,6 +21,30 @@ WIDTHS = {96, 320, 640, 960, 1600, 2400}
 _locks = [Lock() for _ in range(64)]
 _owners = OrderedDict()
 _owner_lock = Lock()
+_bodies = OrderedDict()
+_body_bytes = 0
+_body_guard = Lock()
+MAX_BODY_BYTES = 32 * 1024 * 1024
+MAX_BODY_ITEM = 4 * 1024 * 1024
+
+
+def _body(key):
+    with _body_guard:
+        value = _bodies.get(key)
+        if value is not None: _bodies.move_to_end(key)
+        return value
+
+
+def _remember_body(key, content):
+    global _body_bytes
+    with _body_guard:
+        old = _bodies.pop(key, None)
+        if old is not None: _body_bytes -= len(old)
+        _bodies[key] = content
+        _body_bytes += len(content)
+        while _body_bytes > MAX_BODY_BYTES:
+            _, removed = _bodies.popitem(last=False)
+            _body_bytes -= len(removed)
 
 
 def published_image(db, file_id):
@@ -62,10 +88,19 @@ def image_response(request, item, width=None, *, public=True):
     if width is not None and width not in WIDTHS:
         raise HTTPException(400, "Unsupported image width")
     source = UPLOADS / item.path
-    if not source.is_file():
+    try: stat = source.stat()
+    except FileNotFoundError: raise HTTPException(404)
+    if not file_stat.S_ISREG(stat.st_mode):
         raise HTTPException(404)
-    stat = source.stat()
     key = hashlib.sha256(f"{item.path}:{stat.st_mtime_ns}:{stat.st_size}:{width}:webp82-v1".encode()).hexdigest()
+    headers = {"ETag": f'"{key}"', "Cache-Control": ("public" if public else "private") + ", max-age=300, must-revalidate",
+               "X-Content-Type-Options": "nosniff", "Last-Modified": formatdate(stat.st_mtime, usegmt=True)}
+    candidates = [value.strip().removeprefix("W/") for value in request.headers.get("if-none-match", "").split(",")]
+    if headers["ETag"] in candidates or "*" in candidates:
+        return Response(status_code=304, headers=headers)
+    cached = _body(key)
+    if cached is not None:
+        return Response(cached, media_type="image/webp" if width else item.mime, headers=headers)
     path, mime = source, item.mime
     if width is not None:
         cache = DATA / "image-cache"
@@ -82,9 +117,11 @@ def image_response(request, item, width=None, *, public=True):
                     os.replace(temporary, path)
                 finally:
                     temporary.unlink(missing_ok=True)
-    headers = {"ETag": f'"{key}"', "Cache-Control": ("public" if public else "private") + ", max-age=300, must-revalidate",
-               "X-Content-Type-Options": "nosniff"}
-    candidates = [value.strip().removeprefix("W/") for value in request.headers.get("if-none-match", "").split(",")]
-    if headers["ETag"] in candidates or "*" in candidates:
-        return Response(status_code=304, headers=headers)
+    if (path.stat().st_size if width else stat.st_size) <= MAX_BODY_ITEM:
+        with _locks[int(key[:8], 16) % len(_locks)]:
+            content = _body(key)
+            if content is None:
+                content = path.read_bytes()
+                _remember_body(key, content)
+        return Response(content, media_type=mime, headers=headers)
     return FileResponse(path, media_type=mime, content_disposition_type="inline", headers=headers)

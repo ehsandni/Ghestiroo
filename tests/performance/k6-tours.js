@@ -4,7 +4,8 @@ import { SharedArray } from 'k6/data';
 import execution from 'k6/execution';
 
 const base = __ENV.PERF_BASE_URL || 'http://127.0.0.1:13333';
-if (__ENV.STAGING_LOAD_TEST !== '1' || !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(base)) {
+const dockerLocal = __ENV.PERF_DOCKER_LOCAL === '1' && base === 'http://host.docker.internal:13333';
+if (__ENV.STAGING_LOAD_TEST !== '1' || (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(base) && !dockerLocal)) {
   throw new Error('This test requires an explicit staging opt-in and a loopback URL.');
 }
 const fixtures = new SharedArray('public tour cases', () => JSON.parse(open(__ENV.PERF_FIXTURE)).cases);
@@ -27,16 +28,29 @@ function get(path, route, json = false) {
   const phase = elapsed >= 120000 && elapsed < 240000 ? '500' : 'ramp';
   return http.get(base + path, { tags: { route, phase }, timeout: '15s', redirects: 0, responseType: json ? 'text' : 'none' });
 }
+// Keep large response objects out of the sleeping VU's stack. This preserves
+// every request and content check without retaining hundreds of MB of parsed
+// JSON until the next iteration on a memory-constrained load-generator host.
+function page(item) {
+    let page = get('/tours/' + item.tour, 'tour-page', true);
+    check(page, { 'tour renders': r => r.status === 200 && typeof r.body === 'string' && r.body.includes('id="choose-tour"') });
+    page = null;
+}
+function configuration(item) {
+  let config = get('/api/tours/' + item.tour + '/configuration', 'configuration', true);
+  check(config, { 'configuration is valid': r => { try { return r.status === 200 && r.json('id') === item.tour && r.json('hotels.#') > 0; } catch { return false; } } });
+  config = null;
+}
+function quote(item) {
+  let quote = get('/api/tours/' + item.tour + '/quote?' + item.query, 'quote', true);
+  check(quote, { 'quote matches selected hotel': r => { try { return r.status === 200 && r.json('hotel.id') === item.rate && !!r.json('fingerprint') && !!r.json('settlement'); } catch { return false; } } });
+  quote = null;
+}
 export default function () {
   const item = fixtures[(__VU + __ITER) % fixtures.length];
-  if (__ITER % 5 === 0) {
-    const page = get('/tours/' + item.tour, 'tour-page', true);
-    check(page, { 'tour renders': r => r.status === 200 && r.body.includes('id="choose-tour"') });
-  }
-  const config = get('/api/tours/' + item.tour + '/configuration', 'configuration', true);
-  check(config, { 'configuration is valid': r => { try { return r.status === 200 && r.json('id') === item.tour && r.json('hotels').length > 0; } catch { return false; } } });
-  const quote = get('/api/tours/' + item.tour + '/quote?' + item.query, 'quote', true);
-  check(quote, { 'quote matches selected hotel': r => { try { return r.status === 200 && r.json('hotel.id') === item.rate && !!r.json('fingerprint') && !!r.json('settlement'); } catch { return false; } } });
+  if (__ITER % 5 === 0) page(item);
+  configuration(item);
+  quote(item);
   // Deliberately request origin media every visit: do not hide origin cost behind a simulated browser cache.
   for (const file of item.images.slice(0, 4)) {
     const image = get('/api/catalog/media/' + file, 'media');
