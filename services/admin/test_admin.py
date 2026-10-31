@@ -2365,6 +2365,30 @@ def test_tour_nights_field_is_visible_saved_and_conditionally_required(client):
         assert item.details['nights']==6
 
 
+def test_tour_card_summary_visibility_keeps_text_and_has_separate_admin_control(client):
+    for kind in ('hotels','tickets'):
+        assert 'تور' not in next(field['label'] for field in CATALOG[kind]['fields'] if field['key']=='title')
+    form=catalog_form('tours',price_mode='inquiry',summary='متن اختصاصی کارت منتخب و معرفی تور',show_card_summary='on')
+    response=post(client,'/admin/catalog/tours/save',form)
+    assert response.status_code==303,response.text
+    with SessionLocal() as db:
+        item=db.scalar(select(Catalog).where(Catalog.external_id==form['external_id']))
+        identifier,version=item.id,item.version
+        assert item.details['show_card_summary'] is True
+    edit=client.get('/admin/catalog/tours?edit='+identifier)
+    assert 'id="editor-card"' in edit.text and 'name="show_card_summary"' in edit.text
+    assert 'خلاصه تور و متن کارت منتخب' in edit.text
+    form.pop('show_card_summary')
+    response=post(client,'/admin/catalog/tours/save',{**form,'id':identifier,'version':str(version)})
+    assert response.status_code==303,response.text
+    with SessionLocal() as db:
+        item=db.get(Catalog,identifier)
+        assert item.details['summary']==form['summary'] and item.details['show_card_summary'] is False
+    listing=client.get('/internal/catalog/tours?view=listing').json()
+    details=next(row['details'] for row in listing['items'] if row['id']==identifier)
+    assert details['summary']==form['summary'] and details['show_card_summary'] is False
+
+
 @pytest.mark.parametrize('mode,nights',[('dated',''),('dated','0'),('inquiry','91')])
 def test_tour_nights_error_marks_only_its_field(client,mode,nights):
     form=catalog_form('tours',status='draft',price_mode=mode,nights=nights)
