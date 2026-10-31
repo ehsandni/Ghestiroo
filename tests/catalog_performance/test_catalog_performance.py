@@ -461,3 +461,57 @@ def test_clock_dependent_ticket_catalog_is_not_served_from_a_snapshot(tariffs,mo
         assert response.json()['items'][0]['availability']=='expired'
         assert response.headers['cache-control']=='no-store'
     finally:client.close()
+
+
+def test_palette_photo_keeps_transparency_and_original_bytes(tariffs):
+    import io
+    from PIL import Image
+    from services.admin.models import ManagedFile
+    from services.admin.storage import UPLOADS
+    photo = 'c' * 32
+    image = Image.new('P', (400, 200), 0)
+    image.putpalette([0, 0, 0, 255, 0, 0] + [0] * 762)
+    image.paste(1, (200, 0, 400, 200))
+    raw = io.BytesIO()
+    image.save(raw, 'PNG', transparency=0)
+    original = raw.getvalue()
+    (UPLOADS / 'palette.png').write_bytes(original)
+    with SessionLocal.begin() as db:
+        db.add(ManagedFile(id=photo, name='Transparent logo', path='palette.png', mime='image/png', size=len(original), private=False))
+        hotel = db.get(Catalog, 'hotel')
+        hotel.details = {**hotel.details, 'image': photo}
+    client = TestClient(app)
+    try:
+        response = client.get(f'/internal/public-files/{photo}?w=96')
+        assert response.status_code == 200
+        resized = Image.open(io.BytesIO(response.content)).convert('RGBA')
+        assert resized.size == (96, 48)
+        assert resized.getpixel((10, 20))[3] == 0
+        assert resized.getpixel((80, 20))[3] == 255
+        assert client.get(f'/internal/public-files/{photo}').content == original
+    finally:
+        client.close()
+    assert (UPLOADS / 'palette.png').read_bytes() == original
+
+
+def test_snapshot_preserves_configuration_and_refreshes_related_hotel_edits(tariffs):
+    set_rows(5)
+    with SessionLocal() as db:
+        expected = configuration(db, db.get(Catalog, 'tour'))
+    client = TestClient(app)
+    try:
+        first = client.get('/api/public/tours/tour/configuration')
+        assert first.status_code == 200
+        assert first.json() == expected
+        tag = first.headers['etag']
+        assert client.get('/api/public/tours/tour/configuration', headers={'If-None-Match': tag}).status_code == 304
+        with SessionLocal.begin() as db:
+            db.get(Catalog, 'hotel').title = 'Updated hotel title'
+        changed = client.get('/api/public/tours/tour/configuration', headers={'If-None-Match': tag})
+        with SessionLocal() as db:
+            expected = configuration(db, db.get(Catalog, 'tour'))
+        assert changed.status_code == 200
+        assert changed.json() == expected
+        assert changed.headers['etag'] != tag
+    finally:
+        client.close()

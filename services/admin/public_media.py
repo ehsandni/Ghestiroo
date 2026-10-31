@@ -92,7 +92,7 @@ def image_response(request, item, width=None, *, public=True):
     except FileNotFoundError: raise HTTPException(404)
     if not file_stat.S_ISREG(stat.st_mode):
         raise HTTPException(404)
-    key = hashlib.sha256(f"{item.path}:{stat.st_mtime_ns}:{stat.st_size}:{width}:webp82-v1".encode()).hexdigest()
+    key = hashlib.sha256(f"{item.path}:{stat.st_mtime_ns}:{stat.st_size}:{width}:webp82-v2".encode()).hexdigest()
     headers = {"ETag": f'"{key}"', "Cache-Control": ("public" if public else "private") + ", max-age=300, must-revalidate",
                "X-Content-Type-Options": "nosniff", "Last-Modified": formatdate(stat.st_mtime, usegmt=True)}
     candidates = [value.strip().removeprefix("W/") for value in request.headers.get("if-none-match", "").split(",")]
@@ -113,7 +113,8 @@ def image_response(request, item, width=None, *, public=True):
                     with Image.open(source) as original:
                         image = ImageOps.exif_transpose(original)
                         image.thumbnail((width, width), Image.Resampling.LANCZOS)
-                        image.convert("RGBA" if "A" in image.getbands() else "RGB").save(temporary, "WEBP", quality=82)
+                        mode = "RGBA" if "A" in image.getbands() or "transparency" in image.info else "RGB"
+                        image.convert(mode).save(temporary, "WEBP", quality=82)
                     os.replace(temporary, path)
                 finally:
                     temporary.unlink(missing_ok=True)

@@ -35,6 +35,7 @@ export async function readTourPublicResponse(id: string, kind: "configuration" |
   if (!isTourIdentifier(id)) return tourReply("تور موردنظر پیدا نشد.", 404);
   const origin = process.env.ADMIN_API_ORIGIN;
   if (!origin) return tourReply("تنظیمات و قیمت این تور هنوز منتشر نشده است.", 503);
+  let requestKey: string | undefined;
   try {
     const url = new URL(`/api/public/tours/${encodeURIComponent(id)}/${kind}`, origin);
     if (kind === "quote") {
@@ -60,6 +61,7 @@ export async function readTourPublicResponse(id: string, kind: "configuration" |
       }
     }
     const key = url.toString();
+    requestKey = key;
     const known = knownReply(key);
     const response = await fetch(url, { headers:{Accept:"application/json", ...(known ? { "If-None-Match": known.etag } : {})}, cache: "no-store", signal: AbortSignal.timeout(8000), redirect: "error" });
     if (response.status === 304) {
@@ -82,7 +84,10 @@ export async function readTourPublicResponse(id: string, kind: "configuration" |
     const etag = response.headers.get("etag");
     if (etag && /^"[a-f0-9]{64}"$/.test(etag)) remember(key, etag, body); else forget(key);
     return jsonReply(body);
-  } catch { return tourReply("ارتباط با اطلاعات تور برقرار نشد. دوباره تلاش کنید.", 503); }
+  } catch {
+    if (requestKey) forget(requestKey);
+    return tourReply("ارتباط با اطلاعات تور برقرار نشد. دوباره تلاش کنید.", 503);
+  }
 }
 
 export async function loadTourConfiguration(id: string): Promise<{ configuration: TourConfiguration | DatedConfiguration | null; unavailable: boolean }> {

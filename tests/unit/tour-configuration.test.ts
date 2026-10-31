@@ -193,3 +193,17 @@ it('rejects a conditional response when no validated representation exists',asyn
  mocks.fetch.mockResolvedValueOnce(new Response(null,{status:304,headers:{etag:'"'+'b'.repeat(64)+'"'}}));
  expect((await readTourPublicResponse('no-cache-tour','configuration')).status).toBe(503);
 });
+
+it.each(['network', 'invalid-json'])('forgets the previous representation after %s failure', async failure => {
+ const {readTourPublicResponse}=await import('@/app/tours/tour-configuration-data');
+ const id=`recover-${failure}-tour`;const etag='"'+'c'.repeat(64)+'"';
+ mocks.fetch.mockResolvedValueOnce(Response.json({...configuration,id},{headers:{etag}}));
+ expect((await readTourPublicResponse(id,'configuration')).status).toBe(200);
+ if(failure==='network')mocks.fetch.mockRejectedValueOnce(new Error('connection lost'));
+ else mocks.fetch.mockResolvedValueOnce(new Response('invalid JSON',{status:200,headers:{etag}}));
+ expect((await readTourPublicResponse(id,'configuration')).status).toBe(503);
+ mocks.fetch.mockResolvedValueOnce(Response.json({...configuration,id,version:3},{headers:{etag}}));
+ const recovered=await readTourPublicResponse(id,'configuration');
+ expect(recovered.status).toBe(200);expect((await recovered.json()).version).toBe(3);
+ expect(mocks.fetch.mock.calls.at(-1)?.[1].headers).toEqual({Accept:'application/json'});
+});
