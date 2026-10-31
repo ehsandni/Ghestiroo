@@ -6,6 +6,23 @@ import { SiteFooter } from "@/components/site-footer";
 import { SupportChat } from "@/components/support-chat";
 import { PurchaseGuardProvider } from "@/components/purchase-guard";
 
+// The account bootstrap runs immediately; private entry routes and other hosts are excluded.
+const yektanetBootstrap = String.raw`(function () {
+  if (!['ghestiroo.ir', 'www.ghestiroo.ir'].includes(window.location.hostname)) return;
+  if (/^\/(admin|account|dashboard|checkout|login|register|forgot-password|reset-password|search-box-preview)(\/|$)/.test(window.location.pathname) || /\/(passengers|payment)(\/|$)/.test(window.location.pathname)) return;
+  if (document.getElementById('ua-script-LJ90SJYo')) return;
+!function (t, e, n) {
+        t.yektanetAnalyticsObject = n, t[n] = t[n] || function () {
+            t[n].q.push(arguments)
+        }, t[n].q = t[n].q || [];
+        var a = new Date, r = a.getFullYear().toString() + "0" + a.getMonth() + "0" + a.getDate() + "0" + a.getHours(),
+            c = e.getElementsByTagName("script")[0], s = e.createElement("script");
+        s.id = "ua-script-LJ90SJYo"; s.dataset.analyticsobject = n;
+        s.async = 1; s.type = "text/javascript";
+        s.src = "https://cdn.yektanet.com/rg_woebegone/scripts_v3/LJ90SJYo/rg.complete.js?v=" + r, c.parentNode.insertBefore(s, c)
+    }(window, document, "yektanet");
+})();`;
+
 const estedad = localFont({
   src: "../node_modules/@fontsource-variable/estedad/files/estedad-arabic-wght-normal.woff2",
   variable: "--font-estedad",
@@ -47,6 +64,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html className={`${estedad.variable} ${inter.variable} ${interExtended.variable}`} lang="fa" dir="rtl" data-scroll-behavior="smooth">
+      <head>
+        <script id="yektanet-bootstrap-LJ90SJYo" dangerouslySetInnerHTML={{ __html: yektanetBootstrap }} />
+      </head>
       <body>
         <a className="skip-link" href="#main-content">پرش به محتوای اصلی</a>
         <SiteHeader />
