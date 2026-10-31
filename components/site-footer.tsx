@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
-import { appConfig } from "@/lib/config";
+import { useContactDetails } from "./contact-details-provider";
 import logo from "../brand-logo-footer-transparent.webp";
 import styles from "./site-footer.module.css";
 
@@ -31,12 +31,13 @@ const linkGroups = [
 
 export function FooterContent() {
   const router = useRouter();
+  const contactDetails = useContactDetails();
 
   async function handlePhoneClick(event: MouseEvent<HTMLAnchorElement>) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     try {
-      await navigator.clipboard.writeText(appConfig.supportPhoneE164);
+      await navigator.clipboard.writeText(contactDetails.phone);
     } catch {
       // Contact details remain accessible when clipboard access is unavailable.
     }
@@ -52,9 +53,9 @@ export function FooterContent() {
               <Image loading="lazy" alt="قسطی روو" sizes="208px" src={logo} />
             </Link>
             <p className={styles.description}>سفرهای دنیا، با انتخاب آگاهانه و پرداخت شفاف.</p>
-            <Link className={styles.phone} href="/contact" onClick={handlePhoneClick} aria-label={`کپی شمارهٔ ${appConfig.supportPhoneFooterDisplay} و رفتن به تماس با ما`}>
+            <Link className={styles.phone} href="/contact" onClick={handlePhoneClick} aria-label={`کپی شمارهٔ ${contactDetails.phoneDisplay} و رفتن به تماس با ما`}>
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 3 3 5-2 2c1.4 3 3 4.6 6 6l2-2 5 3c-1 4-4 5-8 3C7 17 3 12 3 7c0-2 2-4 4-4Z" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.6" /></svg>
-              <b dir="ltr">{appConfig.supportPhoneFooterDisplay}</b>
+              <b dir="ltr">{contactDetails.phoneDisplay}</b>
             </Link>
           </div>
 
