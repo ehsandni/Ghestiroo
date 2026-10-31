@@ -6,7 +6,7 @@ from fastapi import HTTPException
 from .models import Catalog
 from .finance import fail, INSTALLMENT_MONTHS
 from .exchange import deposit
-from .occupancy_pricing import money, parts, aggregate, GROUPS, basket
+from .occupancy_pricing import money, parts, aggregate, GROUPS, MONEY_KEYS, basket
 from .combined_tours import stays_for, identity, hotel_ids
 from .catalog_reads import related_records
 
@@ -71,13 +71,13 @@ def validate(db, details, published=False):
         if not row.get("room") or row.get("board") not in {"RO", "BB", "HB", "FB", "ALL", "UALL"}:
             fail("نوع اتاق و خدمات نرخ تاریخ‌دار را کامل کنید.")
         if money(row.get("double"), True)["amount"] == "0": fail("نرخ دوتخته مثبت باشد.")
-        for group in (*GROUPS, "flight_adult", "flight_child"):
+        for group in MONEY_KEYS:
             value = money(row.get(group))
             if details.get("scope") == "domestic" and value and value["currency"] != "IRT": fail("نرخ تور داخلی باید تومانی باشد.")
     if published and not seen: fail("حداقل یک نرخ تاریخ‌دار برای تور ثبت کنید.")
 
 
-def configuration(db, tour):
+def configuration(db, tour, *, selected_rate=None):
     from .tour_rules import today
     from .catalog_fields import definitions, public_details
     _related = related_records(db, [tour.details])
@@ -102,6 +102,7 @@ def configuration(db, tour):
                 "gallery": (public.get("gallery") or [])[:20], "summary": (public.get("summary") or public.get("body") or "")[:3000],
                 "amenities": (public.get("amenities") or "")[:3000], "rules": (public.get("rules") or "")[:3000]}
     for row in details.get("dated_rates", []):
+        if selected_rate is not None and row["external_id"] != selected_rate: continue
         if row["departure_id"] not in visible: continue
         if any(db.get(Catalog, hid).status != "published" for hid in hotel_ids(row)): continue
         categories = []
@@ -128,7 +129,9 @@ def configuration(db, tour):
 
 def quote(db, tour, selection, *, settle=False):
     from .tour_rules import digest
-    config = configuration(db, tour)
+    # Validate the entire current tariff table, but only materialize the selected
+    # hotel's descriptions/occupancy totals. Never cache settlement or availability.
+    config = configuration(db, tour, selected_rate=selection.get("hotel_option_id", ""))
     dep = next((r for r in config["departures"] if r["id"] == selection.get("departure_id")), None)
     hotel = next((r for r in config["hotels"] if r["id"] == selection.get("hotel_option_id")), None)
     if not dep or dep["availability"] in {"sold_out", "closed"} or not hotel or hotel["departure_id"] != dep["id"]: fail("تاریخ و نرخ هتل انتخابی قابل ارائه نیستند.")

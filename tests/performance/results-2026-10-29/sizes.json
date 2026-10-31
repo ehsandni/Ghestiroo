@@ -1,0 +1,34 @@
+{
+  "original": {
+    "bytes": 72910,
+    "status": 200
+  },
+  "card": {
+    "bytes": 44104,
+    "status": 200
+  },
+  "thumbnail": {
+    "bytes": 2068,
+    "status": 200
+  },
+  "all_tours": {
+    "bytes": 194168,
+    "status": 200,
+    "records": 35
+  },
+  "one_tour": {
+    "bytes": 6759,
+    "status": 200,
+    "records": 1
+  },
+  "all_hotels": {
+    "bytes": 760138,
+    "status": 200,
+    "records": 370
+  },
+  "related_hotels": {
+    "bytes": 80566,
+    "status": 200,
+    "records": 40
+  }
+}

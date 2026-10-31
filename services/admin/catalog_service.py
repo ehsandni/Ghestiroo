@@ -101,6 +101,10 @@ async def save_record(db,user,kind,data,item=None):
                     extra = {"stays"} if kind == "tours" and key == "dated_rates" else set()
                     if set(row)-set(allowed)-extra: fail("ستون ناشناخته در ردیف‌ها وجود دارد.")
                     for column,field_type in allowed.items():
+                        # The optional airfare override must not rewrite legacy
+                        # tariff rows just because they were copied or saved.
+                        if kind == "tours" and key == "dated_rates" and column == "flight_extra" and column not in row:
+                            continue
                         with field_location(key, row_index, column):
                             if not matches(field.get("column_rules",{}).get(column),context):
                                 row.pop(column,None)

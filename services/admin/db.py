@@ -19,7 +19,12 @@ if not DATABASE_URL:
 is_sqlite = str(DATABASE_URL).startswith("sqlite")
 if os.getenv("ADMIN_REQUIRE_POSTGRES") == "true" and is_sqlite:
     raise RuntimeError("The container deployment requires PostgreSQL.")
-engine = create_engine(DATABASE_URL, pool_pre_ping=True, connect_args={"check_same_thread": False} if is_sqlite else {"connect_timeout": 5})
+pool_options = {} if is_sqlite else dict(
+    pool_size=int(os.getenv("ADMIN_DB_POOL_SIZE", "12")),
+    max_overflow=int(os.getenv("ADMIN_DB_MAX_OVERFLOW", "4")),
+    pool_timeout=int(os.getenv("ADMIN_DB_POOL_TIMEOUT", "5")),
+)
+engine = create_engine(DATABASE_URL, pool_pre_ping=True, connect_args={"check_same_thread": False} if is_sqlite else {"connect_timeout": 5}, **pool_options)
 if is_sqlite:
     @event.listens_for(engine, "connect")
     def sqlite_fk(connection, _):

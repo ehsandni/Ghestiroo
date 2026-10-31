@@ -12,7 +12,7 @@ from .exchange import conversion, deposit, MAX_MONEY
 GROUPS = {"double": "بزرگسال در اتاق دوتخته", "single": "بزرگسال در اتاق یک‌تخته",
           "extra": "بزرگسال با تخت اضافه", "child_bed": "کودک با تخت",
           "child_no_bed": "کودک بدون تخت", "infant": "نوزاد"}
-MONEY_KEYS = (*GROUPS, "flight_adult", "flight_child")
+MONEY_KEYS = (*GROUPS, "flight_adult", "flight_child", "flight_extra")
 ALIASES = {"IRT": ("IRT", "تومان"), "USD": ("USD", "$", "دلار"),
            "EUR": ("EUR", "€", "یورو"), "TRY": ("TRY", "₺", "لیر")}
 TRANSLATION = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
@@ -47,9 +47,12 @@ def parts(row, group, *, nights=1):
     factor = nights if row.get("basis") == "person_night" else 1
     result = [{**base, "amount": str(Decimal(base["amount"]) * factor), "kind": "hotel"}]
     flight = None
-    if group in {"double", "single"} or group == "extra" and base["currency"] != "IRT":
+    if group == "extra" and base["currency"] != "IRT":
+        flight = money(row.get("flight_extra"))
+        if flight is None: flight = money(row.get("flight_adult"))
+    elif group in {"double", "single"}:
         flight = money(row.get("flight_adult"))
-    elif group == "child_bed" or group == "child_no_bed" and base["currency"] != "IRT" and not row.get("stays"):
+    elif group == "child_bed" or group == "child_no_bed" and base["currency"] != "IRT":
         flight = money(row.get("flight_child"))
         if flight is None: flight = money(row.get("flight_adult"))
     if flight is not None: result.append({**flight, "kind": "flight"})

@@ -1,0 +1,23 @@
+{
+  "owner_authorized_live_test": true,
+  "origin": "https://ghestiroo.ir",
+  "server_git_head": "1953343",
+  "server_api_command": "python -m uvicorn services.admin.app:app --host 0.0.0.0 --port 8040 --no-proxy-headers",
+  "server_revision_cache_present": false,
+  "server_public_image_authorization": "unbounded published Catalog SELECT, then Python scan of details for every image",
+  "server_cores": 2,
+  "server_ram_bytes": 4106076160,
+  "load_generator": "Windows k6 2.3.0, GOMAXPROCS=2, separate machine",
+  "generator_observed_private_mib": 172,
+  "abort_reason": "live_safety_failures exceeded 15% after 45 seconds",
+  "live_actual_max_vus": 74,
+  "allocated_max_vus": 500,
+  "phase500_samples": 0,
+  "target500_completed": false,
+  "deployments_performed": false,
+  "production_restarts_performed": false,
+  "database_writes_in_workload": false,
+  "recovery_all_five_public_routes_http200": true,
+  "server_containers_after_test": "API, web and db healthy; restart counts 0; OOMKilled false",
+  "future_live_run_requires_new_owner_authorization": true
+}

@@ -26,3 +26,14 @@ it("returns a safe availability error without internal diagnostics", async () =>
   expect(response.status).toBe(503);
   expect(await response.text()).not.toContain("private connection details");
 });
+
+it('loads only the selected tour and its related hotels for a detail page',async()=>{
+ const {loadTours}=await import('@/app/tours/tour-data');
+ fetchMock.mockResolvedValue(Response.json({items:[],fields:[]}));
+ await loadTours({recordId:'tour-selected',includeContent:false});
+ const urls=fetchMock.mock.calls.map(call=>String(call[0]));
+ expect(urls).toContain('http://admin-api:8040/internal/catalog/tours?view=listing&record_id=tour-selected');
+ expect(urls).toContain('http://admin-api:8040/internal/catalog/hotels?view=listing&related_to=tour-selected');
+ expect(urls.some(url=>url.endsWith('/tour-content'))).toBe(false);
+ expect(urls.some(url=>url.endsWith('/tours?view=listing'))).toBe(false);
+});
