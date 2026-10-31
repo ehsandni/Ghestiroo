@@ -1,0 +1,56 @@
+[
+  {
+    "kind": "configuration",
+    "encoding_requested": "identity",
+    "status": 200,
+    "ttfb_ms": 840.7551000127569,
+    "total_ms": 1169.5841000182554,
+    "wire_bytes": 179571,
+    "encoding": null
+  },
+  {
+    "kind": "configuration",
+    "encoding_requested": "gzip",
+    "status": 200,
+    "ttfb_ms": 642.8622000385076,
+    "total_ms": 982.7170000644401,
+    "wire_bytes": 179571,
+    "encoding": null
+  },
+  {
+    "kind": "quote",
+    "encoding_requested": "identity",
+    "status": 200,
+    "ttfb_ms": 499.48909995146096,
+    "total_ms": 499.73889999091625,
+    "wire_bytes": 5594,
+    "encoding": null
+  },
+  {
+    "kind": "quote",
+    "encoding_requested": "gzip",
+    "status": 200,
+    "ttfb_ms": 493.3219999074936,
+    "total_ms": 493.56360000092536,
+    "wire_bytes": 5594,
+    "encoding": null
+  },
+  {
+    "kind": "page",
+    "encoding_requested": "identity",
+    "status": 200,
+    "ttfb_ms": 653.1673000426963,
+    "total_ms": 1497.1487000584602,
+    "wire_bytes": 526372,
+    "encoding": null
+  },
+  {
+    "kind": "page",
+    "encoding_requested": "gzip",
+    "status": 200,
+    "ttfb_ms": 632.0621999911964,
+    "total_ms": 927.3092000512406,
+    "wire_bytes": 53983,
+    "encoding": "gzip"
+  }
+]

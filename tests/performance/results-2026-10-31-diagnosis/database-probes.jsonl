@@ -1,0 +1,7 @@
+{"query": "revision", "sample": 0, "execution_ms": 2.751, "planning_ms": 1.378, "plan_type": "Result", "shared_hit_blocks": 157, "shared_read_blocks": 0}
+{"query": "revision", "sample": 1, "execution_ms": 1.006, "planning_ms": 0.218, "plan_type": "Result", "shared_hit_blocks": 154, "shared_read_blocks": 0}
+{"query": "revision", "sample": 2, "execution_ms": 0.91, "planning_ms": 0.174, "plan_type": "Result", "shared_hit_blocks": 154, "shared_read_blocks": 0}
+{"query": "image_authorization", "sample": 0, "execution_ms": 3.01, "planning_ms": 0.222, "plan_type": "Limit", "shared_hit_blocks": 36, "shared_read_blocks": 0}
+{"query": "image_authorization", "sample": 1, "execution_ms": 3.135, "planning_ms": 0.082, "plan_type": "Limit", "shared_hit_blocks": 13, "shared_read_blocks": 0}
+{"query": "image_authorization", "sample": 2, "execution_ms": 2.736, "planning_ms": 0.073, "plan_type": "Limit", "shared_hit_blocks": 13, "shared_read_blocks": 0}
+{"current_connection_states": [["active", null, 1], ["idle", "Client", 10]]}
