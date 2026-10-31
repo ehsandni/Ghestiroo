@@ -1084,8 +1084,8 @@ def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="f
             from .dated_tours import configuration
             try:
                 config = configuration(db, i)
-                option = next(iter(config["hotels"]), None)
-                details["dated_starting_price"] = next((c["components"] for c in option["categories"] if c["group"]=="double"), []) if option else []
+                from .tour_listing import dated_starting_price
+                details["dated_starting_price"] = dated_starting_price(db, config)
             except HTTPException: details["dated_starting_price"] = []
             display_price = 0
         result.append({"id":i.id,"version":i.version,"title":i.title,"price":display_price,"currency":i.currency,"details":details})
