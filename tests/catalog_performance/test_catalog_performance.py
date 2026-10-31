@@ -25,6 +25,44 @@ from services.admin.models import Catalog
 from services.admin.dated_tours import configuration
 
 
+def test_starting_tariff_is_lowest_double_package_not_first_hotel(tariffs):
+    set_rows(1)
+    with SessionLocal.begin() as db:
+        db.add(Catalog(id="budget", kind="hotels", title="Z Budget hotel", status="published", details={"scope":"international"}))
+        db.add(Catalog(id="hidden", kind="hotels", title="Hidden hotel", status="draft", details={"scope":"international"}))
+        tour=db.get(Catalog,"tour")
+        row=tour.details["dated_rates"][0]
+        tour.details={**tour.details,"hotels":["hotel","budget","hidden"],"departures":[*tour.details["departures"],
+                      {"external_id":"PAST","departure":"2000-01-01","return_date":"2000-01-08"},
+                      {"external_id":"SOLD","departure":"2030-01-10","return_date":"2030-01-17","availability":"sold_out"}],
+                      "dated_rates":[{**row,"double":"900 EUR","single":"1 EUR","child_bed":"1 EUR","flight_adult":"10000000 IRT"},
+                                     {**row,"external_id":"budget-rate","hotel_id":"budget","double":"400 EUR","flight_adult":"10000000 IRT"},
+                                     {**row,"external_id":"hidden-rate","hotel_id":"hidden","double":"1 EUR"},
+                                     {**row,"external_id":"past-rate","departure_id":"PAST","double":"1 EUR"},
+                                     {**row,"external_id":"sold-rate","departure_id":"SOLD","double":"1 EUR"}]}
+    with SessionLocal() as db:
+        for view in ("", "listing"):
+            result=public_catalog("tours",db=db,view=view)
+            assert result["items"][0]["details"]["dated_starting_price"]==[{"currency":"EUR","amount":"400"},{"currency":"IRT","amount":"10000000"}]
+
+
+def test_starting_tariff_includes_flight_and_preserves_original_currencies(tariffs):
+    from services.admin.models import Setting
+    from services.admin.tour_listing import dated_starting_price
+    with SessionLocal.begin() as db:
+        db.add(Setting(key="exchange",value={"EUR":200000,"USD":100000}))
+    candidates={"hotels":[{"categories":[{"group":"double","components":[{"currency":"EUR","amount":"100"},{"currency":"IRT","amount":"60000000"}]}]},
+                           {"categories":[{"group":"double","components":[{"currency":"EUR","amount":"200"},{"currency":"IRT","amount":"10000000"}]}]},
+                           {"categories":[{"group":"double","components":[{"currency":"USD","amount":"600"}]}]}]}
+    with SessionLocal() as db:
+        assert dated_starting_price(db,candidates)==candidates["hotels"][1]["categories"][0]["components"]
+    with SessionLocal.begin() as db:
+        exchange=db.get(Setting,"exchange")
+        exchange.value={"EUR":200000,"USD":100000,"currencies":{"EUR":{"enabled":False}}}
+    with SessionLocal() as db:
+        assert dated_starting_price(db,candidates)==[]
+
+
 @pytest.fixture
 def tariffs():
     Base.metadata.drop_all(engine)

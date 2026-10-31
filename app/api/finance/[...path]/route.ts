@@ -5,7 +5,7 @@ import { getProfileCompletion } from "@/app/account/profile-model";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-async function forward(request: Request, context: { params: Promise<{ path: string[] }> }) {
+async function forwardRequest(request: Request, context: { params: Promise<{ path: string[] }> }) {
   const user = await getCurrentUser();
   if (!user) return Response.json({ detail: "ابتدا وارد حساب خود شوید." }, { status: 401 });
   const { path } = await context.params;
@@ -53,12 +53,19 @@ async function forward(request: Request, context: { params: Promise<{ path: stri
         target.searchParams.set("deposit_percent", percent);
       }
     }
-    const response = await fetch(target, { method: request.method, headers, body, cache: "no-store", signal: AbortSignal.timeout(30000) });
+    const response = await fetch(target, { method: request.method, headers, body, redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(30000) });
+    const isFile = request.method === "GET" && path[0] === "files" && response.ok;
+    if (!isFile && !response.headers.get("content-type")?.includes("application/json")) return Response.json({ detail: "پاسخ بخش خرید معتبر نیست؛ دوباره تلاش کنید." }, { status: response.status === 413 ? 413 : 502, headers: { "Cache-Control": "no-store" } });
     const outgoing = new Headers({ "Content-Type": response.headers.get("content-type") || "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
     const disposition = response.headers.get("content-disposition");
     if (disposition) outgoing.set("Content-Disposition", disposition);
     return new Response(response.body, { status: response.status, headers: outgoing });
   } catch { return Response.json({ detail: "ارتباط با واحد مالی موقتاً در دسترس نیست؛ دوباره تلاش کنید." }, { status: 503 }); }
+}
+
+async function forward(request: Request, context: { params: Promise<{ path: string[] }> }) {
+  try { return await forwardRequest(request, context); }
+  catch { return Response.json({ detail: "ارتباط با بخش خرید موقتاً در دسترس نیست؛ دوباره تلاش کنید." }, { status: 503, headers: { "Cache-Control": "no-store" } }); }
 }
 
 export const GET = forward;

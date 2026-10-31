@@ -31,18 +31,19 @@
 .resultsHeading h2 { margin: 7px 0; font-size: 26px; font-weight: 700; }.resultsHeading p { margin: 0; color: var(--muted); font-size:13px; }
 .sort { display: flex; gap: 6px; align-items: end; }.sort label { min-width: 150px; font-size:13px; }.sort select { background: #fafbfc; font-size:13px; }.sort button { min-width: 44px; min-height: 48px; border: 0; background: transparent; color: var(--muted); font-size:13px; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
-.card { display: flex; flex-direction: column; min-width: 0; border: 1px solid #e7e9eb; border-radius: 19px; overflow: hidden; background: #fff; box-shadow: 0 6px 26px rgb(7 26 51 / 3%); transition: box-shadow .2s, transform .2s; }
-.card:hover { box-shadow: 0 15px 38px rgb(7 26 51 / 8%); transform: translateY(-3px); }.cardVisual { position: relative; }
+.card { display: flex; flex-direction: column; min-width: 0; border: 1px solid #dce4ec; border-radius: 20px; overflow: hidden; background: linear-gradient(160deg,#fff 60%,#f7f9fc); box-shadow: 0 3px 6px rgb(16 42 68 / 4%),0 12px 28px -12px rgb(16 42 68 / 18%),inset 0 1px 0 #fff; transition: box-shadow .2s, transform .2s; }
+.card:hover,.card:focus-within { box-shadow: 0 6px 12px rgb(16 42 68 / 6%),0 20px 38px -14px rgb(16 42 68 / 24%); transform: translateY(-3px); }.cardVisual { position: relative; }
+.cardVisual .photo { aspect-ratio: 1.95; }
 .photo { position: relative; min-width: 0; aspect-ratio: 1.65; background: #eaf0f1; overflow: hidden; }.photo img { object-fit: cover; }
 .photoFallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; color: #58716f; background: linear-gradient(145deg, #e8eeeb, #f7f2e9); font-size:13px; }.photoFallback svg { width: 70px; }
 .location { position: absolute; right: 14px; bottom: 12px; max-width: calc(100% - 28px); padding: 5px 12px; background: #fff; border-radius: 8px; color: var(--navy); font-size:13px; }
 .sampleBadge { position: absolute; top: 12px; left: 12px; padding: 3px 8px; border-radius: 6px; color: #fff; background: rgb(7 26 51 / 85%); font-size:12px; }
-.cardBody { display: flex; flex-direction: column; flex: 1; padding: 19px; }.cardMeta { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size:13px; }.cardMeta > span:last-child > span { color: #886d3b; font-size: 19px; }
+.cardBody { display: flex; flex-direction: column; flex: 1; gap: 10px; padding: 18px; }.cardMeta { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size:12px; }.cardMeta > span:last-child > span { color: #886d3b; font-size: 19px; }
 .card h3 { margin: 8px 0 14px; font-size: 18px; line-height: 1.7; font-weight: 730; }
-.facts { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 12px; border-top: 1px solid #edf0f2; color: var(--muted); font-size:13px; }.facts i { font-style: normal; margin-left: 5px; font-size: 16px; }
-.departure { margin: 6px 0 10px; color: var(--muted); font-size:13px; }
+.facts { display: flex; flex-wrap: wrap; gap: 7px 14px; padding: 8px 10px; border: 1px solid #e6edf5; border-radius: 9px; background: #f1f6fb; color: #183b5c; font-size:13px; font-weight:800; }.facts i { font-style: normal; margin-left: 5px; font-size: 16px; }
+.departure { margin: 0; color: #34536f; font-size:13px; font-weight:650; }
 .summary { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin: 0 0 12px; color: var(--muted); font-size:13px; line-height: 2; }
-.tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 18px; }.tags span { max-width: 100%; padding: 3px 7px; border-radius: 6px; color: var(--muted); background: #f4f6f7; font-size:12px; overflow-wrap: anywhere; }
+.tags { display: flex; gap: 6px; margin: 0; min-width: 0; }.tags span { min-width: 0; max-width: 100%; padding: 4px 8px; border: 1px solid #e8edf0; border-radius: 7px; color: #52687a; background: #f6f8fa; font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .payment { margin-top: auto; margin-bottom: 14px; padding: 13px; border-radius: 12px; background: #fbf4f5; }.total { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px; margin-bottom: 12px; color: var(--muted); font-size:13px; }.total strong { color: var(--navy); font-size:14px; font-weight: 600; }
 .payment dl { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; margin: 0; }.payment dt { margin-bottom: 5px; font-size:13px; color: var(--muted); }.payment dd { margin: 0; font-size: 14px; font-weight: 750; color: var(--pink); overflow-wrap: anywhere; }.payment dl > span { color: #94757c; font-size: 15px; padding-top: 15px; }
 .priceBasis { margin: 10px 0 0; font-size:12px; color: var(--muted); }.inquiry strong { color: var(--navy); font-size: 14px; }.inquiry p { font-size:13px; margin: 8px 0; }.cardBody > .primary { width: 100%; }
@@ -66,7 +67,16 @@
 @media (max-width: 390px) { .container { width: calc(100% - 32px); }.payment dd { font-size: 14px; }.cardBody { padding: 17px; } }
 @media (prefers-reduced-motion: reduce) { .card, .primary { transition: none; }.card:hover { transform: none; } }
 
-.card h3{font-size:18px;line-height:1.7;font-weight:700;overflow-wrap:anywhere}
+.card h3{margin:0;font-size:18px;line-height:1.75;font-weight:800;overflow-wrap:anywhere}
+.card h3 a{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card h3 a:focus-visible{outline:2px solid #466f93;outline-offset:3px;border-radius:4px}
 .card .summary,.detailSection p{font-size:14px;line-height:2}
 .payment dd,.total strong{font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
 .cardMeta,.departure,.facts{font-size:13px;line-height:1.9}
+.card .summary{margin:0;font-size:13px;line-height:1.9}
+.compactPayment{margin-top:auto;margin-bottom:0;padding:12px;border:1px solid #e9e3da;background:linear-gradient(130deg,#f9f6f0,#fffaf5);box-shadow:inset 0 1px 0 #fff,0 2px 4px rgb(24 46 68 / 3%)}
+.compactPayment .total{margin:0;gap:6px 12px;align-items:center;font-size:12px;color:#5d6877}
+.compactPayment .total strong{font-size:17px;font-weight:800;color:#173953;line-height:1.8}
+.cardBody>.primary{min-height:44px;padding:9px 12px;border-color:#173b5b;background:linear-gradient(135deg,#244f72,#153552);box-shadow:inset 0 1px 0 rgb(255 255 255 / 16%),0 4px 9px rgb(21 53 82 / 15%);font-size:13px;font-weight:750}
+.cardBody>.primary:hover{background:linear-gradient(135deg,#305e81,#1b4163)}
+.cardBody>.quickView{margin:0;min-height:44px;font-size:12px}
