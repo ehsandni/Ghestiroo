@@ -7,10 +7,10 @@ export type Query = Record<string, string | string[] | undefined>;
 export const currencies: Record<Currency, string> = { IRT: "تومان", USD: "دلار", EUR: "یورو" };
 export const transports: Record<string, string> = { flight: "هوایی", train: "قطار", bus: "اتوبوس", own: "وسیله شخصی", mixed: "ترکیبی" };
 export const boards: Record<string, string> = { RO: "بدون وعده غذایی", BB: "صبحانه", HB: "صبحانه و یک وعده", FB: "سه وعده", ALL: "ALL", UALL: "UALL" };
-export type Payment = { total: number; down: number; monthly: number; currency: Currency; basis: string; validUntil: string };
+export type Payment = { total: number; down: number; monthly: number; cashPrice?: number; currency: Currency; basis: string; validUntil: string };
 export type TourItem = {
   id: string; title: string; scope: Scope; destination: string; country: string; province?: string; origin: string;
-  summary: string; body: string; image: string; discoveryImage?: string; alt: string; gallery: string[];
+  summary: string; showCardSummary?: boolean; body: string; image: string; discoveryImage?: string; alt: string; gallery: string[];
   days: number; nights: number; stars: string; tourRating?: number; board: string; carrier: string; transport: string;
   direct: boolean; featured: boolean; payment: Payment | null; sample?: boolean; nativePrice?: MoneyComponent[];
   departures: { date: string; returnDate: string; availability: string; capacity?: number }[];
@@ -49,7 +49,7 @@ export function paymentFor(record: PublishedRecord, today: string): Payment | nu
     const down = amount(p.down_payment), monthly = amount(p.monthly_installment), total = amount(p.price);
     const validUntil = dateValue(d.price_valid_until);
     if (!down || !monthly || !total || total !== down + 12 * monthly || !validUntil || validUntil < today || !text(d.price_basis)) return null;
-    return { down, monthly, total, currency: record.currency as Currency, basis: text(d.price_basis), validUntil };
+    return { down, monthly, total, cashPrice: amount(p.cash_price) || undefined, currency: record.currency as Currency, basis: text(d.price_basis), validUntil };
   }
   if (d.price_mode !== "installments" || d.installment_months !== 12 || !allowed.includes(record.currency)) return null;
   const down = amount(d.down_payment), monthly = amount(d.monthly_payment), total = amount(record.price);
@@ -76,7 +76,7 @@ export function normalizeTours(catalog: PublishedCatalog, related: PublishedReco
       return [{ label: field.label, value: display }];
     });
     return [{ id: record.id, title: record.title, scope: d.scope, destination: name(d.destination), country: name(d.country), province: text(d.province), origin: text(d.origin),
-      summary: text(d.summary), body: text(d.body), image: media(d.image), discoveryImage: media(d.discovery_image), alt: text(d.alt),
+      summary: text(d.summary), showCardSummary: d.show_card_summary === true, body: text(d.body), image: media(d.image), discoveryImage: media(d.discovery_image), alt: text(d.alt),
       gallery: Array.isArray(d.gallery) ? d.gallery.map(media).filter(Boolean) : [],
       days: amount(d.duration), nights: amount(d.nights), stars: text(d.hotel_stars), tourRating: /^[1-5]$/.test(String(d.tour_rating)) ? Number(d.tour_rating) : 0, board: text(d.board), carrier: name(d.airline), transport: text(d.transport),
       direct: d.direct_flight === true, featured: d.featured === true, payment: paymentFor(record, today), nativePrice: componentSchema.array().max(4).safeParse(d.dated_starting_price).success ? d.dated_starting_price as MoneyComponent[] : [], departures,

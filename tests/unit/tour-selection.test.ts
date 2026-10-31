@@ -127,7 +127,7 @@ const pricedRecord = (details: Record<string, unknown> = {}, currency = "EUR"): 
 
 describe("configurable tour listing starting price", () => {
   it("uses the server's actual compatible 12-month starting plan, not a stale record total", () => {
-    expect(paymentFor(pricedRecord(), "2030-01-01")).toEqual({ down: 300, monthly: 100, total: 1500, currency: "EUR", basis: "هر نفر در اتاق دوتخته", validUntil: "2030-12-31" });
+    expect(paymentFor(pricedRecord(), "2030-01-01")).toEqual({ down: 300, monthly: 100, total: 1500, cashPrice: 1000, currency: "EUR", basis: "هر نفر در اتاق دوتخته", validUntil: "2030-12-31" });
     expect(paymentFor(pricedRecord({}, "USD"), "2030-01-01")?.currency).toBe("USD");
     expect(paymentFor(pricedRecord({ scope: "domestic" }, "IRT"), "2030-01-01")?.currency).toBe("IRT");
   });

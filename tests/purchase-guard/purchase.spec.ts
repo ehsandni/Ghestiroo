@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { choosePassengerDate } from "../e2e/helpers/passenger-date";
 import AxeBuilder from "@axe-core/playwright";
 import { purchaseAccount as account } from "./account";
 import { completePurchaseProfile } from "../e2e/helpers/profile";
@@ -73,7 +74,8 @@ test("direct passenger URLs are gated before rendering fields", async ({ page })
 
 test("checking a complete profile does not drop disabled passenger form values", async ({ page }) => {
   await account(page, "complete"); await openServicePage(page, "/flights/flight-one/passengers?travelers=1");
-  for (const [key, value] of Object.entries({ first_name: "مسافر", last_name: "آزمایشی", birth_date: "1990-01-01", document_number: "0012345679" })) await page.locator(`[name="${key}_0"]`).fill(value);
+  for (const [key, value] of Object.entries({ first_name: "مسافر", last_name: "آزمایشی", document_number: "0012345679" })) await page.locator(`[name="${key}_0"]`).fill(value);
+  await choosePassengerDate(page, "birth_date_0", "1990-01-01");
   await page.locator('[name="gender_0"]').selectOption("female"); await page.getByRole("checkbox").check();
   await page.route("**/api/flights/requests", route => {
     expect(route.request().postDataJSON().passengers[0]).toMatchObject({ first_name: "مسافر", last_name: "آزمایشی", birth_date: "1990-01-01", document_number: "0012345679", gender: "female" });

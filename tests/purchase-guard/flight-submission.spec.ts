@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { purchaseAccount } from "./account";
+import { choosePassengerDate } from "../e2e/helpers/passenger-date";
 
 const id = "a".repeat(32);
 const passengerPage = "/flights/flight-one/passengers?adults=1&children=0&infants=0&travelers=1&months=12";
@@ -13,7 +14,7 @@ async function fillPassenger(page: Page) {
   await page.locator('[name="first_name_0"]').fill("مسافر");
   await page.locator('[name="last_name_0"]').fill("آزمایشی");
   await page.locator('[name="gender_0"]').selectOption("male");
-  await page.locator('[name="birth_date_0"]').fill("1990-01-01");
+  await choosePassengerDate(page, "birth_date_0", "1990-01-01");
   await page.locator('[name="document_number_0"]').fill("0012345679");
   await page.getByRole("checkbox").check();
 }

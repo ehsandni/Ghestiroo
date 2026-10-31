@@ -1,14 +1,26 @@
 """Configurable tour fields: dated, per-person complete-stay/round-trip prices."""
+from copy import deepcopy
 
 
 def configure(catalog, f):
+    # Base identity/media fields are shared with other catalogue kinds.
+    catalog["tours"]["fields"] = deepcopy(catalog["tours"]["fields"])
     catalog["tours"]["fields"] += [
+        f("show_card_summary", "نمایش خلاصه در کارت فهرست تورها", "checkbox", inline_help=True,
+          help="متن خلاصه پایین همین گزینه است. با خاموش‌بودن، فقط در کارت نتایج پنهان می‌شود؛ توضیحات تور و کارت منتخب حفظ می‌شوند."),
         f("tour_rating", "امتیاز تور", "select", options=[("", "بدون امتیاز"), *[(str(n), "★"*n+f" · {n} ستاره") for n in range(1,6)]],
           help="امتیاز خود تور است و با درجه هتل تفاوت دارد."),
         f("flight_currency", "ارز هزینه جداگانه پرواز", "select", options=[("IRT", "تومان"), ("EUR", "یورو"), ("USD", "دلار")],
           when={"transport":["flight", "mixed"]}, inline_help=True,
           help="برای تور داخلی و خارجی قابل انتخاب است. ارز پروازهای فایل Excel از همان مبلغ داخل فایل خوانده می‌شود."),
     ]
+    for field in catalog["tours"]["fields"]:
+        if field["key"] == "summary":
+            field.update(label="خلاصه تور و متن کارت منتخب", type="textarea", inline_help=True,
+                         help="متن کارت منتخب و معرفی کوتاه تور. نمایش همین متن در کارت فهرست تورها با گزینه بالا کنترل می‌شود.")
+        if field["key"] == "title":
+            field.update(label="عنوان تور؛ تیتر کارت‌ها", inline_help=True,
+                         help="عنوان کارت منتخب و تیتر کارت فهرست از همین فیلد خوانده می‌شود.")
     for field in catalog["tours"]["fields"]:
         if field["key"] == "itinerary":
             field["row_relations"] = {"stay_destination": "destinations"}
