@@ -1,0 +1,219 @@
+{
+    "metrics": {
+        "http_reqs": {
+            "rate": 35.11978138157252,
+            "count": 10001
+        },
+        "http_req_duration{expected_response:true}": {
+            "p(99)": 15509.565189440025,
+            "max": 35131.718701,
+            "avg": 4201.033823887299,
+            "min": 12.514626,
+            "med": 2751.773144,
+            "p(90)": 10359.653391000009,
+            "p(95)": 12370.94209705
+        },
+        "data_received": {
+            "rate": 2810786.1382297752,
+            "count": 800422755
+        },
+        "http_req_connecting": {
+            "avg": 181.6321531818816,
+            "min": 0,
+            "med": 0,
+            "p(90)": 333.470995,
+            "p(95)": 924.513649,
+            "p(99)": 3631.119386,
+            "max": 16558.613949
+        },
+        "http_req_duration{route:quote}": {
+            "p(90)": 12574.2786004,
+            "p(95)": 17685.240215799997,
+            "p(99)": 22761.386012760002,
+            "max": 25643.111316,
+            "avg": 6275.288076943945,
+            "min": 0,
+            "med": 5564.026017,
+            "thresholds": {
+                "p(95)<1000": true
+            }
+        },
+        "http_req_waiting": {
+            "avg": 5668.272048496132,
+            "min": 0,
+            "med": 5188.504571,
+            "p(90)": 11414.784047,
+            "p(95)": 15030.657295,
+            "p(99)": 20771.507808,
+            "max": 26029.552324
+        },
+        "http_req_failed": {
+            "passes": 4189,
+            "fails": 5812,
+            "thresholds": {
+                "rate<0.01": true
+            },
+            "value": 0.41885811418858115
+        },
+        "http_req_failed{phase:500}": {
+            "passes": 2970,
+            "fails": 1978,
+            "thresholds": {
+                "rate<0.01": true
+            },
+            "value": 0.6002425222312046
+        },
+        "http_req_duration{route:configuration}": {
+            "avg": 8297.341515302798,
+            "min": 0,
+            "med": 8244.463412,
+            "p(90)": 16515.466551,
+            "p(95)": 22255.876473,
+            "p(99)": 32372.429963600007,
+            "max": 35059.448077,
+            "thresholds": {
+                "p(95)<1000": true
+            }
+        },
+        "http_req_duration{route:quote,phase:500}": {
+            "avg": 8581.869680939852,
+            "min": 0,
+            "med": 8179.123398,
+            "p(90)": 17454.662913300002,
+            "p(95)": 21253.38926975,
+            "p(99)": 23308.493260659998,
+            "max": 25643.111316,
+            "thresholds": {
+                "p(95)<1000": true
+            }
+        },
+        "http_req_duration{route:configuration,phase:500}": {
+            "max": 35059.448077,
+            "avg": 11454.789415964013,
+            "min": 0,
+            "med": 9146.685035999999,
+            "p(90)": 22583.2411745,
+            "p(95)": 30221.440441,
+            "p(99)": 33595.595556800006,
+            "thresholds": {
+                "p(95)<1000": true
+            }
+        },
+        "http_req_blocked": {
+            "avg": 228.47355898770093,
+            "min": 0,
+            "med": 0.008308,
+            "p(90)": 495.046552,
+            "p(95)": 1148.649614,
+            "p(99)": 4855.94477,
+            "max": 17692.524048
+        },
+        "vus_max": {
+            "value": 500,
+            "min": 227,
+            "max": 500
+        },
+        "http_req_receiving": {
+            "p(95)": 10601.129704,
+            "p(99)": 24359.814873,
+            "max": 33880.284565,
+            "avg": 1906.111595349071,
+            "min": 0,
+            "med": 158.847157,
+            "p(90)": 6567.321122
+        },
+        "iteration_duration": {
+            "min": 2485.594756,
+            "med": 60036.845865,
+            "p(90)": 98879.78787220002,
+            "p(95)": 107773.91209130001,
+            "p(99)": 115136.94703092,
+            "max": 120210.308703,
+            "avg": 52708.41006249349
+        },
+        "vus": {
+            "value": 108,
+            "min": 0,
+            "max": 500
+        },
+        "http_req_tls_handshaking": {
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 0
+        },
+        "checks": {
+            "passes": 5659,
+            "fails": 4339,
+            "thresholds": {
+                "rate>0.99": true
+            },
+            "value": 0.5660132026405281
+        },
+        "data_sent": {
+            "count": 1883794,
+            "rate": 6615.181826609141
+        },
+        "iterations": {
+            "count": 1327,
+            "rate": 4.65992899643503
+        },
+        "http_req_sending": {
+            "p(95)": 239.902271,
+            "p(99)": 1217.771213,
+            "max": 13346.701217,
+            "avg": 58.42933849795021,
+            "min": 0,
+            "med": 0.029727,
+            "p(90)": 49.753638
+        },
+        "http_req_duration": {
+            "min": 0,
+            "med": 7962.978249,
+            "p(90)": 15428.736392,
+            "p(95)": 20293.687506,
+            "p(99)": 29998.885166,
+            "max": 35131.718701,
+            "avg": 7632.812982343176
+        }
+    },
+    "root_group": {
+        "groups": {},
+        "checks": {
+                "tour renders": {
+                    "fails": 310,
+                    "name": "tour renders",
+                    "path": "::tour renders",
+                    "id": "86ea5a6ceae1721a2d167fd4d1b7fc9f",
+                    "passes": 275
+                },
+                "configuration is valid": {
+                    "path": "::configuration is valid",
+                    "id": "e10b71a4054279badafff506c7bd9980",
+                    "passes": 904,
+                    "fails": 776,
+                    "name": "configuration is valid"
+                },
+                "quote matches selected hotel": {
+                    "name": "quote matches selected hotel",
+                    "path": "::quote matches selected hotel",
+                    "id": "931186d0c1b0660562bd59fbf62b2ccd",
+                    "passes": 1087,
+                    "fails": 590
+                },
+                "image available": {
+                    "name": "image available",
+                    "path": "::image available",
+                    "id": "138dc8d140c79b1acb59068e76ab1c36",
+                    "passes": 3393,
+                    "fails": 2663
+                }
+            },
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e"
+    }
+}

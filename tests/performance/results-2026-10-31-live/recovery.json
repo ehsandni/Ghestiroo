@@ -1,0 +1,32 @@
+[
+  {
+    "kind": "health",
+    "status": 200,
+    "seconds": 0.6293942999909632,
+    "bytes": 76
+  },
+  {
+    "kind": "configuration",
+    "status": 200,
+    "seconds": 1.0337987000239082,
+    "bytes": 179571
+  },
+  {
+    "kind": "quote",
+    "status": 200,
+    "seconds": 0.5362940999912098,
+    "bytes": 5594
+  },
+  {
+    "kind": "image",
+    "status": 200,
+    "seconds": 0.862793599953875,
+    "bytes": 72910
+  },
+  {
+    "kind": "page",
+    "status": 200,
+    "seconds": 2.43577030004235,
+    "bytes": 522728
+  }
+]

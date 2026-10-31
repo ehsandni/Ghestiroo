@@ -37,13 +37,13 @@ export function DatedTourBuilder({configuration:c,initial}:{configuration:DatedC
     window.history.replaceState(null,"",`/tours/${c.id}?${query}#choose-tour`);
     if(!hotel)return;
     const controller=new AbortController();setLoading(true);
-    fetch(`/api/tours/${c.id}/quote?${query}`,{signal:controller.signal,cache:"no-store"}).then(async r=>{
+    const timer=window.setTimeout(()=>{fetch(`/api/tours/${c.id}/quote?${query}`,{signal:controller.signal,cache:"no-store"}).then(async r=>{
       const data=await r.json();if(!r.ok)throw new Error(typeof data.detail==="string"?data.detail:"دریافت قیمت انجام نشد.");
       const parsed=datedQuoteSchema.safeParse(data);
       if(!parsed.success||parsed.data.version!==c.version||parsed.data.tour_id!==c.id||parsed.data.hotel.id!==hotel||parsed.data.departure.id!==departure||parsed.data.installment_months!==months||parsed.data.deposit_percent!==percent||parsed.data.deposit_amount!==amount||JSON.stringify(parsed.data.party)!==JSON.stringify(party))throw new Error("انتخاب یا قیمت تغییر کرده است؛ صفحه را تازه کنید.");
       if(!controller.signal.aborted)setQuote({key:query,value:parsed.data});
-    }).catch(e=>{if(!controller.signal.aborted){setQuote(null);setError(e.message);}}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
-    return()=>controller.abort();
+    }).catch(e=>{if(!controller.signal.aborted){setQuote(null);setError(e.message);}}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});},150);
+    return()=>{window.clearTimeout(timer);controller.abort();};
   },[query,c.id,c.version,hotel,departure,months,percent,party,retry]);
   async function submit(){
     if(!current||accepted!==current.fingerprint||sending)return;

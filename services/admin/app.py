@@ -24,6 +24,7 @@ from .catalog import CATALOG, ROLES, PERMISSIONS, STATES, SCOPED_KINDS, SCOPES, 
 from .catalog_service import save_record, integer, digits, safe_link
 from .security import require, current_staff, form_data, authenticate, passwords, hash_token, COOKIE, bridge_customer
 from .storage import save_upload, UPLOADS
+from .public_media import published_image, image_response
 from .spreadsheets import read_sheets
 from . import hotel_import
 from .finance import audit, fail, lock_case, deposited, latest_guarantee, deposit_gate, review_payment, review_guarantee, approve_case, accept_contract, notify, is_checkout_case, is_demo_case
@@ -59,6 +60,8 @@ for name in ("search-boxes.js", "search-boxes.css", "home-flight-picks.js", "hom
 
 @asynccontextmanager
 async def lifespan(app):
+    from anyio import to_thread
+    to_thread.current_default_thread_limiter().total_tokens = int(os.getenv("ADMIN_THREAD_TOKENS", "8"))
     from .initialize import initialize, verify_schema
     if os.getenv("ADMIN_AUTO_MIGRATE", "true") == "true": initialize()
     else: verify_schema()
@@ -81,23 +84,8 @@ from .home_search import register_home_search
 register_home_search(app)
 app.mount("/admin/static",StaticFiles(directory=HERE/"static"),name="static")
 
-@app.middleware("http")
-async def security_headers(request,call_next):
-    try: content_length=int(request.headers.get("content-length","0") or 0)
-    except ValueError: return JSONResponse({"detail":"اندازه درخواست معتبر نیست."},400)
-    if content_length>30*1024*1024:
-        return JSONResponse({"detail":"حجم درخواست بیش از حد مجاز است."},413)
-    if request.method not in {"GET","HEAD","OPTIONS"} and not request.url.path.startswith("/internal/"):
-        allowed=set(os.getenv("ADMIN_ALLOWED_ORIGINS","http://127.0.0.1:8040,http://localhost:8040,http://localhost:3040,http://127.0.0.1:3040").split(","))
-        origin=request.headers.get("origin")
-        if origin and origin not in allowed: return JSONResponse({"detail":"مبدأ درخواست مجاز نیست."},403)
-    response=await call_next(request)
-    response.headers["X-Content-Type-Options"]="nosniff"
-    response.headers["X-Frame-Options"]="DENY"
-    response.headers["Referrer-Policy"]="same-origin"
-    response.headers["Content-Security-Policy"]="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
-    if not request.url.path.startswith("/admin/static/"): response.headers["Cache-Control"]="no-store"
-    return response
+from .security_headers import SecurityHeaders
+app.add_middleware(SecurityHeaders)
 
 def render(request,db,name,**ctx):
     user=ctx.pop("user",None) or current_staff(request,db)
@@ -593,12 +581,14 @@ def installments_page(request:Request,db=Depends(session,scope="function")):
     return render(request,db,"installments.html",title="اقساط و وصول مطالبات",active="installments",rows=rows,today=date.today())
 
 @app.get("/admin/files/{file_id}")
-def download_file(request:Request,file_id:str,db=Depends(session,scope="function")):
+def download_file(request:Request,file_id:str,w:int|None=None,db=Depends(session,scope="function")):
     user=require(request,db); item=db.get(ManagedFile,file_id)
     if not item: raise HTTPException(404)
     if item.private and not (PERMISSIONS.get(user.role,set()) & {"finance","approve","operations","reports"}): raise HTTPException(403,"دسترسی به مدارک خصوصی مجاز نیست.")
+    if not item.private:
+        return image_response(request,item,w,public=False)
     audit(db,user.username,"file.downloaded",item.case_id or item.id,item.id)
-    return FileResponse(UPLOADS/item.path,media_type=item.mime,filename=item.name if item.private else item.id+".webp",content_disposition_type="attachment" if item.private else "inline")
+    return FileResponse(UPLOADS/item.path,media_type=item.mime,filename=item.name,content_disposition_type="attachment",headers={"Cache-Control":"no-store"})
 
 @app.get("/admin/media",response_class=HTMLResponse)
 def media(request:Request,db=Depends(session,scope="function")):
@@ -1045,11 +1035,18 @@ def customer_file(request:Request,file_id:str,db=Depends(session,scope="function
     return FileResponse(UPLOADS/item.path,filename=item.name,media_type=item.mime)
 
 @app.get("/internal/published/{kind}")
-def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="function"),view:str=""):
+def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="function"),view:str="",record_id:str="",related_to:str=""):
     from .flight_rules import flight_is_publishable
     if kind not in CATALOG or kind=="suppliers": raise HTTPException(404)
     if view not in {"", "listing"}: raise HTTPException(400, "Invalid catalog view")
     query=select(Catalog).where(Catalog.kind==kind,Catalog.status=="published")
+    if len(record_id)>100 or len(related_to)>100: raise HTTPException(400,"Invalid catalog identifier")
+    if record_id: query=query.where(Catalog.id==record_id)
+    if related_to:
+        if kind!="hotels": raise HTTPException(400,"Invalid related catalog")
+        tour=db.get(Catalog,related_to)
+        identifiers=tour.details.get("hotels",[]) if tour and tour.kind=="tours" and tour.status=="published" else []
+        query=query.where(Catalog.id.in_([value for value in identifiers if isinstance(value,str)]))
     if scope and scope not in SCOPES: fail("محدوده معتبر انتخاب کنید.")
     if transport and transport not in dict(TRANSPORTS): fail("نوع حمل‌ونقل معتبر انتخاب کنید.")
     if kind in SCOPED_KINDS:
@@ -1091,9 +1088,8 @@ def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="f
         result.append({"id":i.id,"version":i.version,"title":i.title,"price":display_price,"currency":i.currency,"details":details})
     return result
 
-@app.get("/internal/catalog/{kind}")
-def public_catalog(kind:str,scope:str="",transport:str="",db=Depends(session,scope="function"),view:str=""):
-    items=published(kind,scope,transport,db,view=view)
+def public_catalog(kind:str,scope:str="",transport:str="",db=Depends(session,scope="function"),view:str="",record_id:str="",related_to:str=""):
+    items=published(kind,scope,transport,db,view=view,record_id=record_id,related_to=related_to)
     config=catalog_config(db,kind)
     rows=definitions(db,kind)
     private={row.key for row in rows if not row.public}
@@ -1105,21 +1101,27 @@ def public_catalog(kind:str,scope:str="",transport:str="",db=Depends(session,sco
         result["flight_default_months"]=default_flight_months(db)
     return result
 
-@app.get("/internal/public-files/{file_id}")
-def public_file(file_id:str,db=Depends(session,scope="function")):
+@app.get("/internal/catalog/{kind}")
+def public_catalog_response(kind:str,request:Request,scope:str="",transport:str="",view:str="",record_id:str="",related_to:str=""):
+    from .public_read_cache import public_json
+    if kind == "tickets":
+        # Flight publication can change with the departure clock even when no
+        # catalog row is edited. Keep that existing real-time read uncached.
+        with SessionLocal() as db:
+            return JSONResponse(public_catalog(kind,scope,transport,db,view,record_id,related_to))
+    return public_json(("catalog",kind,scope,transport,view,record_id,related_to),
+        lambda db: public_catalog(kind,scope,transport,db,view,record_id,related_to), request.headers.get("if-none-match"))
+
+def public_file(file_id:str,request:Request,w:int|None=None,db=Depends(session,scope="function")):
     item=db.get(ManagedFile,file_id)
     if not item or item.private: raise HTTPException(404)
-    records=db.scalars(select(Catalog).where(Catalog.status=="published"))
-    catalog_image=any(record.details.get("image")==file_id or record.kind=="countries" and record.details.get("flag_image")==file_id or file_id in record.details.get("gallery",[]) for record in records)
-    home_image=False
-    for key in ("home-flight-picks", "home-train-picks", "home-bus-picks"):
-        home_picks=db.get(Setting,key)
-        picks_value=home_picks.value if home_picks and isinstance(home_picks.value,dict) else {}
-        if any(isinstance(group,dict) and group.get("enabled") is True and group.get("image")==file_id for group in picks_value.get("groups",[])):
-            home_image=True
-            break
-    if not catalog_image and not home_image: raise HTTPException(404)
-    return FileResponse(UPLOADS/item.path,media_type=item.mime,content_disposition_type="inline")
+    if not published_image(db,file_id): raise HTTPException(404)
+    return image_response(request,item,w)
+
+@app.get("/internal/public-files/{file_id}")
+def public_file_response(file_id:str,request:Request,w:int|None=None):
+    with SessionLocal() as db:
+        return public_file(file_id,request,w,db)
 
 register_journey(app,render,redirect)
 from .tour_routes import register_tours

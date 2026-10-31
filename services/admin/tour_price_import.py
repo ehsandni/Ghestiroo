@@ -16,7 +16,8 @@ from .persian_dates import departure_date
 TEMPLATE = Path(__file__).parent / "assets/tour-price-by-date-template.xlsx"
 COLUMNS = {"departure_date": "date", "hotel_name": "hotel_name", "loc": "location", "room": "room", "service": "board",
            "DBL": "double", "SGL": "single", "CHD W BED": "child_bed", "child no bed": "child_no_bed",
-           "infant": "infant", "flight per person": "flight_adult", "flight child w bed": "flight_child", "EXTRA": "extra"}
+           "infant": "infant", "flight per person": "flight_adult", "flight child w bed": "flight_child", "EXTRA": "extra",
+           "flight extra": "flight_extra"}
 REQUIRED_COLUMNS = {"departure_date", "hotel_name", "service", "DBL"}
 
 

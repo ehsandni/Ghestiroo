@@ -2603,7 +2603,8 @@ def test_ticket_expiry_loop_runs_at_startup_and_retries(monkeypatch):
     assert calls==['sweep','sweep']
 
 
-def test_tour_copy_keeps_dated_excel_rates_and_combined_stays(client):
+@pytest.mark.parametrize('extra_flight', [None, '', '41000000 IRT'])
+def test_tour_copy_keeps_dated_excel_rates_and_combined_stays(client, extra_flight):
     from copy import deepcopy
     identifier,details=configurable_tour_fixture('international')
     hotel_id=details['hotels'][0]
@@ -2614,6 +2615,8 @@ def test_tour_copy_keeps_dated_excel_rates_and_combined_stays(client):
     rate=dict(external_id='combined-rate',departure_id='D1',hotel_id=hotel_id,room='Standard',board='BB',
               double='€500',single='€800',child_bed='€250',child_no_bed='40000000 IRT',infant='4990000 IRT',extra='',
               flight_adult='42000000 IRT',flight_child='38000000 IRT',location='مرکز شهر',stays=stays)
+    if extra_flight is not None:
+        rate['flight_extra'] = extra_flight
     with SessionLocal.begin() as db:
         db.add(Catalog(id=second_hotel,kind='hotels',title='هتل دوم ترکیبی',status='published',details=dict(scope='international',destination=destination)))
         source=db.get(Catalog,identifier)

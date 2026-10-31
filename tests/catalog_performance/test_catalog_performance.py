@@ -240,3 +240,278 @@ def test_tour_search_metadata_deduplicates_identical_controls(tariffs):
         assert "large tariff" not in response.text
     finally:
         client.close()
+
+
+def test_selected_quote_preserves_full_quote_and_rejects_other_invalid_rates(tariffs, monkeypatch):
+    import services.admin.dated_tours as dated
+    from fastapi import HTTPException
+    set_rows(300)
+    selection = dict(departure_id='D1', hotel_option_id='R299', travelers=1,
+                     party={'double':1,'single':0,'extra':0,'child_bed':0,'child_no_bed':0,'infant':0})
+    with SessionLocal() as db:
+        optimized = dated.quote(db, db.get(Catalog,'tour'), selection, settle=True)
+    original = dated.configuration
+    with monkeypatch.context() as patch:
+        patch.setattr(dated, 'configuration', lambda db, tour, **kwargs: original(db,tour))
+        with SessionLocal() as db:
+            full = dated.quote(db, db.get(Catalog,'tour'), selection, settle=True)
+    assert optimized == full
+    with SessionLocal.begin() as db:
+        tour=db.get(Catalog,'tour');details=deepcopy(tour.details)
+        details['dated_rates'][0]['double']='-10 EUR';tour.details=details
+    with SessionLocal() as db, pytest.raises(HTTPException):
+        dated.quote(db,db.get(Catalog,'tour'),selection,settle=True)
+
+
+def test_public_media_renditions_authorization_cache_and_projection(tariffs, monkeypatch):
+    import io
+    from PIL import Image
+    from services.admin.models import ManagedFile
+    from services.admin.storage import UPLOADS
+    photo='a'*32; private='b'*32
+    raw=io.BytesIO();Image.new('RGB',(1800,1200),'#246aaf').save(raw,'WEBP',quality=88)
+    (UPLOADS/'public.webp').write_bytes(raw.getvalue())
+    (UPLOADS/'private.pdf').write_bytes(b'%PDF-1.4 private document')
+    with SessionLocal.begin() as db:
+        db.add_all([ManagedFile(id=photo,name='Photo',path='public.webp',mime='image/webp',size=len(raw.getvalue()),private=False),
+                    ManagedFile(id=private,name='Document',path='private.pdf',mime='application/pdf',size=25,private=True)])
+        hotel=db.get(Catalog,'hotel');hotel.details={**hotel.details,'gallery':[photo,private]}
+    loads=[]
+    def loaded(record,context): loads.append(record.id)
+    event.listen(Catalog,'load',loaded)
+    try:
+        client=TestClient(app)
+        image=client.get(f'/internal/public-files/{photo}?w=320')
+        assert image.status_code==200,image.text
+        assert Image.open(io.BytesIO(image.content)).size==(320,213)
+        assert len(image.content)<len(raw.getvalue())
+        assert image.headers['cache-control']=='public, max-age=300, must-revalidate'
+        tag=image.headers['etag']
+        again=client.get(f'/internal/public-files/{photo}?w=320',headers={'If-None-Match':tag})
+        assert again.status_code==304 and not again.content
+        assert client.get(f'/internal/public-files/{photo}?w=111').status_code==400
+        assert client.get(f'/internal/public-files/{private}?w=320').status_code==404
+        assert not loads,'Image authorization must not deserialize catalog ORM objects'
+    finally:
+        event.remove(Catalog,'load',loaded)
+    assert (UPLOADS/'public.webp').read_bytes()==raw.getvalue()
+    with SessionLocal.begin() as db:db.get(Catalog,'hotel').status='draft'
+    assert client.get(f'/internal/public-files/{photo}?w=320',headers={'If-None-Match':tag}).status_code==404
+    with SessionLocal.begin() as db:
+        db.add(Catalog(id='new-owner',kind='hotels',title='New owner',status='published',details={'image':photo}))
+    assert client.get(f'/internal/public-files/{photo}?w=320').status_code==200
+    with SessionLocal.begin() as db:db.get(ManagedFile,photo).private=True
+    assert client.get(f'/internal/public-files/{photo}?w=320',headers={'If-None-Match':tag}).status_code==404
+    with SessionLocal.begin() as db:
+        db.get(ManagedFile,photo).private=False
+        db.get(Catalog,'new-owner').details={'gallery':[photo+'-different-file']}
+    assert client.get(f'/internal/public-files/{photo}?w=320').status_code==404
+    client.close()
+
+
+def test_admin_private_documents_remain_uncached_and_audited(tariffs, monkeypatch):
+    from types import SimpleNamespace
+    import services.admin.app as app_module
+    from services.admin.models import ManagedFile
+    from services.admin.storage import UPLOADS
+    private='c'*32
+    (UPLOADS/'proof.pdf').write_bytes(b'%PDF-1.4 PRIVATE')
+    with SessionLocal.begin() as db:
+        db.add(ManagedFile(id=private,name='proof.pdf',path='proof.pdf',mime='application/pdf',size=16,private=True))
+    events=[]
+    monkeypatch.setattr(app_module,'require',lambda *args:SimpleNamespace(username='test',role='operations'))
+    monkeypatch.setattr(app_module,'audit',lambda *args:events.append(args[2]))
+    client=TestClient(app_module.app,follow_redirects=False)
+    try:
+        response=client.get(f'/admin/files/{private}?w=96',headers={'If-None-Match':'*'})
+        assert response.status_code==200
+        assert response.content==b'%PDF-1.4 PRIVATE'
+        assert response.headers['cache-control']=='no-store'
+        assert 'attachment' in response.headers['content-disposition']
+        assert events==['file.downloaded']
+    finally:client.close()
+
+
+def test_detail_reads_only_requested_tour_and_related_published_hotels(tariffs,monkeypatch):
+    import services.admin.dated_tours as dated
+    set_rows(5)
+    with SessionLocal.begin() as db:
+        db.add(Catalog(id='other-tour',kind='tours',title='Unrelated',status='published',details={'scope':'international','price_mode':'dated'}))
+        db.add(Catalog(id='other-hotel',kind='hotels',title='Unrelated',status='published',details={'scope':'international'}))
+    original=dated.configuration
+    called=[]
+    def selected(db,tour,**kwargs):
+        called.append(tour.id)
+        assert tour.id=='tour','Detail must never price an unrelated tour'
+        return original(db,tour,**kwargs)
+    monkeypatch.setattr(dated,'configuration',selected)
+    client=TestClient(app)
+    try:
+        response=client.get('/internal/catalog/tours?view=listing&record_id=tour')
+        assert response.status_code==200
+        assert [i['id'] for i in response.json()['items']]==['tour']
+        assert called==['tour']
+        assert [i['id'] for i in client.get('/internal/catalog/hotels?view=listing&related_to=tour').json()['items']]==['hotel']
+        with SessionLocal.begin() as db:db.get(Catalog,'hotel').status='draft'
+        assert client.get('/internal/catalog/hotels?view=listing&related_to=tour').json()['items']==[]
+        with SessionLocal.begin() as db:db.get(Catalog,'tour').status='draft'
+        assert client.get('/internal/catalog/tours?record_id=tour').json()['items']==[]
+        assert client.get('/internal/catalog/hotels?related_to=tour').json()['items']==[]
+    finally:client.close()
+
+
+def test_public_json_checks_edits_and_conditional_reads_without_a_time_window(tariffs):
+    from sqlalchemy import update
+    from services.admin.models import Setting
+    from services.admin.public_read_cache import public_json
+    count=[]
+    def produce(db):
+        count.append(1)
+        return {'title':db.get(Catalog,'tour').title,'setting':db.get(Setting,'cache-proof').value if db.get(Setting,'cache-proof') else None}
+    first=public_json(('proof','tour'),produce)
+    assert public_json(('proof','tour'),produce,first.headers['etag']).status_code==304
+    assert len(count)==1
+    with SessionLocal.begin() as db:
+        db.execute(update(Catalog.__table__).where(Catalog.id=='tour').values(title='Edited without ORM version'))
+        db.add(Setting(key='cache-proof',value={'amount':2}))
+    changed=public_json(('proof','tour'),produce,first.headers['etag'])
+    assert changed.status_code==200
+    assert json.loads(changed.body)=={'title':'Edited without ORM version','setting':{'amount':2}}
+    assert changed.headers['etag']!=first.headers['etag'] and len(count)==2
+    assert changed.headers['cache-control']=='no-store'
+
+
+def test_public_json_merges_duplicate_work_without_waiters_holding_connections(tariffs):
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Lock
+    from services.admin.public_read_cache import public_json
+    count=[];guard=Lock()
+    def produce(db):
+        with guard:count.append(1)
+        title=db.get(Catalog,'tour').title
+        time.sleep(.05)
+        return {'title':title}
+    with ThreadPoolExecutor(max_workers=30) as workers:
+        replies=list(workers.map(lambda _:public_json(('concurrent-proof','tour'),produce).body,range(60)))
+    assert len(count)==1
+    assert len(set(replies))==1
+    assert engine.pool.checkedout()==0
+
+
+def test_public_json_does_not_cache_errors_or_reuse_a_different_selection(tariffs):
+    from fastapi import HTTPException
+    from services.admin.public_read_cache import public_json
+    count=[]
+    def fail(db):
+        count.append(1);raise HTTPException(409,'changed')
+    for _ in range(2):
+        with pytest.raises(HTTPException):public_json(('error-proof',),fail)
+    assert len(count)==2
+    first=public_json(('party-proof',{'double':1}),lambda db:{'party':1})
+    second=public_json(('party-proof',{'double':2}),lambda db:{'party':2})
+    assert first.body!=second.body and first.headers['etag']!=second.headers['etag']
+
+
+def test_security_headers_stream_directly_and_preserve_cookie_and_cache_policy():
+    import asyncio
+    from services.admin.security_headers import SecurityHeaders
+    async def exercise(path,method='GET',incoming=(),policy='no-store'):
+        messages=[];called=[]
+        async def send(message):messages.append(message)
+        async def receive():return {'type':'http.request','body':b'','more_body':False}
+        async def downstream(scope,receive,send):
+            called.append(1)
+            await send({'type':'http.response.start','status':200,'headers':[(b'cache-control',policy.encode()),(b'set-cookie',b'first=1'),(b'set-cookie',b'second=2')]})
+            await send({'type':'http.response.body','body':b'first','more_body':True})
+            assert messages[-1]['body']==b'first','Body must reach sender without an intermediate queue'
+            await send({'type':'http.response.body','body':b'second','more_body':False})
+        await SecurityHeaders(downstream)({'type':'http','path':path,'method':method,'headers':list(incoming)},receive,send)
+        return messages,called
+    messages,called=asyncio.run(exercise('/internal/public-files/photo',policy='public, max-age=300, must-revalidate'))
+    assert called==[1]
+    headers=messages[0]['headers']
+    assert (b'cache-control',b'public, max-age=300, must-revalidate') in headers
+    assert (b'x-frame-options',b'DENY') in headers
+    assert len([h for h in headers if h[0]==b'set-cookie'])==2
+    blocked,called=asyncio.run(exercise('/admin/save','POST',[(b'origin',b'https://untrusted.invalid')]))
+    assert blocked[0]['status']==403 and not called
+    large,called=asyncio.run(exercise('/admin/save','POST',[(b'content-length',b'31457281')]))
+    assert large[0]['status']==413 and not called
+    invalid,called=asyncio.run(exercise('/admin/save','POST',[(b'content-length',b'invalid')]))
+    assert invalid[0]['status']==400 and not called
+    private,_=asyncio.run(exercise('/internal/customer/files/proof',policy='public, max-age=300, must-revalidate'))
+    assert (b'cache-control',b'no-store') in private[0]['headers']
+
+
+def test_clock_dependent_ticket_catalog_is_not_served_from_a_snapshot(tariffs,monkeypatch):
+    import services.admin.app as module
+    import services.admin.public_read_cache as snapshots
+    calls=[]
+    def live(*args,**kwargs):
+        calls.append(1)
+        return {'items':[{'availability':'available' if len(calls)==1 else 'expired'}],'fields':[]}
+    def forbidden(*args,**kwargs):raise AssertionError('Clock-dependent ticket publication must remain a live read')
+    monkeypatch.setattr(module,'public_catalog',live)
+    monkeypatch.setattr(snapshots,'public_json',forbidden)
+    client=TestClient(app)
+    try:
+        assert client.get('/internal/catalog/tickets').json()['items'][0]['availability']=='available'
+        response=client.get('/internal/catalog/tickets')
+        assert response.json()['items'][0]['availability']=='expired'
+        assert response.headers['cache-control']=='no-store'
+    finally:client.close()
+
+
+def test_palette_photo_keeps_transparency_and_original_bytes(tariffs):
+    import io
+    from PIL import Image
+    from services.admin.models import ManagedFile
+    from services.admin.storage import UPLOADS
+    photo = 'c' * 32
+    image = Image.new('P', (400, 200), 0)
+    image.putpalette([0, 0, 0, 255, 0, 0] + [0] * 762)
+    image.paste(1, (200, 0, 400, 200))
+    raw = io.BytesIO()
+    image.save(raw, 'PNG', transparency=0)
+    original = raw.getvalue()
+    (UPLOADS / 'palette.png').write_bytes(original)
+    with SessionLocal.begin() as db:
+        db.add(ManagedFile(id=photo, name='Transparent logo', path='palette.png', mime='image/png', size=len(original), private=False))
+        hotel = db.get(Catalog, 'hotel')
+        hotel.details = {**hotel.details, 'image': photo}
+    client = TestClient(app)
+    try:
+        response = client.get(f'/internal/public-files/{photo}?w=96')
+        assert response.status_code == 200
+        resized = Image.open(io.BytesIO(response.content)).convert('RGBA')
+        assert resized.size == (96, 48)
+        assert resized.getpixel((10, 20))[3] == 0
+        assert resized.getpixel((80, 20))[3] == 255
+        assert client.get(f'/internal/public-files/{photo}').content == original
+    finally:
+        client.close()
+    assert (UPLOADS / 'palette.png').read_bytes() == original
+
+
+def test_snapshot_preserves_configuration_and_refreshes_related_hotel_edits(tariffs):
+    set_rows(5)
+    with SessionLocal() as db:
+        expected = configuration(db, db.get(Catalog, 'tour'))
+    client = TestClient(app)
+    try:
+        first = client.get('/api/public/tours/tour/configuration')
+        assert first.status_code == 200
+        assert first.json() == expected
+        tag = first.headers['etag']
+        assert client.get('/api/public/tours/tour/configuration', headers={'If-None-Match': tag}).status_code == 304
+        with SessionLocal.begin() as db:
+            db.get(Catalog, 'hotel').title = 'Updated hotel title'
+        changed = client.get('/api/public/tours/tour/configuration', headers={'If-None-Match': tag})
+        with SessionLocal() as db:
+            expected = configuration(db, db.get(Catalog, 'tour'))
+        assert changed.status_code == 200
+        assert changed.json() == expected
+        assert changed.headers['etag'] != tag
+    finally:
+        client.close()
