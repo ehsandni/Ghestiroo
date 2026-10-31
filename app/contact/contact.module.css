@@ -175,3 +175,5 @@
   .page a, .page button, .page svg { transition: none; }
   .channelCard:hover, .channelCard:hover .channelAction svg, .officeJump:hover > svg { transform: none; }
 }
+
+.officeHours strong,.phoneHours>span { white-space:pre-line; }

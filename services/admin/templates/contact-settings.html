@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block styles %}<link rel="stylesheet" href="/admin/static/contact-settings.css?v={{ asset_versions['contact-settings.css'] }}">{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>اطلاعات تماس و دفتر</h1><p class="muted">اطلاعات صفحهٔ تماس و راه‌های ارتباطی را از همین‌جا مدیریت کنید.</p></div><a class="button" href="/contact" target="_blank" rel="noopener">مشاهده صفحهٔ تماس ↗</a></div>
+{% if errors %}<section class="notice contact-errors" role="alert"><div><strong>اطلاعات ذخیره نشد؛ موارد زیر را اصلاح کنید.</strong><ul>{% for key,message in errors.items() %}<li>{{ message }}</li>{% endfor %}</ul></div></section>{% endif %}
+{% macro field(key,label,required=false,help='',direction='rtl',placeholder='',multiline=false) %}
+<label class="{{ 'wide' if multiline }}">{{ label }}{% if required %}<span class="required">*</span>{% endif %}
+{% if multiline %}<textarea name="{{ key }}" rows="3" maxlength="{{ limits[key] }}" {% if required %}required{% endif %} {% if key in errors %}aria-invalid="true"{% endif %} aria-describedby="help-{{ key }}">{{ values[key] }}</textarea>{% else %}<input name="{{ key }}" value="{{ values[key] }}" maxlength="{{ limits[key] }}" dir="{{ direction }}" placeholder="{{ placeholder }}" {% if required %}required{% endif %} {% if key in errors %}aria-invalid="true"{% endif %} aria-describedby="help-{{ key }}">{% endif %}
+<small class="muted" id="help-{{ key }}">{{ errors.get(key,help) }}</small></label>
+{% endmacro %}
+<form method="post" class="contact-editor">{{ token() }}<input type="hidden" name="version" value="{{ values.version }}">
+<section class="panel"><header class="contact-section"><span>{{ icon('pin') }}</span><div><h2>دفتر و ساعات کاری</h2><p>نشانی و ساعت کاری جدید شما به‌عنوان مقدار اولیه درج شده است.</p></div></header><div class="form-grid">
+{{ field('office_name','نام دفتر',true) }}{{ field('location_label','عنوان کوتاه محل',true,'برای برچسب محل و میان‌بر آدرس؛ مثلاً تهران، میرداماد.') }}
+{{ field('address','نشانی کامل',true,multiline=true) }}{{ field('hours','ساعات کاری',true,'هر بازهٔ کاری را در یک خط وارد کنید.',multiline=true) }}
+{{ field('phone','تلفن دفتر',true,'شمارهٔ بین‌المللی همراه کد کشور؛ در صفحه تماس، فوتر و ابزار پشتیبانی استفاده می‌شود.','ltr','+982172075000') }}
+</div></section>
+<section class="panel"><header class="contact-section"><span>{{ icon('link') }}</span><div><h2>راه‌های ارتباطی</h2><p>با خالی‌گذاشتن هر مورد، کارت آن بدون لینک فعال نمایش داده می‌شود.</p></div></header><div class="form-grid">
+{{ field('whatsapp','شمارهٔ واتساپ',false,'شماره‌ای که واتساپ روی آن فعال است؛ لینک گفت‌وگو خودکار ساخته می‌شود.','ltr','+989121234567') }}
+{{ field('email','ایمیل',false,'لینک نوشتن ایمیل با همین نشانی ساخته می‌شود.','ltr','office@example.com') }}
+{{ field('instagram_handle','نام کاربری اینستاگرام',false,'فقط نام کاربری، بدون آدرس سایت؛ مثلاً ghestiroo.','ltr','ghestiroo') }}
+</div></section>
+<section class="panel"><header class="contact-section"><span>{{ icon('globe') }}</span><div><h2>نقشه و مسیریابی</h2><p>بدون واردکردن کد iframe یا لینک؛ نقشه و دکمهٔ مسیریابی از یک موقعیت ساخته می‌شوند.</p></div></header><div class="form-grid">
+{{ field('map_query','عبارت جست‌وجوی نقشه',false,'اختیاری؛ اگر خالی باشد از نشانی دفتر استفاده می‌شود.',multiline=true) }}
+{{ field('latitude','عرض جغرافیایی (Latitude)',false,'اختیاری؛ همراه طول جغرافیایی. مختصات بر متن آدرس اولویت دارد.','ltr','35.760000') }}
+{{ field('longitude','طول جغرافیایی (Longitude)',false,'برای علامت‌گذاری دقیق روی نقشه، هر دو مختصات را وارد کنید.','ltr','51.410000') }}
+</div></section>
+<div class="contact-save"><p class="muted">پس از ذخیره، بدون تغییر کد یا انتشار مجدد، اطلاعات جدید در سایت خوانده می‌شود.</p><button class="button primary" type="submit">ذخیره و اعمال اطلاعات تماس</button></div>
+</form>
+{% endblock %}

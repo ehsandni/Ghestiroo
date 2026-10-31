@@ -55,7 +55,7 @@ templates.env.filters["tour_rate_label"]=tour_rate_label
 templates.env.filters["fa"]=lambda n: str(n).translate(str.maketrans("0123456789","۰۱۲۳۴۵۶۷۸۹"))
 for name in ("imports.css", "tour-import.js", "admin-shell.css", "exchange-rates.css", "exchange-rates.js"):
     templates.env.globals["asset_versions"][name] = hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12]
-for name in ("search-boxes.js", "search-boxes.css", "home-flight-picks.js", "home-flight-picks.css"):
+for name in ("search-boxes.js", "search-boxes.css", "home-flight-picks.js", "home-flight-picks.css", "contact-settings.css"):
     templates.env.globals["asset_versions"][name] = hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12]
 
 @asynccontextmanager
@@ -1154,3 +1154,6 @@ from .exchange import rates as exchange_rates
 @app.get("/api/public/exchange-rates")
 def public_exchange(db=Depends(session,scope="function")):
     return JSONResponse(exchange_rates(db), headers={"Cache-Control":"no-store"})
+
+from .contact_settings import register as register_contact_settings
+register_contact_settings(app, render, redirect)
