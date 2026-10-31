@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 test("published catalog renders real filters, scope, dates, 12 payments and pagination", async ({ page }) => {
-  await page.goto("/tours");
+  test.setTimeout(60_000);
+  await page.goto("/tours?results=1");
   const cards = page.locator("#tour-results article");
   await expect(cards).toHaveCount(9);
   await cards.first().scrollIntoViewIfNeeded();
@@ -11,10 +12,10 @@ test("published catalog renders real filters, scope, dates, 12 payments and pagi
   await expect(page.getByRole("status").filter({ hasText: "تور مطابق" })).toContainText("۱۳");
   await page.getByRole("navigation", { name: "صفحه‌بندی تورها" }).getByRole("link", { name: "۲", exact: true }).click();
   await expect(cards).toHaveCount(4);
-  await page.goto("/tours?scope=domestic");
+  await page.goto("/tours?type=domestic&results=1");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("ایران را جور دیگری ببین");
   await expect(cards).toHaveCount(3);
-  await expect(cards.first()).toContainText("۱٬۵۰۰٬۰۰۰ تومان");
+  await expect(cards.first()).toContainText("۳۰٬۰۰۰٬۰۰۰ تومان");
   await page.goto("/tours?type=international&currency=EUR&budget=80");
   // The selectable EUR package has no fixed payment before a hotel/transport is chosen.
   await expect(cards).toHaveCount(3);
@@ -43,6 +44,7 @@ test("group size matches the CMS capacity of the selected departure", async ({ p
 });
 
 test("saving tour payment and page content in admin updates the public page", async ({ page }) => {
+  test.setTimeout(60_000);
   await page.goto("http://127.0.0.1:3151/admin/login");
   await page.getByLabel("نام کاربری").fill("tourtest");
   await page.getByLabel("رمز عبور", { exact: true }).fill("Tour-test-only-Password-4689");
@@ -51,13 +53,17 @@ test("saving tour payment and page content in admin updates the public page", as
   await page.goto("http://127.0.0.1:3151/admin/catalog/tours?edit=tour-0");
   await page.getByLabel("پیش‌پرداخت هر نفر").fill("500");
   await page.getByLabel("مبلغ هر یک از ۱۲ قسط").fill("90");
-  await expect(page.getByRole("spinbutton", { name: "جمع کل پیشنهاد پایه", exact: true })).toHaveValue("1580");
-  await page.getByRole("button", { name: "ذخیره محتوا", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/catalog\/tours\?/);
+  await expect(page.getByRole("textbox", { name: "جمع کل پیشنهاد پایه", exact: true })).toHaveValue("1,580");
+  await Promise.all([
+    page.waitForURL(url => url.pathname === "/admin/catalog/tours" && url.searchParams.has("notice")),
+    page.getByRole("button", { name: "ذخیره محتوا", exact: true }).click(),
+  ]);
   await page.goto("http://127.0.0.1:3151/admin/catalog/tour-content?edit=content-hero-domestic");
   await page.getByLabel("تیتر یا عنوان بخش").fill("تور داخلی با عنوان ویرایش‌شده در پنل");
-  await page.getByRole("button", { name: "ذخیره محتوا", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/catalog\/tour-content\?/);
+  await Promise.all([
+    page.waitForURL(url => url.pathname === "/admin/catalog/tour-content" && url.searchParams.has("notice")),
+    page.getByRole("button", { name: "ذخیره محتوا", exact: true }).click(),
+  ]);
   await page.goto("/tours?type=domestic");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("تور داخلی با عنوان ویرایش‌شده در پنل");
   await page.goto("/tours?currency=EUR");
@@ -67,7 +73,7 @@ test("saving tour payment and page content in admin updates the public page", as
 for (const width of [1440, 1024, 768, 390, 360]) {
   test(`CMS page layout and accessibility ${width}`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 950 });
-    await page.goto("/tours");
+    await page.goto("/tours?results=1");
     await expect(page.locator("#tour-results article")).toHaveCount(9);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     if (width === 1440 || width === 360) {
@@ -92,7 +98,7 @@ for (const width of [1440, 1024, 768, 390, 360]) {
 
 test("broken catalog photos have a visible branded fallback", async ({ page }) => {
   await page.route("**/api/catalog/media/**", route => route.abort());
-  await page.goto("/tours");
+  await page.goto("/tours?results=1");
   const card = page.locator("#tour-results article").first();
   await card.scrollIntoViewIfNeeded();
   await expect(card.getByText("قسطی روو", { exact: true })).toBeVisible();

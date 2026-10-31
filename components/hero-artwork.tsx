@@ -1,4 +1,5 @@
 import Image, { type ImageProps } from "next/image";
+import { catalogImage } from "@/lib/catalog-image";
 import type { Ref } from "react";
 
 /** Use a deliberate phone crop for our panoramas, while CMS artwork keeps its source. */
@@ -11,6 +12,6 @@ export function HeroArtwork({ src, sizes = "100vw", ...props }: ImageProps & { r
     {phoneSource && <source media="(max-width: 760px)" srcSet={phoneSource} type="image/webp" />}
     {/* These WebP masters are already encoded from the original pixels. Keep
         them lossless and let picture choose the smaller phone composition. */}
-    <Image {...props} src={src} sizes={sizes} quality={95} loading="lazy" unoptimized={Boolean(phoneSource) || props.unoptimized} />
+    <Image {...props} src={typeof src === "string" ? catalogImage(src, 1600) : src} sizes={sizes} quality={95} loading="lazy" unoptimized={Boolean(phoneSource) || props.unoptimized} />
   </picture>;
 }

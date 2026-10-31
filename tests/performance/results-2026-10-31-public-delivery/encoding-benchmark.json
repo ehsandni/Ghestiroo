@@ -1,0 +1,31 @@
+{
+  "method": "Local sequential encoding microbenchmark, including body consumption and round-trip verification; not an HTTP capacity test",
+  "node": "v24.22.1",
+  "input_bytes": 179571,
+  "phases": [
+    {
+      "name": "identity",
+      "samples": 100,
+      "wire_bytes": 179571,
+      "gzip_jobs": 0,
+      "wall_ms_per_response": 6.4427330000000005,
+      "cpu_ms_per_response": 3.29
+    },
+    {
+      "name": "gzip-level-1-cold",
+      "samples": 100,
+      "wire_bytes": 30812,
+      "gzip_jobs": 100,
+      "wall_ms_per_response": 8.251311000000001,
+      "cpu_ms_per_response": 5.46
+    },
+    {
+      "name": "gzip-level-1-warm",
+      "samples": 100,
+      "wire_bytes": 30812,
+      "gzip_jobs": 0,
+      "wall_ms_per_response": 3.105536000000002,
+      "cpu_ms_per_response": 2.83
+    }
+  ]
+}
