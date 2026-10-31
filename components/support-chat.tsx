@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { contactDetails } from "@/app/contact/contact-details";
+import { useContactDetails } from "./contact-details-provider";
 import styles from "./support-chat.module.css";
 
 const topics = [
@@ -29,6 +29,7 @@ function SupportIcon({ name }: { name: IconName }) {
 }
 
 export function SupportChat() {
+  const contactDetails = useContactDetails();
   const pathname = usePathname();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
@@ -144,7 +145,7 @@ export function SupportChat() {
               </div> : <div className={styles.draft} key={entry.id}>
                 <span className={styles.messageLabel}><SupportIcon name="draft" />پیش‌نویس · ارسال نشده</span>
                 <p dir="auto">{entry.text}</p>
-                <a href={`mailto:${contactDetails.email}?subject=${encodeURIComponent("درخواست راهنمایی از قسطی روو")}&body=${encodeURIComponent(entry.text)}`}><SupportIcon name="mail" />ادامه در ایمیل</a>
+                {contactDetails.email && <a href={`mailto:${encodeURIComponent(contactDetails.email)}?subject=${encodeURIComponent("درخواست راهنمایی از قسطی روو")}&body=${encodeURIComponent(entry.text)}`}><SupportIcon name="mail" />ادامه در ایمیل</a>}
                 <small>متن در برنامهٔ ایمیل شما باز می‌شود؛ ارسال را آنجا تأیید کنید.</small>
               </div>)}
             </div>

@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { contactDetails } from "./contact-details";
+import { loadContactDetails } from "@/lib/contact-details-data";
 import { ContactIcon } from "./contact-icon";
 import { CopyPhone } from "./copy-phone";
 import styles from "./contact.module.css";
 
 export const metadata: Metadata = {
   title: "تماس با ما",
-  description: "راه‌های ارتباط با دفتر قسطی روو؛ تلفن، ایمیل، ساعات کاری و نشانی دفتر در بلوار میرداماد تهران."
+  description: "راه‌های ارتباط با دفتر قسطی روو؛ تلفن، ایمیل، ساعات کاری و نشانی دفتر."
 };
 
-export default function ContactPage() {
+export const dynamic = "force-dynamic";
+export default async function ContactPage() {
+  const contactDetails = await loadContactDetails();
   return (
     <div className={styles.page}>
       <div className={styles.container}>
@@ -28,7 +30,7 @@ export default function ContactPage() {
             <Link className={styles.officeJump} href="/dashboard/requests#new-request"><span>ثبت درخواست سفر و پیگیری آنلاین</span><ContactIcon name="arrow-down" /></Link>
             <a className={styles.officeJump} href="#office">
               <span className={styles.smallIcon}><ContactIcon name="pin" /></span>
-              <span>تهران، بلوار میرداماد<span className={styles.jumpCaption}>نشانی و موقعیت دفتر</span></span>
+              <span>{contactDetails.locationLabel}<span className={styles.jumpCaption}>نشانی و موقعیت دفتر</span></span>
               <ContactIcon name="arrow-down" />
             </a>
           </div>
@@ -50,7 +52,7 @@ export default function ContactPage() {
               </a>
               <CopyPhone value={contactDetails.phone} />
             </div>
-            <span className={styles.phoneFootnote}>دفتر قسطی روو</span>
+            <span className={styles.phoneFootnote}>{contactDetails.officeName}</span>
           </div>
         </section>
 
@@ -60,36 +62,21 @@ export default function ContactPage() {
             <p>راه ارتباط را شما انتخاب کنید.</p>
           </div>
           <div className={styles.channelGrid}>
-            <div className={`${styles.channelCard} ${styles.staticChannel}`}>
-              <div className={styles.channelTop}><span className={`${styles.channelIcon} ${styles.whatsappIcon}`}><ContactIcon name="whatsapp" /></span><ContactIcon name="external" /></div>
-              <h3>گفت‌وگو در واتساپ</h3>
-              <p>شمارهٔ واتساپ فعلاً ثبت نشده است.</p>
-              <span className={styles.channelAction}>بدون لینک فعال</span>
-            </div>
-            <a className={styles.channelCard} href={`mailto:${contactDetails.email}`}>
-              <div className={styles.channelTop}><span className={styles.channelIcon}><ContactIcon name="mail" /></span><ContactIcon name="external" /></div>
-              <h3>از طریق ایمیل</h3>
-              <p className={styles.email} dir="ltr">{contactDetails.email}</p>
-              <span className={styles.channelAction}>نوشتن ایمیل<ContactIcon name="arrow" /></span>
-            </a>
-            <a className={styles.channelCard} href={contactDetails.instagram} target="_blank" rel="noopener noreferrer" aria-label="اینستاگرام قسطی روو (در پنجرهٔ جدید)">
-              <div className={styles.channelTop}><span className={`${styles.channelIcon} ${styles.instagramIcon}`}><ContactIcon name="instagram" /></span><ContactIcon name="external" /></div>
-              <h3>همراه ما در اینستاگرام</h3>
-              <p className={styles.socialHandle} dir="ltr">@ghestiroo</p>
-              <span className={styles.channelAction}>دیدن اینستاگرام<ContactIcon name="arrow" /></span>
-            </a>
+            <ContactChannel icon="whatsapp" title="گفت‌وگو در واتساپ" href={contactDetails.whatsappHref} value={contactDetails.whatsapp} action="شروع گفت‌وگو" empty="شمارهٔ واتساپ فعلاً ثبت نشده است." />
+            <ContactChannel icon="mail" title="از طریق ایمیل" href={contactDetails.emailHref} value={contactDetails.email} action="نوشتن ایمیل" empty="ایمیل فعلاً ثبت نشده است." />
+            <ContactChannel icon="instagram" title="همراه ما در اینستاگرام" href={contactDetails.instagram} value={contactDetails.instagramDisplay} action="دیدن اینستاگرام" empty="اینستاگرام فعلاً ثبت نشده است." />
           </div>
         </section>
 
         <section className={styles.officeSection} id="office" aria-labelledby="office-title">
           <div className={styles.sectionHeading}>
             <div><span className={styles.kicker}>دیدار از نزدیک</span><h2 id="office-title">نشانی ما، برای قدم بعدی شما.</h2></div>
-            <span className={styles.cityTag}><ContactIcon name="pin" />تهران، میرداماد</span>
+            <span className={styles.cityTag}><ContactIcon name="pin" />{contactDetails.locationLabel}</span>
           </div>
           <div className={styles.officePanel}>
             <div className={styles.officeDetails}>
               <span className={styles.officeIcon}><ContactIcon name="building" /></span>
-              <h3>دفتر قسطی روو</h3>
+              <h3>{contactDetails.officeName}</h3>
               <address>{contactDetails.address}</address>
               <div className={styles.officeHours}>
                 <ContactIcon name="clock" />
@@ -101,11 +88,23 @@ export default function ContactPage() {
             </div>
             <div className={styles.mapPanel}>
               <iframe className={styles.map} src={contactDetails.mapEmbed} title="موقعیت دفتر قسطی روو روی نقشه" loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
-              <div className={styles.mapCaption}><ContactIcon name="pin" /><span>موقعیت دفتر قسطی روو</span><span dir="ltr">Google Maps</span></div>
+              <div className={styles.mapCaption}><ContactIcon name="pin" /><span>موقعیت {contactDetails.officeName}</span><span dir="ltr">Google Maps</span></div>
             </div>
           </div>
         </section>
       </div>
     </div>
   );
+}
+
+function ContactChannel({ icon, title, href, value, action, empty }: { icon: "whatsapp" | "mail" | "instagram"; title: string; href: string; value: string; action: string; empty: string }) {
+  const iconStyle = icon === "whatsapp" ? styles.whatsappIcon : icon === "instagram" ? styles.instagramIcon : "";
+  const content = <>
+    <div className={styles.channelTop}><span className={`${styles.channelIcon} ${iconStyle}`}><ContactIcon name={icon} /></span><ContactIcon name="external" /></div>
+    <h3>{title}</h3>
+    <p className={value ? styles.email : undefined} dir={value ? "ltr" : undefined}>{value || empty}</p>
+    <span className={styles.channelAction}>{href ? <>{action}<ContactIcon name="arrow" /></> : "بدون لینک فعال"}</span>
+  </>;
+  return href ? <a className={styles.channelCard} href={href} target={icon === "mail" ? undefined : "_blank"} rel={icon === "mail" ? undefined : "noopener noreferrer"}>{content}</a>
+    : <div className={`${styles.channelCard} ${styles.staticChannel}`} aria-disabled="true">{content}</div>;
 }

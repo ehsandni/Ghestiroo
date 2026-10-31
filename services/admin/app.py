@@ -55,7 +55,7 @@ templates.env.filters["tour_rate_label"]=tour_rate_label
 templates.env.filters["fa"]=lambda n: str(n).translate(str.maketrans("0123456789","۰۱۲۳۴۵۶۷۸۹"))
 for name in ("imports.css", "tour-import.js", "admin-shell.css", "exchange-rates.css", "exchange-rates.js"):
     templates.env.globals["asset_versions"][name] = hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12]
-for name in ("search-boxes.js", "search-boxes.css", "home-flight-picks.js", "home-flight-picks.css"):
+for name in ("search-boxes.js", "search-boxes.css", "home-flight-picks.js", "home-flight-picks.css", "contact-settings.css"):
     templates.env.globals["asset_versions"][name] = hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12]
 
 @asynccontextmanager
@@ -1112,16 +1112,22 @@ def public_catalog_response(kind:str,request:Request,scope:str="",transport:str=
     return public_json(("catalog",kind,scope,transport,view,record_id,related_to),
         lambda db: public_catalog(kind,scope,transport,db,view,record_id,related_to), request.headers.get("if-none-match"))
 
-def public_file(file_id:str,request:Request,w:int|None=None,db=Depends(session,scope="function")):
-    item=db.get(ManagedFile,file_id)
-    if not item or item.private: raise HTTPException(404)
-    if not published_image(db,file_id): raise HTTPException(404)
-    return image_response(request,item,w)
-
 @app.get("/internal/public-files/{file_id}")
-def public_file_response(file_id:str,request:Request,w:int|None=None):
+@app.head("/internal/public-files/{file_id}")
+def public_file_response(file_id:str,request:Request,w:str|None=None):
+    # Keep the direct gateway route equivalent to the Next fallback: no
+    # ambiguous/duplicate widths and no unbounded rendition generation.
+    values = request.query_params.getlist("w")
+    if len(values) > 1 or (values and values[0] not in {"96", "320", "640", "960", "1600", "2400"}):
+        raise HTTPException(400, "Unsupported image width")
     with SessionLocal() as db:
-        return public_file(file_id,request,w,db)
+        item=db.get(ManagedFile,file_id)
+        if not item or item.private: raise HTTPException(404)
+        if not published_image(db,file_id): raise HTTPException(404)
+    # Authorization is fresh, but image decoding/rendition locks and file I/O
+    # must not keep a database connection checked out. Loaded scalar fields
+    # remain available on the detached file object (no commit/expiration).
+    return image_response(request,item,int(w) if w is not None else None)
 
 register_journey(app,render,redirect)
 from .tour_routes import register_tours
@@ -1154,3 +1160,6 @@ from .exchange import rates as exchange_rates
 @app.get("/api/public/exchange-rates")
 def public_exchange(db=Depends(session,scope="function")):
     return JSONResponse(exchange_rates(db), headers={"Cache-Control":"no-store"})
+
+from .contact_settings import register as register_contact_settings
+register_contact_settings(app, render, redirect)

@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { ContactDetailsProvider } from "@/components/contact-details-provider";
 import { SupportChat } from "@/components/support-chat";
 import { PurchaseGuardProvider } from "@/components/purchase-guard";
 
@@ -69,10 +70,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body>
         <a className="skip-link" href="#main-content">پرش به محتوای اصلی</a>
+        <ContactDetailsProvider>
         <SiteHeader />
         <PurchaseGuardProvider><main id="main-content">{children}</main></PurchaseGuardProvider>
         <SiteFooter />
         <SupportChat />
+        </ContactDetailsProvider>
       </body>
     </html>
   );

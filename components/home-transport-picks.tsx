@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { catalogImage } from "@/lib/catalog-image";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { flightDate, flightMoney, type FlightScope } from "@/lib/flights";
@@ -14,7 +15,7 @@ const paths = { flight: "/flights", train: "/trains", bus: "/buses" };
 
 function OriginPhoto({ src, service }: { src: string; service: PickService }) {
   const [failed, setFailed] = useState(false);
-  return <Image fill alt="" src={!failed && src || `/images/home-hero/hero-${service}.webp`} onError={() => setFailed(true)} loading="lazy" unoptimized sizes="(max-width: 760px) 100vw, 350px" />;
+  return <Image fill alt="" src={catalogImage(!failed && src || `/images/home-hero/hero-${service}.webp`, 640)} onError={() => setFailed(true)} loading="lazy" unoptimized sizes="(max-width: 760px) 100vw, 350px" />;
 }
 
 export function HomeTransportPicks({ scope, service }: { scope: FlightScope; service: PickService }) {

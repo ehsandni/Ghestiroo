@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { gunzipSync } from "node:zlib";
 import { EMPTY_PROFILE } from "@/app/account/profile-model";
 import { parseTourConfiguration, parseTourQuote, parseTourRequest, type TourConfiguration, type TourQuote, type TourRequestPayload } from "@/lib/tour-configuration";
 
@@ -27,6 +28,29 @@ const quote: TourQuote = {
   per_person: { cash_price: 1000, down_payment: 300, monthly_installment: 100, price: 1500 },
   total: { cash_price: 3000, down_payment: 900, monthly_installment: 300, price: 4500 }, fingerprint: "a".repeat(64),
 };
+
+it('compresses public configuration only after fresh validation and reflects edits/withdrawal immediately', async () => {
+ const request = new Request('https://travel.test/api/tours/encoding-tour/configuration', {headers:{'Accept-Encoding':'gzip',cookie:'PRIVATE'}});
+ const compressed = async (response: Response) => {
+  expect(response.headers.get('content-encoding')).toBe('gzip');
+  return JSON.parse(gunzipSync(Buffer.from(await response.arrayBuffer())).toString());
+ };
+ const ctx = {params:Promise.resolve({id:'encoding-tour'})};
+ const tag='"'+'c'.repeat(64)+'"';
+ const large={...configuration,id:'encoding-tour',title:'تور آزمون '.repeat(100)};
+ mocks.fetch.mockResolvedValueOnce(Response.json(large,{headers:{etag:tag}}));
+ expect((await compressed(await configurationGET(request,ctx))).version).toBe(2);
+ mocks.fetch.mockResolvedValueOnce(new Response(null,{status:304,headers:{etag:tag}}));
+ expect((await compressed(await configurationGET(request,ctx))).version).toBe(2);
+ mocks.fetch.mockResolvedValueOnce(Response.json({...large,version:3}));
+ expect((await compressed(await configurationGET(request,ctx))).version).toBe(3);
+ mocks.fetch.mockResolvedValueOnce(Response.json({detail:'Withdrawn'},{status:404}));
+ const withdrawn=await configurationGET(request,ctx);
+ expect(withdrawn.status).toBe(404);
+ expect(withdrawn.headers.has('content-encoding')).toBe(false);
+ expect(mocks.fetch).toHaveBeenCalledTimes(4);
+ expect(mocks.fetch.mock.calls[0][1].headers).toEqual({Accept:'application/json'});
+});
 const payload: TourRequestPayload = {
   tour_id: "tour-1", departure_id: "d1", transport_id: "t1", hotel_option_id: "h1", installment_months: 12,
   travelers: 3, accepted_fingerprint: quote.fingerprint, submission_key: "12345678-1234-1234-1234-123456789abc",

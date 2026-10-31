@@ -264,11 +264,17 @@ def test_selected_quote_preserves_full_quote_and_rejects_other_invalid_rates(tar
 
 
 def test_public_media_renditions_authorization_cache_and_projection(tariffs, monkeypatch):
+    import services.admin.app as app_module
     import io
     from PIL import Image
     from services.admin.models import ManagedFile
     from services.admin.storage import UPLOADS
     photo='a'*32; private='b'*32
+    render = app_module.image_response
+    def without_database_connection(*args, **kwargs):
+        assert engine.pool.checkedout() == 0, 'Rendition work must not pin a database connection'
+        return render(*args, **kwargs)
+    monkeypatch.setattr(app_module, 'image_response', without_database_connection)
     raw=io.BytesIO();Image.new('RGB',(1800,1200),'#246aaf').save(raw,'WEBP',quality=88)
     (UPLOADS/'public.webp').write_bytes(raw.getvalue())
     (UPLOADS/'private.pdf').write_bytes(b'%PDF-1.4 private document')
@@ -289,6 +295,12 @@ def test_public_media_renditions_authorization_cache_and_projection(tariffs, mon
         tag=image.headers['etag']
         again=client.get(f'/internal/public-files/{photo}?w=320',headers={'If-None-Match':tag})
         assert again.status_code==304 and not again.content
+        head=client.head(f'/internal/public-files/{photo}?w=320')
+        assert head.status_code==200 and not head.content
+        assert head.headers['etag']==tag
+        assert head.headers['content-length']==str(len(image.content))
+        for query in ('w=320&w=640','w=0320','w=bad','w=','w=999999'):
+            assert client.get(f'/internal/public-files/{photo}?{query}').status_code==400
         assert client.get(f'/internal/public-files/{photo}?w=111').status_code==400
         assert client.get(f'/internal/public-files/{private}?w=320').status_code==404
         assert not loads,'Image authorization must not deserialize catalog ORM objects'
@@ -297,6 +309,7 @@ def test_public_media_renditions_authorization_cache_and_projection(tariffs, mon
     assert (UPLOADS/'public.webp').read_bytes()==raw.getvalue()
     with SessionLocal.begin() as db:db.get(Catalog,'hotel').status='draft'
     assert client.get(f'/internal/public-files/{photo}?w=320',headers={'If-None-Match':tag}).status_code==404
+    assert client.head(f'/internal/public-files/{photo}?w=320',headers={'If-None-Match':tag}).status_code==404
     with SessionLocal.begin() as db:
         db.add(Catalog(id='new-owner',kind='hotels',title='New owner',status='published',details={'image':photo}))
     assert client.get(f'/internal/public-files/{photo}?w=320').status_code==200

@@ -73,11 +73,11 @@ assert saved_image
 assert title in get("/hotels")
 hotel_detail = get("/hotels/" + item["id"])
 assert title in hotel_detail and "نمای اتاق تست" in hotel_detail and "باغ" in hotel_detail
-for service in ("db", "admin-api"):
+for service in ("db", "admin-api", "ghestiroo_dev"):
     identifier = subprocess.check_output(compose + ["ps", "-q", service], text=True).strip()
     ports = json.loads(subprocess.check_output(["docker", "inspect", identifier, "--format", "{{json .HostConfig.PortBindings}}"], text=True))
     assert not ports, service + " must not publish host ports"
-subprocess.run(compose + ["up", "-d", "--force-recreate", "--wait", "--wait-timeout", "120", "admin-api", "ghestiroo_dev"], check=True)
+subprocess.run(compose + ["up", "-d", "--force-recreate", "--wait", "--wait-timeout", "120", "admin-api", "ghestiroo_dev", "public-delivery"], check=True)
 assert any(item["title"] == title for item in json.loads(get("/api/catalog/hotels"))["items"])
 assert title in get("/hotels")
 with browser.open(base+image_path) as response: assert response.read()==saved_image
