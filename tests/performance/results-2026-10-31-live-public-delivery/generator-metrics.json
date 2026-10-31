@@ -1,0 +1,909 @@
+[
+  {
+    "run": "same-smoke10",
+    "available_mb": 276,
+    "committed_bytes": 23199236096,
+    "pages_input_per_second": 16090,
+    "time": 1793452755,
+    "generator": {
+      "PrivateMemorySize64": 70393856,
+      "CPU": 0.421875,
+      "WorkingSet64": 42291200,
+      "Id": 104680
+    }
+  },
+  {
+    "run": "same-smoke10",
+    "available_mb": 415,
+    "committed_bytes": 23300497408,
+    "pages_input_per_second": 16396,
+    "time": 1793452760,
+    "generator": {
+      "PrivateMemorySize64": 78548992,
+      "CPU": 0.890625,
+      "WorkingSet64": 50319360,
+      "Id": 104680
+    }
+  },
+  {
+    "run": "same-smoke10",
+    "available_mb": 408,
+    "committed_bytes": 23307558912,
+    "pages_input_per_second": 19,
+    "time": 1793452765,
+    "generator": {
+      "PrivateMemorySize64": 82309120,
+      "CPU": 1.328125,
+      "WorkingSet64": 54525952,
+      "Id": 104680
+    }
+  },
+  {
+    "run": "same-smoke10",
+    "available_mb": 588,
+    "committed_bytes": 22989078528,
+    "pages_input_per_second": 9605,
+    "time": 1793452771,
+    "generator": {
+      "PrivateMemorySize64": 84656128,
+      "CPU": 1.640625,
+      "WorkingSet64": 57143296,
+      "Id": 104680
+    }
+  },
+  {
+    "run": "same-smoke10",
+    "available_mb": 496,
+    "committed_bytes": 21982998528,
+    "pages_input_per_second": 48478,
+    "time": 1793452776,
+    "generator": {
+      "PrivateMemorySize64": 87879680,
+      "CPU": 2.125,
+      "WorkingSet64": 59465728,
+      "Id": 104680
+    }
+  },
+  {
+    "run": "same-smoke10",
+    "available_mb": 961,
+    "committed_bytes": 21235048448,
+    "pages_input_per_second": 11595,
+    "time": 1793452781,
+    "generator": {
+      "PrivateMemorySize64": 92160000,
+      "CPU": 2.8125,
+      "WorkingSet64": 63348736,
+      "Id": 104680
+    }
+  },
+  {
+    "run": "same-smoke10",
+    "available_mb": 908,
+    "committed_bytes": 21202173952,
+    "pages_input_per_second": 21946,
+    "time": 1793452787,
+    "generator": {
+      "PrivateMemorySize64": 92160000,
+      "CPU": 3.265625,
+      "WorkingSet64": 63352832,
+      "Id": 104680
+    }
+  },
+  {
+    "run": "same-smoke10",
+    "available_mb": 1003,
+    "committed_bytes": 21151535104,
+    "pages_input_per_second": 3532,
+    "time": 1793452792,
+    "generator": null
+  },
+  {
+    "run": "same-smoke10",
+    "available_mb": 853,
+    "committed_bytes": 21097148416,
+    "pages_input_per_second": 60,
+    "time": 1793452797,
+    "generator": null
+  },
+  {
+    "run": "same-smoke10",
+    "available_mb": 539,
+    "committed_bytes": 21092470784,
+    "pages_input_per_second": 26474,
+    "time": 1793452803,
+    "generator": null
+  },
+  {
+    "run": "same-live500",
+    "available_mb": 591,
+    "committed_bytes": 21230419968,
+    "pages_input_per_second": 9619,
+    "time": 1793452808,
+    "generator": {
+      "PrivateMemorySize64": 158838784,
+      "CPU": 1.15625,
+      "WorkingSet64": 129925120,
+      "Id": 114232
+    }
+  },
+  {
+    "run": "same-live500",
+    "available_mb": 574,
+    "committed_bytes": 21223784448,
+    "pages_input_per_second": 616,
+    "time": 1793452814,
+    "generator": {
+      "PrivateMemorySize64": 174784512,
+      "CPU": 2.34375,
+      "WorkingSet64": 146092032,
+      "Id": 114232
+    }
+  },
+  {
+    "run": "same-live500",
+    "available_mb": 543,
+    "committed_bytes": 21210619904,
+    "pages_input_per_second": 21427,
+    "time": 1793452819,
+    "generator": {
+      "PrivateMemorySize64": 178671616,
+      "CPU": 3.609375,
+      "WorkingSet64": 150839296,
+      "Id": 114232
+    }
+  },
+  {
+    "run": "same-live500",
+    "available_mb": 760,
+    "committed_bytes": 21241040896,
+    "pages_input_per_second": 2672,
+    "time": 1793452824,
+    "generator": {
+      "PrivateMemorySize64": 203812864,
+      "CPU": 5.0625,
+      "WorkingSet64": 175984640,
+      "Id": 114232
+    }
+  },
+  {
+    "run": "same-live500",
+    "available_mb": 893,
+    "committed_bytes": 21250211840,
+    "pages_input_per_second": 0,
+    "time": 1793452830,
+    "generator": {
+      "PrivateMemorySize64": 208883712,
+      "CPU": 7,
+      "WorkingSet64": 180928512,
+      "Id": 114232
+    }
+  },
+  {
+    "run": "same-live500",
+    "available_mb": 850,
+    "committed_bytes": 21277241344,
+    "pages_input_per_second": 410,
+    "time": 1793452835,
+    "generator": {
+      "PrivateMemorySize64": 237772800,
+      "CPU": 8.828125,
+      "WorkingSet64": 209518592,
+      "Id": 114232
+    }
+  },
+  {
+    "run": "same-live500",
+    "available_mb": 1974,
+    "committed_bytes": 17033207808,
+    "pages_input_per_second": 33236,
+    "time": 1793452840,
+    "generator": {
+      "PrivateMemorySize64": 239222784,
+      "CPU": 11.328125,
+      "WorkingSet64": 211148800,
+      "Id": 114232
+    }
+  },
+  {
+    "run": "same-live500",
+    "available_mb": 1756,
+    "committed_bytes": 17042694144,
+    "pages_input_per_second": 30042,
+    "time": 1793452846,
+    "generator": {
+      "PrivateMemorySize64": 258658304,
+      "CPU": 13.578125,
+      "WorkingSet64": 230998016,
+      "Id": 114232
+    }
+  },
+  {
+    "run": "same-live500",
+    "available_mb": 1379,
+    "committed_bytes": 17063714816,
+    "pages_input_per_second": 38989,
+    "time": 1793452851,
+    "generator": {
+      "PrivateMemorySize64": 277016576,
+      "CPU": 15.828125,
+      "WorkingSet64": 248729600,
+      "Id": 114232
+    }
+  },
+  {
+    "run": "same-live500",
+    "available_mb": 1271,
+    "committed_bytes": 17074905088,
+    "pages_input_per_second": 410,
+    "time": 1793452856,
+    "generator": {
+      "PrivateMemorySize64": 279891968,
+      "CPU": 17.59375,
+      "WorkingSet64": 251736064,
+      "Id": 114232
+    }
+  },
+  {
+    "run": "same-live500",
+    "available_mb": 1033,
+    "committed_bytes": 17295896576,
+    "pages_input_per_second": 2893,
+    "time": 1793452862,
+    "generator": {
+      "PrivateMemorySize64": 298958848,
+      "CPU": 19.84375,
+      "WorkingSet64": 270774272,
+      "Id": 114232
+    }
+  },
+  {
+    "run": "same-live500",
+    "available_mb": 1326,
+    "committed_bytes": 17322586112,
+    "pages_input_per_second": 7,
+    "time": 1793452867,
+    "generator": {
+      "PrivateMemorySize64": 331165696,
+      "CPU": 23.28125,
+      "WorkingSet64": 302120960,
+      "Id": 114232
+    }
+  },
+  {
+    "run": "same-live500",
+    "available_mb": 1153,
+    "committed_bytes": 17482612736,
+    "pages_input_per_second": 1414,
+    "time": 1793452872,
+    "generator": {
+      "PrivateMemorySize64": 333127680,
+      "CPU": 25.671875,
+      "WorkingSet64": 304246784,
+      "Id": 114232
+    }
+  },
+  {
+    "run": "same-live500",
+    "available_mb": 1068,
+    "committed_bytes": 17513074688,
+    "pages_input_per_second": 2796,
+    "time": 1793452878,
+    "generator": {
+      "PrivateMemorySize64": 361648128,
+      "CPU": 27.703125,
+      "WorkingSet64": 333053952,
+      "Id": 114232
+    }
+  },
+  {
+    "run": "same-live500",
+    "available_mb": 1223,
+    "committed_bytes": 17501343744,
+    "pages_input_per_second": 83,
+    "time": 1793452883,
+    "generator": {
+      "PrivateMemorySize64": 404905984,
+      "CPU": 29.84375,
+      "WorkingSet64": 375554048,
+      "Id": 114232
+    }
+  },
+  {
+    "run": "same-live500",
+    "available_mb": 1211,
+    "committed_bytes": 17480568832,
+    "pages_input_per_second": 0,
+    "time": 1793452888,
+    "generator": {
+      "PrivateMemorySize64": 427003904,
+      "CPU": 31.828125,
+      "WorkingSet64": 397320192,
+      "Id": 114232
+    }
+  },
+  {
+    "run": "same-live500",
+    "available_mb": 1205,
+    "committed_bytes": 17467920384,
+    "pages_input_per_second": 144,
+    "time": 1793452894,
+    "generator": {
+      "PrivateMemorySize64": 431697920,
+      "CPU": 33.953125,
+      "WorkingSet64": 402288640,
+      "Id": 114232
+    }
+  },
+  {
+    "run": "same-live500",
+    "available_mb": 1204,
+    "committed_bytes": 17461497856,
+    "pages_input_per_second": 0,
+    "time": 1793452899,
+    "generator": {
+      "PrivateMemorySize64": 439996416,
+      "CPU": 36.203125,
+      "WorkingSet64": 412065792,
+      "Id": 114232
+    }
+  },
+  {
+    "run": "same-live500",
+    "available_mb": 1205,
+    "committed_bytes": 17440993280,
+    "pages_input_per_second": 334,
+    "time": 1793452904,
+    "generator": {
+      "PrivateMemorySize64": 481460224,
+      "CPU": 38.796875,
+      "WorkingSet64": 451969024,
+      "Id": 114232
+    }
+  },
+  {
+    "run": "same-live500",
+    "available_mb": 1602,
+    "committed_bytes": 16953860096,
+    "pages_input_per_second": 2276,
+    "time": 1793452910,
+    "generator": null
+  },
+  {
+    "run": "same-live500",
+    "available_mb": 1590,
+    "committed_bytes": 17018224640,
+    "pages_input_per_second": 166,
+    "time": 1793452915,
+    "generator": null
+  },
+  {
+    "run": "gzip-smoke10",
+    "available_mb": 1563,
+    "committed_bytes": 17111859200,
+    "pages_input_per_second": 39,
+    "time": 1793452920,
+    "generator": {
+      "PrivateMemorySize64": 67072000,
+      "CPU": 0.390625,
+      "WorkingSet64": 38965248,
+      "Id": 25528
+    }
+  },
+  {
+    "run": "gzip-smoke10",
+    "available_mb": 1333,
+    "committed_bytes": 17248882688,
+    "pages_input_per_second": 5431,
+    "time": 1793452926,
+    "generator": {
+      "PrivateMemorySize64": 73854976,
+      "CPU": 0.9375,
+      "WorkingSet64": 45744128,
+      "Id": 25528
+    }
+  },
+  {
+    "run": "gzip-smoke10",
+    "available_mb": 1054,
+    "committed_bytes": 17107030016,
+    "pages_input_per_second": 15074,
+    "time": 1793452931,
+    "generator": {
+      "PrivateMemorySize64": 81047552,
+      "CPU": 1.375,
+      "WorkingSet64": 53469184,
+      "Id": 25528
+    }
+  },
+  {
+    "run": "gzip-smoke10",
+    "available_mb": 1108,
+    "committed_bytes": 17217515520,
+    "pages_input_per_second": 3488,
+    "time": 1793452937,
+    "generator": {
+      "PrivateMemorySize64": 84987904,
+      "CPU": 2.203125,
+      "WorkingSet64": 56832000,
+      "Id": 25528
+    }
+  },
+  {
+    "run": "gzip-smoke10",
+    "available_mb": 1111,
+    "committed_bytes": 17114333184,
+    "pages_input_per_second": 2685,
+    "time": 1793452942,
+    "generator": {
+      "PrivateMemorySize64": 88338432,
+      "CPU": 3.046875,
+      "WorkingSet64": 60473344,
+      "Id": 25528
+    }
+  },
+  {
+    "run": "gzip-smoke10",
+    "available_mb": 983,
+    "committed_bytes": 17251524608,
+    "pages_input_per_second": 9431,
+    "time": 1793452947,
+    "generator": {
+      "PrivateMemorySize64": 90898432,
+      "CPU": 3.453125,
+      "WorkingSet64": 62767104,
+      "Id": 25528
+    }
+  },
+  {
+    "run": "gzip-smoke10",
+    "available_mb": 937,
+    "committed_bytes": 17302630400,
+    "pages_input_per_second": 0,
+    "time": 1793452953,
+    "generator": {
+      "PrivateMemorySize64": 90927104,
+      "CPU": 4.140625,
+      "WorkingSet64": 63053824,
+      "Id": 25528
+    }
+  },
+  {
+    "run": "gzip-smoke10",
+    "available_mb": 930,
+    "committed_bytes": 17297981440,
+    "pages_input_per_second": 751,
+    "time": 1793452958,
+    "generator": {
+      "PrivateMemorySize64": 90927104,
+      "CPU": 4.328125,
+      "WorkingSet64": 63451136,
+      "Id": 25528
+    }
+  },
+  {
+    "run": "gzip-smoke10",
+    "available_mb": 963,
+    "committed_bytes": 17121869824,
+    "pages_input_per_second": 0,
+    "time": 1793452963,
+    "generator": null
+  },
+  {
+    "run": "gzip-smoke10",
+    "available_mb": 994,
+    "committed_bytes": 17066307584,
+    "pages_input_per_second": 94,
+    "time": 1793452969,
+    "generator": null
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 899,
+    "committed_bytes": 17197535232,
+    "pages_input_per_second": 152,
+    "time": 1793452974,
+    "generator": {
+      "PrivateMemorySize64": 154710016,
+      "CPU": 0.953125,
+      "WorkingSet64": 126144512,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 806,
+    "committed_bytes": 17330581504,
+    "pages_input_per_second": 792,
+    "time": 1793452979,
+    "generator": {
+      "PrivateMemorySize64": 168542208,
+      "CPU": 2.09375,
+      "WorkingSet64": 140185600,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 728,
+    "committed_bytes": 17446625280,
+    "pages_input_per_second": 920,
+    "time": 1793452985,
+    "generator": {
+      "PrivateMemorySize64": 194605056,
+      "CPU": 3.359375,
+      "WorkingSet64": 166289408,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 737,
+    "committed_bytes": 17403830272,
+    "pages_input_per_second": 71,
+    "time": 1793452990,
+    "generator": {
+      "PrivateMemorySize64": 206901248,
+      "CPU": 4.859375,
+      "WorkingSet64": 179007488,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 766,
+    "committed_bytes": 17326112768,
+    "pages_input_per_second": 0,
+    "time": 1793452995,
+    "generator": {
+      "PrivateMemorySize64": 218472448,
+      "CPU": 6.421875,
+      "WorkingSet64": 189964288,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 726,
+    "committed_bytes": 17406029824,
+    "pages_input_per_second": 138,
+    "time": 1793453001,
+    "generator": {
+      "PrivateMemorySize64": 246153216,
+      "CPU": 8.03125,
+      "WorkingSet64": 218247168,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 711,
+    "committed_bytes": 17403809792,
+    "pages_input_per_second": 0,
+    "time": 1793453006,
+    "generator": {
+      "PrivateMemorySize64": 246153216,
+      "CPU": 9.828125,
+      "WorkingSet64": 218447872,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 536,
+    "committed_bytes": 17539600384,
+    "pages_input_per_second": 0,
+    "time": 1793453011,
+    "generator": {
+      "PrivateMemorySize64": 273551360,
+      "CPU": 11.734375,
+      "WorkingSet64": 245981184,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 546,
+    "committed_bytes": 17477378048,
+    "pages_input_per_second": 145,
+    "time": 1793453017,
+    "generator": {
+      "PrivateMemorySize64": 290803712,
+      "CPU": 14.3125,
+      "WorkingSet64": 263471104,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 458,
+    "committed_bytes": 17600581632,
+    "pages_input_per_second": 117,
+    "time": 1793453022,
+    "generator": {
+      "PrivateMemorySize64": 335347712,
+      "CPU": 16.90625,
+      "WorkingSet64": 306204672,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 511,
+    "committed_bytes": 17575731200,
+    "pages_input_per_second": 4505,
+    "time": 1793453027,
+    "generator": {
+      "PrivateMemorySize64": 335372288,
+      "CPU": 20.015625,
+      "WorkingSet64": 306548736,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 496,
+    "committed_bytes": 17564577792,
+    "pages_input_per_second": 0,
+    "time": 1793453033,
+    "generator": {
+      "PrivateMemorySize64": 354750464,
+      "CPU": 23.234375,
+      "WorkingSet64": 327172096,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 457,
+    "committed_bytes": 17713700864,
+    "pages_input_per_second": 1353,
+    "time": 1793453038,
+    "generator": {
+      "PrivateMemorySize64": 382115840,
+      "CPU": 25.96875,
+      "WorkingSet64": 353832960,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 464,
+    "committed_bytes": 17671524352,
+    "pages_input_per_second": 27,
+    "time": 1793453043,
+    "generator": {
+      "PrivateMemorySize64": 413143040,
+      "CPU": 28.578125,
+      "WorkingSet64": 385486848,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 458,
+    "committed_bytes": 17580187648,
+    "pages_input_per_second": 163,
+    "time": 1793453048,
+    "generator": {
+      "PrivateMemorySize64": 451346432,
+      "CPU": 31.34375,
+      "WorkingSet64": 422801408,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 472,
+    "committed_bytes": 17534824448,
+    "pages_input_per_second": 0,
+    "time": 1793453054,
+    "generator": {
+      "PrivateMemorySize64": 475541504,
+      "CPU": 34.15625,
+      "WorkingSet64": 446918656,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 432,
+    "committed_bytes": 17603784704,
+    "pages_input_per_second": 11,
+    "time": 1793453059,
+    "generator": {
+      "PrivateMemorySize64": 554848256,
+      "CPU": 37,
+      "WorkingSet64": 525049856,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 498,
+    "committed_bytes": 17610264576,
+    "pages_input_per_second": 121,
+    "time": 1793453064,
+    "generator": {
+      "PrivateMemorySize64": 554889216,
+      "CPU": 39.109375,
+      "WorkingSet64": 525373440,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 501,
+    "committed_bytes": 17596575744,
+    "pages_input_per_second": 0,
+    "time": 1793453070,
+    "generator": {
+      "PrivateMemorySize64": 555028480,
+      "CPU": 41.5625,
+      "WorkingSet64": 525586432,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 454,
+    "committed_bytes": 17652080640,
+    "pages_input_per_second": 131,
+    "time": 1793453075,
+    "generator": {
+      "PrivateMemorySize64": 622940160,
+      "CPU": 44.421875,
+      "WorkingSet64": 593059840,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 430,
+    "committed_bytes": 17727160320,
+    "pages_input_per_second": 31,
+    "time": 1793453080,
+    "generator": {
+      "PrivateMemorySize64": 689455104,
+      "CPU": 46.875,
+      "WorkingSet64": 657289216,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 404,
+    "committed_bytes": 17733304320,
+    "pages_input_per_second": 31,
+    "time": 1793453086,
+    "generator": {
+      "PrivateMemorySize64": 696193024,
+      "CPU": 49.4375,
+      "WorkingSet64": 664625152,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 399,
+    "committed_bytes": 17739018240,
+    "pages_input_per_second": 0,
+    "time": 1793453091,
+    "generator": {
+      "PrivateMemorySize64": 704720896,
+      "CPU": 52.15625,
+      "WorkingSet64": 673132544,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 389,
+    "committed_bytes": 17696452608,
+    "pages_input_per_second": 171,
+    "time": 1793453096,
+    "generator": {
+      "PrivateMemorySize64": 739246080,
+      "CPU": 54.40625,
+      "WorkingSet64": 709406720,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 343,
+    "committed_bytes": 17763389440,
+    "pages_input_per_second": 1962,
+    "time": 1793453102,
+    "generator": {
+      "PrivateMemorySize64": 801431552,
+      "CPU": 56.609375,
+      "WorkingSet64": 768962560,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 330,
+    "committed_bytes": 17805422592,
+    "pages_input_per_second": 0,
+    "time": 1793453107,
+    "generator": {
+      "PrivateMemorySize64": 847687680,
+      "CPU": 59.140625,
+      "WorkingSet64": 813367296,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 313,
+    "committed_bytes": 17926692864,
+    "pages_input_per_second": 0,
+    "time": 1793453112,
+    "generator": {
+      "PrivateMemorySize64": 863166464,
+      "CPU": 61.140625,
+      "WorkingSet64": 817508352,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 312,
+    "committed_bytes": 17979600896,
+    "pages_input_per_second": 990,
+    "time": 1793453118,
+    "generator": {
+      "PrivateMemorySize64": 863166464,
+      "CPU": 62.921875,
+      "WorkingSet64": 817643520,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 382,
+    "committed_bytes": 17932505088,
+    "pages_input_per_second": 0,
+    "time": 1793453123,
+    "generator": {
+      "PrivateMemorySize64": 863232000,
+      "CPU": 64.296875,
+      "WorkingSet64": 812752896,
+      "Id": 104948
+    }
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 1299,
+    "committed_bytes": 17216733184,
+    "pages_input_per_second": 71,
+    "time": 1793453128,
+    "generator": null
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 1184,
+    "committed_bytes": 17343922176,
+    "pages_input_per_second": 0,
+    "time": 1793453134,
+    "generator": null
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 1244,
+    "committed_bytes": 17215553536,
+    "pages_input_per_second": 598,
+    "time": 1793453139,
+    "generator": null
+  },
+  {
+    "run": "gzip-live500",
+    "available_mb": 1220,
+    "committed_bytes": 17437773824,
+    "pages_input_per_second": 937,
+    "time": 1793453144,
+    "generator": null
+  }
+]

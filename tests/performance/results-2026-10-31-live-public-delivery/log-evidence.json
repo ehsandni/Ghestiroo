@@ -1,0 +1,115 @@
+{
+  "access_log_window_counts": {
+    "same-smoke10": {
+      "status": {
+        "200": 220
+      },
+      "routes": {
+        "page:200": 10,
+        "configuration:200": 35,
+        "quote:200": 35,
+        "media:200": 140
+      }
+    },
+    "same-live500": {
+      "status": {
+        "200": 1842,
+        "499": 38
+      },
+      "routes": {
+        "page:200": 271,
+        "configuration:200": 361,
+        "quote:200": 301,
+        "media:200": 909,
+        "quote:499": 13,
+        "configuration:499": 13,
+        "page:499": 12
+      }
+    },
+    "gzip-smoke10": {
+      "status": {
+        "200": 312,
+        "499": 6
+      },
+      "routes": {
+        "page:200": 23,
+        "configuration:200": 57,
+        "quote:200": 48,
+        "media:200": 184,
+        "configuration:499": 6
+      }
+    },
+    "gzip-live500": {
+      "status": {
+        "200": 6415,
+        "499": 536,
+        "503": 1
+      },
+      "routes": {
+        "page:200": 397,
+        "configuration:200": 994,
+        "quote:200": 965,
+        "media:200": 4059,
+        "page:499": 152,
+        "quote:499": 188,
+        "configuration:499": 196,
+        "configuration:503": 1
+      }
+    }
+  },
+  "note": "Nginx completion-time windows do not match the exact k6 request population; a 200 can precede a body timeout and 499 means client closed connection.",
+  "application_log_matches": {
+    "ghestiroo-ghestiroo_dev-1": {
+      "traceback": 0,
+      "pool_timeout": 0,
+      "worker_death": 0,
+      "error_level": 1,
+      "categories": {
+        "upstream_timeout": 0,
+        "client_cancel": 0,
+        "dns_failure": 0,
+        "socket_failure": 0
+      }
+    },
+    "ghestiroo-admin-api-1": {
+      "traceback": 0,
+      "pool_timeout": 0,
+      "worker_death": 0,
+      "error_level": 0,
+      "categories": {
+        "upstream_timeout": 0,
+        "client_cancel": 0,
+        "dns_failure": 0,
+        "socket_failure": 0
+      }
+    },
+    "ghestiroo-public-delivery-1": {
+      "traceback": 0,
+      "pool_timeout": 0,
+      "worker_death": 0,
+      "error_level": 5,
+      "categories": {
+        "upstream_timeout": 0,
+        "client_cancel": 0,
+        "dns_failure": 0,
+        "socket_failure": 0
+      }
+    },
+    "ghestiroo-db-1": {
+      "traceback": 0,
+      "pool_timeout": 0,
+      "worker_death": 0,
+      "error_level": 0,
+      "categories": {
+        "upstream_timeout": 0,
+        "client_cancel": 0,
+        "dns_failure": 0,
+        "socket_failure": 0
+      }
+    }
+  },
+  "current_server_health": {
+    "status": 200,
+    "seconds": 0.08398709504399449
+  }
+}

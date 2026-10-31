@@ -1,0 +1,44 @@
+{
+  "time": 1793452726.456409,
+  "git_head": "a6c565e7f5a296e2c276637e2b7da83b308df19b",
+  "containers": [
+    {
+      "name": "ghestiroo-ghestiroo_dev-1",
+      "id": "6578550ca6c4e8a8d93ae08edf8f674db7712af0475f0a4843b598d4e9be52e3",
+      "image": "sha256:c292e7d261977945e11485a72170fb1987429f9f87c7195b0e7af3fe92fcd28e",
+      "started": "2026-10-31T12:55:43.723903143Z",
+      "restarts": 0,
+      "oom_killed": false,
+      "health": "healthy"
+    },
+    {
+      "name": "ghestiroo-admin-api-1",
+      "id": "666ab739453736e49e2b6588c55409407edbc1927f9ab17039f534eefd19343c",
+      "image": "sha256:aec77b92923a355a91c3c69b1a556a8b0e93c6a488ad6b9bc6c52c714541ea42",
+      "started": "2026-10-31T12:55:31.526348589Z",
+      "restarts": 0,
+      "oom_killed": false,
+      "health": "healthy"
+    },
+    {
+      "name": "ghestiroo-public-delivery-1",
+      "id": "19f14a7234a6bc4c6785c632cdc3aa963ee51925858427dda009738dd47806fc",
+      "image": "sha256:9a0885afe6a3db1c9b8bfd68a13badf59ab1ca76c158382764ffdfe7437defc8",
+      "started": "2026-10-31T12:55:50.118161964Z",
+      "restarts": 0,
+      "oom_killed": false,
+      "health": "healthy"
+    },
+    {
+      "name": "ghestiroo-db-1",
+      "id": "a615b50984fe633c8a1124689102add33490ee7b852d9c8bc84a8977ddab8026",
+      "image": "sha256:3645570cccdfa447589da9f57dd740faa29b30938e861289a5574b6ca6b03826",
+      "started": "2026-10-21T12:57:18.273525093Z",
+      "restarts": 0,
+      "oom_killed": false,
+      "health": "healthy"
+    }
+  ],
+  "meminfo": "MemTotal:        4009840 kB\nMemFree:          355800 kB\nMemAvailable:    2385096 kB\nBuffers:           44424 kB\nCached:          2143820 kB\nSwapCached:            0 kB\nActive:          1213544 kB\nInactive:        2015124 kB\nActive(anon):     781444 kB\nInactive(anon):   341804 kB\nActive(file):     432100 kB\nInactive(file):  1673320 kB\nUnevictable:       27292 kB\nMlocked:           27292 kB\nSwapTotal:             0 kB\nSwapFree:              0 kB\nZswap:                 0 kB\nZswapped:              0 kB\nDirty:               692 kB\nWriteback:             0 kB\nAnonPages:       1067776 kB\nMapped:           347584 kB\nShmem:             74064 kB\nKReclaimable:     213208 kB\nSlab:             303280 kB\nSReclaimable:     213208 kB\nSUnreclaim:        90072 kB\nKernelStack:        6172 kB\nPageTables:        19552 kB\nSecPageTables:         0 kB\nNFS_Unstable:          0 kB\nBounce:                0 kB\nWritebackTmp:          0 kB\nCommitLimit:     2004920 kB\nCommitted_AS:    3826264 kB\nVmallocTotal:   34359738367 kB\nVmallocUsed:       18308 kB\nVmallocChunk:          0 kB\nPercpu:             2376 kB\nHardwareCorrupted:     0 kB\nAnonHugePages:         0 kB\nShmemHugePages:        0 kB\nShmemPmdMapped:        0 kB\nFileHugePages:         0 kB\nFilePmdMapped:         0 kB\nUnaccepted:            0 kB\nHugePages_Total:       0\nHugePages_Free:        0\nHugePages_Rsvd:        0\nHugePages_Surp:        0\nHugepagesize:       2048 kB\nHugetlb:               0 kB\nDirectMap4k:      188264 kB\nDirectMap2M:     4005888 kB\n",
+  "cpu_count": 2
+}
