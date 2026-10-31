@@ -12,5 +12,7 @@
   "typescript_check": "passed",
   "production_webpack_build": "passed",
   "harness_equivalence_checks": 2,
-  "final_500_acceptance": "NOT VERIFIED: Docker Engine unavailable; restart approval pending"
+  "final_500_acceptance": "FAILED: both full 500 VU runs exceeded error and latency thresholds; host paging persisted; capacity not verified",
+  "docker_restarted_and_two_full_500_runs_completed": true,
+  "unrelated_services_restarted": true
 }
