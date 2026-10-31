@@ -105,8 +105,6 @@ services:
         condition: service_healthy
     volumes:
       - app_data:/app/data
-    ports:
-      - "${WEB_BIND_ADDRESS:-0.0.0.0}:${WEB_PORT:-3030}:3000"
     networks: [default, database]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
@@ -114,6 +112,29 @@ services:
       timeout: 5s
       retries: 6
       start_period: 30s
+
+  # Same host URL/port, with public photos delivered without a Next body proxy.
+  # API/database remain unpublished; no upload volume is mounted here.
+  public-delivery:
+    image: ghestiroo-public-delivery:local
+    build:
+      context: ./deploy
+      dockerfile: Dockerfile.public-delivery
+    restart: unless-stopped
+    ports:
+      - "${WEB_BIND_ADDRESS:-0.0.0.0}:${WEB_PORT:-3030}:8080"
+    networks: [default, database]
+    depends_on:
+      ghestiroo_dev:
+        condition: service_healthy
+      admin-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
 
 volumes:
   app_data:

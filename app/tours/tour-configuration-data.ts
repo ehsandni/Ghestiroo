@@ -1,4 +1,5 @@
 import "server-only";
+import { publicJsonEncoder } from "@/lib/public-json-response";
 import { isTourIdentifier, parseTourConfiguration, parseTourQuote, type TourConfiguration } from "@/lib/tour-configuration";
 import { datedConfigurationSchema, datedQuoteSchema, partySchema, type DatedConfiguration } from "@/lib/dated-tour";
 
@@ -27,11 +28,11 @@ function remember(key: string, etag: string, body: string) {
   validatedBytes += size;
   while (validated.size > 128 || validatedBytes > MAX_VALIDATED_BYTES) forget(validated.keys().next().value!);
 }
-const jsonReply = (body: string) => new Response(body, { headers: { ...headers, "Content-Type": "application/json" } });
 export const tourReply = (detail: string, status: number, code?: string) => Response.json({ detail, ...(code ? { code } : {}) }, { status, headers });
 
 /** Public proxy never forwards session headers, credentials or unrecognized query parameters. */
-export async function readTourPublicResponse(id: string, kind: "configuration" | "quote", search = new URLSearchParams()) {
+export async function readTourPublicResponse(id: string, kind: "configuration" | "quote", search = new URLSearchParams(), acceptEncoding = "") {
+  const jsonReply = (body: string) => publicJsonEncoder.response(body, acceptEncoding, headers);
   if (!isTourIdentifier(id)) return tourReply("تور موردنظر پیدا نشد.", 404);
   const origin = process.env.ADMIN_API_ORIGIN;
   if (!origin) return tourReply("تنظیمات و قیمت این تور هنوز منتشر نشده است.", 503);
