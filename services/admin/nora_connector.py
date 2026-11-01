@@ -6,7 +6,7 @@ import secrets
 from datetime import timedelta
 from urllib.parse import urlsplit
 from fastapi import Depends, HTTPException, Request
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy import select, delete, update, case as sql_case
 from .db import session
 from .models import Staff, Catalog, Customer, Case, TravelRequest, LoginSession, now
@@ -163,6 +163,14 @@ def register_nora(app, render):
         if consumed.rowcount != 1: raise HTTPException(401)
         db.add(LoginSession(token_hash=hash_token(login_token), staff_id=staff.id, csrf=secrets.token_urlsafe(32), expires_at=now()+timedelta(hours=1)))
         audit(db, staff.username, "nora.admin.login", connection.id)
-        response = RedirectResponse("/admin", status_code=303)
+        # Finish the cross-site navigation before requesting the protected page.
+        # A redirect chain keeps the original cross-site context, withholding
+        # SameSite=Strict cookies even after successful grant redemption.
+        response = HTMLResponse('''<!doctype html><html lang="fa" dir="rtl">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ورود امن به قسطی‌رو</title>
+<script src="/admin/static/nora-sso.js" defer></script>
+<main><h1>ورود امن انجام شد</h1><p><a href="/admin">ادامه به پنل مدیریت قسطی‌رو</a></p></main>
+</html>''', headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
         response.set_cookie(COOKIE, login_token, httponly=True, secure=os.getenv("ADMIN_SECURE_COOKIES") == "true", samesite="strict", max_age=3600, path="/admin")
         return response
