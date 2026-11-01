@@ -35,7 +35,8 @@ class SecurityHeaders:
             return await JSONResponse({"detail": "اندازه درخواست معتبر نیست."}, 400)(scope, receive, secure_send)
         if size > 30 * 1024 * 1024:
             return await JSONResponse({"detail": "حجم درخواست بیش از حد مجاز است."}, 413)(scope, receive, secure_send)
-        if method not in {"GET", "HEAD", "OPTIONS"} and not path.startswith("/internal/"):
+        # Nora SSO validates Origin against the grant's bound Nora origin itself.
+        if method not in {"GET", "HEAD", "OPTIONS"} and not path.startswith("/internal/") and path != "/admin/nora-sso":
             allowed = set(os.getenv("ADMIN_ALLOWED_ORIGINS", "http://127.0.0.1:8040,http://localhost:8040,http://localhost:3040,http://127.0.0.1:3040").split(","))
             origin = incoming.get("origin")
             if origin and origin not in allowed:
