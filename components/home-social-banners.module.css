@@ -1,0 +1,13 @@
+.section{width:min(1040px,calc(100% - 96px));margin:34px auto 0;scroll-margin-top:105px;perspective:1200px}
+.rail{padding:16px 0 20px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;perspective:1200px}
+.card{position:relative;display:block;min-width:0;aspect-ratio:1;border:1px solid #fff9;border-radius:20px;background:#f3eee6;box-shadow:0 3px 0 #dedbd480,0 10px 24px -12px #173b3555;transform:translateZ(0);transform-origin:center 65%;transition:transform .28s ease,box-shadow .28s ease;isolation:isolate}
+.card img{display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit}
+.card::after{position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 1px 1px #ffffffa0;pointer-events:none;content:""}
+.card:focus-visible{outline:3px solid #b5164d;outline-offset:5px;box-shadow:0 3px 0 #d1d4cc,0 20px 32px -12px #173b3555}
+@media(hover:hover) and (pointer:fine){.card:hover{z-index:1;transform:translateY(-8px) rotateX(5deg) scale(1.015);box-shadow:0 5px 0 #d0d4cb80,0 24px 34px -12px #173b3566}}
+a.card:active{transform:translateY(-2px) scale(.99)}
+@media(max-width:1100px){.grid{gap:13px}.card{border-radius:16px}}
+/* Keep all four in one horizontal row on phones without shrinking the artwork. */
+@media(max-width:760px){.section{width:calc(100% - 40px);margin-top:24px}.rail{overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#b9c8c2 transparent;padding:16px 10px 22px;margin-inline:-10px}.grid{grid-template-columns:repeat(var(--banner-count,4),min(78vw,280px));gap:16px;width:max-content}.card{width:min(78vw,280px);scroll-snap-align:center;border-radius:20px}}
+@media(prefers-reduced-motion:reduce){.card,.card:hover,a.card:active{transform:none;transition:none}}

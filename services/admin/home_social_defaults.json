@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "items": [
+    { "id": "telegram", "title": "تلگرام قسطی‌رو", "image": "/images/home-social/telegram.webp", "enabled": true, "href": "" },
+    { "id": "whatsapp", "title": "واتساپ قسطی‌رو", "image": "/images/home-social/whatsapp.webp", "enabled": true, "href": "" },
+    { "id": "instagram", "title": "اینستاگرام قسطی‌رو", "image": "/images/home-social/instagram.webp", "enabled": true, "href": "" },
+    { "id": "webapp", "title": "وب‌اپ قسطی‌رو", "image": "/images/home-social/webapp.webp", "enabled": true, "href": "" }
+  ]
+}
