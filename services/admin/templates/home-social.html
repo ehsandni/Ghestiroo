@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block styles %}<link rel="stylesheet" href="/admin/static/home-social.css?v={{ asset_versions['home-social.css'] }}">{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>بنرهای ارتباطی صفحه خانه</h1><p class="muted">چهار تصویر در یک ردیف، بعد از نتایج سفر و قبل از بخش پرداخت نمایش داده می‌شوند.</p></div><a class="button" href="/home#home-social-banners" target="_blank" rel="noopener">مشاهده در صفحه خانه ↗</a></div>
+{% if errors %}<section class="notice" role="alert"><div><strong>اطلاعات ذخیره نشد.</strong><ul>{% for key,message in errors.items() %}<li>{{ message }}</li>{% endfor %}</ul></div></section>{% endif %}
+<form method="post" class="social-editor">{{ token() }}<input type="hidden" name="version" value="{{ values.version }}">
+<section class="panel"><label class="checkbox"><input type="checkbox" name="enabled" {% if values.enabled %}checked{% endif %}>نمایش بخش بنرهای ارتباطی در صفحه خانه</label><p class="muted">خاموش‌کردن این گزینه همهٔ بنرها را پنهان می‌کند و لینک‌های ثبت‌شده حفظ می‌شوند. بنر بدون لینک، قابل کلیک نخواهد بود.</p></section>
+<div class="social-editor-grid">{% for item in values['items'] %}<section class="panel social-editor-card">
+<img src="{{ item.image }}" alt="{{ item.title }}" width="1254" height="1254" loading="lazy">
+<div><h2>{{ item.title }}</h2><label class="checkbox"><input type="checkbox" name="{{ item.id }}_enabled" {% if item.enabled %}checked{% endif %}>نمایش این بنر</label>
+<label class="social-link">لینک یا شناسهٔ مقصد<input name="{{ item.id }}_href" value="{{ item.href }}" maxlength="600" dir="ltr" autocomplete="off" {% if item.id in errors %}aria-invalid="true"{% endif %} aria-describedby="help-{{ item.id }}"><small class="muted" id="help-{{ item.id }}">{{ errors.get(item.id,help[item.id]) }}</small></label></div>
+</section>{% endfor %}</div>
+<div class="social-editor-save"><p class="muted">لینک هر بنر مستقل است؛ ذخیرهٔ این صفحه اطلاعات تماس سایت را تغییر نمی‌دهد.</p><button class="button primary" type="submit">ذخیره و اعمال بنرها</button></div>
+</form>
+{% endblock %}

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { FooterContent } from "./site-footer";
@@ -52,7 +53,7 @@ function TrustSymbol({ step }: { step: 1 | 2 | 3 }) {
   </svg>;
 }
 
-export function ConceptHome({ variant, preview = true, serviceSearch }: { variant: HomeVisualVariant; preview?: boolean; serviceSearch?: HomeServiceSearchData }) {
+export function ConceptHome({ variant, preview = true, serviceSearch, homeBanners }: { variant: HomeVisualVariant; preview?: boolean; serviceSearch?: HomeServiceSearchData; homeBanners?: ReactNode }) {
   const meta = variantMeta[variant];
   const alternate = variant === "premium-vibrant" ? "luxury-minimal" : "premium-vibrant";
 
@@ -124,6 +125,8 @@ export function ConceptHome({ variant, preview = true, serviceSearch }: { varian
             {preview ? <div className={styles.hotelGrid}>{hotelSamples.slice(0, 3).map((hotel, index) => <article className={styles.hotelCard} key={hotel.name}><div className={styles.hotelImage}><Image quality={95} loading="lazy" alt={`هتل نمونه در ${hotel.city}`} fill sizes="(max-width: 760px) 100vw, 33vw" src={destinations[index].image} /></div><div><small>{hotel.city}، {hotel.country}</small><h3 dir="ltr">{hotel.name}</h3><p>{hotel.feature}</p><footer><span>{hotel.stars} ستاره</span><strong>{hotel.price}</strong></footer><Link href="/hotels">بررسی هتل ←</Link></div></article>)}</div> : null}
           </div>
         </section>}
+
+        {!preview && homeBanners}
 
         <section className={`${styles.section} ${styles.installmentSection}`}>
           <div className={`${styles.container} ${styles.installmentLayout}`}>

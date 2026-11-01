@@ -52,7 +52,7 @@ templates.env.filters["grouped_price"]=lambda n: format(Decimal(str(n or 0)),",f
 templates.env.filters["fa"]=lambda n: str(n).translate(str.maketrans("0123456789","۰۱۲۳۴۵۶۷۸۹"))
 for name in ("imports.css", "tour-import.js"):
     templates.env.globals["asset_versions"][name] = hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12]
-for name in ("search-boxes.js", "search-boxes.css", "home-flight-picks.js", "home-flight-picks.css", "contact-settings.css"):
+for name in ("search-boxes.js", "search-boxes.css", "home-flight-picks.js", "home-flight-picks.css", "contact-settings.css", "home-social.css"):
     templates.env.globals["asset_versions"][name] = hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12]
 
 @asynccontextmanager
@@ -1093,3 +1093,6 @@ def public_exchange(db=Depends(session,scope="function")):
 
 from .contact_settings import register as register_contact_settings
 register_contact_settings(app, render, redirect)
+
+from .home_social import register as register_home_social
+register_home_social(app, render, redirect)

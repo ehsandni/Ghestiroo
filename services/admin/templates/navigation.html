@@ -45,9 +45,10 @@
   <span class="nav-subtitle">اتوبوس</span>
   {% for key,label in [('cities','شهرها'),('terminals','پایانه‌ها'),('points','محل سوارشدن'),('types','نوع اتوبوس'),('layouts','چیدمان صندلی'),('policies','قواعد و تعرفه اتوبوس')] %}{{ nav('bus-'+key,label,'/admin/buses/'+key,'pin' if key in ['cities','terminals','points'] else 'document') }}{% endfor %}
 {% endcall %}
-{% call nav_group('content','محتوای سایت','image',active in ['banners','tour-content','flight-content','train-content','bus-content','hotel-content','about','articles','guide','faq','terms','links','media','contact-settings'] or request.url.path=='/admin/buses/page-content') %}
+{% call nav_group('content','محتوای سایت','image',active in ['banners','tour-content','flight-content','train-content','bus-content','hotel-content','about','articles','guide','faq','terms','links','media','contact-settings','home-social'] or request.url.path=='/admin/buses/page-content') %}
   {% for key,label in [('banners','بنرها'),('tour-content','صفحه تور'),('flight-content','صفحه پرواز'),('train-content','صفحه قطار'),('hotel-content','صفحه هتل'),('bus-content','متن‌های اتوبوس'),('about','درباره ما'),('articles','مجله سفر'),('guide','راهنمای سفر'),('faq','پرسش‌های متداول'),('terms','شرایط و قوانین'),('links','لینک‌ها')] %}{{ nav(key,label,'/admin/catalog/'+key,'document') }}{% endfor %}
   {{ nav('bus-page-content','صفحه اتوبوس و مقصدها','/admin/buses/page-content','document') }}
+  {{ nav('home-social','بنرهای ارتباطی خانه','/admin/home-banners','image') }}
   {{ nav('contact-settings','اطلاعات تماس و دفتر','/admin/contact','pin') }}
   {{ nav('media','کتابخانه تصاویر','/admin/media','image') }}
 {% endcall %}
