@@ -94,9 +94,12 @@ def render(request,db,name,**ctx):
 def redirect(path,notice=""):
     return RedirectResponse(path+("&" if "?" in path else "?")+"notice="+quote(notice) if notice else path,status_code=303)
 
+from .nora_connector import register_nora
+register_nora(app, render)
+
 @app.exception_handler(HTTPException)
 async def http_error(request,exc):
-    if exc.status_code==401 and request.url.path.startswith("/admin"):
+    if exc.status_code==401 and request.url.path.startswith("/admin") and not request.url.path.startswith("/admin/integration/nora/v1/"):
         return redirect("/admin/login")
     if request.url.path.startswith("/internal") or "application/json" in request.headers.get("accept",""):
         return JSONResponse({"detail":str(exc.detail), "errors":getattr(exc,"catalog_errors",[])},exc.status_code)

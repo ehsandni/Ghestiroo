@@ -1,6 +1,7 @@
 from alembic import context
 from services.admin.db import Base, engine
 from services.admin import models
+from services.admin import nora_models
 
 def run_migrations():
     with engine.connect() as connection:
