@@ -3,6 +3,7 @@
 <p>{{ tour.tour_title }} · {{ tour.departure.date }} تا {{ tour.departure.return_date }} · {{ tour.travelers|fa }} نفر</p>
 <p>{{ tour.transport.title }} · رفت {{ tour.transport.carrier }} {{ tour.transport.outbound_number }} {{ tour.transport.outbound_time }} · برگشت {{ tour.transport.return_carrier }} {{ tour.transport.return_number }} {{ tour.transport.return_time }}</p>
 <p>{{ tour.hotel.title }} · {{ tour.hotel.room }} · {{ tour.hotel.board }} · {{ tour.hotel.nights|fa }} شب</p>
+{% if tour.hotel.get('stays') %}<h3>اقامت‌های پکیج ترکیبی · یک قیمت مشترک</h3><ol>{% for stay in tour.hotel.stays %}<li><b>{{ stay.title }}</b> · {{ stay.destination }} · {{ stay.nights|fa }} شب · {{ stay.room }} · {{ stay.board }}</li>{% endfor %}</ol>{% endif %}
 <p>مبنای نرخ: {{ tour.price_basis }} · اعتبار: {{ tour.valid_until }}</p>
 {% if tour.get('mode')=='dated' %}
 <h3>قیمت گروه‌های مسافر</h3>{% for line in tour.lines %}<p>{{ line.count|fa }} × {{ line.label }}: {% for part in line.total %}{{ part.amount }} {{ part.currency }}{{ ' + ' if not loop.last else '' }}{% endfor %}</p>{% endfor %}

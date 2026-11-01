@@ -2,6 +2,10 @@
 
 Configure these in **مدیریت سرچ باکس → صفحه خانه** (`/admin/search-boxes/home`). Separate sections configure flight, train and bus origin cards. These settings are separate from search-field visibility and do not modify ticket prices or inventory. Existing flight settings remain compatible.
 
+- Use the compact **محدوده → مبدأ → مقصد → افزودن مسیر** builder. Choices come from published tickets. Adding another destination for the same origin/scope reuses its existing card; duplicate destinations are excluded. No manual fare, date or ticket ID is required.
+- Up/down buttons reorder cards within their scope and destinations within their card. Priorities are numbered automatically after moves and deletions. Removing the final destination removes its empty card. Changes are applied only with **ذخیره و نمایش**.
+- Image, airport/station/terminal subtitle and footer controls are in the optional **تصویر و متن باکس** section. Existing values are retained. A single available currency is selected automatically; routes with multiple currencies show an explicit selector, without comparing unlike currencies.
+- Saved routes show the last price read from the same public home-picks endpoint used by the website. New routes display their pricing policy until saved. The preview does not store a price or change inventory; temporary upstream errors preserve the form. The website continues resolving current eligible fares on each request.
 - Each scope has its own ordered origin groups. Priority 1 is the top-right card. Between 0 and 50 groups can be stored; disabled groups are hidden. Three enabled groups appear initially; the visitor can expand the rest.
 - Each group has 1–4 distinct destinations, with unique priorities from 1 to 4. Each destination explicitly chooses its display currency; currencies are never converted or compared against one another.
 - Origin, airport code, airport subtitle, public library image/upload and footer text are editable. Uploaded images use the existing public WebP pipeline. Empty artwork falls back to the origin city's managed image, then the flight Hero.
@@ -32,3 +36,7 @@ The link carries the actual origin, destination, departure date, trip type, retu
 - `/internal/home-train-picks`, `/internal/home-bus-picks` and their corresponding `/api/home/train-picks`, `/api/home/bus-picks` routes follow the existing uncached flight contract. Empty configurations show a clear empty state. Configured destinations without a qualifying fare stay visible without a clickable price.
 
 The existing search-box/geography dependency was incorporated from `codex/search-box-management` with owner authorization. Local preview data and accounts are disposable and are not part of Git or the owner's catalogs.
+
+## Focused verification
+
+`pnpm exec vitest run tests/unit/home-picks.test.ts` exercises current fare selection, availability, currency boundaries, ordering and exact ticket links for all three services. `pnpm exec playwright test --config playwright.home-picks.config.ts` uses a temporary SQLite catalog on loopback (not the owner's Docker database) for adding/reordering/deleting routes, persisted options, scope/currency isolation, conflicting saves and mobile layout. Set `ADMIN_TEST_PYTHON` to the installed admin Python executable and `PLAYWRIGHT_BROWSER_CHANNEL` if using an installed browser.

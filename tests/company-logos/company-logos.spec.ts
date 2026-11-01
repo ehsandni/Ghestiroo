@@ -6,14 +6,15 @@ for (const [path, name, fileId] of [
   ["/buses", "اتوبوس لوگو", "3".repeat(32)],
 ]) {
   test(`${path} shows the selected company's real logo and falls back when unavailable`, async ({ page }) => {
-    await page.goto(path);
+    await page.goto(`${path}?results=1`);
     const logo = page.getByRole("img", { name: `لوگوی ${name}`, exact: true }).first();
     await expect(logo).toBeVisible();
-    await expect(logo).toHaveAttribute("src", new RegExp(`/api/catalog/media/${fileId}$`));
+    await expect.poll(async () => new URL((await logo.getAttribute('src')) || '', page.url()).href)
+      .toBe(new URL(`/api/catalog/media/${fileId}?w=96`, page.url()).href);
     await logo.scrollIntoViewIfNeeded();
     await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
     await expect(page.locator("article").filter({ has: logo }).first()).toContainText(name);
-    await page.route(`**/api/catalog/media/${fileId}`, route => route.abort());
+    await page.route(url => url.pathname === `/api/catalog/media/${fileId}`, route => route.abort());
     await page.reload();
     const card = page.locator("article").filter({ hasText: name }).first();
     await card.scrollIntoViewIfNeeded();

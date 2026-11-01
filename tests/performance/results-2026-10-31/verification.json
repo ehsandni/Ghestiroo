@@ -1,0 +1,18 @@
+{
+  "postgres_xmin_invalidation": true,
+  "direct_sql_without_orm_version_increment_verified": true,
+  "settings_change_invalidation_verified": true,
+  "singleflight_60_requests_one_producer_verified": true,
+  "private_document_no_store_and_audit_verified": true,
+  "python_catalog_security_tests": 19,
+  "python_price_tests": 101,
+  "python_checkout_tests": 41,
+  "python_checkout_skipped": 2,
+  "typescript_unit_tests": 24,
+  "typescript_check": "passed",
+  "production_webpack_build": "passed",
+  "harness_equivalence_checks": 2,
+  "final_500_acceptance": "FAILED: both full 500 VU runs exceeded error and latency thresholds; host paging persisted; capacity not verified",
+  "docker_restarted_and_two_full_500_runs_completed": true,
+  "unrelated_services_restarted": true
+}

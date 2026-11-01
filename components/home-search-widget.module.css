@@ -8,7 +8,7 @@
   border-radius: 22px;
   background: #fff;
   box-shadow: 0 22px 50px rgb(8 29 53 / 15%);
-  font-family: var(--font-estedad), sans-serif;
+  font-family: var(--font-ui);
 }
 
 .topRow { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 2px 14px; }

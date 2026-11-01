@@ -3,10 +3,24 @@ import { dateValue, filtersFrom, localLink, normalizeContent, normalizeTours, pa
 import { loadTours } from "@/app/tours/tour-data";
 import { toursPreview } from "@/lib/tours-preview";
 import type { PublishedRecord } from "@/lib/public-catalog";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { TourRating } from "@/app/tours/tour-rating";
 
 const record = (details: Record<string, unknown> = {}, currency = "EUR"): PublishedRecord => ({ id: "tour-1", title: "تور آزمون", currency, price: 1360,
   details: { scope: "international", price_mode: "installments", installment_months: 12, down_payment: 400, monthly_payment: 80, price_basis: "هر نفر در اتاق دوتخته", price_valid_until: "2030-12-31", ...details } });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+it("renders only an explicit valid tour rating and labels it separately from hotel stars", () => {
+  const markup=renderToStaticMarkup(createElement(TourRating,{value:3}));
+  expect(markup).toContain('aria-label="امتیاز تور: ۳ از ۵ ستاره"');
+  expect(markup).toContain("★★★"); expect(markup).toContain("☆☆");
+  for(const value of [undefined,0,6,1.5])expect(renderToStaticMarkup(createElement(TourRating,{value}))).toBe("");
+});
+it("keeps the tour rating independent from the hotel's stars", () => {
+  const items = normalizeTours({items:[record({tour_rating:"4",hotel_stars:"5"}),record({tour_rating:"6",hotel_stars:"3"})],fields:[]},[],"2030-01-01");
+  expect(items[0]).toMatchObject({tourRating:4,stars:"5"});
+  expect(items[1]).toMatchObject({tourRating:0,stars:"3"});
+});
 it("shows precisely one down payment plus 12 equal installments", () => {
   expect(paymentFor(record(), "2030-01-01")).toMatchObject({ total: 1360, down: 400, monthly: 80, currency: "EUR" });
   expect(paymentFor(record({}, "USD"), "2030-01-01")?.currency).toBe("USD");

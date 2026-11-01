@@ -276,6 +276,47 @@ def image():
     buffer=io.BytesIO(); Image.new("RGB",(80,40),"white").save(buffer,"PNG")
     return {"file":("receipt.png",buffer.getvalue(),"image/png")}
 
+
+def test_saved_hotel_edit_page_renders(client):
+    hotel_id = uuid4().hex
+    with SessionLocal() as db:
+        db.add(Catalog(id=hotel_id, kind="hotels", title="Hotel edit regression",
+                       status="published", details={"scope": "international", "stars": 4}))
+        db.commit()
+    response = client.get("/admin/catalog/hotels", params={"edit": hotel_id})
+    assert response.status_code == 200
+    assert "Hotel edit regression" in response.text
+
+
+def test_hotel_linked_tours_are_unique_and_filtered(client, monkeypatch):
+    from . import dated_tours
+    from .models import CatalogLink
+    hotel_id, other_id = uuid4().hex, uuid4().hex
+    tour_ids = [uuid4().hex for _ in range(4)]
+    with SessionLocal() as db:
+        db.add_all([Catalog(id=hid, kind="hotels", title=hid, details={}) for hid in (hotel_id, other_id)])
+        db.add_all([Catalog(id=tid, kind="tours", title=tid,
+                            status="draft" if i == 1 else "published",
+                            details={"price_mode": "inquiry" if i == 2 else "dated"})
+                    for i, tid in enumerate(tour_ids)])
+        db.flush()
+        db.add_all([CatalogLink(source_id=tid, field="hotels", target_id=other_id if i == 3 else hotel_id)
+                    for i, tid in enumerate(tour_ids)])
+        db.add(CatalogLink(source_id=tour_ids[0], field="second_hotel_link", target_id=hotel_id))
+        db.flush()
+        calls = []
+        def configuration(_db, tour):
+            calls.append(tour.id)
+            return {"departures": [{"id": "departure-1"}], "hotels": [
+                {"id": "rate-1", "departure_id": "departure-1", "stays": [{"hotel_id": hotel_id}]}]}
+        monkeypatch.setattr(dated_tours, "configuration", configuration)
+        result = dated_tours.hotel_tours(db, hotel_id)
+        assert calls == [tour_ids[0]]
+        assert len(result) == 1
+        assert result[0]["tour_id"] == tour_ids[0]
+        assert result[0]["departure"] == {"id": "departure-1"}
+        db.rollback()
+
 def test_editable_catalog_fields_preserve_values_and_filter_public_data(client):
     from .models import CatalogField
     key="view_"+uuid4().hex[:8]
@@ -559,14 +600,14 @@ def test_excel_atomic_idempotent_and_formulas(client):
         batch=r.headers["location"].split("batch=")[1]
         assert client.get(r.headers["location"]).status_code==200
         return post(client,f"/admin/imports/{batch}/apply")
-    rows=[["external_id","title","flag","status"],[ext,"کشور نمونه","TR","published"]]
+    rows=[["external_id","title","flag","status"],[ext,"کشور نمونه","QZ","published"]]
     assert apply(rows).status_code==303
     rows[1][1]="کشور ویرایش‌شده"
     assert apply(rows).status_code==303
     with SessionLocal() as db:
         records=list(db.scalars(select(Catalog).where(Catalog.external_id==ext)))
         assert len(records)==1 and records[0].title=="کشور ویرایش‌شده"
-    broken=[["external_id","title","flag","status"],[ext,"نباید ذخیره شود","TR","published"],[uuid4().hex,"خراب","TR","wrong-status"]]
+    broken=[["external_id","title","flag","status"],[ext,"نباید ذخیره شود","QZ","published"],[uuid4().hex,"خراب","QZ","wrong-status"]]
     assert apply(broken).status_code==400
     with SessionLocal() as db: assert db.scalar(select(Catalog).where(Catalog.external_id==ext)).title=="کشور ویرایش‌شده"
     assert post(client,"/admin/imports/preview",{"kind":"countries"},excel([["external_id","title"],[uuid4().hex,"=1+1"]])).status_code==400
@@ -1081,7 +1122,8 @@ def catalog_form(kind, **extra):
         for code in ['IR','TR']:
             country=db.scalar(select(Catalog).where(Catalog.external_id=='test-country-'+code))
             if not country:
-                country=Catalog(kind='countries',title=code,external_id='test-country-'+code,status='published',details={'flag':code}); db.add(country); db.flush()
+                priority=(db.scalar(select(func.max(Catalog.sort_order)).where(Catalog.kind=='countries')) or 0)+1
+                country=Catalog(kind='countries',title=code,external_id='test-country-'+code,status='published',sort_order=priority,details={'flag':code}); db.add(country); db.flush()
             countries[code]=country.id
         code='IR' if scope=='domestic' else 'TR'
         destination=db.scalar(select(Catalog).where(Catalog.external_id=='test-city-'+code))
@@ -1726,7 +1768,8 @@ def configurable_tour_fixture(scope="domestic"):
                        dict(external_id="H2", departure_id="D1", transport_id="T1", hotel_id=prefix+"-hotel", room="سوئیت ویژه پرواز", board="HB", nights=4, amount=3000, capacity=2, availability="available"),
                        dict(external_id="H3", departure_id="D2", transport_id="", hotel_id=prefix+"-hotel", room="دوتخته", board="BB", nights=4, amount=2500, capacity=5, availability="available")])
     with SessionLocal.begin() as db:
-        db.add(Catalog(id=prefix+"-country", kind="countries", title="کشور آزمون", status="published", details={"flag":"TR" if scope == "international" else "IR"}))
+        priority=(db.scalar(select(func.max(Catalog.sort_order)).where(Catalog.kind=="countries")) or 0)+1
+        db.add(Catalog(id=prefix+"-country", kind="countries", title="کشور آزمون", status="published", sort_order=priority, details={"flag":"TR" if scope == "international" else "IR"}))
         db.add(Catalog(id=prefix+"-city", kind="destinations", title="شهر آزمون", status="published", details={"country":prefix+"-country"}))
         db.add(Catalog(id=prefix+"-hotel", kind="hotels", title="هتل انتخابی آزمون", status="published", details=dict(scope=scope, destination=prefix+"-city", city="شهر آزمون", address="نشانی", stars=4)))
         for transport in ("flight", "train", "bus"):
@@ -2322,6 +2365,30 @@ def test_tour_nights_field_is_visible_saved_and_conditionally_required(client):
         assert item.details['nights']==6
 
 
+def test_tour_card_summary_visibility_keeps_text_and_has_separate_admin_control(client):
+    for kind in ('hotels','tickets'):
+        assert 'تور' not in next(field['label'] for field in CATALOG[kind]['fields'] if field['key']=='title')
+    form=catalog_form('tours',price_mode='inquiry',summary='متن اختصاصی کارت منتخب و معرفی تور',show_card_summary='on')
+    response=post(client,'/admin/catalog/tours/save',form)
+    assert response.status_code==303,response.text
+    with SessionLocal() as db:
+        item=db.scalar(select(Catalog).where(Catalog.external_id==form['external_id']))
+        identifier,version=item.id,item.version
+        assert item.details['show_card_summary'] is True
+    edit=client.get('/admin/catalog/tours?edit='+identifier)
+    assert 'id="editor-card"' in edit.text and 'name="show_card_summary"' in edit.text
+    assert 'خلاصه تور و متن کارت منتخب' in edit.text
+    form.pop('show_card_summary')
+    response=post(client,'/admin/catalog/tours/save',{**form,'id':identifier,'version':str(version)})
+    assert response.status_code==303,response.text
+    with SessionLocal() as db:
+        item=db.get(Catalog,identifier)
+        assert item.details['summary']==form['summary'] and item.details['show_card_summary'] is False
+    listing=client.get('/internal/catalog/tours?view=listing').json()
+    details=next(row['details'] for row in listing['items'] if row['id']==identifier)
+    assert details['summary']==form['summary'] and details['show_card_summary'] is False
+
+
 @pytest.mark.parametrize('mode,nights',[('dated',''),('dated','0'),('inquiry','91')])
 def test_tour_nights_error_marks_only_its_field(client,mode,nights):
     form=catalog_form('tours',status='draft',price_mode=mode,nights=nights)
@@ -2330,3 +2397,242 @@ def test_tour_nights_error_marks_only_its_field(client,mode,nights):
     assert response.json()['errors'][0]['field']=='nights'
     with SessionLocal() as db:
         assert not db.scalar(select(Catalog.id).where(Catalog.external_id==form['external_id']))
+
+
+@pytest.mark.parametrize("kind,details,at,expired", [
+    ("tickets", {"departure":"2030-01-10","time":"12:00"}, "2030-01-10T08:29:59+00:00", False),
+    ("tickets", {"departure":"2030-01-10","time":"12:00"}, "2030-01-10T08:30:00+00:00", True),
+    ("trains", {"departure":"2030-01-10","time":"12:00"}, "2030-01-10T08:30:00+00:00", True),
+    ("tickets", {"departure":"2030-01-10","time":"12:00","origin_timezone":"Europe/Istanbul"}, "2030-01-10T08:45:00+00:00", False),
+    ("tickets", {"departure":"2030-01-10","time":"12:00","origin_timezone":"Europe/Istanbul"}, "2030-01-10T09:00:00+00:00", True),
+    ("tickets", {"departure":"2030-01-10"}, "2030-01-10T20:29:59+00:00", False),
+    ("tickets", {"departure":"2030-01-10"}, "2030-01-10T20:30:00+00:00", True),
+    ("bus-services", {"departure":"2030-01-10T12:00:00+03:00"}, "2030-01-10T08:59:59+00:00", False),
+    ("bus-services", {"departure":"2030-01-10T12:00:00+03:00"}, "2030-01-10T09:00:00+00:00", True),
+    ("bus-services", {"departure":"2030-01-10T12:00:00"}, "2030-01-11T00:00:00+00:00", False),
+    ("tickets", {"departure":"invalid"}, "2030-01-11T00:00:00+00:00", False),
+    ("tickets", {"departure":"2030-01-10","time":"invalid"}, "2030-01-11T00:00:00+00:00", False),
+    ("tickets", {"departure":"2030-01-10","origin_timezone":"Invalid/Zone"}, "2030-01-11T00:00:00+00:00", False),
+    ("tickets", {}, "2030-01-11T00:00:00+00:00", False),
+    ("tours", {"departure":"2020-01-10"}, "2030-01-11T00:00:00+00:00", False),
+])
+def test_ticket_departure_expiry_boundaries(kind, details, at, expired):
+    from datetime import datetime
+    from .ticket_lifecycle import ticket_has_departed
+    record = Catalog(kind=kind, details=details)
+    assert ticket_has_departed(record, datetime.fromisoformat(at)) is expired
+
+
+def test_ticket_expiry_preserves_purchases_links_and_logs_once(client):
+    from copy import deepcopy
+    from datetime import datetime, date
+    from .models import Activity, CatalogLink
+    from .ticket_lifecycle import archive_expired_tickets
+    prefix = uuid4().hex[:10]
+    clock = datetime.fromisoformat("2030-01-10T09:00:00+00:00")
+    kinds = ["tickets", "tickets", "tickets", "trains", "bus-services"]
+    with SessionLocal.begin() as db:
+        records = [Catalog(id=prefix+str(i), kind=kind, title=prefix+str(i), status="published",
+                   details={"departure":"2030-01-10T12:00:00+03:00"} if kind=="bus-services" else
+                   {"departure":"2030-01-10", "time":"12:00", "transport":["flight","train","bus"][i] if i<3 else "train"}) for i,kind in enumerate(kinds)]
+        db.add_all(records)
+        future = Catalog(kind="tickets", title=prefix+"future", status="draft", details={"departure":"2030-01-10","time":"15:00"})
+        tour = Catalog(kind="tours", title=prefix+"tour", status="published", details={"departure":"2020-01-01"})
+        customer = Customer(external_user_id=uuid4().hex, name="Expiry Test", phone="09000000000")
+        db.add_all([future,tour,customer]); db.flush()
+        db.add(CatalogLink(source_id=tour.id, field="tickets", target_id=records[0].id))
+        snapshot = {"flight":{"departure":"2030-01-10","passenger":"preserved"}}
+        case = Case(code=prefix, customer_id=customer.id, product_id=records[0].id, title="خرید قبلی",
+                    total=1000, down_payment=300, months=3, guarantee_amount=1000, first_due=date(2030,2,10), terms="kept", travel_snapshot=deepcopy(snapshot))
+        db.add(case); db.flush()
+        assert archive_expired_tickets(db, clock) >= 5
+        assert archive_expired_tickets(db, clock) == 0
+        assert all(db.get(Catalog,row.id).status=="archived" and row.version==2 for row in records)
+        assert future.status=="draft" and tour.status=="published"
+        assert db.get(CatalogLink,(tour.id,"tickets",records[0].id))
+        db.refresh(case)
+        assert case.product_id==records[0].id and case.travel_snapshot==snapshot
+        assert db.scalar(select(func.count()).select_from(Activity).where(Activity.action=="catalog.expired", Activity.target.in_([r.id for r in records])))==5
+        # Keep fixtures local to this assertion; historical data never reaches the live database.
+        db.rollback()
+
+
+def test_expired_tickets_disappear_from_active_admin_lists(client):
+    identifiers = []
+    with SessionLocal.begin() as db:
+        for kind in ("tickets", "trains", "bus-services"):
+            item = Catalog(kind=kind, title="expired-"+uuid4().hex, status="published", details={"departure":"2000-01-01T12:00:00+03:30"} if kind=="bus-services" else {"departure":"2000-01-01","time":"12:00"})
+            db.add(item); db.flush(); identifiers.append((kind,item.id,item.title))
+    for kind,identifier,title in identifiers:
+        path="/admin/buses/services" if kind=="bus-services" else "/admin/catalog/"+kind
+        assert '<b>'+title+'</b>' not in client.get(path).text
+        assert '<b>'+title+'</b>' in client.get(path+"?view=deleted").text
+        with SessionLocal() as db:
+            assert db.get(Catalog,identifier).status=="archived"
+
+
+def catalog_payload_from_html(page):
+    """Read the actual rendered new-tour form, including repeats and selected hotels."""
+    from html.parser import HTMLParser
+    class FormParser(HTMLParser):
+        active=False
+        selection=None
+        textarea=None
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.values={}
+        def add(self,key,value):
+            self.values.setdefault(key,[]).append(value)
+        def handle_starttag(self,tag,attrs):
+            attrs=dict(attrs)
+            if tag=="form": self.active="data-catalog-form" in attrs
+            if not self.active: return
+            if tag=="input" and attrs.get("name") and attrs.get("type")!="file":
+                if attrs.get("type") in {"checkbox","radio"} and "checked" not in attrs: return
+                self.add(attrs["name"],attrs.get("value","on" if attrs.get("type")=="checkbox" else ""))
+            if tag=="select": self.selection=attrs.get("name")
+            if tag=="option" and self.selection:
+                if self.selection not in self.values or "selected" in attrs: self.values[self.selection]=[attrs.get("value","")]
+            if tag=="textarea":
+                self.textarea=attrs.get("name")
+                if self.textarea: self.values[self.textarea]=[""]
+        def handle_endtag(self,tag):
+            if tag=="form": self.active=False
+            if tag=="select": self.selection=None
+            if tag=="textarea": self.textarea=None
+        def handle_data(self,data):
+            if self.active and self.textarea: self.values[self.textarea][0]+=data
+    parser=FormParser(); parser.feed(page)
+    return {key:values if len(values)>1 else values[0] for key,values in parser.values.items()}
+
+
+def test_tour_copy_prefills_full_form_and_creates_independent_record(client):
+    from copy import deepcopy
+    from .models import CatalogField, CatalogLink, Departure
+    identifier, details = configurable_tour_fixture("international")
+    custom_key = "custom_copy_"+uuid4().hex[:8]
+    with SessionLocal.begin() as db:
+        source=db.get(Catalog,identifier)
+        db.add(CatalogField(kind="tours",key=custom_key,label="اطلاعات کپی",field_type="text",public=False,active=True))
+        cover=ManagedFile(name="cover.webp",path="cover.webp",mime="image/webp",size=1,private=False)
+        gallery=ManagedFile(name="gallery.webp",path="gallery.webp",mime="image/webp",size=1,private=False)
+        db.add_all([cover,gallery]); db.flush()
+        source.external_id="original-"+uuid4().hex
+        source.details={**details,"image":cover.id,"gallery":[gallery.id],"summary":"معرفی کامل تور",custom_key:"متن اختصاصی", "itinerary":[{"title":"اقامت", "city":"شهر آزمون", "days":5,"time":"10:00","body":"متن برنامه","stay_destination":"","nights":0}]}
+        db.flush(); version=source.version; original=deepcopy(source.details)
+        media_count=db.scalar(select(func.count()).select_from(ManagedFile))
+    assert f'?copy={identifier}#catalog-editor' in client.get('/admin/catalog/tours').text
+    page=client.get('/admin/catalog/tours?copy='+identifier)
+    assert page.status_code==200
+    payload=catalog_payload_from_html(page.text)
+    assert payload['copy_from']==identifier and payload['copy_version']==str(version)
+    assert 'id' not in payload and 'version' not in payload and payload['external_id']==''
+    assert payload['price_mode']=='configurable' and payload[custom_key]=='متن اختصاصی'
+    assert json.loads(payload['departures'])==original['departures']
+    assert json.loads(payload['hotel_options'])==original['hotel_options']
+    with SessionLocal() as db:
+        assert db.get(Catalog,identifier).version==version
+    payload.update(title="تور مستقل جدید",external_id="clone-"+uuid4().hex)
+    response=client.post('/admin/catalog/tours/save',data=payload,headers={'Accept':'application/json'})
+    assert response.status_code==200,response.text
+    with SessionLocal.begin() as db:
+        clone=db.scalar(select(Catalog).where(Catalog.external_id==payload['external_id']))
+        source=db.get(Catalog,identifier)
+        assert clone.id!=identifier and clone.title==payload['title']
+        assert source.details==original and source.version==version
+        for key in ('image','gallery',custom_key,'hotel_options','summary'):
+            assert clone.details[key]==original[key]
+        for key in ('transport_options','departures','itinerary'):
+            # Normal saving fills absent optional columns; every supplied value stays intact.
+            assert [{k:after[k] for k in before} for before,after in zip(original[key],clone.details[key],strict=True)]==original[key]
+        assert set(db.scalars(select(CatalogLink.target_id).where(CatalogLink.source_id==clone.id))) >= set(original['hotels'])
+        assert db.scalar(select(func.count()).select_from(Departure).where(Departure.tour_id==clone.id))==2
+        assert db.scalar(select(func.count()).select_from(ManagedFile))==media_count
+        clone.details={**clone.details,'summary':'تغییر مستقل'}
+    with SessionLocal() as db:
+        assert db.get(Catalog,identifier).details==original
+
+
+def test_tour_copy_errors_keep_new_record_mode_and_protect_source(client):
+    identifier,_=configurable_tour_fixture()
+    page=client.get('/admin/catalog/tours?copy='+identifier)
+    payload=catalog_payload_from_html(page.text)
+    payload.update(title='',external_id='copy-error-'+uuid4().hex)
+    response=client.post('/admin/catalog/tours/save',data=payload)
+    assert response.status_code==400
+    retried=catalog_payload_from_html(response.text)
+    assert retried['copy_from']==identifier and 'id' not in retried
+    assert retried['external_id']==payload['external_id'] and retried['title']==''
+    with SessionLocal.begin() as db:
+        source=db.get(Catalog,identifier); source.title='نسخه جدید مبدأ'
+    payload['title']='کپی قابل بررسی'
+    response=client.post('/admin/catalog/tours/save',data=payload,headers={'Accept':'application/json'})
+    assert response.status_code==409
+    with SessionLocal() as db:
+        assert db.get(Catalog,identifier).title=='نسخه جدید مبدأ'
+        assert not db.scalar(select(Catalog.id).where(Catalog.external_id==payload['external_id']))
+
+
+def test_departed_flight_is_unavailable_before_background_sweep():
+    from datetime import datetime
+    from .flight_pricing import flight_plans, DEFAULT_FLIGHT_MONTHS
+    from .flight_rules import flight_is_publishable
+    details=dict(transport='flight',scope='domestic',cash_price=1000000,deposit_percent=30,monthly_interest_percent=6,
+                 departure='2030-01-10',time='12:00',availability='available')
+    plan=next(p for p in flight_plans(details) if p['months']==DEFAULT_FLIGHT_MONTHS)
+    details.update(installment_months=plan['months'],down_payment=plan['down_payment'],monthly_installment=plan['monthly_installment'])
+    record=Catalog(kind='tickets',status='published',price=plan['price'],currency='IRT',details=details)
+    assert flight_is_publishable(record,datetime.fromisoformat('2030-01-10T08:29:59+00:00'))
+    assert not flight_is_publishable(record,datetime.fromisoformat('2030-01-10T08:30:00+00:00'))
+
+
+def test_ticket_expiry_loop_runs_at_startup_and_retries(monkeypatch):
+    import asyncio
+    from . import ticket_lifecycle
+    calls=[]
+    async def run_sweep(function):
+        assert function is ticket_lifecycle.sweep_expired_tickets
+        calls.append('sweep')
+        if len(calls)==1: raise RuntimeError('temporary unavailable database')
+    async def pause(seconds):
+        assert seconds==60
+        if len(calls)==2: raise asyncio.CancelledError()
+    monkeypatch.setattr(ticket_lifecycle.asyncio,'to_thread',run_sweep)
+    monkeypatch.setattr(ticket_lifecycle.asyncio,'sleep',pause)
+    with pytest.raises(asyncio.CancelledError): asyncio.run(ticket_lifecycle.expiry_loop())
+    assert calls==['sweep','sweep']
+
+
+@pytest.mark.parametrize('extra_flight', [None, '', '41000000 IRT'])
+def test_tour_copy_keeps_dated_excel_rates_and_combined_stays(client, extra_flight):
+    from copy import deepcopy
+    identifier,details=configurable_tour_fixture('international')
+    hotel_id=details['hotels'][0]
+    second_hotel=hotel_id+'-2'
+    destination=details['destination']
+    itinerary=[dict(title='اقامت '+str(i),city='شهر آزمون',days=2,nights=2,stay_destination=destination,time='',body='') for i in range(2)]
+    stays=[dict(hotel_id=hid,room='Standard',board='BB',location='مرکز شهر') for hid in [hotel_id,second_hotel]]
+    rate=dict(external_id='combined-rate',departure_id='D1',hotel_id=hotel_id,room='Standard',board='BB',
+              double='€500',single='€800',child_bed='€250',child_no_bed='40000000 IRT',infant='4990000 IRT',extra='',
+              flight_adult='42000000 IRT',flight_child='38000000 IRT',location='مرکز شهر',stays=stays)
+    if extra_flight is not None:
+        rate['flight_extra'] = extra_flight
+    with SessionLocal.begin() as db:
+        db.add(Catalog(id=second_hotel,kind='hotels',title='هتل دوم ترکیبی',status='published',details=dict(scope='international',destination=destination)))
+        source=db.get(Catalog,identifier)
+        source.details={**details,'price_mode':'dated','transport':'flight','airline':identifier+'-flight',
+                        'hotels':[hotel_id,second_hotel],'itinerary':itinerary,'dated_rates':[rate]}
+        db.flush(); original=deepcopy(source.details)
+    payload=catalog_payload_from_html(client.get('/admin/catalog/tours?copy='+identifier).text)
+    assert json.loads(payload['dated_rates'])==[rate]
+    payload.update(title='کپی تور ترکیبی',external_id='dated-copy-'+uuid4().hex)
+    response=client.post('/admin/catalog/tours/save',data=payload,headers={'Accept':'application/json'})
+    assert response.status_code==200,response.text
+    with SessionLocal() as db:
+        clone=db.scalar(select(Catalog).where(Catalog.external_id==payload['external_id']))
+        assert clone.details['dated_rates']==[rate]
+        assert clone.details['hotels']==[hotel_id,second_hotel]
+        assert db.get(Catalog,identifier).details==original
+    configuration=client.get('/api/public/tours/'+clone.id+'/configuration')
+    assert configuration.status_code==200,configuration.text
+    assert len(configuration.json()['hotels'][0]['stays'])==2

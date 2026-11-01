@@ -7,6 +7,7 @@ import { TourPhoto } from "../tour-interactions";
 import { TourBuilder } from "../tour-builder";
 import { DatedTourBuilder } from "../dated-tour-builder";
 import { money, persianDate, type Query } from "../tour-model";
+import { TourRating } from "../tour-rating";
 import styles from "../tour-detail.module.css";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +17,7 @@ export default async function TourDetailsPage({ params, searchParams }: {
 }) {
   const { slug } = await params;
   if (!/^[a-zA-Z0-9_-]{1,100}$/.test(slug)) notFound();
-  const [catalog, result, initial] = await Promise.all([loadTours(), loadTourConfiguration(slug), searchParams]);
+  const [catalog, result, initial] = await Promise.all([loadTours({ recordId: slug, includeContent: false }), loadTourConfiguration(slug), searchParams]);
   const tour = catalog.items.find(item => item.id === slug);
   if (!tour) {
     if (catalog.unavailable) return <section className={styles.page}><div className={styles.container}><h1>اطلاعات تور موقتاً در دسترس نیست</h1><p>لطفاً کمی بعد دوباره تلاش کن.</p><Link href="/tours">بازگشت به تورها</Link></div></section>;
@@ -27,7 +28,7 @@ export default async function TourDetailsPage({ params, searchParams }: {
     <div className={styles.container}>
       <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/tours">تورهای داخلی و خارجی</Link><span aria-hidden="true">/</span><span>{tour.title}</span></nav>
       <header className={styles.hero}>
-        <div className={styles.heroCopy}><span className={styles.eyebrow}>{tour.scope === "domestic" ? "سفر در ایران" : "کشف یک مقصد تازه"}</span><h1>{tour.title}</h1><p>{tour.summary}</p>
+        <div className={styles.heroCopy}><span className={styles.eyebrow}>{tour.scope === "domestic" ? "سفر در ایران" : "کشف یک مقصد تازه"}</span><h1>{tour.title}</h1><TourRating value={tour.tourRating} /><p>{tour.summary}</p>
           <div className={styles.facts}>{tour.destination && <span>{tour.destination}{tour.country && `، ${tour.country}`}</span>}{tour.origin && <span>حرکت از {tour.origin}</span>}{tour.nights > 0 && <span>{tour.nights.toLocaleString("fa-IR")} شب اقامت</span>}{tour.days > 0 && <span>{tour.days.toLocaleString("fa-IR")} روز سفر</span>}</div>
           <a href="#choose-tour" className={styles.heroLink}>سفرت را انتخاب کن <span aria-hidden="true">↓</span></a>
         </div>
@@ -46,7 +47,7 @@ export default async function TourDetailsPage({ params, searchParams }: {
         <div><span className={styles.eyebrow}>جزئیات تجربهٔ سفر</span><h2>درباره این تور</h2><p>{tour.body || tour.summary}</p></div>
         {tour.services.length > 0 && <div className={styles.included}><h3>خدمات همراه سفر</h3><ul>{tour.services.map((service, i) => <li key={i}>{service}</li>)}</ul></div>}
       </section>
-      {tour.itinerary.length > 0 && <section id="tour-itinerary" className={styles.itinerary}><h2>برنامه سفر</h2><ol>{tour.itinerary.map((step, i) => <li key={i}><span className={styles.step}>{(i + 1).toLocaleString("fa-IR")}</span><div><h3>{step.title}</h3>{step.city && <small>{step.city}{step.days > 0 && ` · ${step.days.toLocaleString("fa-IR")} روز`}</small>}<p>{step.body}</p></div></li>)}</ol></section>}
+      {tour.itinerary.length > 0 && <section id="tour-itinerary" className={styles.itinerary}><h2>برنامه سفر</h2><ol>{tour.itinerary.map((step, i) => <li key={i}><span className={styles.step}>{(i + 1).toLocaleString("fa-IR")}</span><div><h3>{step.title}</h3>{step.city && <small>{step.city}{step.days > 0 && ` · ${step.days.toLocaleString("fa-IR")} روز`}{!!step.nights && ` · ${step.nights.toLocaleString("fa-IR")} شب اقامت`}</small>}<p>{step.body}</p></div></li>)}</ol></section>}
       <section id="tour-conditions" className={styles.conditions}><h2>پیش از انتخاب بدانید</h2>{[["مدارک و شرایط ورود", tour.documents], ["شرایط پرداخت اقساطی", tour.terms], ["قوانین لغو و استرداد", tour.refund]].map(([title, body]) => body && <details key={title}><summary>{title}</summary><p>{body}</p></details>)}
         {tour.custom.map(field => <div key={field.label}><h3>{field.label}</h3><p>{field.value}</p></div>)}
         <p>ثبت درخواست به معنی رزرو قطعی نیست؛ ظرفیت و جزئیات سفر پیش از ادامهٔ فرایند بررسی می‌شوند.</p>

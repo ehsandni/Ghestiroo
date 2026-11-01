@@ -1,0 +1,99 @@
+{
+  "local_only": true,
+  "ci_run": false,
+  "frontend_unit_passed": 617,
+  "catalog_media_passed": 23,
+  "tour_prices_and_server_config_passed": 105,
+  "typescript": "passed",
+  "webpack_production_build": "passed with worktree tracing warnings",
+  "default_turbopack_build": "blocked by external node_modules junction",
+  "gateway_docker_protocol_test": "passed",
+  "browser_focused_runs": [
+    {
+      "name": "public-delivery-focused.json",
+      "stats": {
+        "startTime": "2026-10-31T12:27:40.697Z",
+        "duration": 114621.076,
+        "expected": 6,
+        "skipped": 0,
+        "unexpected": 2,
+        "flaky": 0
+      }
+    },
+    {
+      "name": "public-delivery-catalog-final.json",
+      "stats": {
+        "startTime": "2026-10-31T12:31:05.108Z",
+        "duration": 60070.736,
+        "expected": 2,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    }
+  ],
+  "browser_latest_checks": [
+    {
+      "title": "published catalog renders real filters, scope, dates, 12 payments and pagination",
+      "ok": true,
+      "statuses": [
+        "passed"
+      ]
+    },
+    {
+      "title": "group size matches the CMS capacity of the selected departure",
+      "ok": true,
+      "statuses": [
+        "passed"
+      ]
+    },
+    {
+      "title": "saving tour payment and page content in admin updates the public page",
+      "ok": true,
+      "statuses": [
+        "passed"
+      ]
+    },
+    {
+      "title": "CMS page layout and accessibility 1024",
+      "ok": true,
+      "statuses": [
+        "passed"
+      ]
+    },
+    {
+      "title": "CMS page layout and accessibility 768",
+      "ok": true,
+      "statuses": [
+        "passed"
+      ]
+    },
+    {
+      "title": "CMS page layout and accessibility 390",
+      "ok": true,
+      "statuses": [
+        "passed"
+      ]
+    },
+    {
+      "title": "broken catalog photos have a visible branded fallback",
+      "ok": true,
+      "statuses": [
+        "passed"
+      ]
+    },
+    {
+      "title": "public JSON gzip preserves browser choices, decoded bytes and no-store policy",
+      "ok": true,
+      "statuses": [
+        "passed"
+      ]
+    }
+  ],
+  "initial_broad_browser_run": {
+    "passed": 6,
+    "failed": 17,
+    "skipped": 2,
+    "note": "Not a fully green browser suite; see report-fa.md. Selected catalogue assertions were subsequently corrected; no CSS or financial workflow fixes."
+  }
+}

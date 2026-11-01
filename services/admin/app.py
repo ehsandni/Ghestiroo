@@ -24,6 +24,7 @@ from .catalog import CATALOG, ROLES, PERMISSIONS, STATES, SCOPED_KINDS, SCOPES, 
 from .catalog_service import save_record, integer, digits, safe_link
 from .security import require, current_staff, form_data, authenticate, passwords, hash_token, COOKIE, bridge_customer
 from .storage import save_upload, UPLOADS
+from .public_media import published_image, image_response
 from .spreadsheets import read_sheets
 from . import hotel_import
 from .finance import audit, fail, lock_case, deposited, latest_guarantee, deposit_gate, review_payment, review_guarantee, approve_case, accept_contract, notify, is_checkout_case, is_demo_case
@@ -34,8 +35,9 @@ from .case_presentation import finance_facts, service_details
 from .website_users import register_website_users
 from .journey import register_journey, latest_passengers, passenger_payload, submit_passengers, travel_selection, PASSENGER_STATES
 from .pricing import change_prices, PRICE_FIELDS
+from .exchange import currency_cards, save_currency
 from .catalog_fields import catalog_config, definitions, public_details, save_field, toggle_builtin, protected, FIELD_TYPES
-from .catalog_editor import editor_sections, editor_relations
+from .catalog_editor import editor_sections, editor_relations, tour_rate_label
 from .transport_companies import company_page, company_choices, register_companies
 
 HERE=Path(__file__).parent
@@ -48,47 +50,42 @@ templates.env.globals.update(finance_facts=finance_facts, service_details=servic
 templates.env.globals["asset_versions"]={name:hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12] for name in ["admin.js","admin.css","catalog-editor.js","catalog-editor.css","companies.js","companies.css","catalog-forms.js","catalog-forms.css","flights.js","geo-catalog.js","geo-catalog.css"]}
 templates.env.filters["money"]=lambda n: f"{int(n or 0):,}".translate(str.maketrans("0123456789,","۰۱۲۳۴۵۶۷۸۹٬"))
 templates.env.filters["grouped_price"]=lambda n: format(Decimal(str(n or 0)),",f").translate(str.maketrans("0123456789,","۰۱۲۳۴۵۶۷۸۹٬"))
+templates.env.filters["tour_rate_label"]=tour_rate_label
 
 templates.env.filters["fa"]=lambda n: str(n).translate(str.maketrans("0123456789","۰۱۲۳۴۵۶۷۸۹"))
-for name in ("imports.css", "tour-import.js"):
+for name in ("imports.css", "tour-import.js", "admin-shell.css", "exchange-rates.css", "exchange-rates.js"):
     templates.env.globals["asset_versions"][name] = hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12]
 for name in ("search-boxes.js", "search-boxes.css", "home-flight-picks.js", "home-flight-picks.css", "contact-settings.css", "home-social.css"):
     templates.env.globals["asset_versions"][name] = hashlib.sha256((HERE/"static"/name).read_bytes()).hexdigest()[:12]
 
 @asynccontextmanager
 async def lifespan(app):
+    from anyio import to_thread
+    to_thread.current_default_thread_limiter().total_tokens = int(os.getenv("ADMIN_THREAD_TOKENS", "8"))
     from .initialize import initialize, verify_schema
     if os.getenv("ADMIN_AUTO_MIGRATE", "true") == "true": initialize()
     else: verify_schema()
     from .login_history import retention_loop
+    from .ticket_lifecycle import expiry_loop
     retention = asyncio.create_task(retention_loop())
+    expiry = asyncio.create_task(expiry_loop())
     try:
         yield
     finally:
         retention.cancel()
+        expiry.cancel()
         with suppress(asyncio.CancelledError):
             await retention
+        with suppress(asyncio.CancelledError):
+            await expiry
 
 app=FastAPI(title="Ghestiroo administration",version="1.0.0",lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
+from .home_search import register_home_search
+register_home_search(app)
 app.mount("/admin/static",StaticFiles(directory=HERE/"static"),name="static")
 
-@app.middleware("http")
-async def security_headers(request,call_next):
-    try: content_length=int(request.headers.get("content-length","0") or 0)
-    except ValueError: return JSONResponse({"detail":"اندازه درخواست معتبر نیست."},400)
-    if content_length>30*1024*1024:
-        return JSONResponse({"detail":"حجم درخواست بیش از حد مجاز است."},413)
-    if request.method not in {"GET","HEAD","OPTIONS"} and not request.url.path.startswith("/internal/"):
-        allowed=set(os.getenv("ADMIN_ALLOWED_ORIGINS","http://127.0.0.1:8040,http://localhost:8040,http://localhost:3040,http://127.0.0.1:3040").split(","))
-        origin=request.headers.get("origin")
-        if origin and origin not in allowed: return JSONResponse({"detail":"مبدأ درخواست مجاز نیست."},403)
-    response=await call_next(request)
-    response.headers["X-Content-Type-Options"]="nosniff"
-    response.headers["X-Frame-Options"]="DENY"
-    response.headers["Referrer-Policy"]="same-origin"
-    response.headers["Content-Security-Policy"]="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
-    if not request.url.path.startswith("/admin/static/"): response.headers["Cache-Control"]="no-store"
-    return response
+from .security_headers import SecurityHeaders
+app.add_middleware(SecurityHeaders)
 
 def render(request,db,name,**ctx):
     user=ctx.pop("user",None) or current_staff(request,db)
@@ -168,8 +165,17 @@ def catalog_page(request:Request,kind:str,db=Depends(session,scope="function")):
     if kind in {"countries", "destinations"}:
         from .geo_catalog import page as geo_page
         return geo_page(request, db, kind, render)
+    if kind in {"tickets", "trains"}:
+        from .ticket_lifecycle import archive_expired_tickets
+        archive_expired_tickets(db)
     item=db.get(Catalog,getattr(request.state,"catalog_edit",request.query_params.get("edit","")))
     if item and item.kind!=kind: raise HTTPException(404)
+    copy_id=getattr(request.state,"catalog_copy",request.query_params.get("copy",""))
+    copy_source=None
+    if copy_id:
+        if kind!="tours" or item: raise HTTPException(400,"برای کپی، یک تور را در حالت ساخت تور جدید انتخاب کنید.")
+        from .tour_copy import source_tour
+        copy_source=source_tour(db,copy_id)
     q=request.query_params.get("q","")[:100]
     page=max(1,min(10000,integer(request.query_params.get("page","1"))))
     archived=request.query_params.get("view")=="deleted"
@@ -191,6 +197,12 @@ def catalog_page(request:Request,kind:str,db=Depends(session,scope="function")):
         if field.get("row_relations"):
             field["row_options"] = {key: [["", "انتخاب کنید…"], *[[row.id, row.title] for row in db.scalars(select(Catalog).where(Catalog.kind == target, Catalog.status != "archived").order_by(Catalog.title))]] for key, target in field["row_relations"].items()}
     values={**item.details,"title":item.title,"external_id":item.external_id or "","price":item.price,"currency":item.currency,"status":item.status,"sort_order":item.sort_order} if item else {"status":"draft","currency":"IRT"}
+    if copy_source:
+        from .tour_copy import tour_form_values
+        values=tour_form_values(copy_source)
+    if kind == "tours":
+        if not item and not copy_source: values["price_mode"] = "dated"
+        values.setdefault("flight_currency", (item or copy_source).currency if (item or copy_source) and (item or copy_source).currency in {"IRT", "EUR", "USD"} else "IRT")
     if kind == "tickets" and not item:
         if scope_filter in SCOPES: values["scope"] = scope_filter
         if transport_filter: values["transport"] = transport_filter
@@ -202,14 +214,14 @@ def catalog_page(request:Request,kind:str,db=Depends(session,scope="function")):
     for field in config["fields"]:
         if field["type"]=="repeat" and any(col[0]=="city" for col in field["options"]):
             field.setdefault("row_options",{})["city"]=[["","انتخاب شهر…"],*[[c["title"],c["title"]] for c in city_choices]]
-    if hasattr(request.state,"catalog_values"): values=request.state.catalog_values
+    if hasattr(request.state,"catalog_values"): values.update(request.state.catalog_values)
     editor = editor_sections(kind, config["fields"])
     preview_rows = [row for rows in relations.values() for row in rows] if editor else []
     if kind == "trains":
         preview_rows += list(db.scalars(select(Catalog).where(Catalog.kind == "airlines", Catalog.status != "archived")))
     vehicle = db.get(Catalog, values.get("vehicle")) if kind == "trains" and values.get("vehicle") else None
     from .dated_tours import hotel_tours
-    return render(request,db,"catalog.html",archived=archived,city_choices=city_choices,form_errors=getattr(request.state,"catalog_errors",[]),linked_tour_rates=hotel_tours(db,item.id) if kind=="hotels" and item else [],title=config["title"],active=kind,kind=kind,config=config,items=items,item=item,values=defaults(kind,values),relations=relations,q=q,page=page,total=total,scoped=kind in SCOPED_KINDS,scope_filter=scope_filter,transport_filter=transport_filter,editor=editor,preview_relations=editor_relations(preview_rows),company_choices=company_choices(db, [v for v in [values.get("airline"),values.get("return_airline"),values.get("carrier"),vehicle.details.get("carrier") if vehicle else None] if v]) if kind in {"tickets","tours","train-vehicles","trains"} else [],train_carrier=vehicle.details.get("carrier", "") if vehicle else "")
+    return render(request,db,"catalog.html",copy_source=copy_source,copy_version=getattr(request.state,"catalog_copy_version",copy_source.version if copy_source else ""),archived=archived,city_choices=city_choices,form_errors=getattr(request.state,"catalog_errors",[]),linked_tour_rates=hotel_tours(db,item.id) if kind=="hotels" and item else [],title=config["title"],active=kind,kind=kind,config=config,items=items,item=item,values=defaults(kind,values),relations=relations,q=q,page=page,total=total,scoped=kind in SCOPED_KINDS,scope_filter=scope_filter,transport_filter=transport_filter,editor=editor,preview_relations=editor_relations(preview_rows),company_choices=company_choices(db, [v for v in [values.get("airline"),values.get("return_airline"),values.get("carrier"),vehicle.details.get("carrier") if vehicle else None] if v]) if kind in {"tickets","tours","train-vehicles","trains"} else [],train_carrier=vehicle.details.get("carrier", "") if vehicle else "")
 
 @app.get("/admin/catalog-fields/{kind}",response_class=HTMLResponse)
 def catalog_fields_page(request:Request,kind:str,db=Depends(session,scope="function")):
@@ -268,6 +280,8 @@ async def catalog_save(request:Request,kind:str,db=Depends(session,scope="functi
         if "title_mode" in data: values["title_mode"]=str(data["title_mode"])
         request.state.catalog_values=values
         request.state.catalog_edit=str(data.get("id",""))
+        request.state.catalog_copy=str(data.get("copy_from",""))
+        request.state.catalog_copy_version=str(data.get("copy_version",""))
         request.state.catalog_errors=getattr(exc,"catalog_errors",[]) or [dict(message=str(exc.detail))]
         response=catalog_page(request,kind,db)
         response.status_code=exc.status_code
@@ -567,12 +581,14 @@ def installments_page(request:Request,db=Depends(session,scope="function")):
     return render(request,db,"installments.html",title="اقساط و وصول مطالبات",active="installments",rows=rows,today=date.today())
 
 @app.get("/admin/files/{file_id}")
-def download_file(request:Request,file_id:str,db=Depends(session,scope="function")):
+def download_file(request:Request,file_id:str,w:int|None=None,db=Depends(session,scope="function")):
     user=require(request,db); item=db.get(ManagedFile,file_id)
     if not item: raise HTTPException(404)
     if item.private and not (PERMISSIONS.get(user.role,set()) & {"finance","approve","operations","reports"}): raise HTTPException(403,"دسترسی به مدارک خصوصی مجاز نیست.")
+    if not item.private:
+        return image_response(request,item,w,public=False)
     audit(db,user.username,"file.downloaded",item.case_id or item.id,item.id)
-    return FileResponse(UPLOADS/item.path,media_type=item.mime,filename=item.name if item.private else item.id+".webp",content_disposition_type="attachment" if item.private else "inline")
+    return FileResponse(UPLOADS/item.path,media_type=item.mime,filename=item.name,content_disposition_type="attachment",headers={"Cache-Control":"no-store"})
 
 @app.get("/admin/media",response_class=HTMLResponse)
 def media(request:Request,db=Depends(session,scope="function")):
@@ -681,18 +697,17 @@ async def settings_save(request:Request,db=Depends(session,scope="function")):
 @app.get("/admin/pricing",response_class=HTMLResponse)
 def pricing(request:Request,db=Depends(session,scope="function")):
     require(request,db,"finance")
-    return render(request,db,"pricing.html",title="نرخ ارز و مدیریت قیمت‌ها",active="pricing",price_fields=PRICE_FIELDS,rates=db.get(Setting,"exchange"),products=list(db.scalars(select(Catalog).where(Catalog.kind.in_(["tours","hotels","tickets","visas"]),Catalog.status!="archived").order_by(Catalog.title))))
+    return render(request,db,"pricing.html",title="نرخ ارز و مدیریت قیمت‌ها",active="pricing",price_fields=PRICE_FIELDS,exchange_cards=currency_cards(db),products=list(db.scalars(select(Catalog).where(Catalog.kind.in_(["tours","hotels","tickets","visas"]),Catalog.status!="archived").order_by(Catalog.title))))
 
 @app.post("/admin/pricing")
 async def pricing_save(request:Request,db=Depends(session,scope="function")):
     user,data=await form_data(request,db,"finance")
     if data.get("section")=="currency":
-        value={key:integer(data.get(key)) for key in ["USD","EUR","TRY"]}
-        if any(n > 1_000_000_000 for n in value.values()): fail("نرخ ارز خارج از محدوده مجاز است.")
-        value["updated_at"]=now().isoformat(); item=db.get(Setting,"exchange")
-        if item: item.value=value
-        else: db.add(Setting(key="exchange",value=value))
-        audit(db,user.username,"exchange.updated","exchange",json.dumps(value))
+        state=save_currency(db,user,data)
+        message={"save":"نرخ ذخیره شد.","enable":"نرخ در محاسبات اعمال شد.","disable":"نرخ ذخیره می‌ماند و در خریدهای جدید اعمال نمی‌شود."}[data["action"]]
+        if "application/json" in request.headers.get("accept",""):
+            return JSONResponse({"ok":True,"detail":message,"currency":state})
+        return redirect("/admin/pricing",message)
     else:
         change_prices(db,user,data)
     return redirect("/admin/pricing","قیمت‌های کاتالوگ به‌روز شدند؛ قراردادهای قبلی ثابت می‌مانند.")
@@ -702,16 +717,25 @@ def imports(request:Request,db=Depends(session,scope="function")):
     user=require(request,db,"catalog")
     batch=db.get(ImportBatch,request.query_params.get("batch",""))
     if batch and batch.actor!=user.id: raise HTTPException(404)
-    return import_page(request,db,batch)
+    tour=db.get(Catalog,request.query_params.get("tour",""))
+    selected=tour.id if tour and tour.kind=="tours" and tour.status!="archived" else ""
+    return import_page(request,db,batch,selected_tour=selected)
 
-def import_page(request,db,batch=None,error="",tour_error="",selected_tour=""):
+def import_page(request,db,batch=None,error="",tour_error="",selected_tour="",combined=False):
     from . import tour_price_import
     cities=sorted({city for city in db.scalars(select(Catalog.details["city"].as_string()).where(Catalog.kind=="hotels",Catalog.status!="archived")) if city})
     hotel_batch=hotel_import.is_hotel_batch(batch)
     return render(request,db,"imports.html",title="ورود و خروج Excel",active="imports",batch=batch,sources=list(db.scalars(select(Integration).order_by(Integration.created_at.desc()))),cities=cities,
                   hotel_batch=hotel_batch,hotel_report=hotel_import.report(batch.rows) if hotel_batch else None,hotel_guide=hotel_import.guide_rows(),import_error=error,
-                  tour_batch=tour_price_import.is_batch(batch),tour_report=tour_price_import.report(db,batch),tour_price_guide=tour_price_import.guide_rows(),tour_import_error=tour_error,selected_tour=selected_tour or (batch.rows[0].get("tour_id","") if tour_price_import.is_batch(batch) else ""),
+                  tour_batch=tour_price_import.is_batch(batch),tour_report=tour_price_import.report(db,batch),tour_revision=tour_price_import.revision(batch) if tour_price_import.is_batch(batch) else "",tour_price_guide=tour_price_import.guide_rows(),tour_import_error=tour_error,selected_tour=selected_tour or (batch.rows[0].get("tour_id","") if tour_price_import.is_batch(batch) else ""),
+                  combined_import=combined or bool(batch and batch.rows and batch.rows[0].get("__combined")),
                   tours=list(db.scalars(select(Catalog).where(Catalog.kind=="tours",Catalog.status!="archived").order_by(Catalog.title))))
+
+@app.get("/admin/imports/tour-prices/combined-template")
+def combined_tour_template(request:Request,db=Depends(session,scope="function")):
+    from .combined_tour_import import TEMPLATE
+    require(request,db,"catalog")
+    return FileResponse(TEMPLATE,filename="tour-combined-hotels-template.xlsx",media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 @app.get("/admin/imports/tour-prices/template")
 def tour_price_template(request:Request,db=Depends(session,scope="function")):
@@ -724,17 +748,21 @@ async def tour_price_preview(request:Request,db=Depends(session,scope="function"
     from . import tour_price_import
     user,data=await form_data(request,db,"catalog")
     try:
-        sheets=await read_sheets(data.get("file"),locations=True,money_columns={column for column,key in tour_price_import.COLUMNS.items() if key in tour_price_import.MONEY_KEYS})
-        if set(sheets)!={"قیمت تور"}: fail("فقط شیت «قیمت تور» و «راهنما» را در قالب نگه دارید.")
-        raw=sheets["قیمت تور"]
-        if raw: tour_price_import.check_columns(set(raw[0]) - {"__excel_row","__excel_errors"})
+        if data.get("pricing_mode") == "combined":
+            from .combined_tour_import import read_packages
+            raw=await read_packages(data.get("file"))
+        else:
+            sheets=await read_sheets(data.get("file"),locations=True,money_columns={column for column,key in tour_price_import.COLUMNS.items() if key in tour_price_import.MONEY_KEYS},table_columns=tour_price_import.COLUMNS)
+            if set(sheets)!={"قیمت تور"}: fail("فقط شیت «قیمت تور» و «راهنما» را در قالب نگه دارید.")
+            raw=sheets["قیمت تور"]
+            if raw: tour_price_import.check_columns(set(raw[0]) - {"__excel_row","__excel_errors","__excel_warnings"})
         rows=tour_price_import.prepare(db,str(data.get("tour_id","")),raw)
         batch=ImportBatch(kind="tours",actor=user.id,rows=rows,status="invalid" if any(r["errors"] for r in rows) else "preview")
         db.add(batch); db.flush()
         audit(db,user.username,"tour_prices.preview",batch.id,str(len(rows)))
         return redirect("/admin/imports?batch="+batch.id)
     except HTTPException as exc:
-        response=import_page(request,db,tour_error=str(exc.detail),selected_tour=str(data.get("tour_id",""))); response.status_code=exc.status_code
+        response=import_page(request,db,tour_error=str(exc.detail),selected_tour=str(data.get("tour_id","")),combined=data.get("pricing_mode")=="combined"); response.status_code=exc.status_code
         return response
 
 def workbook_response(book,name):
@@ -844,6 +872,22 @@ async def import_preview(request:Request,db=Depends(session,scope="function")):
     batch=ImportBatch(kind=kind,actor=user.id,rows=rows); db.add(batch); db.flush()
     audit(db,user.username,"import.preview",batch.id,str(len(rows)))
     return redirect("/admin/imports?batch="+batch.id)
+
+@app.post("/admin/imports/{batch_id}/rooms")
+async def tour_import_rooms(request:Request,batch_id:str,db=Depends(session,scope="function")):
+    from . import tour_price_import
+    user,data=await form_data(request,db,"catalog")
+    batch=db.scalar(select(ImportBatch).where(ImportBatch.id==batch_id).with_for_update())
+    if not batch or batch.status not in {"preview","invalid"} or batch.actor!=user.id or not tour_price_import.is_batch(batch):
+        fail("این پیش‌نمایش قابل ویرایش نیست.")
+    try:
+        tour_price_import.revise_rooms(db,user,batch,data)
+    except HTTPException as exc:
+        response=import_page(request,db,batch=batch,tour_error=str(exc.detail))
+        response.status_code=exc.status_code
+        return response
+    return redirect("/admin/imports?batch="+batch.id+"#tour-price-preview")
+
 
 @app.post("/admin/imports/{batch_id}/apply")
 async def import_apply(request:Request,batch_id:str,db=Depends(session,scope="function")):
@@ -991,10 +1035,18 @@ def customer_file(request:Request,file_id:str,db=Depends(session,scope="function
     return FileResponse(UPLOADS/item.path,filename=item.name,media_type=item.mime)
 
 @app.get("/internal/published/{kind}")
-def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="function")):
+def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="function"),view:str="",record_id:str="",related_to:str=""):
     from .flight_rules import flight_is_publishable
     if kind not in CATALOG or kind=="suppliers": raise HTTPException(404)
+    if view not in {"", "listing"}: raise HTTPException(400, "Invalid catalog view")
     query=select(Catalog).where(Catalog.kind==kind,Catalog.status=="published")
+    if len(record_id)>100 or len(related_to)>100: raise HTTPException(400,"Invalid catalog identifier")
+    if record_id: query=query.where(Catalog.id==record_id)
+    if related_to:
+        if kind!="hotels": raise HTTPException(400,"Invalid related catalog")
+        tour=db.get(Catalog,related_to)
+        identifiers=tour.details.get("hotels",[]) if tour and tour.kind=="tours" and tour.status=="published" else []
+        query=query.where(Catalog.id.in_([value for value in identifiers if isinstance(value,str)]))
     if scope and scope not in SCOPES: fail("محدوده معتبر انتخاب کنید.")
     if transport and transport not in dict(TRANSPORTS): fail("نوع حمل‌ونقل معتبر انتخاب کنید.")
     if kind in SCOPED_KINDS:
@@ -1003,12 +1055,18 @@ def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="f
     if kind=="tickets" and transport: query=query.where(Catalog.details["transport"].as_string()==transport)
     if kind=="destinations":
         query=query.where(Catalog.details["country"].as_string().in_(select(Catalog.id).where(Catalog.kind=="countries",Catalog.status=="published")))
-    items=db.scalars(query.order_by(Catalog.sort_order,Catalog.title))
+    items=list(db.scalars(query.order_by(Catalog.sort_order,Catalog.title)))
+    from .catalog_reads import related_records
+    _related = related_records(db, [item.details for item in items]) if kind == "tours" else []
     field_rows=definitions(db,kind)
     result=[]
     for i in items:
         if kind=="tickets" and not flight_is_publishable(i): continue
-        details=public_details(db,kind,i.details,field_rows)
+        source_details = i.details
+        if view == "listing":
+            omitted = {"dated_rates", "hotel_options", "transport_options"} if kind == "tours" else {"rates", "room_offers"} if kind == "hotels" else set()
+            source_details = {key: value for key, value in i.details.items() if key not in omitted}
+        details=public_details(db,kind,source_details,field_rows)
         if kind=="tickets" and i.details.get("transport")=="flight":
             from .flight_pricing import flight_plans
             details["installment_plans"]=flight_plans(i.details)
@@ -1023,41 +1081,53 @@ def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="f
             from .dated_tours import configuration
             try:
                 config = configuration(db, i)
-                option = next(iter(config["hotels"]), None)
-                details["dated_starting_price"] = next((c["components"] for c in option["categories"] if c["group"]=="double"), []) if option else []
+                from .tour_listing import dated_starting_price
+                details["dated_starting_price"] = dated_starting_price(db, config)
             except HTTPException: details["dated_starting_price"] = []
             display_price = 0
         result.append({"id":i.id,"version":i.version,"title":i.title,"price":display_price,"currency":i.currency,"details":details})
     return result
 
-@app.get("/internal/catalog/{kind}")
-def public_catalog(kind:str,scope:str="",transport:str="",db=Depends(session,scope="function")):
-    items=published(kind,scope,transport,db)
+def public_catalog(kind:str,scope:str="",transport:str="",db=Depends(session,scope="function"),view:str="",record_id:str="",related_to:str=""):
+    items=published(kind,scope,transport,db,view=view,record_id=record_id,related_to=related_to)
     config=catalog_config(db,kind)
     rows=definitions(db,kind)
     private={row.key for row in rows if not row.public}
     fields=[{"key":field["key"],"label":field["label"],"type":field["type"],"options":field.get("options") or [],"custom":field.get("custom",False)} for field in config["fields"] if field["key"] not in private|{"internal_note","external_id","status","price_source"} and field["type"] not in {"file","files","repeat","relation","multirelation"}]
+    if view == "listing": fields = [field for field in fields if field["custom"]]
     result={"items":items,"fields":fields}
     if kind=="tickets":
         from .flight_pricing import default_flight_months
         result["flight_default_months"]=default_flight_months(db)
     return result
 
+@app.get("/internal/catalog/{kind}")
+def public_catalog_response(kind:str,request:Request,scope:str="",transport:str="",view:str="",record_id:str="",related_to:str=""):
+    from .public_read_cache import public_json
+    if kind == "tickets":
+        # Flight publication can change with the departure clock even when no
+        # catalog row is edited. Keep that existing real-time read uncached.
+        with SessionLocal() as db:
+            return JSONResponse(public_catalog(kind,scope,transport,db,view,record_id,related_to))
+    return public_json(("catalog",kind,scope,transport,view,record_id,related_to),
+        lambda db: public_catalog(kind,scope,transport,db,view,record_id,related_to), request.headers.get("if-none-match"))
+
 @app.get("/internal/public-files/{file_id}")
-def public_file(file_id:str,db=Depends(session,scope="function")):
-    item=db.get(ManagedFile,file_id)
-    if not item or item.private: raise HTTPException(404)
-    records=db.scalars(select(Catalog).where(Catalog.status=="published"))
-    catalog_image=any(record.details.get("image")==file_id or record.kind=="countries" and record.details.get("flag_image")==file_id or file_id in record.details.get("gallery",[]) for record in records)
-    home_image=False
-    for key in ("home-flight-picks", "home-train-picks", "home-bus-picks"):
-        home_picks=db.get(Setting,key)
-        picks_value=home_picks.value if home_picks and isinstance(home_picks.value,dict) else {}
-        if any(isinstance(group,dict) and group.get("enabled") is True and group.get("image")==file_id for group in picks_value.get("groups",[])):
-            home_image=True
-            break
-    if not catalog_image and not home_image: raise HTTPException(404)
-    return FileResponse(UPLOADS/item.path,media_type=item.mime,content_disposition_type="inline")
+@app.head("/internal/public-files/{file_id}")
+def public_file_response(file_id:str,request:Request,w:str|None=None):
+    # Keep the direct gateway route equivalent to the Next fallback: no
+    # ambiguous/duplicate widths and no unbounded rendition generation.
+    values = request.query_params.getlist("w")
+    if len(values) > 1 or (values and values[0] not in {"96", "320", "640", "960", "1600", "2400"}):
+        raise HTTPException(400, "Unsupported image width")
+    with SessionLocal() as db:
+        item=db.get(ManagedFile,file_id)
+        if not item or item.private: raise HTTPException(404)
+        if not published_image(db,file_id): raise HTTPException(404)
+    # Authorization is fresh, but image decoding/rendition locks and file I/O
+    # must not keep a database connection checked out. Loaded scalar fields
+    # remain available on the detached file object (no commit/expiration).
+    return image_response(request,item,int(w) if w is not None else None)
 
 register_journey(app,render,redirect)
 from .tour_routes import register_tours

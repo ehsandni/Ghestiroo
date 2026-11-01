@@ -6,7 +6,9 @@ from fastapi import HTTPException
 from .models import Catalog
 from .finance import fail, INSTALLMENT_MONTHS
 from .exchange import deposit
-from .occupancy_pricing import money, parts, aggregate, GROUPS, basket
+from .occupancy_pricing import money, parts, aggregate, GROUPS, MONEY_KEYS, basket
+from .combined_tours import stays_for, identity, hotel_ids
+from .catalog_reads import related_records
 
 
 def fixed_transport(db, tour, departure):
@@ -30,6 +32,7 @@ def fixed_transport(db, tour, departure):
 
 
 def validate(db, details, published=False):
+    _related = related_records(db, [details])
     seen = set()
     combinations = set()
     percent, interest = details.get("deposit_percent", 30), details.get("monthly_interest_percent", 6)
@@ -54,24 +57,30 @@ def validate(db, details, published=False):
         if not hotel or hotel.kind != "hotels" or hotel.details.get("scope") != details.get("scope"):
             fail("هتل نرخ تاریخ‌دار معتبر و هم‌محدوده با تور باشد.")
         if hotel.id not in details.get("hotels", []): fail("هتل نرخ را در فهرست هتل‌های این تور انتخاب کنید.")
-        for key in ("country", "destination"):
-            if details.get(key) and hotel.details.get(key) and details[key] != hotel.details[key]: fail("مقصد و کشور هتل و تور باید یکسان باشند.")
+        if "stays" in row:
+            stays = stays_for(db, details, row, dep)
+            if row["hotel_id"] != stays[0]["hotel_id"] or any(s["hotel_id"] not in details.get("hotels", []) for s in stays):
+                fail("همه هتل‌های پکیج باید به تور متصل باشند.")
+        else:
+            for key in ("country", "destination"):
+                if details.get(key) and hotel.details.get(key) and details[key] != hotel.details[key]: fail("مقصد و کشور هتل و تور باید یکسان باشند.")
         from .tour_price_import import normalize
-        combination = (dep["external_id"], hotel.id, normalize(row.get("room")), row.get("board"))
+        combination = (dep["external_id"], identity(row)) if "stays" in row else (dep["external_id"], hotel.id, normalize(row.get("room")), row.get("board"))
         if combination in combinations: fail("نرخ تکراری برای تاریخ، هتل، اتاق و خدمات وجود دارد.")
         combinations.add(combination)
         if not row.get("room") or row.get("board") not in {"RO", "BB", "HB", "FB", "ALL", "UALL"}:
             fail("نوع اتاق و خدمات نرخ تاریخ‌دار را کامل کنید.")
         if money(row.get("double"), True)["amount"] == "0": fail("نرخ دوتخته مثبت باشد.")
-        for group in (*GROUPS, "flight_adult", "flight_child"):
+        for group in MONEY_KEYS:
             value = money(row.get(group))
             if details.get("scope") == "domestic" and value and value["currency"] != "IRT": fail("نرخ تور داخلی باید تومانی باشد.")
     if published and not seen: fail("حداقل یک نرخ تاریخ‌دار برای تور ثبت کنید.")
 
 
-def configuration(db, tour):
+def configuration(db, tour, *, selected_rate=None):
     from .tour_rules import today
     from .catalog_fields import definitions, public_details
+    _related = related_records(db, [tour.details])
     validate(db, tour.details)
     details, departures, options = tour.details, [], []
     for row in details.get("departures", []):
@@ -83,22 +92,32 @@ def configuration(db, tour):
     visible = {r["id"] for r in departures if r["availability"] not in {"sold_out", "closed"}}
     hotel_fields = definitions(db, "hotels")
     descriptions = {}
-    for row in details.get("dated_rates", []):
-        if row["departure_id"] not in visible: continue
-        hotel = db.get(Catalog, row["hotel_id"])
-        if hotel.status != "published": continue
+    def hotel_description(identifier):
+        hotel = db.get(Catalog, identifier)
         if hotel.id not in descriptions: descriptions[hotel.id] = public_details(db, "hotels", hotel.details, hotel_fields)
         public = descriptions[hotel.id]
+        stars = hotel.details.get("stars", 0)
+        return {"hotel_id": hotel.id, "title": hotel.title, "image": public.get("image", ""),
+                "stars": stars if type(stars) is int and 0 <= stars <= 5 else 0,
+                "gallery": (public.get("gallery") or [])[:20], "summary": (public.get("summary") or public.get("body") or "")[:3000],
+                "amenities": (public.get("amenities") or "")[:3000], "rules": (public.get("rules") or "")[:3000]}
+    for row in details.get("dated_rates", []):
+        if selected_rate is not None and row["external_id"] != selected_rate: continue
+        if row["departure_id"] not in visible: continue
+        if any(db.get(Catalog, hid).status != "published" for hid in hotel_ids(row)): continue
         categories = []
         for group in GROUPS:
             components = parts(row, group)
             if components is not None: categories.append({"group": group, "label": GROUPS[group], "components": aggregate(components)})
-        stars = hotel.details.get("stars", 0)
-        options.append({"id": row["external_id"], "departure_id": row["departure_id"], "hotel_id": hotel.id,
-                        "title": hotel.title, "image": public.get("image", ""), "stars": stars if type(stars) is int and 0 <= stars <= 5 else 0,
-                        "gallery": (public.get("gallery") or [])[:20], "summary": (public.get("summary") or public.get("body") or "")[:3000],
-                        "amenities": (public.get("amenities") or "")[:3000], "rules": (public.get("rules") or "")[:3000],
-                        "room": row["room"], "board": row["board"], "location": row.get("location", ""), "categories": categories})
+        option = {"id": row["external_id"], "departure_id": row["departure_id"], **hotel_description(row["hotel_id"]),
+                  "room": row["room"], "board": row["board"], "location": row.get("location", ""), "categories": categories}
+        if row.get("stays"):
+            source_dep = next(d for d in details["departures"] if d["external_id"] == row["departure_id"])
+            stays = [{**{k: v for k, v in stay.items() if k != "hotel"}, **hotel_description(stay["hotel_id"])} for stay in stays_for(db, details, row, source_dep)]
+            option.update(stays=stays, title=" + ".join(s["title"] for s in stays),
+                          room=" / ".join(s["room"] for s in stays), board=" / ".join(s["board"] for s in stays),
+                          location=" ← ".join(s["destination"] for s in stays), stars=0)
+        options.append(option)
     departures.sort(key=lambda d:d["date"])
     date_order = {d["id"]:d["date"] for d in departures}
     options.sort(key=lambda h:(date_order[h["departure_id"]], h["title"], h["room"]))
@@ -110,7 +129,9 @@ def configuration(db, tour):
 
 def quote(db, tour, selection, *, settle=False):
     from .tour_rules import digest
-    config = configuration(db, tour)
+    # Validate the entire current tariff table, but only materialize the selected
+    # hotel's descriptions/occupancy totals. Never cache settlement or availability.
+    config = configuration(db, tour, selected_rate=selection.get("hotel_option_id", ""))
     dep = next((r for r in config["departures"] if r["id"] == selection.get("departure_id")), None)
     hotel = next((r for r in config["hotels"] if r["id"] == selection.get("hotel_option_id")), None)
     if not dep or dep["availability"] in {"sold_out", "closed"} or not hotel or hotel["departure_id"] != dep["id"]: fail("تاریخ و نرخ هتل انتخابی قابل ارائه نیستند.")
@@ -140,10 +161,10 @@ def quote(db, tour, selection, *, settle=False):
         if selected_down is not None:
             result["settlement"].update(amount_quote(result["settlement"]["cash"], selected_down, tour.details.get("monthly_interest_percent", 6) * 100, months))
         if selection.get("deposit_amount") is not None: result["deposit_amount"] = selected_down
-    linked = db.get(Catalog, hotel["hotel_id"])
+    linked_versions = {hid: db.get(Catalog, hid).version for hid in hotel_ids(row)}
     carrier_ids = {source_dep.get("carrier_id") or tour.details.get("airline"), source_dep.get("return_carrier_id")}
     carrier_versions = {cid: db.get(Catalog, cid).version for cid in carrier_ids if cid and db.get(Catalog, cid)}
-    result["fingerprint"] = digest({"quote": result, "hotel_version": linked.version, "carrier_versions": carrier_versions})
+    result["fingerprint"] = digest({"quote": result, "hotel_versions": linked_versions, "carrier_versions": carrier_versions})
     return result
 
 
@@ -151,14 +172,17 @@ def hotel_tours(db, hotel_id):
     from sqlalchemy import select
     from .models import CatalogLink
     result = []
-    for tour in db.scalars(select(Catalog).join(CatalogLink, CatalogLink.source_id == Catalog.id).where(
-            CatalogLink.target_id == hotel_id, Catalog.kind == "tours", Catalog.status == "published").distinct()):
+    # EXISTS avoids duplicate tours without comparing PostgreSQL JSON columns.
+    linked = select(CatalogLink.source_id).where(
+        CatalogLink.source_id == Catalog.id, CatalogLink.target_id == hotel_id).exists()
+    for tour in db.scalars(select(Catalog).where(
+            linked, Catalog.kind == "tours", Catalog.status == "published")):
         if tour.details.get("price_mode") != "dated": continue
         try: config = configuration(db, tour)
         except (HTTPException, ValueError, KeyError): continue
         dates = {d["id"]: d for d in config["departures"]}
         for row in config["hotels"]:
-            if row["hotel_id"] == hotel_id:
+            if hotel_id in [s["hotel_id"] for s in row.get("stays", [row])]:
                 result.append({"tour_id": tour.id, "tour_title": tour.title, **deepcopy(row), "departure": dates[row["departure_id"]]})
     return result
 
@@ -171,5 +195,6 @@ def hotel_rate_map(db):
         except (HTTPException, ValueError, KeyError): continue
         dates = {d["id"]:d for d in config["departures"]}
         for row in config["hotels"]:
-            result.setdefault(row["hotel_id"], []).append({"tour_id":tour.id, "tour_title":tour.title, **row, "departure":dates[row["departure_id"]]})
+            for hid in set(s["hotel_id"] for s in row.get("stays", [row])):
+                result.setdefault(hid, []).append({"tour_id":tour.id, "tour_title":tour.title, **row, "departure":dates[row["departure_id"]]})
     return result

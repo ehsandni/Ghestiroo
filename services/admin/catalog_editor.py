@@ -1,5 +1,18 @@
 """Presentation-only catalog sections. Storage, publication and finance rules stay authoritative."""
 from collections import OrderedDict
+from decimal import Decimal
+from fastapi import HTTPException
+
+
+def tour_rate_label(value):
+    from .occupancy_pricing import money
+    try:
+        parsed = money(value)
+    except HTTPException:
+        return "نیازمند بررسی"
+    if parsed is None: return "اعلام نشده"
+    amount = format(Decimal(parsed["amount"]), ",f").translate(str.maketrans("0123456789,", "۰۱۲۳۴۵۶۷۸۹٬"))
+    return amount+" "+{"IRT":"تومان", "USD":"دلار", "EUR":"یورو", "TRY":"لیر"}[parsed["currency"]]
 
 EDITOR_KINDS = {"tours", "hotels", "destinations", "tickets", "trains"}
 
@@ -18,8 +31,9 @@ SECTIONS = {
         section("location", "موقعیت و درجه هتل", "مقصد، شهر و نشانی مربوط به خود هتل هستند؛ در اقامت خارجی کشور را هم مشخص کنید.", "country province destination city district address stars latitude longitude"),
         section("rooms", "اتاق و خدمات اقامت", "اتاق و خدمات پیش‌فرض را تعیین کنید؛ نرخ‌های تاریخ‌دار می‌توانند اتاق و خدمات متفاوت داشته باشند.", "room service check_in check_out amenities"),
         section("pricing", "نرخ پایه و بازه‌های قیمت", "هر ردیف نرخ، بازه تاریخ، نوع اتاق، خدمات، گروه سنی و ارز مستقل دارد. قیمت پایه را با قیمت یک پکیج تور اشتباه نگیرید.", "price currency child_bed child_no_bed infant rates"), RULES, MEDIA, PUBLISH],
-    "tours": [IDENTITY,
-        section("location", "مسیر و حمل‌ونقل", "مبدأ و مقصد تور، شرکت اصلی و خدمات حمل‌ونقل پکیج را مشخص کنید.", "country province origin destination origin_airport destination_airport airline direct_flight flight_included transfer flight_price"),
+    "tours": [{**IDENTITY, "keys": [key for key in IDENTITY["keys"] if key != "summary"]},
+        section("card", "متن و نمایش کارت تور", "", "show_card_summary summary"),
+        section("location", "مسیر و حمل‌ونقل", "مبدأ و مقصد تور، شرکت اصلی و خدمات حمل‌ونقل پکیج را مشخص کنید.", "country province origin destination origin_airport destination_airport airline direct_flight flight_included transfer flight_price flight_currency"),
         section("schedule", "نوبت‌ها و برنامه سفر", "برای هر تاریخ یک نوبت جدا ثبت کنید. ظرفیت و مهلت درخواست متعلق به همان نوبت است؛ مراحل سفر به ترتیب ردیف‌ها هستند.", "duration nights departures itinerary"),
         section("pricing", "قیمت و طرح پرداخت تور", "در حالت انتخابی، قیمت از جمع کامل هتل، رفت‌وبرگشت، خدمات و ویزا به دست می‌آید. در قیمت تاریخ‌دار، هر نرخ ارز خودش را دارد؛ مبالغ برای هر نفر و کل اقامت هستند.", "price_mode currency deposit_percent monthly_interest_percent default_months service_amount visa_mode visa_amount down_payment monthly_payment price price_basis price_source price_valid_until"),
         section("transport-options", "گزینه‌های رفت‌وبرگشت", "برای هر نوبت یک یا چند رفت‌وبرگشت ثبت کنید؛ شناسه‌ها را پس از انتشار ثابت نگه دارید.", "transport_options"),
@@ -40,6 +54,10 @@ def editor_sections(kind, fields):
     if kind not in EDITOR_KINDS:
         return []
     remaining = {f["key"]: f for f in fields}
+    if kind == "tours":
+        specs = [{**spec, "keys": [*spec["keys"], "tour_rating"]} if spec["key"] == "identity" else spec for spec in SECTIONS[kind]]
+    else:
+        specs = SECTIONS[kind]
     # Older shared field dictionaries carry tour-specific captions into tickets.
     # Override presentation only; never mutate the schema or pricing contract.
     if kind == "tickets":
@@ -51,7 +69,7 @@ def editor_sections(kind, fields):
             remaining["price"] = {**remaining["price"], "label":"جمع کل پیشنهاد",
                 "help":"برای پرواز، از پیش‌پرداخت و تعداد اقساط همان طرح محاسبه می‌شود."}
     result = []
-    for spec in SECTIONS[kind]:
+    for spec in specs:
         selected = [remaining.pop(key) for key in spec["keys"] if key in remaining]
         if selected:
             result.append({**spec, "fields": selected})
@@ -90,20 +108,22 @@ def register_editor(app):
         if kind not in {"trains", "buses", "tours"}: raise HTTPException(404)
         fields = CATALOG[kind]["fields"] if kind in {"trains", "tours"} else SCHEMA["services"][1]
         try:
+            dated_rates = []
+            preview_message = ""
             details = {}
             context = defaults(kind, dict(data)) if kind == "tours" else {}
             for field in fields:
                 key, typ = field["key"], field["type"]
                 if kind == "tours" and not field_active(field, context): continue
                 raw = str(data.get(key, "")).strip()
-                if len(raw) > 64000: raise ValueError()
+                if len(raw) > (2_000_000 if kind == "tours" and key == "dated_rates" else 64000): raise ValueError()
                 if typ in {"file", "files"}: continue
                 if typ == "number": value = int(digits(raw)) if raw else (field.get("default", 0) if kind == "tours" else 0 if kind == "trains" else None)
                 elif typ == "checkbox": value = raw == "on"
                 elif typ == "multirelation": value = data.getlist(key)
                 elif typ == "repeat":
                     value = json.loads(raw or "[]")
-                    if not isinstance(value, list) or len(value) > 100 or any(not isinstance(r, dict) for r in value): raise ValueError()
+                    if not isinstance(value, list) or len(value) > (1000 if kind == "tours" and key == "dated_rates" else 200) or any(not isinstance(r, dict) for r in value): raise ValueError()
                     for row in value:
                         for col, _, coltype in field["options"]:
                             entry = str(row.get(col, "")).strip()
@@ -112,10 +132,23 @@ def register_editor(app):
                 details[key] = value
             row = Catalog(id="editor-preview", kind=kind if kind in {"trains", "tours"} else "bus-services", status="published", title=str(data.get("title", "")), currency=str(data.get("currency", "IRT")), details=details, version=1)
             if kind == "tours":
-                from .tour_rules import starting_plan
-                plan = starting_plan(db, row)
-                offer = dict(availability="on_request") if plan else None
-                quote = dict(total=plan["price"], down_payment=plan["down_payment"], monthly_installment=plan["monthly_installment"], months=12) if plan else None
+                if details.get("price_mode") == "dated":
+                    from .dated_tours import configuration, quote as dated_quote
+                    config = configuration(db, row)
+                    dated_rates = [{"id":h["id"], "label":h["title"]+" · "+h["room"]+" · "+h["board"]+" · "+next(d["date"] for d in config["departures"] if d["id"]==h["departure_id"])} for h in config["hotels"]]
+                    selected = next((h for h in config["hotels"] if h["id"]==data.get("preview_rate_id")), next(iter(config["hotels"]), None))
+                    if not selected: raise ValueError()
+                    calculated = dated_quote(db, row, {"departure_id":selected["departure_id"], "hotel_option_id":selected["id"],
+                        "installment_months":int(data.get("preview_months") or details.get("default_months",12)), "travelers":1}, settle=True)
+                    quote = calculated["settlement"]
+                    if calculated["missing_rates"]:
+                        preview_message = "برای محاسبه اقساط، نرخ تبدیل "+ "، ".join(calculated["missing_rates"]) +" را در تنظیمات مالی پنل ثبت کنید."
+                    offer = dict(availability=calculated["availability"])
+                else:
+                    from .tour_rules import starting_plan
+                    plan = starting_plan(db, row)
+                    offer = dict(availability="on_request") if plan else None
+                    quote = dict(total=plan["price"], down_payment=plan["down_payment"], monthly_installment=plan["monthly_installment"], months=12) if plan else None
             elif kind == "trains":
                 train_rules.validate_train_record(db, "trains", details, {"status":"published"})
                 offer = train_rules.public_offer(db, row)
@@ -127,10 +160,10 @@ def register_editor(app):
                 months = int(data.get("preview_months", bus_rules.DEFAULT_MONTHS))
                 bus_rules.installment_months(months)
                 quote = offer.get("installment_quotes", {}).get(str(months)) if offer else None
-            result = dict(ready=bool(offer), quote=quote, availability=offer.get("availability") if offer else None,
+            result = dict(ready=bool(offer), quote=quote, dated_rates=dated_rates, availability=offer.get("availability") if offer else None,
                           capacity=offer.get("capacity") if offer else None,
                           duration_minutes=offer.get("duration_minutes") if offer else None,
-                          message=("" if quote else "برای نمایش اقساط، اعتبار قواعد و قیمت و وضعیت عرضه باید تأیید شده باشند.") if offer else "مسیر و تاریخ معتبر را کامل کنید؛ پیشنهاد هنوز قابل نمایش نیست.")
+                          message=preview_message or (("" if quote else "برای نمایش اقساط، اعتبار قواعد و قیمت و وضعیت عرضه باید تأیید شده باشند.") if offer else "مسیر و تاریخ معتبر را کامل کنید؛ پیشنهاد هنوز قابل نمایش نیست."))
         except (HTTPException, ValueError, TypeError, KeyError) as exc:
             result = dict(ready=False, quote=None, message=exc.detail if isinstance(exc, HTTPException) else "اطلاعات فرم هنوز کامل و معتبر نیست.")
         return JSONResponse(result, headers={"Cache-Control":"no-store"})

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { gunzipSync } from "node:zlib";
 import { EMPTY_PROFILE } from "@/app/account/profile-model";
 import { parseTourConfiguration, parseTourQuote, parseTourRequest, type TourConfiguration, type TourQuote, type TourRequestPayload } from "@/lib/tour-configuration";
 
@@ -27,6 +28,29 @@ const quote: TourQuote = {
   per_person: { cash_price: 1000, down_payment: 300, monthly_installment: 100, price: 1500 },
   total: { cash_price: 3000, down_payment: 900, monthly_installment: 300, price: 4500 }, fingerprint: "a".repeat(64),
 };
+
+it('compresses public configuration only after fresh validation and reflects edits/withdrawal immediately', async () => {
+ const request = new Request('https://travel.test/api/tours/encoding-tour/configuration', {headers:{'Accept-Encoding':'gzip',cookie:'PRIVATE'}});
+ const compressed = async (response: Response) => {
+  expect(response.headers.get('content-encoding')).toBe('gzip');
+  return JSON.parse(gunzipSync(Buffer.from(await response.arrayBuffer())).toString());
+ };
+ const ctx = {params:Promise.resolve({id:'encoding-tour'})};
+ const tag='"'+'c'.repeat(64)+'"';
+ const large={...configuration,id:'encoding-tour',title:'تور آزمون '.repeat(100)};
+ mocks.fetch.mockResolvedValueOnce(Response.json(large,{headers:{etag:tag}}));
+ expect((await compressed(await configurationGET(request,ctx))).version).toBe(2);
+ mocks.fetch.mockResolvedValueOnce(new Response(null,{status:304,headers:{etag:tag}}));
+ expect((await compressed(await configurationGET(request,ctx))).version).toBe(2);
+ mocks.fetch.mockResolvedValueOnce(Response.json({...large,version:3}));
+ expect((await compressed(await configurationGET(request,ctx))).version).toBe(3);
+ mocks.fetch.mockResolvedValueOnce(Response.json({detail:'Withdrawn'},{status:404}));
+ const withdrawn=await configurationGET(request,ctx);
+ expect(withdrawn.status).toBe(404);
+ expect(withdrawn.headers.has('content-encoding')).toBe(false);
+ expect(mocks.fetch).toHaveBeenCalledTimes(4);
+ expect(mocks.fetch.mock.calls[0][1].headers).toEqual({Accept:'application/json'});
+});
 const payload: TourRequestPayload = {
   tour_id: "tour-1", departure_id: "d1", transport_id: "t1", hotel_option_id: "h1", installment_months: 12,
   travelers: 3, accepted_fingerprint: quote.fingerprint, submission_key: "12345678-1234-1234-1234-123456789abc",
@@ -168,4 +192,42 @@ describe("tour request security boundary", () => {
     vi.stubEnv("ADMIN_BRIDGE_SECRET", "");
     expect((await POST(postRequest())).status).toBe(503);
   });
+});
+
+it('revalidates a validated public representation before reuse and discards it on withdrawal',async()=>{
+ const {readTourPublicResponse}=await import('@/app/tours/tour-configuration-data');
+ const id='conditional-cache-tour';const etag='"'+'a'.repeat(64)+'"';
+ mocks.fetch.mockResolvedValueOnce(Response.json({...configuration,id,internal_note:'PRIVATE'},{headers:{etag}}));
+ const first=await readTourPublicResponse(id,'configuration');const body=await first.text();
+ expect(first.status).toBe(200);expect(body).not.toContain('PRIVATE');
+ mocks.fetch.mockResolvedValueOnce(new Response(null,{status:304,headers:{etag}}));
+ const second=await readTourPublicResponse(id,'configuration');
+ expect(second.status).toBe(200);expect(await second.text()).toBe(body);
+ expect(second.headers.get('cache-control')).toBe('no-store');
+ expect(mocks.fetch.mock.calls[1][1].headers).toEqual({Accept:'application/json','If-None-Match':etag});
+ mocks.fetch.mockResolvedValueOnce(Response.json({detail:'Withdrawn'},{status:404}));
+ expect((await readTourPublicResponse(id,'configuration')).status).toBe(404);
+ mocks.fetch.mockResolvedValueOnce(Response.json({...configuration,id,version:3}));
+ expect((await readTourPublicResponse(id,'configuration')).status).toBe(200);
+ expect(mocks.fetch.mock.calls[3][1].headers).toEqual({Accept:'application/json'});
+});
+
+it('rejects a conditional response when no validated representation exists',async()=>{
+ const {readTourPublicResponse}=await import('@/app/tours/tour-configuration-data');
+ mocks.fetch.mockResolvedValueOnce(new Response(null,{status:304,headers:{etag:'"'+'b'.repeat(64)+'"'}}));
+ expect((await readTourPublicResponse('no-cache-tour','configuration')).status).toBe(503);
+});
+
+it.each(['network', 'invalid-json'])('forgets the previous representation after %s failure', async failure => {
+ const {readTourPublicResponse}=await import('@/app/tours/tour-configuration-data');
+ const id=`recover-${failure}-tour`;const etag='"'+'c'.repeat(64)+'"';
+ mocks.fetch.mockResolvedValueOnce(Response.json({...configuration,id},{headers:{etag}}));
+ expect((await readTourPublicResponse(id,'configuration')).status).toBe(200);
+ if(failure==='network')mocks.fetch.mockRejectedValueOnce(new Error('connection lost'));
+ else mocks.fetch.mockResolvedValueOnce(new Response('invalid JSON',{status:200,headers:{etag}}));
+ expect((await readTourPublicResponse(id,'configuration')).status).toBe(503);
+ mocks.fetch.mockResolvedValueOnce(Response.json({...configuration,id,version:3},{headers:{etag}}));
+ const recovered=await readTourPublicResponse(id,'configuration');
+ expect(recovered.status).toBe(200);expect((await recovered.json()).version).toBe(3);
+ expect(mocks.fetch.mock.calls.at(-1)?.[1].headers).toEqual({Accept:'application/json'});
 });

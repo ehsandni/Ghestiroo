@@ -5,6 +5,7 @@ import { PaymentChoiceBox, PaymentEstimate } from "@/components/payment-choice";
 import { TomanEquivalent } from "@/components/toman-equivalent";
 
 import Image from "next/image";
+import { catalogImage } from "@/lib/catalog-image";
 import { HeroArtwork } from "@/components/hero-artwork";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -23,7 +24,7 @@ export function HotelImage({ id, alt = "", className = "", hero = false }: { id?
   const [failedSource, setFailedSource] = useState<string | null>(null);
   const Photo = hero ? HeroArtwork : Image;
   return <div className={`${styles.image} ${className}`}>
-    {failedSource !== source && (id || hero) ? <Photo quality={95} src={imageSrc} alt={alt} fill sizes={hero ? "100vw" : "(max-width: 760px) 100vw, 40vw"} unoptimized={Boolean(id)} loading="lazy" onError={() => setFailedSource(source)} /> : <div className={styles.imageFallback}><HotelIcon /><span>تصویر هتل</span></div>}
+    {failedSource !== source && (id || hero) ? <Photo quality={75} src={catalogImage(imageSrc,hero?1600:640)} alt={alt} fill sizes={hero ? "100vw" : "(max-width: 760px) 100vw, 40vw"} unoptimized={Boolean(id)} loading="lazy" onError={() => setFailedSource(source)} /> : <div className={styles.imageFallback}><HotelIcon /><span>تصویر هتل</span></div>}
   </div>;
 }
 export function HotelStars({ stars }: { stars: number }) { return stars > 0 && stars <= 5 ? <span className={styles.stars} aria-label={`${fa(stars)} ستاره`}><span aria-hidden="true">{"★".repeat(stars)}</span><small>{fa(stars)} ستاره</small></span> : null; }

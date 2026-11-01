@@ -11,20 +11,21 @@ from .finance import fail, audit
 from .journey import portal_customer
 from .train_routes import read_payload
 from .tour_rules import configuration, quote, require_tour, digest
+from .public_read_cache import public_json
 
 
 def register_tours(app):
     @app.get("/api/public/tours/{tour_id}/configuration")
-    def get_configuration(tour_id: str, db=Depends(session, scope="function")):
-        return JSONResponse(configuration(db, require_tour(db, tour_id)), headers={"Cache-Control": "no-store"})
+    def get_configuration(tour_id: str, request: Request):
+        return public_json(("tour-configuration", tour_id), lambda db: configuration(db, require_tour(db, tour_id)), request.headers.get("if-none-match"))
 
     @app.get("/api/public/tours/{tour_id}/quote")
-    def get_quote(tour_id: str, departure: str, transport: str, hotel: str, months: int = 12, travelers: int = 1, deposit_percent: int | None = None, deposit_amount: int | None = None, party: str = "", db=Depends(session, scope="function")):
+    def get_quote(tour_id: str, request: Request, departure: str, transport: str, hotel: str, months: int = 12, travelers: int = 1, deposit_percent: int | None = None, deposit_amount: int | None = None, party: str = ""):
         try: groups = json.loads(party) if party and len(party) <= 256 else None
         except ValueError: fail("ترکیب مسافران معتبر نیست.")
         if party and groups is None: fail("ترکیب مسافران معتبر نیست.")
-        result = quote(db, require_tour(db, tour_id), dict(departure_id=departure, transport_id=transport, hotel_option_id=hotel, installment_months=months, travelers=travelers, deposit_percent=deposit_percent, deposit_amount=deposit_amount, party=groups))
-        return JSONResponse(result, headers={"Cache-Control": "no-store"})
+        selection = dict(departure_id=departure, transport_id=transport, hotel_option_id=hotel, installment_months=months, travelers=travelers, deposit_percent=deposit_percent, deposit_amount=deposit_amount, party=groups)
+        return public_json(("tour-quote", tour_id, selection), lambda db: quote(db, require_tour(db, tour_id), selection), request.headers.get("if-none-match"))
 
     @app.post("/internal/customer/tour-requests")
     async def submit(request: Request, db=Depends(session, scope="function")):

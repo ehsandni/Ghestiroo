@@ -19,7 +19,7 @@
 .money { display: flex; min-width: 0; min-height: 48px; border: 1px solid #071a3324; border-radius: 9px; background: #fff; }
 .money input { flex: 1; width: 0; min-height: 46px; border: 0; border-radius: 8px; }
 .money select { width: 90px; flex: 0 0 90px; min-height: 46px; border: 0; border-inline-start: 1px solid #071a3319; border-radius: 8px 0 0 8px; font-size:13px; }
-.submit { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; margin-top: 25px; padding: 10px 16px; border: 0; border-radius: 10px; background: var(--pink); color: #fff; font-weight: 650; font-size:13px; transition: background .15s ease; }
+.submit { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; margin-top: 25px; padding: 10px 16px; border: 0; border-radius: 10px; background: var(--pink); color: #fff; font-weight: 650; font-size:12px; transition: background .15s ease; }
 .submit:hover { background: var(--pink-dark); }
 .submit:disabled { opacity: .65; cursor: wait; }
 .submit svg { width: 19px; height: 19px; flex-shrink: 0; }

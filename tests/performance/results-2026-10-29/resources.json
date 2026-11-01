@@ -1,0 +1,38 @@
+{
+  "baseline": {
+    "admin": {
+      "samples": 22,
+      "peak_cpu_percent": 190.78,
+      "peak_memory_mib": 768.0
+    },
+    "db": {
+      "samples": 22,
+      "peak_cpu_percent": 131.95,
+      "peak_memory_mib": 90.0
+    }
+  },
+  "after": {
+    "admin": {
+      "samples": 24,
+      "peak_cpu_percent": 143.65,
+      "peak_memory_mib": 768.6
+    },
+    "db": {
+      "samples": 24,
+      "peak_cpu_percent": 59.16,
+      "peak_memory_mib": 88.72
+    }
+  },
+  "final": {
+    "admin": {
+      "samples": 24,
+      "peak_cpu_percent": 200.08,
+      "peak_memory_mib": 565.0
+    },
+    "db": {
+      "samples": 24,
+      "peak_cpu_percent": 126.66,
+      "peak_memory_mib": 108.5
+    }
+  }
+}

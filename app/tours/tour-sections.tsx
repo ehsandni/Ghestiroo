@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TourRating } from "./tour-rating";
 import { mixedMoney } from "@/lib/dated-tour";
 import { TomanEquivalent } from "@/components/toman-equivalent";
 import { PurchaseButton } from "@/app/account/purchase-button";
@@ -6,27 +7,28 @@ import { boards, money, persianDate, transports, type ContentSection, type TourI
 import { TourPhoto, TourPreview } from "./tour-interactions";
 import styles from "./tours.module.css";
 
-function Payment({ item }: { item: TourItem }) {
-  if(item.nativePrice?.length) return <div className={styles.payment}><div className={styles.total}><span>نمونه نرخ هر نفر در اتاق دوتخته</span><strong><bdi>{mixedMoney(item.nativePrice)}</bdi></strong></div><p className={styles.priceBasis}>کل اقامت و پرواز؛ قیمت دقیق و اقساط پس از انتخاب تاریخ، هتل و مسافران.</p></div>;
+function Payment({ item, compact = false }: { item: TourItem; compact?: boolean }) {
+  if(item.nativePrice?.length) return <div className={`${styles.payment} ${compact ? styles.compactPayment : ""}`}><div className={styles.total}><span>شروع نرخ از</span><strong><bdi>{mixedMoney(item.nativePrice)}</bdi></strong></div>{!compact && <p className={styles.priceBasis}>هر نفر در اتاق دوتخته؛ شامل کل اقامت و پرواز. مبلغ نهایی پس از انتخاب تاریخ و مسافران مشخص می‌شود.</p>}</div>;
   const p = item.payment;
-  return p ? <div className={styles.payment}>
-    <div className={styles.total}><span>{item.sample ? "قیمت کل نمونه" : "قیمت کل هر نفر از"}</span><strong>{money(p.total, p.currency)}<TomanEquivalent amount={p.total} currency={p.currency} /></strong></div>
-    <dl><div><dt>پیش‌پرداخت</dt><dd>{money(p.down, p.currency)}<TomanEquivalent amount={p.down} currency={p.currency} /></dd></div><span aria-hidden="true">+</span><div><dt>۱۲ قسط ماهانه</dt><dd>{money(p.monthly, p.currency)}<TomanEquivalent amount={p.monthly} currency={p.currency} /></dd></div></dl>
-    <p className={styles.priceBasis}>{p.basis}</p>
-  </div> : <div className={`${styles.payment} ${styles.inquiry}`}><strong>استعلام قیمت و اقساط</strong><p>برای دریافت پیشنهاد سفر با کارشناس در ارتباط باشید.</p></div>;
+  const starting = p?.cashPrice ?? p?.total ?? 0;
+  return p ? <div className={`${styles.payment} ${compact ? styles.compactPayment : ""}`}>
+    <div className={styles.total}><span>{item.sample ? "قیمت کل نمونه" : "شروع نرخ از"}</span><strong>{money(starting, p.currency)}<TomanEquivalent amount={starting} currency={p.currency} /></strong></div>
+    {!compact && <><dl><div><dt>پیش‌پرداخت</dt><dd>{money(p.down, p.currency)}<TomanEquivalent amount={p.down} currency={p.currency} /></dd></div><span aria-hidden="true">+</span><div><dt>۱۲ قسط ماهانه</dt><dd>{money(p.monthly, p.currency)}<TomanEquivalent amount={p.monthly} currency={p.currency} /></dd></div></dl>{p.cashPrice && <p className={styles.priceBasis}>جمع کل طرح ۱۲ماهه: {money(p.total, p.currency)}</p>}<p className={styles.priceBasis}>{p.basis}</p></>}
+  </div> : <div className={`${styles.payment} ${styles.inquiry} ${compact ? styles.compactPayment : ""}`}><strong>استعلام نرخ تور</strong>{!compact && <p>برای دریافت پیشنهاد سفر با کارشناس در ارتباط باشید.</p>}</div>;
 }
 export function TourCard({ item, travelers = 1 }: { item: TourItem; travelers?: number }) {
   const detailUrl = `/tours/${encodeURIComponent(item.id)}?travelers=${travelers}${item.departures[0] ? `&date=${item.departures[0].date}` : ""}`;
   return <article className={styles.card}>
     <div className={styles.cardVisual}><TourPhoto src={item.image} alt={item.alt} /><span className={styles.location}>{item.destination || (item.scope === "domestic" ? "سفر داخلی" : "سفر خارجی")}{item.country && `، ${item.country}`}</span>{item.sample && <span className={styles.sampleBadge}>پیشنهاد نمونه</span>}</div>
     <div className={styles.cardBody}>
-      <div className={styles.cardMeta}><span>{transports[item.transport] || "تور گردشگری"}</span>{item.stars && <span>{Number(item.stars).toLocaleString("fa-IR")} ستاره <span aria-hidden="true">✧</span></span>}</div>
+      <div className={styles.cardMeta}><span>{transports[item.transport] || "تور گردشگری"}</span>{item.stars && <span>هتل {Number(item.stars).toLocaleString("fa-IR")} ستاره <span aria-hidden="true">✧</span></span>}</div>
+      <TourRating value={item.tourRating} />
       <h3><Link href={detailUrl}>{item.title}</Link></h3>
       <div className={styles.facts}><span><i aria-hidden="true">◷</i>{item.nights ? `${item.nights.toLocaleString("fa-IR")} شب و ` : ""}{item.days ? `${item.days.toLocaleString("fa-IR")} روز` : "مدت با هماهنگی"}</span><span><i aria-hidden="true">↗</i>{item.origin ? `از ${item.origin}` : "مبدأ با هماهنگی"}</span></div>
       <p className={styles.departure}>{item.departures[0] ? `حرکت از ${persianDate(item.departures[0].date)}` : "زمان سفر با هماهنگی"}{item.carrier && ` · ${item.carrier}`}</p>
-      <p className={styles.summary}>{item.summary}</p>
-      <div className={styles.tags}>{item.board && <span>{boards[item.board] || item.board}</span>}{item.direct && <span>پرواز مستقیم</span>}{item.services.slice(0, 2).map((service, index) => <span key={index}>{service}</span>)}</div>
-      <Payment item={item} />
+      {item.showCardSummary && item.summary && <p className={styles.summary}>{item.summary}</p>}
+      {(item.board || item.direct || item.services.length > 0) && <div className={styles.tags}>{[item.board && (boards[item.board] || item.board), item.direct && "پرواز مستقیم", ...item.services].filter(Boolean).slice(0, 2).map((service, index) => <span key={index} title={String(service)}>{service}</span>)}</div>}
+      <Payment item={item} compact />
       <Link className={styles.primary} href={detailUrl}>انتخاب تاریخ، هتل و اقساط <span aria-hidden="true">←</span></Link>
       <TourPreview title={item.title} id={item.id}>
         <div className={styles.detailLead}><TourPhoto src={item.image} alt={item.alt} /><div><p>{item.summary}</p><p>{item.destination}{item.origin && ` · از ${item.origin}`}{item.days > 0 && ` · ${item.days.toLocaleString("fa-IR")} روز`}</p><Payment item={item} />{item.payment?.validUntil && <small>اعتبار قیمت تا {persianDate(item.payment.validUntil)}</small>}{item.sample && <p className={styles.previewNote}>این پیشنهاد و مبلغ‌های آن نمونهٔ طراحی هستند.</p>}</div></div>

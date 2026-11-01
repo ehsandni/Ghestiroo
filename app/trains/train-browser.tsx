@@ -1,4 +1,5 @@
 "use client";
+import { CheckboxFilter } from "@/components/checkbox-filter";
 import { PaymentChoiceBox, PaymentEstimate } from "@/components/payment-choice";
 import { useHomeOfferHighlight } from "@/components/use-home-offer-highlight";
 import Image from "next/image";
@@ -273,22 +274,7 @@ export function TrainBrowser({
                     ["amenity", "امکانات"],
                   ] as const
                 ).map(([key, label]) => (
-                  <label key={key}>
-                    {label}
-                    <select
-                      value={filters[key]}
-                      onChange={(e) =>
-                        setFilters((f) => ({ ...f, [key]: e.target.value }))
-                      }
-                    >
-                      <option value="">همه</option>
-                      {distinct(key).map(([value, title]) => (
-                        <option key={value} value={value}>
-                          {title}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <CheckboxFilter key={key} label={label} value={filters[key]} options={distinct(key)} onChange={value=>{const next={...filters,[key]:value};setFilters(next);navigate({...next,outbound:applied.outbound});}}/>
                 ))}
                 <label>
                   حرکت از ساعت
@@ -443,7 +429,7 @@ export function TrainBrowser({
                     </span>
                   </div>
                   <div className={s.cardBody}>
-                    <div className={s.cardJourney}>
+                    <div data-ticket-journey className={s.cardJourney}>
                       <RouteLine offer={o} />
                       <div className={s.tags}>
                         <span>
@@ -461,36 +447,8 @@ export function TrainBrowser({
                           ))}
                       </div>
                     </div>
-                    <div className={s.cardPrice}>
-                      {o.adult_quote ? (
-                        <>
-                          <small>برای یک بزرگسال · یک مسیر</small>
-                          <small>قیمت نقدی بلیط: {money(o.adult_quote.principal)}</small>
-                          <PaymentEstimate cash={o.adult_quote.principal} interestBps={o.interest_bps} months={selectedMonths} upfront={o.adult_quote.upfront_extras || 0} />
-                        </>
-                      ) : (
-                        <p>
-                          {["sold_out", "closed"].includes(o.availability)
-                            ? "در حال حاضر قابل درخواست نیست"
-                            : "قیمت پس از استعلام شرایط"}
-                        </p>
-                      )}
-                      <button
-                        type="button"
-                        className={s.primary}
-                        disabled={
-                          busy ||
-                          ["sold_out", "closed"].includes(o.availability)
-                        }
-                        onClick={() => void choose(o)}
-                      >
-                        {busy
-                          ? "در حال بررسی…"
-                          : o.availability === "on_request"
-                            ? "درخواست استعلام"
-                            : "انتخاب قطار"}
-                      </button>
-                    </div>
+                    <div className={s.cardPrice}><small>برای یک بزرگسال · یک مسیر</small>{o.adult_quote && <small>قیمت نقدی بلیط: {money(o.adult_quote.principal)}</small>}<PaymentEstimate cash={o.adult_quote?.principal} interestBps={o.interest_bps} months={selectedMonths} upfront={o.adult_quote?.upfront_extras || 0} variant="ticket" action={<button type="button" className={s.primary} disabled={busy || ["sold_out","closed"].includes(o.availability)} onClick={()=>void choose(o)}>{busy?"در حال بررسی…":o.availability==="on_request"?"درخواست استعلام":"انتخاب قطار"}</button>}/></div>
+
                   </div>
                   <div className={s.cardFooter}>
                     <span>

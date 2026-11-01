@@ -235,7 +235,7 @@ def test_hotel_group_stay_quote_and_foreign_inquiry(client):
     response = client.post("/internal/customer/hotel-requests", headers=headers, json=payload)
     assert response.status_code == 200, response.text
     identifier = response.json()["id"]
-    assert checkout(client, headers, identifier)["status"] == "needs_quote"
+    assert checkout(client, headers, identifier)["status"] == "ready"
     approve_capacity(identifier)
     quote = checkout(client, headers, identifier)
     assert quote["status"] == "ready" and quote["plans"][2]["cash"] == 18_000_000
@@ -315,7 +315,7 @@ def test_tour_quotes_all_periods_preserve_per_person_group_rounding(client):
                 accepted_fingerprint=priced.json()["fingerprint"], submission_key=uuid4().hex)
     response = client.post("/internal/customer/tour-requests", headers=headers, json=data)
     assert response.status_code == 200, response.text
-    assert checkout(client, headers, response.json()["id"])["status"] == "needs_quote"
+    assert checkout(client, headers, response.json()["id"])["status"] == "ready"
     approve_capacity(response.json()["id"])
     quote = checkout(client, headers, response.json()["id"])
     assert quote["status"] == "ready" and quote["default_months"] == 9, quote
@@ -464,6 +464,58 @@ def staff_session(client, role="owner"):
     return csrf
 
 
+@pytest.mark.parametrize("mode", ["cash", "installments"])
+def test_direct_booking_checkout_keeps_selection_without_manual_preapproval(client, mode):
+    headers = account()
+    identifier, _ = booking_tour(client, headers, currency="IRT")
+    response = client.get(f"/internal/customer/requests/{identifier}/checkout", headers=headers, params={"payment_mode": mode})
+    quote = response.json()
+    assert response.status_code == 200 and quote["status"] == "ready"
+    assert quote["capacity_review"]["status"] == "pending"
+    assert quote["details"]["tour"]["hotel"]["title"] == "Synthetic hotel"
+    assert quote["details"]["tour"]["hotel"]["room"] == "double"
+    months = 0 if mode == "cash" else 6
+    confirmed = confirm(client, headers, identifier, quote, months=months, payment_mode=mode)
+    assert confirmed.status_code == 200, confirmed.text
+    case_id = confirmed.json()["case_id"]
+    again = client.get(f"/internal/customer/requests/{identifier}/checkout", headers=headers).json()
+    assert again["status"] == "confirmed" and again["booking_flow"]
+    assert again["details"]["tour"]["hotel"]["title"] == "Synthetic hotel"
+    row = client.get("/internal/customer/cases", headers=headers).json()["cases"][0]
+    assert row["booking_flow"] and not row["can_pay_deposit"] and not row["can_upload_guarantee"]
+    assert row["checkout_snapshot"]["journey_version"] == 2
+    # No payment, cheque or issuance can be manufactured from a URL or form.
+    assert client.post(f"/internal/customer/cases/{case_id}/gateway", headers=headers, data={"submission_key":uuid4().hex}).status_code == 400
+    assert client.post(f"/internal/customer/cases/{case_id}/guarantee", headers=headers, data={}).status_code == 400
+    pdf = b"%PDF-1.4\nSynthetic passenger proof\n%%EOF"
+    people = [dict(person(), document_number="0012345679"), dict(person(), document_number="0123456780")]
+    files = [("document_0",("person0.pdf",pdf,"application/pdf")),("document_1",("person1.pdf",pdf,"application/pdf"))]
+    path = f"/internal/customer/cases/{case_id}/passengers"
+    # The second document has an invalid checksum; the complete transaction fails.
+    assert client.post(path, headers=headers, data={"revision":"0","passengers":json.dumps(people)}, files=files).status_code == 400
+    people[1]["document_number"] = "0123456789"
+    sent = client.post(path, headers=headers, data={"revision":"0","passengers":json.dumps(people)}, files=files)
+    assert sent.status_code == 200, sent.text
+    row = client.get("/internal/customer/cases", headers=headers).json()["cases"][0]
+    assert row["can_pay_deposit"] and row["passenger_submission"]["status"] == "pending"
+
+
+def test_missing_fx_still_shows_selected_hotel_and_rejected_capacity_still_blocks(client):
+    from datetime import timedelta
+    from services.admin.models import now
+    from services.admin.booking_review import selection_source
+    from services.admin.tour_rules import digest
+    headers=account();identifier,_=booking_tour(client,headers)
+    quote=checkout(client,headers,identifier)
+    assert quote["status"]=="needs_quote" and quote["details"]["tour"]["hotel"]["room"]=="double"
+    assert "نرخ" in quote["message"]
+    with SessionLocal.begin() as db:
+        lead=db.get(TravelRequest,identifier)
+        db.add(Activity(actor="operations",action="availability.rejected",target=identifier,
+            detail=json.dumps({"source":digest(selection_source(db,lead)),"note":"Supplier has no capacity","expires_at":(now()+timedelta(hours=1)).isoformat()})))
+    assert checkout(client,headers,identifier)["capacity_review"]["status"]=="rejected"
+
+
 class CashProvider:
     name, available = "cash-test-provider", True
     def __init__(self): self.orders, self.delta = {}, 0
@@ -570,6 +622,10 @@ def test_cash_tour_fx_passengers_fulfillment_financial_approval_and_issuance(cli
     assert client.post(f"/internal/customer/cases/{case_id}/gateway",headers=headers,data={"submission_key":uuid4().hex}).status_code==400
     people=[dict(person(),document_type="passport",document_number="X123450"+str(i),expiry="2031-01-01",latin_first_name="Guest",latin_last_name="Test") for i in range(2)]
     pdf=b"%PDF-1.4\nsynthetic test document\n%%EOF"
+    expired = deepcopy(people)
+    expired[0]["expiry"] = "2030-03-04"  # Valid at departure, but not at the end of this trip.
+    refused=client.post(f"/internal/customer/cases/{case_id}/passengers",headers=headers,data={"revision":"0","passengers":json.dumps(expired)},files=[("document_0",("guest0.pdf",pdf,"application/pdf")),("document_1",("guest1.pdf",pdf,"application/pdf"))])
+    assert refused.status_code == 400
     submitted=client.post(f"/internal/customer/cases/{case_id}/passengers",headers=headers,data={"revision":"0","passengers":json.dumps(people)},files=[("document_0",("guest0.pdf",pdf,"application/pdf")),("document_1",("guest1.pdf",pdf,"application/pdf"))])
     assert submitted.status_code==200,submitted.text
     verify_cash_payment(client,headers,case_id,monkeypatch)
@@ -582,7 +638,10 @@ def test_cash_tour_fx_passengers_fulfillment_financial_approval_and_issuance(cli
     assert fulfilled.status_code==303,fulfilled.text
     assert client.post(f"/admin/cases/{case_id}/approve",data={"csrf":csrf}).status_code==303
     assert client.post(f"/admin/cases/{case_id}/passengers/review",data={"csrf":csrf,"revision":"1","decision":"approved","note":"Every document matched its passenger"}).status_code==303
-    issued=client.post(f"/admin/cases/{case_id}/issue",data={"csrf":csrf,"passenger_revision":"1","reference":"CASH-TEST-1","document_mode":"group"},files={"file":("voucher.pdf",pdf,"application/pdf")})
+    missing_voucher=client.post(f"/admin/cases/{case_id}/issue",data={"csrf":csrf,"passenger_revision":"1","reference":"NO-VOUCHER","document_mode":"group"},files={"file":("tickets.pdf",pdf,"application/pdf")})
+    assert missing_voucher.status_code == 400
+    with SessionLocal() as db: assert db.get(Case,case_id).booking_state == "pending"
+    issued=client.post(f"/admin/cases/{case_id}/issue",data={"csrf":csrf,"passenger_revision":"1","reference":"CASH-TEST-1","document_mode":"group","voucher_reference":"HOTEL-CASH-1"},files={"file":("tickets.pdf",pdf,"application/pdf"),"voucher_file":("voucher.pdf",pdf,"application/pdf")})
     assert issued.status_code==303,issued.text
     result=client.get("/internal/customer/cases",headers=headers).json()
     row=result["cases"][0]
@@ -668,11 +727,15 @@ def test_booking_fx_capacity_custom_deposit_and_complete_issuance(client):
     assert approved.status_code==303,approved.text
     result=client.post(f"/admin/cases/{case_id}/passengers/review",data={"csrf":csrf,"revision":"1","decision":"approved","note":"Identity documents matched each named traveler"})
     assert result.status_code==303,result.text
-    issued=client.post(f"/admin/cases/{case_id}/issue",data={"csrf":csrf,"passenger_revision":"1","reference":"TEST-BOOKING-1","document_mode":"group"},files={"file":("voucher.pdf",pdf,"application/pdf")})
+    issued=client.post(f"/admin/cases/{case_id}/issue",data={"csrf":csrf,"passenger_revision":"1","reference":"TEST-BOOKING-1","document_mode":"group","voucher_reference":"HOTEL-INSTALLMENTS-1"},files={"file":("tickets.pdf",pdf,"application/pdf"),"voucher_file":("voucher.pdf",pdf,"application/pdf")})
     assert issued.status_code==303,issued.text
     portal=client.get("/internal/customer/cases",headers=headers).json()["cases"][0]
     assert portal["booking_state"]=="issued" and len(portal["installments"])==6
     assert portal["passenger_submission"]["issuance"]["issued"]
+    extra = portal["passenger_submission"]["issuance"]["supplementary"]
+    assert len(extra) == 1 and extra[0]["kind"] == "hotel_voucher"
+    assert client.get("/internal/customer/files/"+extra[0]["file_id"], headers=headers).status_code == 200
+    assert client.get("/internal/customer/files/"+extra[0]["file_id"], headers=account()).status_code == 404
     assert sum(i["amount"] for i in portal["installments"])+portal["down_payment"]==portal["total"]
 
 

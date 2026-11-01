@@ -27,7 +27,7 @@ if ($Build) {
     if ($LASTEXITCODE -ne 0) { throw 'Build failed; existing services were not replaced.' }
 }
 # Stop writers before the backup and legacy profile import. Volumes stay intact.
-& docker compose --env-file $EnvFile -f compose.yaml stop ghestiroo_dev admin-api
+& docker compose --env-file $EnvFile -f compose.yaml stop public-delivery ghestiroo_dev admin-api
 if ($LASTEXITCODE -ne 0) { throw 'Cannot stop application writers; deployment stopped before migration.' }
 # Back up the existing database before migrations or replacing containers.
 $deployDbContainer = & docker compose --env-file $EnvFile -f compose.yaml ps -q db

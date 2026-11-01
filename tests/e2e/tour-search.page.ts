@@ -57,7 +57,7 @@ export class TourSearchPage {
     await expect(this.destination).toBeFocused();
     await expect(this.submit).toBeEnabled();
     await expect(this.panel.getByRole("button", { name: /^تعداد مسافر:/ })).toHaveCSS("height", "48px");
-    await expect(this.panel.getByRole("button", { name: /^سقف قسط ماهانه:/ })).toHaveCSS("height", "48px");
+    await expect(this.submit).toHaveCSS("min-height", "48px");
     await expect.poll(() => this.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
 

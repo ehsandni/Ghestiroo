@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { catalogImage } from "@/lib/catalog-image";
 import Link from "next/link";
 import { useState } from "react";
 import { discoveryHref, serviceNames, type DiscoveryOffer, type TravelRegion, type TravelScope, type TravelService } from "@/lib/travel-discovery";
@@ -10,7 +11,7 @@ import { DestinationPhoto as PlacePhoto } from "./destination-photo";
 function DestinationPhoto({ src, service }: { src?: string; service: TravelService }) {
   const [failed, setFailed] = useState(false);
   const fallback = `/images/home-hero/hero-${({ flights: "flight", tours: "tour-domestic", hotels: "hotel", trains: "train", buses: "bus" })[service]}.webp`;
-  return <Image src={!failed && src || fallback} alt="" fill sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) 45vw, 360px" loading="lazy" unoptimized onError={() => setFailed(true)} />;
+  return <Image src={catalogImage(!failed && src || fallback, 640)} alt="" fill sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) 45vw, 360px" loading="lazy" unoptimized onError={() => setFailed(true)} />;
 }
 
 export function TravelDiscovery({ service, scope, regions, offers, unavailable = false }: { service: TravelService; scope: TravelScope | "all"; regions: TravelRegion[]; offers: DiscoveryOffer[]; unavailable?: boolean }) {

@@ -2,7 +2,7 @@
 from contextlib import contextmanager
 from fastapi import HTTPException
 
-MONEY_KEYS = {"price", "cash_price", "down_payment", "monthly_payment", "monthly_installment", "flight_price", "service_amount", "visa_amount", "child_bed", "child_no_bed", "infant", "nightly_price", "amount", "adult_fare", "child_fare", "infant_fare", "infant_seat_fare", "empty_fare", "extra", "double", "single", "flight_adult", "flight_child"}
+MONEY_KEYS = {"price", "cash_price", "down_payment", "monthly_payment", "monthly_installment", "flight_price", "service_amount", "visa_amount", "child_bed", "child_no_bed", "infant", "nightly_price", "amount", "adult_fare", "child_fare", "infant_seat_fare", "empty_fare", "extra", "double", "single", "flight_adult", "flight_child", "flight_extra"}
 
 
 @contextmanager

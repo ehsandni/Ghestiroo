@@ -20,12 +20,12 @@
     "@fontsource-variable/estedad": "^5.3.0",
     "@fontsource-variable/inter": "^5.3.0",
     "argon2": "0.41.1",
-    "next": "16.3.8",
+    "next": "16.4.1",
     "otpauth": "9.4.1",
     "pg": "^8.23.1",
     "react": "19.2.0",
     "react-dom": "19.2.0",
-    "zod": "3.24.2"
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",

@@ -6,7 +6,7 @@
   padding-block: 32px 12px;
   color: var(--footer-text);
   background: var(--navy);
-  font-family: var(--font-estedad), sans-serif;
+  font-family: var(--font-ui);
 }
 
 .container { width: min(1040px, calc(100% - 96px)); margin-inline: auto; }
@@ -17,7 +17,7 @@
 .description { max-width: 32ch; margin: 12px 0 4px; color: var(--footer-muted); font-size: 12px; line-height: 1.9; }
 .phone { display: inline-flex; min-height: 44px; max-width: 100%; align-items: center; gap: 10px; }
 .phone svg { width: 18px; height: 18px; flex-shrink: 0; }
-.phone b { color: var(--canvas); font-family: var(--font-estedad), sans-serif; font-size: 14px; font-weight: 550; font-variant-numeric: tabular-nums; }
+.phone b { color: var(--canvas); font-family: var(--font-ui); font-size: 14px; font-weight: 550; font-variant-numeric: tabular-nums; }
 .linkGroup h2 { display: flex; align-items: center; min-height: 44px; margin: 0 0 4px; color: var(--canvas); font-size: 13px; font-weight: 650; line-height: 1.9; }
 .linkGroup ul { margin: 0; padding: 0; list-style: none; }
 .linkGroup a { display: flex; min-height: 44px; align-items: center; padding-block: 6px; font-size: 13px; line-height: 1.8; }

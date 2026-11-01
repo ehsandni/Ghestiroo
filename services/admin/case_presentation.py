@@ -63,6 +63,8 @@ def service_details(case):
             ("ساعت رفت", transport.get("outbound_time")), ("شرکت برگشت", transport.get("return_carrier")),
             ("شماره برگشت", transport.get("return_number")), ("ساعت برگشت", transport.get("return_time"))])
         section("اقامت تور", [("هتل", hotel.get("title")), ("اتاق", hotel.get("room")), ("خدمات", hotel.get("board")), ("شب", hotel.get("nights"))])
+        for index, stay in enumerate(hotel.get("stays", []), 1):
+            section(f"اقامت {index} پکیج ترکیبی", [("هتل", stay.get("title")), ("مقصد", stay.get("destination")), ("شب", stay.get("nights")), ("اتاق", stay.get("room")), ("خدمات", stay.get("board"))])
         if tour.get("mode") == "dated":
             def mixed(parts): return " + ".join(str(p["amount"])+" "+p["currency"] for p in parts)
             prices = [("قیمت اصلی پکیج", mixed(tour["components"]))]
