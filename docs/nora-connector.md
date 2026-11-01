@@ -71,3 +71,11 @@
 ## مجوز انتشار این نسخه — 2026-11-01
 
 مالک صریحاً انتشار همین تغییرات سایت را فقط در مخزن Ghestiroo، ایجاد PR به develop و Merge بدون اجرای تست‌های CI مجاز کرده است. این استثنا فقط مربوط به سایت است؛ تغییرات نورا باید CI سبز داشته باشند. هیچ استقرار سروری در این درخواست نیست.
+# Live SSO navigation correction (2026-11-01)
+
+Successful grant redemption returns a minimal no-store HTML landing document,
+then a same-origin external script navigates to `/admin`. A direct cross-site
+POST/303 chain withholds the Strict session cookie on the protected GET. Keep
+SameSite=Strict, HttpOnly, Secure production cookies and all origin/replay checks;
+the landing page contains no token and offers a normal link if JavaScript is off.
+
