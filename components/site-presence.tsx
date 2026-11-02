@@ -16,10 +16,11 @@ export function SitePresenceHeartbeat() {
         localStorage.setItem("ghestiroo-presence-browser",browser);
       }
     } catch { return; }
-    const send = () => { if (document.visibilityState === "visible") void fetch("/admin/integration/presence/heartbeat", { method:"POST", headers:{"content-type":"application/json"},body:JSON.stringify({browser,section,mapVersion:presenceVersion}),cache:"no-store",credentials:"omit" }).catch(()=>{}); };
+    const pageViewId = crypto.randomUUID().replaceAll("-", "");
+    const send = () => { if (document.visibilityState === "visible") void fetch("/admin/integration/presence/heartbeat", { method:"POST", headers:{"content-type":"application/json"},body:JSON.stringify({browser,section,mapVersion:presenceVersion,pageViewId}),cache:"no-store",credentials:"omit" }).catch(()=>{}); };
     send(); const timer=setInterval(send,25000);
     document.addEventListener("visibilitychange",send);
     return () => { clearInterval(timer);document.removeEventListener("visibilitychange",send); };
-  },[section]);
+  },[path,section]);
   return null;
 }

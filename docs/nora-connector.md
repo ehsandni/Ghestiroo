@@ -145,3 +145,34 @@ POST/303 chain withholds the Strict session cookie on the protected GET. Keep
 SameSite=Strict, HttpOnly, Secure production cookies and all origin/replay checks;
 the landing page contains no token and offers a normal link if JavaScript is off.
 
+# First-page dashboard (2026-11-02)
+
+`POST /admin/integration/nora/v1/dashboard` is a bounded, personal-actor,
+server-to-server read contract. It uses the existing encrypted/renewable Nora
+connection and intersects its source grants with both service-owner and personal
+permissions. The consumer must bind the result to the selected registry site and
+date range; it must not send this site through Niyayesh credentials.
+
+Reporting dates are inclusive Tehran calendar dates with UTC, half-open query
+boundaries and at most366 days. New users are actual website accounts, orders are
+created purchase cases, and sales are the recorded amounts of activated cases
+excluding cancelled cases, attributed to activation time. Finance case amounts
+are IRT; catalogue display currencies never relabel them. Amounts stay exact
+decimal strings. These amounts are not receipts or net sales after refunds.
+Old confirmed cases without an activation time remain explicitly unattributable.
+
+The four current queues (open unconverted requests, pending receipt review,
+activation, issuance) cover all currently open records, independently of report
+period. Counts are not added together. Each queue and KPI has bounded keyset
+details using the same predicate as its count. Business operations remain in the
+native source panel, with no synthetic ERP posting or copied business records.
+Activity exposes the latest50 permitted source events without audit detail or
+credentials, passenger documents, national IDs or payment references.
+
+Migration `20261102_nora_analytics` adds only anonymous page-view events and a
+tracking-start marker. A random navigation event ID deduplicates heartbeat
+retries. The tracker sends no URL, query, account ID or private customer data.
+History starts at activation, is never reconstructed from presence snapshots,
+and is retained400 days for the supported reporting horizon. Deploy the producer
+and migration before the consumer; old heartbeat payloads remain supported.
+
