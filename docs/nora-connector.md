@@ -71,6 +71,22 @@
 ## مجوز انتشار این نسخه — 2026-11-01
 
 مالک صریحاً انتشار همین تغییرات سایت را فقط در مخزن Ghestiroo، ایجاد PR به develop و Merge بدون اجرای تست‌های CI مجاز کرده است. این استثنا فقط مربوط به سایت است؛ تغییرات نورا باید CI سبز داشته باشند. هیچ استقرار سروری در این درخواست نیست.
+# Automatic renewal (2026-11-02)
+
+`POST /admin/integration/nora/v1/renew` accepts only
+`{"nextApiKey":"<new random 64-character base64url key>"}` through the existing
+server-only bearer and connection ID headers. It locks and rechecks the active,
+unexpired connection, stores only the new hash and extends expiry90 days. It
+cannot change the bound staff, Nora origin, identity or configured scopes. Role
+reductions remain effective. Browser-origin requests, revoked/expired credentials
+and deactivated staff cannot renew. Existing rate limits and audit apply.
+
+The old key is immediately invalid. A retry authenticated by the candidate key
+and proposing the same candidate returns the existing expiry without extending
+it. Nora encrypts that candidate before network I/O, so a lost response or restart
+can be recovered without another manual bundle. Deploy this producer before the
+Nora consumer; no schema migration or new bundle field is required.
+
 # Live SSO navigation correction (2026-11-01)
 
 Successful grant redemption returns a minimal no-store HTML landing document,
