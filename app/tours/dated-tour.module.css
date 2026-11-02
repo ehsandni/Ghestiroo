@@ -71,3 +71,22 @@
 .stayHeading{display:flex;align-items:center;gap:12px;padding:16px 22px 0;color:#335775}.stayHeading b{background:#e9f3f2;color:#166a5c;border-radius:8px;padding:5px 12px;font-size:13px}.stayHeading span{font-size:14px;font-weight:600}
 .packagePriceLabel{margin:0;padding:16px 22px 0;background:#f1faf7;font-weight:700;color:#185d57;font-size:16px}
 @media(max-width:640px){.packageHeading{align-items:flex-start;flex-direction:column;padding:14px 16px}.packageHeading strong{font-size:16px}.stayHeading{padding:14px 16px 0;flex-wrap:wrap}.packagePriceLabel{padding:14px 16px 0;font-size:14px}}
+
+/* A bounded coverflow: card widths never depend on the number of photos. */
+.hotelGallery{display:block;overflow:hidden}
+.cardThumbnails{position:relative;display:block;height:74px;margin:8px 0 0;perspective:450px;overflow:hidden;direction:ltr;isolation:isolate}
+.cardThumbnails button{position:absolute;left:50%;top:9px;width:34%;max-width:96px;height:54px;min-width:0;margin:0;padding:2px;border:1px solid #d6e1ed;border-radius:9px;background:#fff;transform:translateX(calc(-50% + var(--offset)*45%)) translateZ(calc(var(--depth)*-32px)) rotateY(calc(var(--offset)*-24deg));transition:transform .25s ease,opacity .25s ease;box-shadow:0 4px 9px #15334c18}
+.cardThumbnails button[data-visible=false]{visibility:hidden;pointer-events:none;opacity:0}
+.cardThumbnails button[aria-pressed=true]{border-color:#31688e;box-shadow:0 0 0 1px #31688e}
+.cardThumbnails button>div{height:48px!important;width:100%;border-radius:6px;overflow:hidden}
+.galleryPosition{margin:0;text-align:center;font-size:11px;line-height:1.8;color:#52667f}
+.route{grid-template-columns:minmax(0,1fr) minmax(100px,1.2fr) minmax(0,1fr);gap:8px;align-items:center}
+.route>.routeCenter{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;min-width:0}
+.carrier{display:flex;flex-direction:column;align-items:center;gap:5px;width:100%}
+.carrier strong{font-size:13px;font-weight:750;line-height:1.7;overflow-wrap:anywhere;text-align:center}
+.carrier .logo{width:54px;height:42px}.carrier .logo>div{height:42px!important}
+.routeArrow{font-size:26px;color:#3d668e;line-height:1.2}
+.detailsNotice{padding:12px 16px;border:1px solid #dce5ee;border-radius:12px;background:#f4f7fb;margin-bottom:16px}
+.detailsNotice p{margin:0}.detailsNotice button{font:inherit;border:1px solid #c9d8e7;border-radius:8px;background:white;color:#254b70;padding:6px 12px;cursor:pointer}
+@media(max-width:600px){.hotelGallery{display:block}.cardThumbnails{height:78px;max-width:320px;margin:8px auto 0}.route{grid-template-columns:minmax(0,1fr) minmax(96px,1.2fr) minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.cardThumbnails button{transition:none}}

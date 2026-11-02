@@ -127,6 +127,11 @@ with tempfile.TemporaryDirectory(prefix="ghestiroo-tours-ui-", ignore_cleanup_er
             if exchange: exchange.value={"EUR":100000,"updated_at":"2030-01-01T00:00:00Z"}
             else: db.add(Setting(key="exchange",value={"EUR":100000,"updated_at":"2030-01-01T00:00:00Z"}))
             db.add(Catalog(id="hotel-combined-second",kind="hotels",title="Lagoon Singapore",status="published",details={"scope":"international","country":"country-th","destination":"city-phuket","city":"پوکت","stars":5,"image":image_id("phuket"),"body":"اطلاعات اختصاصی هتل دوم پکیج","amenities":"استخر\nصبحانه"}))
+            # Exercise both a two-image gallery and a coverflow with more than four images.
+            first = db.get(Catalog, "hotel-antalya-standard")
+            first.details = {**first.details, "gallery": [image_id(name) for name in ("istanbul", "kish", "phuket")]}
+            second = db.get(Catalog, "hotel-combined-second")
+            second.details = {**second.details, "gallery": [image_id("antalya")]}
             stays=[dict(hotel_id="hotel-antalya-standard",room="Standard",board="BB",location="LARA"),dict(hotel_id="hotel-combined-second",room="Deluxe",board="UALL",location="Beach")]
             db.add(Catalog(id="tour-combined",kind="tours",title="تور آزمایشی هتل‌های ترکیبی",status="published",details={"scope":"international","country":"country-tr","destination":"city-antalya","origin":"تهران","price_mode":"dated","nights":7,"duration":8,"transport":"flight","airline":"airline-test","deposit_percent":30,"monthly_interest_percent":6,"default_months":12,
                 "itinerary":[{"title":"اقامت اول","stay_destination":"city-antalya","nights":3},{"title":"اقامت دوم","stay_destination":"city-phuket","nights":4}],"hotels":[s["hotel_id"] for s in stays],

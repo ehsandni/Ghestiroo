@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { type DatedConfiguration, type Party } from "@/lib/dated-tour";
 import { media, persianDate } from "./tour-model";
 import { TourPhoto } from "./tour-interactions";
@@ -16,7 +16,7 @@ export function canChooseDate(c:DatedConfiguration,id:string) {
 
 export function DatedTourOptions({configuration:c,departure,hotel,party,onParty,onDate,onHotel,disabled}:{configuration:DatedConfiguration;departure:string;hotel:string;party:Party;onParty:(party:Party)=>void;onDate:(id:string)=>void;onHotel:(h:Hotel,party?:Party)=>void;disabled:boolean}) {
   const [search,setSearch]=useState(""),[stars,setStars]=useState(""),[board,setBoard]=useState(""),[region,setRegion]=useState("");
-  const [details,setDetails]=useState<Pick<Hotel,"hotel_id"|"title">|null>(null);
+  const [details,setDetails]=useState<Hotel|null>(null);
   const trigger=useRef<HTMLButtonElement|null>(null);
   const selected=c.departures.find(d=>d.id===departure),flight=selected?.transport;
   const available=c.hotels.filter(h=>h.departure_id===departure);
@@ -34,10 +34,10 @@ export function DatedTourOptions({configuration:c,departure,hotel,party,onParty,
       </label>;})}</div>
       {!c.departures.length&&<p className={s.empty}>در حال حاضر تاریخ آینده‌ای برای این تور اعلام نشده است.</p>}
       {selected&&<div className={s.flight} aria-label="رفت‌وبرگشت ثابت نوبت">
-        <header><div><small>رفت‌وبرگشت تعیین‌شده برای این نوبت</small><h3>{flight?.carrier||"برنامه رفت‌وبرگشت تور"}</h3></div><span className={s.fixed}>ثابت · همراه تور</span></header>
+        <header><div><small>رفت‌وبرگشت تعیین‌شده برای این نوبت</small><h3>{flight?.carrier||"برنامه رفت‌وبرگشت تور"}</h3></div><span className={s.fixed}>پروازِ همین نوبت</span></header>
         <div className={s.legs}>{[false,true].map(back=><div className={s.leg} key={String(back)}>
-          <div className={s.legHeading}><strong>{back?"برگشت":"رفت"}</strong><span>{(back?flight?.return_carrier:flight?.carrier)||"اطلاعات شرکت در حال تکمیل"}</span>{(back?flight?.return_carrier_image:flight?.carrier_image)&&<div className={s.logo}><TourPhoto src={media((back?flight?.return_carrier_image:flight?.carrier_image)||"")} alt={(back?flight?.return_carrier:flight?.carrier)||"شرکت حمل‌ونقل"}/></div>}</div>
-          <div className={s.route}><div><small>مبدأ</small><b>{(back?flight?.destination:flight?.origin)||"در حال تکمیل"}</b><bdi>{(back?flight?.destination_airport:flight?.origin_airport)||""}</bdi></div><span aria-hidden="true">←</span><div><small>مقصد</small><b>{(back?flight?.origin:flight?.destination)||"در حال تکمیل"}</b><bdi>{(back?flight?.origin_airport:flight?.destination_airport)||""}</bdi></div></div>
+          <div className={s.legHeading}><strong>{back?"برگشت":"رفت"}</strong></div>
+          <div className={s.route}><div><small>مبدأ</small><b>{(back?flight?.destination:flight?.origin)||"در حال تکمیل"}</b><bdi>{(back?flight?.destination_airport:flight?.origin_airport)||""}</bdi></div><div className={s.routeCenter}><div className={s.carrier}>{(back?flight?.return_carrier_image:flight?.carrier_image)&&<div className={s.logo}><TourPhoto src={media((back?flight?.return_carrier_image:flight?.carrier_image)||"")} alt=""/></div>}<strong>{(back?flight?.return_carrier:flight?.carrier)||"اطلاعات شرکت در حال تکمیل"}</strong></div><span className={s.routeArrow} aria-hidden="true">←</span></div><div><small>مقصد</small><b>{(back?flight?.origin:flight?.destination)||"در حال تکمیل"}</b><bdi>{(back?flight?.origin_airport:flight?.destination_airport)||""}</bdi></div></div>
           <footer><span>{persianDate(back?selected.return_date:selected.date)}</span><bdi>{(back?flight?.return_time:flight?.outbound_time)||"ساعت اعلام نشده"}{(back?flight?.return_arrival_time:flight?.outbound_arrival_time)&&` ← ${back?flight?.return_arrival_time:flight?.outbound_arrival_time}`}</bdi></footer>
           {(back?flight?.return_number:flight?.outbound_number)&&<small>شماره سرویس: <bdi>{back?flight?.return_number:flight?.outbound_number}</bdi></small>}
         </div>)}</div>
@@ -59,17 +59,17 @@ export function DatedTourOptions({configuration:c,departure,hotel,party,onParty,
       </article>)}</div>
       {departure&&!filtered.length&&<div className={s.empty}>{available.length?<>هتلی با این فیلترها پیدا نشد. <button type="button" onClick={()=>{setSearch("");setStars("");setBoard("");setRegion("");}}>پاک‌کردن فیلترها</button></>:"نرخ هتل منتشرشده‌ای برای این تاریخ موجود نیست."}</div>}
     </section>
-    {details&&<TourHotelDialog id={details.hotel_id} title={details.title} onClose={close}/>}
+    {details&&<TourHotelDialog id={details.hotel_id} title={details.title} preview={details} onClose={close}/>}
   </div>;
 }
 
 function HotelOverview({hotel:h,onDetails}:{hotel:Hotel;onDetails:(hotel:Hotel,button:HTMLButtonElement)=>void}) {
-  return <div className={s.hotelTop}><HotelCardGallery hotel={h} onDetails={button=>onDetails(h,button)}/><div className={s.hotelCopy}><div className={s.hotelHeading}><h3><bdi>{h.title}</bdi></h3>{h.stars>0&&<span className={s.stars}>{"★".repeat(h.stars)} <small>{h.stars.toLocaleString("fa-IR")} ستاره</small></span>}</div><p className={s.hotelLocation}>{h.location&&`${h.location} · `}<b><bdi>{h.board}</bdi></b> · <bdi>{h.room}</bdi></p>{h.summary&&<p className={s.description}>{h.summary}</p>}{h.amenities&&<ul className={s.chips}>{h.amenities.split(/\r?\n/).filter(Boolean).slice(0,5).map((a,i)=><li key={i}><span aria-hidden="true">✓</span>{a}</li>)}</ul>}<button type="button" className={s.infoLink} aria-haspopup="dialog" onClick={e=>onDetails(h,e.currentTarget)}>ⓘ اطلاعات کامل، قوانین و تصاویر هتل</button></div></div>;
+  return <div className={s.hotelTop}><HotelCardGallery hotel={h}/><div className={s.hotelCopy}><div className={s.hotelHeading}><h3><bdi>{h.title}</bdi></h3>{h.stars>0&&<span className={s.stars}>{"★".repeat(h.stars)} <small>{h.stars.toLocaleString("fa-IR")} ستاره</small></span>}</div><p className={s.hotelLocation}>{h.location&&`${h.location} · `}<b><bdi>{h.board}</bdi></b> · <bdi>{h.room}</bdi></p>{h.summary&&<p className={s.description}>{h.summary}</p>}{h.amenities&&<ul className={s.chips}>{h.amenities.split(/\r?\n/).filter(Boolean).slice(0,5).map((a,i)=><li key={i}><span aria-hidden="true">✓</span>{a}</li>)}</ul>}<button type="button" className={s.infoLink} aria-haspopup="dialog" onClick={e=>onDetails(h,e.currentTarget)}>ⓘ اطلاعات کامل، قوانین و تصاویر هتل</button></div></div>;
 }
 
-function HotelCardGallery({hotel:h,onDetails}:{hotel:Hotel;onDetails:(button:HTMLButtonElement)=>void}) {
+function HotelCardGallery({hotel:h}:{hotel:Hotel}) {
   const images=[...new Set([h.image,...(h.gallery||[])].filter(Boolean))];
   const [index,setIndex]=useState(0);
   const active=Math.min(index,Math.max(0,images.length-1));
-  return <div className={s.hotelGallery}><div className={s.hotelPhoto}><TourPhoto key={images[active]||h.id} src={media(images[active]||"")} alt={h.title}/>{images.length>1&&<div className={s.galleryArrows}><button type="button" aria-label={`تصویر قبلی ${h.title}`} onClick={()=>setIndex((active+images.length-1)%images.length)}>‹</button><button type="button" aria-label={`تصویر بعدی ${h.title}`} onClick={()=>setIndex((active+1)%images.length)}>›</button></div>}<button type="button" className={s.photoDetails} aria-haspopup="dialog" onClick={e=>onDetails(e.currentTarget)}>مشاهده جزئیات</button></div>{images.length>1&&<div className={s.cardThumbnails}>{images.slice(0,4).map((image,i)=><button type="button" key={image} aria-label={`انتخاب تصویر ${(i+1).toLocaleString("fa-IR")} ${h.title}`} aria-pressed={i===active} onClick={()=>setIndex(i)}><TourPhoto src={media(image)} alt="" thumbnail/></button>)}</div>}</div>;
+  return <div className={s.hotelGallery}><div className={s.hotelPhoto}><TourPhoto key={images[active]||h.id} src={media(images[active]||"")} alt={h.title}/>{images.length>1&&<div className={s.galleryArrows}><button type="button" aria-label={`تصویر قبلی ${h.title}`} onClick={()=>setIndex((active+images.length-1)%images.length)}>‹</button><button type="button" aria-label={`تصویر بعدی ${h.title}`} onClick={()=>setIndex((active+1)%images.length)}>›</button></div>}</div>{images.length>1&&<><div className={s.cardThumbnails} data-count={images.length} role="group" aria-label={`گالری تصاویر ${h.title}`}>{images.map((image,i)=>{let offset=(i-active+images.length)%images.length;if(offset>images.length/2)offset-=images.length;const visible=Math.abs(offset)<=2;return <button type="button" key={image} aria-label={`انتخاب تصویر ${(i+1).toLocaleString("fa-IR")} ${h.title}`} aria-pressed={i===active} aria-hidden={!visible} tabIndex={visible?0:-1} data-visible={visible} style={{"--offset":offset,"--depth":Math.abs(offset),zIndex:3-Math.abs(offset)} as CSSProperties} onClick={()=>setIndex(i)}><TourPhoto src={media(image)} alt="" thumbnail/></button>;})}</div><p className={s.galleryPosition} aria-live="polite">{(active+1).toLocaleString("fa-IR")} از {images.length.toLocaleString("fa-IR")} تصویر</p></>}</div>;
 }
