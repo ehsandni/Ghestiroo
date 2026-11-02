@@ -3,14 +3,15 @@ import json
 import os
 import re
 import secrets
-from datetime import timedelta
+from datetime import timedelta, timezone
 from urllib.parse import urlsplit
 from fastapi import Depends, HTTPException, Request
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy import select, delete, update, case as sql_case
 from .db import session
 from .models import Staff, Catalog, Customer, Case, TravelRequest, LoginSession, now
-from .nora_models import NoraConnection, NoraGrant
+from .nora_models import NoraConnection, NoraGrant, NoraIdentity, NoraOperation
+from .nora_identity import personal_staff
 from .catalog import PERMISSIONS
 from .security import require, form_data, hash_token, COOKIE
 from .finance import audit
@@ -19,6 +20,12 @@ PREFIX = "/admin/integration/nora/v1"
 SCOPES = {"catalog": ("کاتالوگ", "catalog"), "customers": ("مشتریان", "users"),
           "requests": ("درخواست‌های سفر و پشتیبانی", "support"),
           "cases": ("وضعیت پرونده‌ها", "sales"), "admin": ("ورود به پنل مدیریت", None)}
+
+
+def utc_iso(value):
+    # SQLite fixtures lose tzinfo; production PostgreSQL retains it. The wire
+    # contract must always include UTC rather than the consumer's local zone.
+    return (value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)).isoformat()
 
 
 def origin(value):
@@ -79,8 +86,8 @@ def register_nora(app, render):
     @app.post("/admin/nora/create")
     async def create(request: Request, db=Depends(session, scope="function")):
         owner, data = await form_data(request, db, "settings")
-        staff = db.get(Staff, str(data.get("staff_id", "")))
-        scopes = data.getlist("scopes")
+        staff = owner
+        scopes = data.getlist("scopes") or list(SCOPES)
         if not staff or not staff.active or not scopes or len(set(scopes)) != len(scopes) or any(s not in SCOPES for s in scopes):
             raise HTTPException(422, "کارمند فعال و دسترسی‌های معتبر را انتخاب کنید.")
         if any(SCOPES[s][1] and SCOPES[s][1] not in PERMISSIONS.get(staff.role, set()) for s in scopes):
@@ -94,7 +101,7 @@ def register_nora(app, render):
         audit(db, owner.username, "nora.connection.created", connection.id, ",".join(scopes))
         bundle = json.dumps({"contract": "ghestiroo.nora.v1", "origin": site_origin,
             "connectionId": connection.id, "apiKey": secret, "scopes": scopes, "noraOrigin": nora_origin,
-            "expiresAt": connection.expires_at.isoformat()}, ensure_ascii=False, indent=2)
+            "expiresAt": utc_iso(connection.expires_at)}, ensure_ascii=False, indent=2)
         return page(request, db, bundle)
 
     @app.post("/admin/nora/{connection_id}/revoke")
@@ -107,12 +114,61 @@ def register_nora(app, render):
         audit(db, owner.username, "nora.connection.revoked", connection.id)
         return RedirectResponse("/admin/nora", status_code=303)
 
+    @app.post("/admin/nora/{connection_id}/delete")
+    async def remove(request: Request, connection_id: str, db=Depends(session, scope="function")):
+        owner, _ = await form_data(request, db, "settings")
+        connection=db.scalar(select(NoraConnection).where(NoraConnection.id==connection_id).with_for_update())
+        if not connection: raise HTTPException(404)
+        connection.active=False
+        db.execute(delete(LoginSession).where(LoginSession.token_hash.in_(select(NoraGrant.session_token_hash).where(NoraGrant.connection_id==connection.id,NoraGrant.session_token_hash.is_not(None)))))
+        identities=list(db.scalars(select(NoraIdentity).where(NoraIdentity.connection_id==connection.id)))
+        for identity in identities:
+            staff=db.get(Staff,identity.staff_id)
+            if staff: staff.active=False
+            db.execute(delete(LoginSession).where(LoginSession.staff_id==identity.staff_id))
+        db.execute(delete(NoraGrant).where(NoraGrant.connection_id==connection.id))
+        db.execute(delete(NoraIdentity).where(NoraIdentity.connection_id==connection.id))
+        db.execute(delete(NoraOperation).where(NoraOperation.connection_id==connection.id))
+        audit(db,owner.username,"nora.connection.deleted",connection.id)
+        db.delete(connection)
+        return RedirectResponse("/admin/nora",status_code=303)
+
     @app.get(PREFIX+"/capabilities")
     def capabilities(request: Request, db=Depends(session, scope="function")):
         connection, staff = authenticate(request, db)
         return {"contract": "ghestiroo.nora.v1", "connectionId": connection.id,
-            "scopes": scopes_for(connection, staff), "expiresAt": connection.expires_at.isoformat(),
+            "scopes": scopes_for(connection, staff), "expiresAt": utc_iso(connection.expires_at),
             "checkedAt": now().isoformat()}
+
+    @app.post(PREFIX+"/renew")
+    async def renew(request: Request, db=Depends(session, scope="function")):
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body)+len(chunk) > 512: raise HTTPException(413)
+            body.extend(chunk)
+        try:
+            data = json.loads(body)
+            if not isinstance(data, dict) or set(data) != {"nextApiKey"} or not isinstance(data["nextApiKey"], str) or not re.fullmatch(r"[A-Za-z0-9_-]{64}", data["nextApiKey"]):
+                raise ValueError()
+        except (ValueError, TypeError):
+            raise HTTPException(422, "درخواست تمدید اتصال معتبر نیست.")
+        connection, _ = authenticate(request, db)
+        # Re-read under the same row lock used by revocation. Authentication
+        # may have waited behind a concurrent renewal's rate-limit update.
+        connection = db.scalar(select(NoraConnection).where(NoraConnection.id == connection.id).with_for_update().execution_options(populate_existing=True))
+        staff = db.get(Staff, connection.staff_id, populate_existing=True)
+        if not connection.active or db.scalar(select(NoraConnection.id).where(NoraConnection.id == connection.id, NoraConnection.expires_at > now())) is None or not staff or not staff.active or connection.token_hash != hash_token(request.headers["authorization"][7:]):
+            raise HTTPException(401, "اتصال معتبر نیست یا لغو شده است.")
+        next_hash = hash_token(data["nextApiKey"])
+        if connection.token_hash != next_hash:
+            connection.token_hash = next_hash
+            connection.expires_at = now()+timedelta(days=90)
+            audit(db, staff.username, "nora.connection.renewed", connection.id)
+        # Retrying with the candidate key after a lost response acknowledges the
+        # original rotation; it never extends expiry again or widens scopes.
+        return {"contract": "ghestiroo.nora.v1", "renewal": "rotate.v1",
+            "connectionId": connection.id, "noraOrigin": connection.nora_origin,
+            "scopes": scopes_for(connection, staff), "expiresAt": utc_iso(connection.expires_at)}
 
     @app.get(PREFIX+"/resources/{resource}")
     def resources(request: Request, resource: str, after: str = "", db=Depends(session, scope="function")):
@@ -134,6 +190,7 @@ def register_nora(app, render):
     @app.post(PREFIX+"/admin-grants")
     def grant(request: Request, db=Depends(session, scope="function")):
         connection, staff = authenticate(request, db, "admin")
+        staff = personal_staff(request, db, connection, required=False)
         # Serialize issuance per connection and enforce a database-backed budget.
         db.scalar(select(NoraConnection).where(NoraConnection.id == connection.id).with_for_update())
         db.execute(delete(NoraGrant).where(NoraGrant.expires_at < now()-timedelta(days=1)))
@@ -141,7 +198,7 @@ def register_nora(app, render):
         count = db.scalar(select(func.count()).select_from(NoraGrant).where(NoraGrant.connection_id == connection.id, NoraGrant.created_at > now()-timedelta(minutes=1)))
         if count >= 10: raise HTTPException(429, "تعداد درخواست ورود زیاد است.")
         token = secrets.token_urlsafe(48)
-        db.add(NoraGrant(token_hash=hash_token(token), connection_id=connection.id, expires_at=now()+timedelta(seconds=60)))
+        db.add(NoraGrant(token_hash=hash_token(token), connection_id=connection.id, staff_id=staff.id, expires_at=now()+timedelta(seconds=60)))
         audit(db, staff.username, "nora.admin.grant", connection.id)
         return {"contract": "ghestiroo.nora.v1", "token": token, "expiresIn": 60}
 
@@ -154,8 +211,9 @@ def register_nora(app, render):
         # Serialize redemption with revocation so a concurrently revoked key
         # cannot leave a freshly issued admin session behind.
         connection = db.scalar(select(NoraConnection).where(NoraConnection.id == grant.connection_id).with_for_update()) if grant else None
-        staff = db.get(Staff, connection.staff_id) if connection else None
-        if not connection or not connection.active or not staff or not staff.active or "admin" not in scopes_for(connection, staff): raise HTTPException(401)
+        service_staff = db.get(Staff, connection.staff_id) if connection else None
+        staff = db.get(Staff, grant.staff_id or connection.staff_id) if connection else None
+        if not connection or not connection.active or not service_staff or not service_staff.active or not staff or not staff.active or "admin" not in scopes_for(connection, service_staff): raise HTTPException(401)
         if db.scalar(select(NoraConnection.id).where(NoraConnection.id == connection.id, NoraConnection.expires_at > now())) is None: raise HTTPException(401)
         if request.headers.get("origin") != connection.nora_origin: raise HTTPException(403)
         login_token = secrets.token_urlsafe(48)
@@ -163,6 +221,19 @@ def register_nora(app, render):
         if consumed.rowcount != 1: raise HTTPException(401)
         db.add(LoginSession(token_hash=hash_token(login_token), staff_id=staff.id, csrf=secrets.token_urlsafe(32), expires_at=now()+timedelta(hours=1)))
         audit(db, staff.username, "nora.admin.login", connection.id)
-        response = RedirectResponse("/admin", status_code=303)
+        # Finish the cross-site navigation before requesting the protected page.
+        # A redirect chain keeps the original cross-site context, withholding
+        # SameSite=Strict cookies even after successful grant redemption.
+        response = HTMLResponse('''<!doctype html><html lang="fa" dir="rtl">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ورود امن به قسطی‌رو</title>
+<script src="/admin/static/nora-sso.js" defer></script>
+<main><h1>ورود امن انجام شد</h1><p><a href="/admin">ادامه به پنل مدیریت قسطی‌رو</a></p></main>
+</html>''', headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
         response.set_cookie(COOKIE, login_token, httponly=True, secure=os.getenv("ADMIN_SECURE_COOKIES") == "true", samesite="strict", max_age=3600, path="/admin")
         return response
+
+    from .nora_workspace import register_workspace
+    register_workspace(app, authenticate)
+    from .nora_presence import register_presence
+    register_presence(app, authenticate)

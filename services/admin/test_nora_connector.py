@@ -99,7 +99,13 @@ def test_sso_is_bound_to_origin_single_use_and_current_role(setup):
     assert grant["expiresIn"] == 60
     assert client.post("/admin/nora-sso", data={"token": grant["token"]}, headers={"origin": "https://evil.example"}, follow_redirects=False).status_code == 403
     good = client.post("/admin/nora-sso", data={"token": grant["token"]}, headers={"origin": "http://localhost:3100"}, follow_redirects=False)
-    assert good.status_code == 303 and good.headers["location"] == "/admin"
+    assert good.status_code == 200 and "location" not in good.headers
+    assert '/admin/static/nora-sso.js' in good.text
+    assert 'href="/admin"' in good.text
+    assert grant["token"] not in good.text
+    assert good.headers["cache-control"] == "no-store"
+    assert "script-src 'self'" in good.headers["content-security-policy"]
+    assert "SameSite=strict" in good.headers["set-cookie"]
     assert "HttpOnly" in good.headers["set-cookie"]
     assert client.post("/admin/nora-sso", data={"token": grant["token"]}, headers={"origin": "http://localhost:3100"}, follow_redirects=False).status_code == 401
     second = client.post(PREFIX+"/admin-grants", headers=headers()).json()
@@ -150,7 +156,7 @@ def test_revocation_closes_sso_sessions_but_preserves_normal_sessions(setup):
     client, engine = setup
     grant = client.post(PREFIX+"/admin-grants", headers=headers()).json()
     response = client.post("/admin/nora-sso", data={"token":grant["token"]}, headers={"origin":"http://localhost:3100"}, follow_redirects=False)
-    assert response.status_code == 303
+    assert response.status_code == 200
     with Session(engine) as db:
         stored = db.scalar(select(NoraGrant).where(NoraGrant.token_hash == hash_token(grant["token"])))
         session_hash = stored.session_token_hash
@@ -169,6 +175,8 @@ def test_additive_migration_preserves_existing_rows(setup):
     from alembic.operations import Operations
     from sqlalchemy import inspect, func
     _, engine = setup
+    from .nora_models import NoraIdentity, NoraOperation, NoraPresence
+    for model in [NoraOperation,NoraIdentity,NoraPresence]: model.__table__.drop(engine)
     # Rehearse only the new migration on this fixture's isolated database.
     NoraGrant.__table__.drop(engine)
     NoraConnection.__table__.drop(engine)
@@ -176,11 +184,18 @@ def test_additive_migration_preserves_existing_rows(setup):
     with engine.begin() as connection:
         with Operations.context(MigrationContext.configure(connection)):
             migration.upgrade()
+        connection.execute(NoraConnection.__table__.insert().values(id='b'*32,token_hash=hash_token(KEY),staff_id='a'*32,nora_origin='http://localhost:3100',scopes=['catalog','admin'],expires_at=now()+timedelta(days=1)))
+        connection.exec_driver_sql("INSERT INTO nora_sso_grants (id,created_at,token_hash,connection_id,expires_at,used) SELECT 'cccccccccccccccccccccccccccccccc',created_at,'legacy-grant',id,expires_at,false FROM nora_connections")
+        with Operations.context(MigrationContext.configure(connection)):
+            importlib.import_module('services.admin.migrations.versions.20261102_nora_workspace').upgrade()
     assert set(inspect(engine).get_table_names()) >= {"nora_connections", "nora_sso_grants", "finance_customers"}
     assert {c["name"] for c in inspect(engine).get_columns("nora_connections")} == set(NoraConnection.__table__.columns.keys())
     with Session(engine) as db:
         assert db.scalar(select(func.count()).select_from(Customer)) == 1
         assert db.scalar(select(func.count()).select_from(Staff)) == 1
+        assert db.get(NoraGrant,'c'*32).staff_id is None
+        assert db.get(NoraConnection,'b'*32).token_hash==hash_token(KEY)
+    assert {c['name'] for c in inspect(engine).get_columns('nora_sso_grants')}==set(NoraGrant.__table__.columns.keys())
 
 
 @pytest.mark.skipif(not os.getenv("NORA_CONNECTOR_TEST_DATABASE_URL"), reason="Requires the disposable PostgreSQL fixture for real row-lock concurrency")
@@ -203,7 +218,7 @@ def test_postgres_concurrent_redeem_and_revoke_never_leaves_a_session(setup):
                 return browser.post("/admin/nora/"+"b"*32+"/revoke", data={"csrf":"fixture-csrf"}, headers={"cookie":COOKIE+"=fixture-admin"}, follow_redirects=False).status_code
         with ThreadPoolExecutor(max_workers=2) as pool:
             redeem_result, revoke_result = pool.submit(redeem), pool.submit(revoke)
-            assert redeem_result.result() in {303,401}
+            assert redeem_result.result() in {200,401}
             assert revoke_result.result() == 303
         with Session(engine) as db:
             grants = select(NoraGrant.session_token_hash).where(NoraGrant.connection_id == "b"*32, NoraGrant.session_token_hash.is_not(None))

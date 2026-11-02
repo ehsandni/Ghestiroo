@@ -1,3 +1,6 @@
+document.querySelectorAll('[data-confirm-nora]').forEach(form => form.addEventListener('submit', event => {
+  if (!window.confirm(form.dataset.confirmNora)) event.preventDefault();
+}));
 document.querySelector('[data-copy-nora]')?.addEventListener('click', async () => {
   const field = document.getElementById('nora-bundle');
   const status = document.getElementById('nora-copy-status');

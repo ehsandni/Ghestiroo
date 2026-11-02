@@ -12,13 +12,16 @@ from .catalog import PERMISSIONS
 passwords = PasswordHasher(time_cost=2, memory_cost=19456, parallelism=1)
 DUMMY_HASH = passwords.hash(secrets.token_urlsafe(32))
 COOKIE = "ghestiroo_admin"
+SESSION_SECONDS = 60 * 60
 
 def hash_token(token): return hashlib.sha256(token.encode()).hexdigest()
 
 def current_staff(request, db):
     token = request.cookies.get(COOKIE, "")
     if not token: return None
-    login = db.scalar(select(LoginSession).where(LoginSession.token_hash == hash_token(token), LoginSession.expires_at > now()))
+    stamp = now()
+    login = db.scalar(select(LoginSession).where(LoginSession.token_hash == hash_token(token),
+        LoginSession.expires_at > stamp, LoginSession.created_at > stamp-timedelta(seconds=SESSION_SECONDS)))
     user = db.get(Staff, login.staff_id) if login else None
     if not user or not user.active: return None
     request.state.login = login

@@ -2,18 +2,17 @@
 {% block styles %}<link rel="stylesheet" href="/admin/static/nora-connection.css"><script src="/admin/static/nora-connection.js" defer></script>{% endblock %}
 {% block content %}
 <section class="panel nora-panel"><h1>اتصال به نورا</h1>
-<p>اتصال با حساب و نقش واقعی کارمند انجام می‌شود. دسترسی هر بخش جداست. کلید ۹۰ روز اعتبار دارد؛ برای تمدید، اتصال تازه بسازید و قبلی را لغو کنید.</p>
+<p>اتصال با حساب و نقش واقعی کارمند انجام می‌شود. دسترسی هر بخش جداست. هر کلید ۹۰ روز اعتبار دارد؛ نورای سازگار پیش از انقضا آن را خودکار و امن تعویض می‌کند. لغو اتصال، دسترسی و تمدید آن را قطع می‌کند.</p>
 <p>آدرس سایت: <bdi>{{ website_url or 'هنوز روی سرور تنظیم نشده است' }}</bdi></p>
 {% if website_url %}<p>آدرس API اتصال: <bdi>{{ website_url.rstrip('/') }}/admin/integration/nora/v1</bdi></p>{% endif %}
 {% if bundle %}<div class="notice" role="status">کلید فقط همین بار نمایش داده می‌شود. این بسته را در بخش یکپارچه‌سازی نورا وارد کنید و از اشتراک عمومی آن خودداری کنید.</div>
 <label for="nora-bundle">بسته اتصال مخصوص نورا</label><textarea id="nora-bundle" rows="14" readonly dir="ltr" spellcheck="false">{{ bundle }}</textarea><button class="button" type="button" data-copy-nora>کپی بسته اتصال</button><p id="nora-copy-status" role="status"></p>{% endif %}
 <form class="form-grid spaced" method="post" action="/admin/nora/create">{{ token() }}
 <label>نشانی پنل نورا (فقط مبدأ، مانند https://nora.example.com)<input type="url" name="nora_origin" required placeholder="https://nora.example.com" dir="ltr"></label>
-<label>کارمند مسئول اتصال<select name="staff_id" required>{% for item in staff if item.active %}<option value="{{ item.id }}">{{ item.name }} — {{ ROLES[item.role] }}</option>{% endfor %}</select></label>
-<fieldset class="nora-scopes"><legend>دسترسی‌های مجاز</legend>{% for key,info in scopes.items() %}<label><input type="checkbox" name="scopes" value="{{ key }}"> {{ info[0] }}</label>{% endfor %}</fieldset>
-<p>ورود به پنل، تمام مجوزهای نقش کارمند انتخاب‌شده را دارد؛ برای دسترسی محدود، کارمند با نقش مناسب انتخاب کنید.</p>
+<p>مسئول هر ورود، همان کاربر واردشده در نوراست. حساب شخصی او خودکار متصل می‌شود؛ رمز جداگانه لازم نیست. دسترسی سایت برای کاربران مجاز نورا به‌صورت پیش‌فرض کامل است.</p>
+<fieldset class="nora-scopes"><legend>دسترسی‌های مجاز</legend>{% for key,info in scopes.items() %}<label><input type="checkbox" name="scopes" value="{{ key }}" checked> {{ info[0] }}</label>{% endfor %}</fieldset>
 <button class="button primary" type="submit">تولید بسته اتصال</button></form></section>
 <section class="panel nora-panel"><h2>اتصال‌های صادرشده</h2><div class="nora-table"><table><thead><tr><th>شناسه اتصال</th><th>کارمند</th><th>انقضا</th><th>وضعیت</th><th>اقدام</th></tr></thead><tbody>
-{% for item in connections %}<tr><td><code>{{ item.id }}</code></td><td>{{ (staff|selectattr('id','equalto',item.staff_id)|first).name|default('غیرفعال') }}</td><td>{{ item.expires_at.strftime('%Y-%m-%d') }}</td><td>{{ ('فعال' if item.expires_at.timestamp() > current_time else 'منقضی') if item.active else 'لغوشده' }}</td><td>{% if item.active %}<form method="post" action="/admin/nora/{{ item.id }}/revoke">{{ token() }}<button class="button" type="submit">لغو اتصال</button></form>{% endif %}</td></tr>{% else %}<tr><td colspan="5">هنوز اتصالی ساخته نشده است.</td></tr>{% endfor %}
+{% for item in connections %}<tr><td><code>{{ item.id }}</code></td><td>کاربر واردشده در نورا</td><td>{{ item.expires_at.strftime('%Y-%m-%d') }}</td><td>{{ ('فعال' if item.expires_at.timestamp() > current_time else 'منقضی') if item.active else 'لغوشده' }}</td><td>{% if item.active %}<form method="post" action="/admin/nora/{{ item.id }}/revoke" data-confirm-nora="قطع اتصال، نشست‌های صادرشده را هم قطع می‌کند. ادامه می‌دهید؟">{{ token() }}<button class="button" type="submit">قطع اتصال</button></form>{% endif %}<form method="post" action="/admin/nora/{{ item.id }}/delete" data-confirm-nora="اتصال و بلیت‌های ورود آن پاک می‌شوند و برای اتصال دوباره بسته تازه لازم است. اطلاعات سایت حذف نمی‌شوند. ادامه می‌دهید؟">{{ token() }}<button class="button" type="submit">حذف اتصال</button></form></td></tr>{% else %}<tr><td colspan="5">هنوز اتصالی ساخته نشده است.</td></tr>{% endfor %}
 </tbody></table></div></section>
 {% endblock %}
