@@ -24,7 +24,7 @@
 .airlineHeading > strong { font-size: 14px; font-weight: 700; }
 .classBadge { color: #51677b; background: #eaf0f6; border-radius: 5px; padding: 3px 9px; font-size: 11px; }
 .legs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
-.leg { position: relative; display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 16px; border: 1px solid #dce4ee; border-radius: 12px; background: white; box-shadow: 0 2px 4px #233c5010; }
+.leg { position: relative; display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 16px; border: 1px solid #dce4ee; border-radius: 12px; background: linear-gradient(165deg,#fff 65%,#f8fafd); border-bottom-color: #cbd7e4; box-shadow: 0 1px 1px #233c5008,0 5px 10px #233c5012,inset 0 1px 0 #fff; }
 .legHeading { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
 .legBadge { display: inline-flex; align-items: center; gap: 7px; padding: 3px 10px; border-radius: 5px; color: #264e70; background: #edf3f8; font-size: 13px; font-weight: 700; line-height: 1.8; white-space: nowrap; }
 .legBadge svg { width: 17px; height: 17px; transform: rotate(-90deg); }
