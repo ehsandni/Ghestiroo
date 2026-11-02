@@ -1,5 +1,74 @@
-.ticket{--ink:#102c50;--blue:#0879c0;--muted:#63748b;margin-top:24px;padding:22px;color:var(--ink);background:linear-gradient(135deg,#f0f5fe 0%,#f9fbff 52%,#edf3fd 100%);border:1px solid #fff;border-radius:30px;box-shadow:0 12px 24px #3159871c,inset 0 0 0 1px #e1eafb;min-width:0}
-.ticket svg{width:24px;height:24px;flex-shrink:0}.heading{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-bottom:18px;border-bottom:1px solid #dce7f5}.title{display:flex;align-items:center;gap:14px;min-width:0}.titleIcon{display:grid;place-items:center;width:58px;height:58px;flex-shrink:0;border-radius:17px;background:linear-gradient(135deg,#10cee4,#0089be 58%,#046c9d);color:#fff;box-shadow:0 6px 10px #006aa92b,inset 0 1px 2px #ffffffad}.titleIcon svg{width:31px;height:31px;fill:currentColor;stroke-width:1}.title h3{font-size:27px;font-weight:800;line-height:1.6;margin:0;letter-spacing:-.5px}.title p{font-size:14px;font-weight:600;line-height:1.9;color:var(--muted);margin:2px 0 0}.duration{display:flex;align-items:center;gap:10px;flex-shrink:0;padding:12px 18px;border:1px solid #d2e4fb;border-radius:32px;background:linear-gradient(#f9fcff,#e5effe);box-shadow:0 4px 7px #416e9f25,inset 0 1px #fff;font-size:14px;white-space:nowrap;font-weight:650}.duration svg{color:#09598f;width:27px;height:27px}.airlineHeading{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:16px 4px}.airlineHeading>strong{font-size:19px;font-weight:800}.classBadge{color:#11617e;background:#d6f6fa;border:1px solid #c2edf4;padding:5px 14px;border-radius:22px;font-size:12px;font-weight:650}.legs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.leg{background:linear-gradient(145deg,#fff,#f5f8fe);border:1px solid #e0eafb;border-radius:24px;padding:14px;min-width:0;box-shadow:0 7px 11px #2f578b26,inset 0 1px 0 #fff;display:flex;flex-direction:column;gap:12px}.legHeading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px}.legBadge{display:inline-flex;align-items:center;gap:9px;border:1px solid #c6eef5;border-radius:25px;padding:5px 18px;background:linear-gradient(#e1fbfd,#bfeff5);font-size:17px;font-weight:800;line-height:1.6;white-space:nowrap}.legBadge svg{width:23px;height:23px;color:#0a679c;transform:rotate(-90deg)}.leg[data-return=true] .legBadge{background:linear-gradient(#edf5ff,#dceaff);border-color:#cfe3ff}.leg[data-return=true] .legBadge svg{transform:rotate(90deg)}.legHeading>small{font-size:10px;color:var(--muted);line-height:1.8;text-align:end;overflow-wrap:anywhere}.route{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,1.1fr) minmax(0,1fr);align-items:center;gap:6px;flex:1;padding:0 3px}.place{display:flex;align-items:center;flex-direction:column;text-align:center;gap:4px;min-width:0}.place small{color:var(--muted);font-size:12px;font-weight:650}.place strong{font-size:21px;font-weight:800;line-height:1.8;overflow-wrap:anywhere}.place bdi{font-size:11px;color:#526b8c;letter-spacing:1px}.carrier{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;min-width:0}.carrier>strong{font-size:11px;font-weight:750;line-height:1.7;overflow-wrap:anywhere}.logo{width:90px;max-width:100%;border-radius:16px;background:#eaf0f9;padding:7px}.logo>div{height:57px!important;width:100%;background:transparent!important}.logo img{object-fit:contain!important}.logoPlaceholder{display:grid;place-items:center;width:68px;height:57px;color:#1479ac;border:1px solid #dbe9f6;border-radius:16px;background:#eaf2fc}.logoPlaceholder svg{width:29px;height:29px}.track{grid-column:1/-1;position:relative;display:flex;align-items:center;justify-content:center;width:57%;height:28px;margin:2px auto 0;direction:ltr}.track:before{content:"";position:absolute;inset-inline:0;border-top:2px dashed #2195d1;top:50%}.track i{position:absolute;width:7px;height:7px;border-radius:50%;background:#0879c0;top:calc(50% - 3px)}.track i:first-child{left:0}.track i:last-child{right:0}.track>span{position:relative;display:flex;background:#f7faff;padding:0 7px;color:#0879c0}.track svg{width:24px;height:24px;transform:rotate(-90deg);fill:currentColor;stroke-width:1}.leg[data-return=true] .track svg{transform:rotate(90deg)}.schedule{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:0;padding:10px 5px;border:1px solid #d7e7fc;border-radius:25px;background:linear-gradient(#f8fcff,#e5effe);box-shadow:0 3px 5px #335f9420,inset 0 1px #fff;min-height:48px}.schedule>span{display:flex;align-items:center;justify-content:center;gap:7px;padding:0 6px;min-width:0;font-size:12px;font-weight:750;line-height:1.8;text-align:center}.schedule>span+span{border-inline-start:1px solid #b8cee9}.schedule svg{color:#0879c0;width:21px;height:21px}.schedule b{font-weight:750}.schedule bdi{white-space:normal;overflow-wrap:anywhere}.luggage{font-size:12px;margin:16px 5px 0;color:#526882}
-@media(max-width:1100px){.ticket{padding:18px}.title h3{font-size:23px}.titleIcon{width:50px;height:50px}.duration{padding:10px 14px;font-size:12px}.legs{gap:12px}.leg{padding:11px}.place strong{font-size:18px}.schedule>span{font-size:11px;gap:5px}.schedule svg{width:18px;height:18px}}
-@media(max-width:760px){.heading{gap:14px;flex-wrap:wrap}.title{gap:12px}.duration{margin-inline-start:auto}.ticket{border-radius:24px;padding:16px}.title p{font-size:12px}.legs{grid-template-columns:1fr}.leg{padding:14px;border-radius:21px}.place strong{font-size:21px}.schedule>span{font-size:12px}.airlineHeading>strong{font-size:17px}.schedule{min-height:48px}.logo>div{height:57px!important}}
-@media(max-width:380px){.ticket{padding:11px}.title h3{font-size:21px}.titleIcon{width:44px;height:44px;border-radius:13px}.leg{padding:10px}.place strong{font-size:18px}.schedule>span{font-size:11px;gap:4px}.schedule svg{width:18px;height:18px}.duration{padding:8px 12px}}
+.ticket {
+  --ink: #172d46;
+  --accent: #426d92;
+  --muted: #6b7b8c;
+  margin-top: 24px;
+  padding: 22px;
+  color: var(--ink);
+  background: #f7f9fc;
+  border: 1px solid #dce4ed;
+  border-radius: 18px;
+  min-width: 0;
+}
+.ticket svg { width: 22px; height: 22px; flex-shrink: 0; }
+.heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-bottom: 18px; border-bottom: 1px solid #dfe6ee; }
+.title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.titleIcon { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 10px; background: #183750; color: white; }
+.titleIcon svg { width: 25px; height: 25px; fill: currentColor; stroke-width: 1; transform: rotate(-25deg); }
+.title h3 { font-size: 23px; font-weight: 750; line-height: 1.6; margin: 0; }
+.title p { font-size: 12px; line-height: 1.9; color: var(--muted); margin: 3px 0 0; }
+.duration { display: flex; align-items: center; gap: 9px; flex-shrink: 0; padding: 7px 0 7px 16px; border-inline-end: 1px solid #d6e0ea; font-size: 12px; white-space: nowrap; color: #52667b; }
+.duration b { color: var(--ink); font-weight: 750; }
+.duration svg { color: var(--accent); width: 22px; height: 22px; }
+.airlineHeading { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 17px 0 13px; }
+.airlineHeading > strong { font-size: 14px; font-weight: 700; }
+.classBadge { color: #51677b; background: #eaf0f6; border-radius: 5px; padding: 3px 9px; font-size: 11px; }
+.legs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+.leg { position: relative; display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 16px; border: 1px solid #dce4ee; border-radius: 12px; background: white; box-shadow: 0 2px 4px #233c5010; }
+.legHeading { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
+.legBadge { display: inline-flex; align-items: center; gap: 7px; padding: 3px 10px; border-radius: 5px; color: #264e70; background: #edf3f8; font-size: 13px; font-weight: 700; line-height: 1.8; white-space: nowrap; }
+.legBadge svg { width: 17px; height: 17px; transform: rotate(-90deg); }
+.leg[data-return=true] .legBadge { background: #f0f2f5; color: #546477; }
+.leg[data-return=true] .legBadge svg { transform: rotate(90deg); }
+.legHeading > small { font-size: 10px; line-height: 1.8; color: var(--muted); text-align: end; overflow-wrap: anywhere; }
+.route { display: grid; grid-template-columns: minmax(0,1fr) minmax(76px,1.1fr) minmax(0,1fr); gap: 6px; align-items: center; flex: 1; }
+.place { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; min-width: 0; }
+.place small { color: var(--muted); font-size: 11px; }
+.place strong { font-size: 21px; font-weight: 750; line-height: 1.8; overflow-wrap: anywhere; }
+.place bdi { color: #72859a; font-size: 10px; letter-spacing: 1px; }
+.carrier { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; text-align: center; min-width: 0; }
+.carrier > strong { font-size: 10px; font-weight: 650; line-height: 1.7; overflow-wrap: anywhere; color: #52677c; }
+.logo { width: 84px; max-width: 100%; padding: 4px; }
+.logo > div { width: 100%; height: 51px!important; background: transparent!important; }
+.logo img { object-fit: contain!important; }
+.logoPlaceholder { display: grid; place-items: center; width: 56px; height: 51px; color: #68839b; }
+.logoPlaceholder svg { width: 27px; height: 27px; }
+.track { grid-column: 1/-1; position: relative; display: flex; align-items: center; justify-content: center; width: 57%; height: 24px; margin: 4px auto 0; direction: ltr; }
+.track:before { content: ""; position: absolute; inset-inline: 0; top: 50%; border-top: 1px dashed #9bb0c4; }
+.track i { position: absolute; top: calc(50% - 2px); width: 5px; height: 5px; border-radius: 50%; background: #6687a5; }
+.track i:first-child { left: 0; }.track i:last-child { right: 0; }
+.track > span { position: relative; display: flex; padding: 0 8px; background: white; color: #426d92; }
+.track svg { width: 20px; height: 20px; transform: rotate(-90deg); fill: currentColor; stroke-width: 1; }
+.leg[data-return=true] .track svg { transform: rotate(90deg); }
+.schedule { display: grid; grid-template-columns: 1fr 1fr; align-items: center; min-height: 40px; padding: 12px 0 0; border-top: 1px dashed #dce4ed; }
+.schedule > span { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; padding: 0 5px; font-size: 12px; font-weight: 600; line-height: 1.8; text-align: center; }
+.schedule > span + span { border-inline-start: 1px solid #e1e7ee; color: #5c6e80; }
+.schedule svg { color: #5e7e9b; width: 17px; height: 17px; }
+.schedule b { font-weight: 650; }.schedule bdi { white-space: normal; overflow-wrap: anywhere; }
+.luggage { color: var(--muted); font-size: 12px; margin: 14px 0 0; }
+@media(max-width:1100px) {
+  .ticket { padding: 18px; }.title h3 { font-size: 21px; }.legs { gap: 12px; }.leg { padding: 12px; }
+  .place strong { font-size: 18px; }.schedule > span { font-size: 11px; gap: 5px; }
+}
+@media(max-width:760px) {
+  .heading { flex-wrap: wrap; gap: 12px; padding-bottom: 15px; }.title { gap: 10px; }
+  .duration { margin-inline-start: auto; padding: 0; border: 0; }.duration svg { width: 19px; height: 19px; }
+  .ticket { padding: 15px; border-radius: 14px; }.title p { font-size: 11px; }
+  .legs { grid-template-columns: 1fr; }.leg { padding: 15px; }.place strong { font-size: 21px; }
+  .schedule > span { font-size: 12px; }.airlineHeading { margin-top: 14px; }
+}
+@media(max-width:380px) {
+  .ticket { padding: 11px; }.title h3 { font-size: 20px; }.titleIcon { width: 38px; height: 38px; border-radius: 8px; }
+  .titleIcon svg { width: 22px; height: 22px; }.leg { padding: 11px; }.place strong { font-size: 18px; }
+  .schedule > span { font-size: 11px; gap: 5px; }.schedule svg { width: 16px; height: 16px; }
+}
