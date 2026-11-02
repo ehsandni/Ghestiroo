@@ -6,7 +6,7 @@ import json
 import os
 import secrets
 from contextlib import asynccontextmanager, suppress
-from datetime import date, timedelta
+from datetime import date, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 from urllib.parse import quote
@@ -22,7 +22,7 @@ from .db import ROOT, Base, engine, SessionLocal, session
 from .models import *
 from .catalog import CATALOG, ROLES, PERMISSIONS, STATES, SCOPED_KINDS, SCOPES, TRANSPORTS, defaults, field_active, field_required, scope_label
 from .catalog_service import save_record, integer, digits, safe_link
-from .security import require, current_staff, form_data, authenticate, passwords, hash_token, COOKIE, bridge_customer
+from .security import require, current_staff, form_data, authenticate, passwords, hash_token, COOKIE, SESSION_SECONDS, bridge_customer
 from .storage import save_upload, UPLOADS
 from .public_media import published_image, image_response
 from .spreadsheets import read_sheets
@@ -89,7 +89,13 @@ app.add_middleware(SecurityHeaders)
 
 def render(request,db,name,**ctx):
     user=ctx.pop("user",None) or current_staff(request,db)
-    return templates.TemplateResponse(request=request,name=name,context=dict(user=user,csrf=getattr(getattr(request.state,"login",None),"csrf",""),active=ctx.pop("active",""),notice=request.query_params.get("notice",""),**ctx))
+    login=getattr(request.state,"login",None)
+    remaining=None
+    if user and login:
+        def aware(value): return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
+        deadline=min(aware(login.expires_at),aware(login.created_at)+timedelta(seconds=SESSION_SECONDS))
+        remaining=max(0,int((deadline-now()).total_seconds()*1000))
+    return templates.TemplateResponse(request=request,name=name,context=dict(user=user,session_remaining_ms=remaining,csrf=getattr(login,"csrf",""),active=ctx.pop("active",""),notice=request.query_params.get("notice",""),**ctx))
 
 def redirect(path,notice=""):
     return RedirectResponse(path+("&" if "?" in path else "?")+"notice="+quote(notice) if notice else path,status_code=303)
@@ -100,7 +106,9 @@ register_nora(app, render)
 @app.exception_handler(HTTPException)
 async def http_error(request,exc):
     if exc.status_code==401 and request.url.path.startswith("/admin") and not request.url.path.startswith("/admin/integration/nora/v1/"):
-        return redirect("/admin/login")
+        response=redirect("/admin/login")
+        response.delete_cookie(COOKIE,path="/admin")
+        return response
     if request.url.path.startswith("/internal") or "application/json" in request.headers.get("accept",""):
         return JSONResponse({"detail":str(exc.detail), "errors":getattr(exc,"catalog_errors",[])},exc.status_code)
     with SessionLocal() as db:
@@ -140,10 +148,11 @@ async def login(request:Request,db=Depends(session,scope="function")):
         response=render(request,db,"login.html",title="ورود به پنل مدیریت",login_csrf=data.get("csrf"),error="نام کاربری یا رمز عبور صحیح نیست.")
         response.status_code=400; return response
     token=secrets.token_urlsafe(48)
-    db.add(LoginSession(token_hash=hash_token(token),staff_id=user.id,csrf=secrets.token_urlsafe(32),expires_at=now()+timedelta(hours=8)))
+    stamp=now()
+    db.add(LoginSession(token_hash=hash_token(token),staff_id=user.id,csrf=secrets.token_urlsafe(32),created_at=stamp,expires_at=stamp+timedelta(seconds=SESSION_SECONDS)))
     audit(db,user.username,"session.login",user.id)
     response=redirect("/admin")
-    response.set_cookie(COOKIE,token,httponly=True,samesite="strict",secure=os.getenv("ADMIN_SECURE_COOKIES")=="true",max_age=28800,path="/admin")
+    response.set_cookie(COOKIE,token,httponly=True,samesite="strict",secure=os.getenv("ADMIN_SECURE_COOKIES")=="true",max_age=SESSION_SECONDS,path="/admin")
     return response
 
 @app.post("/admin/logout")

@@ -1,3 +1,22 @@
+// Server enforces the same absolute deadline; navigation never renews the session.
+(()=>{
+ const session=document.getElementById('admin-session');
+ if(!session)return;
+ const remaining=Number(session.dataset.remainingMs);
+ if(!Number.isFinite(remaining))return;
+ const deadline=Date.now()+remaining, started=performance.now();
+ let timer;
+ function check(){
+  clearTimeout(timer);
+  const left=Math.min(deadline-Date.now(),remaining-(performance.now()-started));
+  if(left<=0){window.location.replace('/admin/login');return;}
+  timer=setTimeout(check,left);
+ }
+ window.addEventListener('pageshow',check);
+ window.addEventListener('focus',check);
+ document.addEventListener('visibilitychange',check);
+ check();
+})();
 document.querySelectorAll('[data-today]').forEach(el=>el.textContent=new Intl.DateTimeFormat('fa-IR',{dateStyle:'long'}).format(new Date()));
 function formatAdminDates(root=document){
  root.querySelectorAll('[data-date]').forEach(el=>{const date=new Date(el.dataset.date||el.textContent.trim());if(!isNaN(date))el.textContent=new Intl.DateTimeFormat('fa-IR',{dateStyle:'medium',timeZone:'Asia/Tehran'}).format(date)});

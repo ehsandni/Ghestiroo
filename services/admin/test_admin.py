@@ -30,6 +30,47 @@ from .security import passwords
 from .catalog import CATALOG
 
 
+def test_admin_login_has_fixed_one_hour_cookie_and_deadline(client):
+    from .models import LoginSession
+    from .security import COOKIE, hash_token
+    with TestClient(app, follow_redirects=False) as browser:
+        page=browser.get('/admin/login')
+        response=browser.post('/admin/login',data={'csrf':csrf(page),'username':'testowner','password':os.environ['ADMIN_BOOTSTRAP_PASSWORD']})
+        assert response.status_code == 303
+        assert 'Max-Age=3600' in response.headers['set-cookie']
+        with SessionLocal() as db:
+            login=db.scalar(select(LoginSession).where(LoginSession.token_hash==hash_token(browser.cookies.get(COOKIE))))
+            assert (login.expires_at-login.created_at).total_seconds() == 3600
+            deadline=login.expires_at
+        dashboard=browser.get('/admin')
+        assert 'id="admin-session" data-remaining-ms="' in dashboard.text
+        with SessionLocal() as db:
+            assert db.get(LoginSession,login.id).expires_at == deadline
+
+
+@pytest.mark.parametrize('elapsed,allowed',[(3599,True),(3600,False),(3601,False)])
+def test_admin_session_one_hour_boundary_including_legacy_sessions(client,monkeypatch,elapsed,allowed):
+    from . import security
+    from .models import LoginSession, now
+    from datetime import timedelta
+    stamp=now()
+    token=uuid4().hex
+    with SessionLocal.begin() as db:
+        owner=db.scalar(select(Staff).where(Staff.username=='testowner'))
+        db.add(LoginSession(staff_id=owner.id,token_hash=security.hash_token(token),csrf='test',
+                            created_at=stamp,expires_at=stamp+timedelta(hours=8)))
+    monkeypatch.setattr(security,'now',lambda:stamp+timedelta(seconds=elapsed))
+    browser=TestClient(app,follow_redirects=False)
+    browser.cookies.set(security.COOKIE,token)
+    response=browser.get('/admin')
+    assert response.status_code == (200 if allowed else 303)
+    if not allowed:
+        assert response.headers['location']=='/admin/login'
+        assert 'Max-Age=0' in response.headers['set-cookie']
+        assert browser.get('/admin/login').status_code==200
+    browser.close()
+
+
 def test_owner_provisioning_replaces_login_and_preserves_audit(client):
     from .manage_owner import configure_owner
     from .models import Activity, LoginSession, now
