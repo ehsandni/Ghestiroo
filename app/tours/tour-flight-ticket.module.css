@@ -28,7 +28,6 @@
 .legHeading { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
 .legBadge { display: inline-flex; align-items: center; gap: 7px; padding: 3px 10px; border-radius: 5px; color: #264e70; background: #edf3f8; font-size: 13px; font-weight: 700; line-height: 1.8; white-space: nowrap; }
 .legBadge svg { width: 17px; height: 17px; transform: rotate(-90deg); }
-.leg[data-return=true] .legBadge { background: #f0f2f5; color: #546477; }
 .leg[data-return=true] .legBadge svg { transform: rotate(90deg); }
 .legHeading > small { font-size: 10px; line-height: 1.8; color: var(--muted); text-align: end; overflow-wrap: anywhere; }
 .route { display: grid; grid-template-columns: minmax(0,1fr) minmax(76px,1.1fr) minmax(0,1fr); gap: 6px; align-items: center; flex: 1; }
