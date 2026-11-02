@@ -13,8 +13,8 @@ from .nora_models import NoraPresence
 SITE_MAP=json.loads((Path(__file__).parent/'assets/nora-site-map.json').read_text(encoding='utf-8'))
 NODES=[{k:v for k,v in node.items() if k!='paths'} for node in SITE_MAP['nodes']]
 SECTIONS={node['id'] for node in NODES}
-# Old cached trackers may briefly report the former, nonexistent cart bucket.
-LEGACY_SECTIONS={'cart':'other'}
+# Cached old trackers cannot distinguish these old combined page families.
+LEGACY_SECTIONS={'cart':'other','trains':'other','account':'other','checkout':'other'}
 
 def register_presence(app,authenticate):
     async def payload(request:Request):
@@ -24,8 +24,10 @@ def register_presence(app,authenticate):
             raw.extend(part)
         try:
             data=json.loads(raw)
-            if set(data)!={'browser','section'} or not re.fullmatch(r'[a-f0-9]{64}',data['browser']) or data['section'] not in SECTIONS|LEGACY_SECTIONS.keys(): raise ValueError()
-            data['section']=LEGACY_SECTIONS.get(data['section'],data['section'])
+            if set(data) not in [{'browser','section'},{'browser','section','mapVersion'}] or not re.fullmatch(r'[a-f0-9]{64}',data['browser']) or data['section'] not in SECTIONS|LEGACY_SECTIONS.keys(): raise ValueError()
+            if 'mapVersion' in data and data['mapVersion']!=SITE_MAP['heartbeatVersion']: raise ValueError()
+            if 'mapVersion' not in data: data['section']=LEGACY_SECTIONS.get(data['section'],data['section'])
+            if data['section'] not in SECTIONS: raise ValueError()
         except (ValueError,TypeError,KeyError): raise HTTPException(422)
         return data
 

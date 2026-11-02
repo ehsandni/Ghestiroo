@@ -1,5 +1,6 @@
 {
   "mapKind": "SITE_NAVIGATION",
+  "heartbeatVersion": 2,
   "groups": [
     {"id":"explore","title":"انتخاب سفر"},
     {"id":"booking","title":"رزرو و پیگیری"},
