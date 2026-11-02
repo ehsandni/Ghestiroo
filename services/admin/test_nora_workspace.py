@@ -91,7 +91,7 @@ def test_source_owned_map_separates_services_and_preserves_legacy_totals(setup,m
     monkeypatch.setenv('NORA_PRESENCE_ENABLED','true')
     monkeypatch.setenv('ADMIN_ALLOWED_ORIGINS','http://localhost:3030')
     for browser,section in [('a','trains'),('b','buses'),('c','visas'),('d','destinations'),('e','cart')]:
-        assert client.post('/admin/integration/presence/heartbeat',headers={'origin':'http://localhost:3030'},json={'browser':browser*64,'section':section}).status_code==200
+        assert client.post('/admin/integration/presence/heartbeat',headers={'origin':'http://localhost:3030'},json={'browser':browser*64,'section':section,**({'mapVersion':2} if section!='cart' else {})}).status_code==200
     with Session(engine) as db:
         db.add(NoraPresence(browser_hash='f'*64,section='old-unknown-bucket',seen_at=now()));db.commit()
     snapshot=client.get(PREFIX+'/presence',headers=headers()).json()
@@ -104,6 +104,19 @@ def test_source_owned_map_separates_services_and_preserves_legacy_totals(setup,m
         assert any(e['from']=='home' and e['to']==key for e in snapshot['edges'])
         assert any(e['from']==key and e['to']=='home' for e in snapshot['edges'])
     assert all('paths' not in n for n in nodes.values())
+
+
+def test_cached_old_tracker_does_not_mislabel_buses_as_trains(setup,monkeypatch):
+    client,_=setup
+    monkeypatch.setenv('NORA_PRESENCE_ENABLED','true');monkeypatch.setenv('ADMIN_ALLOWED_ORIGINS','http://localhost:3030')
+    endpoint='/admin/integration/presence/heartbeat';origin={'origin':'http://localhost:3030'}
+    assert client.post(endpoint,headers=origin,json={'browser':'a'*64,'section':'trains'}).status_code==200
+    snapshot=client.get(PREFIX+'/presence',headers=headers()).json();nodes={n['id']:n['count'] for n in snapshot['nodes']}
+    assert nodes['trains']==0 and nodes['other']==1 and snapshot['total']==1
+    assert client.post(endpoint,headers=origin,json={'browser':'a'*64,'section':'buses','mapVersion':2}).status_code==200
+    nodes={n['id']:n['count'] for n in client.get(PREFIX+'/presence',headers=headers()).json()['nodes']}
+    assert nodes['buses']==1 and nodes['other']==0
+    assert client.post(endpoint,headers=origin,json={'browser':'a'*64,'section':'buses','mapVersion':99}).status_code==422
 
 
 def test_advanced_hotel_template_and_large_nested_money_are_lossless(setup):
