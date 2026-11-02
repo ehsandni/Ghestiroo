@@ -1,7 +1,19 @@
-import { describe, it, expect } from "vitest";
-import { presenceSection } from "@/lib/site-presence";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { presenceSection, presenceNavigationId } from "@/lib/site-presence";
 import map from "@/services/admin/assets/nora-site-map.json";
 import { readdirSync } from "node:fs";
+
+afterEach(() => vi.unstubAllGlobals());
+describe("nonessential browser analytics", () => {
+  it("works on LAN HTTP without randomUUID", () => {
+    vi.stubGlobal("crypto", { getRandomValues: (bytes: Uint8Array) => bytes.fill(42) });
+    expect(presenceNavigationId()).toBe("2a".repeat(16));
+  });
+  it("opts out rather than breaking the purchase page when crypto is blocked", () => {
+    vi.stubGlobal("crypto", { getRandomValues: () => {throw Error("blocked");} });
+    expect(presenceNavigationId()).toBeNull();
+  });
+});
 
 describe("the actual public site map", () => {
   it("covers every actual main page family without exploding detail pages into separate nodes", () => {
