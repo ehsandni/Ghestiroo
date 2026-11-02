@@ -5,6 +5,7 @@ import { type DatedConfiguration, type Party } from "@/lib/dated-tour";
 import { media, persianDate } from "./tour-model";
 import { TourPhoto } from "./tour-interactions";
 import { TourHotelDialog } from "./tour-hotel-dialog";
+import { TourFlightTicket } from "./tour-flight-ticket";
 import { TourPartySelector } from "./tour-party-selector";
 import s from "./dated-tour.module.css";
 
@@ -18,7 +19,7 @@ export function DatedTourOptions({configuration:c,departure,hotel,party,onParty,
   const [search,setSearch]=useState(""),[stars,setStars]=useState(""),[board,setBoard]=useState(""),[region,setRegion]=useState("");
   const [details,setDetails]=useState<Hotel|null>(null);
   const trigger=useRef<HTMLButtonElement|null>(null);
-  const selected=c.departures.find(d=>d.id===departure),flight=selected?.transport;
+  const selected=c.departures.find(d=>d.id===departure);
   const available=c.hotels.filter(h=>h.departure_id===departure);
   const members=(h:Hotel)=>h.stays||[h];
   const filtered=available.filter(h=>(!search||`${h.title} ${h.room}`.toLocaleLowerCase().includes(search.toLocaleLowerCase().trim()))&&(!stars||members(h).some(s=>String(s.stars)===stars))&&(!board||members(h).some(s=>s.board===board))&&(!region||members(h).some(s=>s.location===region)));
@@ -33,16 +34,7 @@ export function DatedTourOptions({configuration:c,departure,hotel,party,onParty,
         <strong>{persianDate(d.date)}</strong><span>تا {persianDate(d.return_date)}</span>
       </label>;})}</div>
       {!c.departures.length&&<p className={s.empty}>در حال حاضر تاریخ آینده‌ای برای این تور اعلام نشده است.</p>}
-      {selected&&<div className={s.flight} aria-label="رفت‌وبرگشت ثابت نوبت">
-        <header><div><small>رفت‌وبرگشت تعیین‌شده برای این نوبت</small><h3>{flight?.carrier||"برنامه رفت‌وبرگشت تور"}</h3></div><span className={s.fixed}>پروازِ همین نوبت</span></header>
-        <div className={s.legs}>{[false,true].map(back=><div className={s.leg} key={String(back)}>
-          <div className={s.legHeading}><strong>{back?"برگشت":"رفت"}</strong></div>
-          <div className={s.route}><div><small>مبدأ</small><b>{(back?flight?.destination:flight?.origin)||"در حال تکمیل"}</b><bdi>{(back?flight?.destination_airport:flight?.origin_airport)||""}</bdi></div><div className={s.routeCenter}><div className={s.carrier}>{(back?flight?.return_carrier_image:flight?.carrier_image)&&<div className={s.logo}><TourPhoto src={media((back?flight?.return_carrier_image:flight?.carrier_image)||"")} alt=""/></div>}<strong>{(back?flight?.return_carrier:flight?.carrier)||"اطلاعات شرکت در حال تکمیل"}</strong></div><span className={s.routeArrow} aria-hidden="true">←</span></div><div><small>مقصد</small><b>{(back?flight?.origin:flight?.destination)||"در حال تکمیل"}</b><bdi>{(back?flight?.origin_airport:flight?.destination_airport)||""}</bdi></div></div>
-          <footer><span>{persianDate(back?selected.return_date:selected.date)}</span><bdi>{(back?flight?.return_time:flight?.outbound_time)||"ساعت اعلام نشده"}{(back?flight?.return_arrival_time:flight?.outbound_arrival_time)&&` ← ${back?flight?.return_arrival_time:flight?.outbound_arrival_time}`}</bdi></footer>
-          {(back?flight?.return_number:flight?.outbound_number)&&<small>شماره سرویس: <bdi>{back?flight?.return_number:flight?.outbound_number}</bdi></small>}
-        </div>)}</div>
-        {(flight?.travel_class||!!flight?.luggage)&&<p className={s.flightFacts}>{flight?.travel_class&&<span>کلاس {flight.travel_class}</span>}{!!flight?.luggage&&<span>بار مجاز {flight.luggage.toLocaleString("fa-IR")} کیلوگرم</span>}</p>}
-      </div>}
+      {selected&&<TourFlightTicket departure={selected}/>}
     </section>
     <section className={s.section} aria-labelledby="dated-hotels-title">
       <header className={s.heading}><div><small>مرحله دوم · انتخاب اقامت</small><h2 id="dated-hotels-title">هتل‌ها و قیمت این نوبت</h2><p>{selected?`${persianDate(selected.date)} تا ${persianDate(selected.return_date)} · قیمت هر نفر برای تمام شب‌های تور، همراه هزینه پرواز همان گروه` : "ابتدا تاریخ سفر را انتخاب کن."}</p></div></header>

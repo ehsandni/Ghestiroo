@@ -1,0 +1,73 @@
+.ticket {
+  --ink: #172d46;
+  --accent: #426d92;
+  --muted: #6b7b8c;
+  margin-top: 24px;
+  padding: 22px;
+  color: var(--ink);
+  background: #f7f9fc;
+  border: 1px solid #dce4ed;
+  border-radius: 18px;
+  min-width: 0;
+}
+.ticket svg { width: 22px; height: 22px; flex-shrink: 0; }
+.heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-bottom: 18px; border-bottom: 1px solid #dfe6ee; }
+.title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.titleIcon { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 10px; background: #183750; color: white; }
+.titleIcon svg { width: 25px; height: 25px; fill: currentColor; stroke-width: 1; transform: rotate(-25deg); }
+.title h3 { font-size: 23px; font-weight: 750; line-height: 1.6; margin: 0; }
+.title p { font-size: 12px; line-height: 1.9; color: var(--muted); margin: 3px 0 0; }
+.duration { display: flex; align-items: center; gap: 9px; flex-shrink: 0; padding: 7px 0 7px 16px; border-inline-end: 1px solid #d6e0ea; font-size: 12px; white-space: nowrap; color: #52667b; }
+.duration b { color: var(--ink); font-weight: 750; }
+.duration svg { color: var(--accent); width: 22px; height: 22px; }
+.airlineHeading { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 17px 0 13px; }
+.airlineHeading > strong { font-size: 14px; font-weight: 700; }
+.classBadge { color: #51677b; background: #eaf0f6; border-radius: 5px; padding: 3px 9px; font-size: 11px; }
+.legs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+.leg { position: relative; display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 16px; border: 1px solid #dce4ee; border-radius: 12px; background: linear-gradient(165deg,#fff 65%,#f8fafd); border-bottom-color: #cbd7e4; box-shadow: 0 1px 1px #233c5008,0 5px 10px #233c5012,inset 0 1px 0 #fff; }
+.legHeading { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
+.legBadge { display: inline-flex; align-items: center; gap: 7px; padding: 3px 10px; border-radius: 5px; color: #264e70; background: #edf3f8; font-size: 13px; font-weight: 700; line-height: 1.8; white-space: nowrap; }
+.legBadge svg { width: 17px; height: 17px; transform: rotate(-90deg); }
+.leg[data-return=true] .legBadge svg { transform: rotate(90deg); }
+.legHeading > small { font-size: 10px; line-height: 1.8; color: var(--muted); text-align: end; overflow-wrap: anywhere; }
+.route { display: grid; grid-template-columns: minmax(0,1fr) minmax(76px,1.1fr) minmax(0,1fr); gap: 6px; align-items: center; flex: 1; }
+.place { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; min-width: 0; }
+.place small { color: var(--muted); font-size: 11px; }
+.place strong { font-size: 21px; font-weight: 750; line-height: 1.8; overflow-wrap: anywhere; }
+.place bdi { color: #72859a; font-size: 10px; letter-spacing: 1px; }
+.carrier { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; text-align: center; min-width: 0; }
+.carrier > strong { font-size: 10px; font-weight: 650; line-height: 1.7; overflow-wrap: anywhere; color: #52677c; }
+.logo { width: 84px; max-width: 100%; padding: 4px; }
+.logo > div { width: 100%; height: 51px!important; background: transparent!important; }
+.logo img { object-fit: contain!important; }
+.logoPlaceholder { display: grid; place-items: center; width: 56px; height: 51px; color: #68839b; }
+.logoPlaceholder svg { width: 27px; height: 27px; }
+.track { grid-column: 1/-1; position: relative; display: flex; align-items: center; justify-content: center; width: 57%; height: 24px; margin: 4px auto 0; direction: ltr; }
+.track:before { content: ""; position: absolute; inset-inline: 0; top: 50%; border-top: 1px dashed #9bb0c4; }
+.track i { position: absolute; top: calc(50% - 2px); width: 5px; height: 5px; border-radius: 50%; background: #6687a5; }
+.track i:first-child { left: 0; }.track i:last-child { right: 0; }
+.track > span { position: relative; display: flex; padding: 0 8px; background: white; color: #426d92; }
+.track svg { width: 20px; height: 20px; transform: rotate(-90deg); fill: currentColor; stroke-width: 1; }
+.leg[data-return=true] .track svg { transform: rotate(90deg); }
+.schedule { display: grid; grid-template-columns: 1fr 1fr; align-items: center; min-height: 40px; padding: 12px 0 0; border-top: 1px dashed #dce4ed; }
+.schedule > span { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; padding: 0 5px; font-size: 12px; font-weight: 600; line-height: 1.8; text-align: center; }
+.schedule > span + span { border-inline-start: 1px solid #e1e7ee; color: #5c6e80; }
+.schedule svg { color: #5e7e9b; width: 17px; height: 17px; }
+.schedule b { font-weight: 650; }.schedule bdi { white-space: normal; overflow-wrap: anywhere; }
+.luggage { color: var(--muted); font-size: 12px; margin: 14px 0 0; }
+@media(max-width:1100px) {
+  .ticket { padding: 18px; }.title h3 { font-size: 21px; }.legs { gap: 12px; }.leg { padding: 12px; }
+  .place strong { font-size: 18px; }.schedule > span { font-size: 11px; gap: 5px; }
+}
+@media(max-width:760px) {
+  .heading { flex-wrap: wrap; gap: 12px; padding-bottom: 15px; }.title { gap: 10px; }
+  .duration { margin-inline-start: auto; padding: 0; border: 0; }.duration svg { width: 19px; height: 19px; }
+  .ticket { padding: 15px; border-radius: 14px; }.title p { font-size: 11px; }
+  .legs { grid-template-columns: 1fr; }.leg { padding: 15px; }.place strong { font-size: 21px; }
+  .schedule > span { font-size: 12px; }.airlineHeading { margin-top: 14px; }
+}
+@media(max-width:380px) {
+  .ticket { padding: 11px; }.title h3 { font-size: 20px; }.titleIcon { width: 38px; height: 38px; border-radius: 8px; }
+  .titleIcon svg { width: 22px; height: 22px; }.leg { padding: 11px; }.place strong { font-size: 18px; }
+  .schedule > span { font-size: 11px; gap: 5px; }.schedule svg { width: 16px; height: 16px; }
+}
