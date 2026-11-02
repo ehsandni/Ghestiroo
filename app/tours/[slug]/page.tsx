@@ -8,6 +8,7 @@ import { TourBuilder } from "../tour-builder";
 import { DatedTourBuilder } from "../dated-tour-builder";
 import { money, persianDate, type Query } from "../tour-model";
 import { TourRating } from "../tour-rating";
+import { TourStory } from "../tour-story";
 import styles from "../tour-detail.module.css";
 
 export const dynamic = "force-dynamic";
@@ -43,10 +44,7 @@ export default async function TourDetailsPage({ params, searchParams }: {
           <Link href="/contact" className={styles.primary}>مشاوره درباره این تور</Link>
         </div>}
       </section>
-      <section id="tour-information" className={styles.information}>
-        <div><span className={styles.eyebrow}>جزئیات تجربهٔ سفر</span><h2>درباره این تور</h2><p>{tour.body || tour.summary}</p></div>
-        {tour.services.length > 0 && <div className={styles.included}><h3>خدمات همراه سفر</h3><ul>{tour.services.map((service, i) => <li key={i}>{service}</li>)}</ul></div>}
-      </section>
+      <TourStory body={tour.body || tour.summary} services={tour.services} />
       {tour.itinerary.length > 0 && <section id="tour-itinerary" className={styles.itinerary}><h2>برنامه سفر</h2><ol>{tour.itinerary.map((step, i) => <li key={i}><span className={styles.step}>{(i + 1).toLocaleString("fa-IR")}</span><div><h3>{step.title}</h3>{step.city && <small>{step.city}{step.days > 0 && ` · ${step.days.toLocaleString("fa-IR")} روز`}{!!step.nights && ` · ${step.nights.toLocaleString("fa-IR")} شب اقامت`}</small>}<p>{step.body}</p></div></li>)}</ol></section>}
       <section id="tour-conditions" className={styles.conditions}><h2>پیش از انتخاب بدانید</h2>{[["مدارک و شرایط ورود", tour.documents], ["شرایط پرداخت اقساطی", tour.terms], ["قوانین لغو و استرداد", tour.refund]].map(([title, body]) => body && <details key={title}><summary>{title}</summary><p>{body}</p></details>)}
         {tour.custom.map(field => <div key={field.label}><h3>{field.label}</h3><p>{field.value}</p></div>)}
