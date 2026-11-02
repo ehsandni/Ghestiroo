@@ -7,7 +7,8 @@ import re
 import secrets
 from datetime import timedelta
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlsplit, urlencode
+from decimal import Decimal
 from fastapi import Depends, HTTPException, Request
 from starlette.datastructures import FormData, UploadFile
 from sqlalchemy import select
@@ -22,6 +23,14 @@ from .catalog_service import save_record
 from .finance import audit
 
 KINDS={k:CATALOG[k]['title'] for k in ['countries','destinations','airlines','hotels','tours','tickets','trains']}
+
+def exact_values(value):
+    # Native integer/Decimal money must survive JavaScript's JSON number boundary.
+    if isinstance(value,bool): return value
+    if isinstance(value,(int,float,Decimal)): return str(value)
+    if isinstance(value,dict): return {k:exact_values(v) for k,v in value.items()}
+    if isinstance(value,list): return [exact_values(v) for v in value]
+    return value
 
 def form_values(fields, value):
     pairs=[]
@@ -52,7 +61,7 @@ def preview_result(db, batch, command):
                 rooms.append({'row':source['__excel_row'],'hotel':source.get('hotel_name') or source.get('hotel_id',''),'room':str(source.get('room') or 'Standard')})
     return {'contract':'ghestiroo.nora.v1','previewId':command,'batchId':batch.id,'valid':batch.status=='preview','applied':False,'rows':batch.rows[:50],'rowCount':len(batch.rows),'fingerprint':fingerprint(db),'rooms':rooms,'revision':tour_price_import.revision(batch) if rooms else None}
 
-async def invoke(db, staff, handler, values=None, **args):
+async def invoke(db, staff, handler, values=None, query=None, **args):
     """Call the native handler with a short-lived internal actor session, never a browser token."""
     token=secrets.token_urlsafe(48);csrf=secrets.token_urlsafe(32)
     login=LoginSession(token_hash=hash_token(token),staff_id=staff.id,csrf=csrf,expires_at=now()+timedelta(minutes=1))
@@ -61,7 +70,7 @@ async def invoke(db, staff, handler, values=None, **args):
     class InternalRequest(Request):
         async def form(self, **kwargs): return form
     from .app import app as application
-    request=InternalRequest({'type':'http','method':'POST','path':'/admin/imports','headers':[(b'cookie',(COOKIE+'='+token).encode()),(b'accept',b'application/json')],'query_string':b'','scheme':'https','server':('internal',443),'app':application})
+    request=InternalRequest({'type':'http','method':'POST','path':'/admin/imports','headers':[(b'cookie',(COOKIE+'='+token).encode()),(b'accept',b'application/json')],'query_string':urlencode(query or {}).encode(),'scheme':'https','server':('internal',443),'app':application})
     try:
         result=handler(request=request,db=db,**args)
         return await result if inspect.isawaitable(result) else result
@@ -106,12 +115,12 @@ def register_workspace(app, authenticate):
             relations={f['target']:[{'id':r.id,'title':r.title} for r in db.scalars(select(Catalog).where(Catalog.kind==f['target'],Catalog.status!='archived').limit(1000))] for f in fields if f.get('target')}
             value=defaults(kind,{**(item.details if item else {}),**({k:getattr(item,k) for k in ['title','price','currency','status','sort_order','external_id','version']} if item else {})})
             value['price']=str(value.get('price',0))
-            return {'contract':'ghestiroo.nora.v1','fields':fields,'relations':relations,'value':value,'id':item.id if item else None,'version':item.version if item else 0}
+            return {'contract':'ghestiroo.nora.v1','fields':fields,'relations':relations,'value':exact_values(value),'id':item.id if item else None,'version':item.version if item else 0}
         if action in {'template','export'}:
-            if kind=='tour-prices': raise HTTPException(422)
+            if data.get('format') not in {None,'advanced'} or data.get('format') and kind!='hotels': raise HTTPException(422)
             handler=native.import_template if action=='template' else native.export_catalog
             # Exports use the native site workbook format and formula escaping.
-            return {'contract':'ghestiroo.nora.v1',**await download(await invoke(db,staff,handler,kind=kind),'ghestiroo-'+kind)}
+            return {'contract':'ghestiroo.nora.v1',**await download(await invoke(db,staff,handler,query={'format':'advanced'} if data.get('format') else None,kind=kind),'ghestiroo-'+kind+('-advanced' if data.get('format') else ''))}
         if action=='tour-template':
             return {'contract':'ghestiroo.nora.v1',**await download(await invoke(db,staff,native.combined_tour_template if data.get('combined') else native.tour_price_template),'ghestiroo-tour-prices')}
         if action not in {'save','preview','rooms','apply'}: raise HTTPException(422)
