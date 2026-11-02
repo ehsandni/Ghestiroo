@@ -12,8 +12,7 @@ from .nora_models import NoraPresence
 NODES=[('home','خانه','home',0,1),('tours','تورها','tour',1,0),('hotels','هتل‌ها','hotel',1,1),('flights','پروازها','plane',1,2),('trains','قطار و اتوبوس','plane',2,0),('cart','سبد خرید','cart',2,1),('account','حساب کاربری','users',2,2),('checkout','درخواست و پرداخت','wallet',3,1),('other','سایر صفحات','orders',3,2)]
 
 def register_presence(app,authenticate):
-    @app.post('/admin/integration/presence/heartbeat')
-    async def heartbeat(request:Request,db=Depends(session,scope='function')):
+    async def payload(request:Request):
         raw=bytearray()
         async for part in request.stream():
             if len(raw)+len(part)>256: raise HTTPException(413)
@@ -22,6 +21,10 @@ def register_presence(app,authenticate):
             data=json.loads(raw)
             if set(data)!={'browser','section'} or not re.fullmatch(r'[a-f0-9]{64}',data['browser']) or data['section'] not in {n[0] for n in NODES}: raise ValueError()
         except (ValueError,TypeError,KeyError): raise HTTPException(422)
+        return data
+
+    @app.post('/admin/integration/presence/heartbeat')
+    def heartbeat(request:Request,data=Depends(payload),db=Depends(session,scope='function')):
         origin=request.headers.get('origin','')
         import os
         if origin!=os.getenv('NEXT_PUBLIC_APP_URL','').rstrip('/'): raise HTTPException(403)

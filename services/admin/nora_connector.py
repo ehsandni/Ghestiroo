@@ -1,5 +1,6 @@
 """Nora's isolated, versioned server-to-server integration boundary."""
 import json
+import asyncio
 import os
 import re
 import secrets
@@ -73,6 +74,9 @@ def authenticate(request, db, scope=None):
 
 
 def register_nora(app, render):
+    async def management_form(request:Request):
+        return await request.form(max_files=20,max_fields=200,max_part_size=10*1024*1024)
+
     def page(request, db, bundle=None):
         require(request, db, "settings")
         return render(request, db, "nora-connection.html", title="اتصال به نورا", active="nora", bundle=bundle,
@@ -84,8 +88,8 @@ def register_nora(app, render):
         return page(request, db)
 
     @app.post("/admin/nora/create")
-    async def create(request: Request, db=Depends(session, scope="function")):
-        owner, data = await form_data(request, db, "settings")
+    def create(request: Request, _form=Depends(management_form), db=Depends(session, scope="function")):
+        owner, data = asyncio.run(form_data(request, db, "settings"))
         staff = owner
         scopes = data.getlist("scopes") or list(SCOPES)
         if not staff or not staff.active or not scopes or len(set(scopes)) != len(scopes) or any(s not in SCOPES for s in scopes):
@@ -105,8 +109,8 @@ def register_nora(app, render):
         return page(request, db, bundle)
 
     @app.post("/admin/nora/{connection_id}/revoke")
-    async def revoke(request: Request, connection_id: str, db=Depends(session, scope="function")):
-        owner, _ = await form_data(request, db, "settings")
+    def revoke(request: Request, connection_id: str, _form=Depends(management_form), db=Depends(session, scope="function")):
+        owner, _ = asyncio.run(form_data(request, db, "settings"))
         connection = db.scalar(select(NoraConnection).where(NoraConnection.id == connection_id).with_for_update())
         if not connection: raise HTTPException(404)
         connection.active = False
@@ -115,8 +119,8 @@ def register_nora(app, render):
         return RedirectResponse("/admin/nora", status_code=303)
 
     @app.post("/admin/nora/{connection_id}/delete")
-    async def remove(request: Request, connection_id: str, db=Depends(session, scope="function")):
-        owner, _ = await form_data(request, db, "settings")
+    def remove(request: Request, connection_id: str, _form=Depends(management_form), db=Depends(session, scope="function")):
+        owner, _ = asyncio.run(form_data(request, db, "settings"))
         connection=db.scalar(select(NoraConnection).where(NoraConnection.id==connection_id).with_for_update())
         if not connection: raise HTTPException(404)
         connection.active=False
@@ -140,8 +144,7 @@ def register_nora(app, render):
             "scopes": scopes_for(connection, staff), "expiresAt": utc_iso(connection.expires_at),
             "checkedAt": now().isoformat()}
 
-    @app.post(PREFIX+"/renew")
-    async def renew(request: Request, db=Depends(session, scope="function")):
+    async def renewal_payload(request:Request):
         body = bytearray()
         async for chunk in request.stream():
             if len(body)+len(chunk) > 512: raise HTTPException(413)
@@ -152,6 +155,10 @@ def register_nora(app, render):
                 raise ValueError()
         except (ValueError, TypeError):
             raise HTTPException(422, "درخواست تمدید اتصال معتبر نیست.")
+        return data
+
+    @app.post(PREFIX+"/renew")
+    def renew(request: Request, data=Depends(renewal_payload), db=Depends(session, scope="function")):
         connection, _ = authenticate(request, db)
         # Re-read under the same row lock used by revocation. Authentication
         # may have waited behind a concurrent renewal's rate-limit update.
@@ -202,9 +209,11 @@ def register_nora(app, render):
         audit(db, staff.username, "nora.admin.grant", connection.id)
         return {"contract": "ghestiroo.nora.v1", "token": token, "expiresIn": 60}
 
+    async def grant_form(request:Request):
+        return await request.form(max_fields=1,max_files=0)
+
     @app.post("/admin/nora-sso")
-    async def redeem(request: Request, db=Depends(session, scope="function")):
-        data = await request.form(max_fields=1, max_files=0)
+    def redeem(request: Request, data=Depends(grant_form), db=Depends(session, scope="function")):
         token = str(data.get("token", ""))
         if not re.fullmatch(r"[A-Za-z0-9_-]{64}", token): raise HTTPException(401)
         grant = db.scalar(select(NoraGrant).where(NoraGrant.token_hash == hash_token(token), NoraGrant.expires_at > now(), NoraGrant.used == False))

@@ -1,5 +1,6 @@
 """Nora adapter over the site's existing catalogue and workbook application services."""
 import base64
+import asyncio
 import inspect
 import io
 import json
@@ -87,8 +88,7 @@ async def download(response, name):
     return {'filename':name+'.xlsx','content':base64.b64encode(raw).decode()}
 
 def register_workspace(app, authenticate):
-    @app.post('/admin/integration/nora/v1/workspace')
-    async def workspace(request:Request,db=Depends(session,scope='function')):
+    async def payload(request:Request):
         body=bytearray()
         async for chunk in request.stream():
             if len(body)+len(chunk)>8*1024*1024: raise HTTPException(413)
@@ -96,6 +96,15 @@ def register_workspace(app, authenticate):
         try: data=json.loads(body)
         except (ValueError,TypeError): raise HTTPException(422)
         if not isinstance(data,dict): raise HTTPException(422)
+        return data
+
+    @app.post('/admin/integration/nora/v1/workspace')
+    def workspace(request:Request,data=Depends(payload),db=Depends(session,scope='function')):
+        # Synchronous ORM waits must never block Uvicorn's shared event loop.
+        # Native async workbook handlers run on this request's worker loop.
+        return asyncio.run(execute(request,db,data))
+
+    async def execute(request,db,data):
         connection,_=authenticate(request,db,'catalog')
         staff=personal_staff(request,db,connection)
         from . import app as native
