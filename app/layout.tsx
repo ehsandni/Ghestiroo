@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { ContactDetailsProvider } from "@/components/contact-details-provider";
 import { SupportChat } from "@/components/support-chat";
 import { PurchaseGuardProvider } from "@/components/purchase-guard";
+import { SitePresenceHeartbeat } from "@/components/site-presence";
 
 // The account bootstrap runs immediately; private entry routes and other hosts are excluded.
 const yektanetBootstrap = String.raw`(function () {
@@ -69,6 +70,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script id="yektanet-bootstrap-LJ90SJYo" dangerouslySetInnerHTML={{ __html: yektanetBootstrap }} />
       </head>
       <body>
+        <SitePresenceHeartbeat />
         <a className="skip-link" href="#main-content">پرش به محتوای اصلی</a>
         <ContactDetailsProvider>
         <SiteHeader />

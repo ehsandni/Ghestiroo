@@ -175,6 +175,8 @@ def test_additive_migration_preserves_existing_rows(setup):
     from alembic.operations import Operations
     from sqlalchemy import inspect, func
     _, engine = setup
+    from .nora_models import NoraIdentity, NoraOperation, NoraPresence
+    for model in [NoraOperation,NoraIdentity,NoraPresence]: model.__table__.drop(engine)
     # Rehearse only the new migration on this fixture's isolated database.
     NoraGrant.__table__.drop(engine)
     NoraConnection.__table__.drop(engine)
@@ -182,11 +184,18 @@ def test_additive_migration_preserves_existing_rows(setup):
     with engine.begin() as connection:
         with Operations.context(MigrationContext.configure(connection)):
             migration.upgrade()
+        connection.execute(NoraConnection.__table__.insert().values(id='b'*32,token_hash=hash_token(KEY),staff_id='a'*32,nora_origin='http://localhost:3100',scopes=['catalog','admin'],expires_at=now()+timedelta(days=1)))
+        connection.exec_driver_sql("INSERT INTO nora_sso_grants (id,created_at,token_hash,connection_id,expires_at,used) SELECT 'cccccccccccccccccccccccccccccccc',created_at,'legacy-grant',id,expires_at,false FROM nora_connections")
+        with Operations.context(MigrationContext.configure(connection)):
+            importlib.import_module('services.admin.migrations.versions.20261102_nora_workspace').upgrade()
     assert set(inspect(engine).get_table_names()) >= {"nora_connections", "nora_sso_grants", "finance_customers"}
     assert {c["name"] for c in inspect(engine).get_columns("nora_connections")} == set(NoraConnection.__table__.columns.keys())
     with Session(engine) as db:
         assert db.scalar(select(func.count()).select_from(Customer)) == 1
         assert db.scalar(select(func.count()).select_from(Staff)) == 1
+        assert db.get(NoraGrant,'c'*32).staff_id is None
+        assert db.get(NoraConnection,'b'*32).token_hash==hash_token(KEY)
+    assert {c['name'] for c in inspect(engine).get_columns('nora_sso_grants')}==set(NoraGrant.__table__.columns.keys())
 
 
 @pytest.mark.skipif(not os.getenv("NORA_CONNECTOR_TEST_DATABASE_URL"), reason="Requires the disposable PostgreSQL fixture for real row-lock concurrency")
