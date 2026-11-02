@@ -4,12 +4,13 @@ import tempfile
 from datetime import timedelta
 
 temporary = tempfile.TemporaryDirectory(prefix="ghestiroo-nora-test-")
+port=int(os.getenv('NORA_TEST_PORT','18048'))
 os.environ["ADMIN_DATABASE_URL"] = "sqlite:///"+temporary.name.replace("\\", "/")+"/test.db"
 os.environ["ADMIN_DATA_DIR"] = temporary.name
 os.environ["ADMIN_SECURE_COOKIES"] = "false"
 os.environ["NORA_CONNECTOR_ALLOW_LOCAL"] = "true"
-os.environ["NEXT_PUBLIC_APP_URL"] = "http://127.0.0.1:18048"
-os.environ["ADMIN_ALLOWED_ORIGINS"] = "http://127.0.0.1:18048"
+os.environ["NEXT_PUBLIC_APP_URL"] = f"http://127.0.0.1:{port}"
+os.environ["ADMIN_ALLOWED_ORIGINS"] = f"http://127.0.0.1:{port}"
 
 from services.admin.app import app
 from services.admin.db import Base, engine, SessionLocal
@@ -27,4 +28,4 @@ with SessionLocal.begin() as db:
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="127.0.0.1", port=18048, lifespan="off", access_log=False)
+    uvicorn.run(app, host="127.0.0.1", port=port, lifespan="off", access_log=False)
