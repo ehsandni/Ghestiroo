@@ -1,6 +1,6 @@
 """Credentials contain only a hash; browser grants are one-use across workers."""
 from datetime import datetime
-from sqlalchemy import String, JSON, Boolean, DateTime, ForeignKey, Integer, Index
+from sqlalchemy import String, JSON, Boolean, DateTime, ForeignKey, Integer, Index, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from .db import Base
 from .models import Record, now
@@ -26,3 +26,30 @@ class NoraGrant(Record, Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     used: Mapped[bool] = mapped_column(Boolean, default=False)
     session_token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    staff_id: Mapped[str | None] = mapped_column(ForeignKey("admin_staff.id"), nullable=True)
+
+
+class NoraIdentity(Record, Base):
+    __tablename__ = "nora_identities"
+    __table_args__ = (UniqueConstraint("connection_id", "subject", "branch_id", name="uq_nora_identity"),)
+    connection_id: Mapped[str] = mapped_column(ForeignKey("nora_connections.id"))
+    subject: Mapped[str] = mapped_column(String(36))
+    branch_id: Mapped[str] = mapped_column(String(36))
+    staff_id: Mapped[str] = mapped_column(ForeignKey("admin_staff.id"), unique=True)
+
+
+class NoraPresence(Base):
+    __tablename__ = "nora_browser_presence"
+    browser_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    section: Mapped[str] = mapped_column(String(32))
+    seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class NoraOperation(Record, Base):
+    __tablename__ = "nora_operations"
+    __table_args__ = (UniqueConstraint("connection_id","staff_id","command",name="uq_nora_operation"),)
+    connection_id: Mapped[str] = mapped_column(ForeignKey("nora_connections.id"))
+    staff_id: Mapped[str] = mapped_column(ForeignKey("admin_staff.id"))
+    command: Mapped[str] = mapped_column(String(36))
+    payload_hash: Mapped[str] = mapped_column(String(64))
+    result: Mapped[dict] = mapped_column(JSON)

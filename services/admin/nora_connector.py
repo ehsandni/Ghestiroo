@@ -10,7 +10,8 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy import select, delete, update, case as sql_case
 from .db import session
 from .models import Staff, Catalog, Customer, Case, TravelRequest, LoginSession, now
-from .nora_models import NoraConnection, NoraGrant
+from .nora_models import NoraConnection, NoraGrant, NoraIdentity, NoraOperation
+from .nora_identity import personal_staff
 from .catalog import PERMISSIONS
 from .security import require, form_data, hash_token, COOKIE
 from .finance import audit
@@ -85,8 +86,8 @@ def register_nora(app, render):
     @app.post("/admin/nora/create")
     async def create(request: Request, db=Depends(session, scope="function")):
         owner, data = await form_data(request, db, "settings")
-        staff = db.get(Staff, str(data.get("staff_id", "")))
-        scopes = data.getlist("scopes")
+        staff = owner
+        scopes = data.getlist("scopes") or list(SCOPES)
         if not staff or not staff.active or not scopes or len(set(scopes)) != len(scopes) or any(s not in SCOPES for s in scopes):
             raise HTTPException(422, "کارمند فعال و دسترسی‌های معتبر را انتخاب کنید.")
         if any(SCOPES[s][1] and SCOPES[s][1] not in PERMISSIONS.get(staff.role, set()) for s in scopes):
@@ -112,6 +113,25 @@ def register_nora(app, render):
         db.execute(delete(LoginSession).where(LoginSession.token_hash.in_(select(NoraGrant.session_token_hash).where(NoraGrant.connection_id == connection.id, NoraGrant.session_token_hash.is_not(None)))))
         audit(db, owner.username, "nora.connection.revoked", connection.id)
         return RedirectResponse("/admin/nora", status_code=303)
+
+    @app.post("/admin/nora/{connection_id}/delete")
+    async def remove(request: Request, connection_id: str, db=Depends(session, scope="function")):
+        owner, _ = await form_data(request, db, "settings")
+        connection=db.scalar(select(NoraConnection).where(NoraConnection.id==connection_id).with_for_update())
+        if not connection: raise HTTPException(404)
+        connection.active=False
+        db.execute(delete(LoginSession).where(LoginSession.token_hash.in_(select(NoraGrant.session_token_hash).where(NoraGrant.connection_id==connection.id,NoraGrant.session_token_hash.is_not(None)))))
+        identities=list(db.scalars(select(NoraIdentity).where(NoraIdentity.connection_id==connection.id)))
+        for identity in identities:
+            staff=db.get(Staff,identity.staff_id)
+            if staff: staff.active=False
+            db.execute(delete(LoginSession).where(LoginSession.staff_id==identity.staff_id))
+        db.execute(delete(NoraGrant).where(NoraGrant.connection_id==connection.id))
+        db.execute(delete(NoraIdentity).where(NoraIdentity.connection_id==connection.id))
+        db.execute(delete(NoraOperation).where(NoraOperation.connection_id==connection.id))
+        audit(db,owner.username,"nora.connection.deleted",connection.id)
+        db.delete(connection)
+        return RedirectResponse("/admin/nora",status_code=303)
 
     @app.get(PREFIX+"/capabilities")
     def capabilities(request: Request, db=Depends(session, scope="function")):
@@ -170,6 +190,7 @@ def register_nora(app, render):
     @app.post(PREFIX+"/admin-grants")
     def grant(request: Request, db=Depends(session, scope="function")):
         connection, staff = authenticate(request, db, "admin")
+        staff = personal_staff(request, db, connection, required=False)
         # Serialize issuance per connection and enforce a database-backed budget.
         db.scalar(select(NoraConnection).where(NoraConnection.id == connection.id).with_for_update())
         db.execute(delete(NoraGrant).where(NoraGrant.expires_at < now()-timedelta(days=1)))
@@ -177,7 +198,7 @@ def register_nora(app, render):
         count = db.scalar(select(func.count()).select_from(NoraGrant).where(NoraGrant.connection_id == connection.id, NoraGrant.created_at > now()-timedelta(minutes=1)))
         if count >= 10: raise HTTPException(429, "تعداد درخواست ورود زیاد است.")
         token = secrets.token_urlsafe(48)
-        db.add(NoraGrant(token_hash=hash_token(token), connection_id=connection.id, expires_at=now()+timedelta(seconds=60)))
+        db.add(NoraGrant(token_hash=hash_token(token), connection_id=connection.id, staff_id=staff.id, expires_at=now()+timedelta(seconds=60)))
         audit(db, staff.username, "nora.admin.grant", connection.id)
         return {"contract": "ghestiroo.nora.v1", "token": token, "expiresIn": 60}
 
@@ -190,8 +211,9 @@ def register_nora(app, render):
         # Serialize redemption with revocation so a concurrently revoked key
         # cannot leave a freshly issued admin session behind.
         connection = db.scalar(select(NoraConnection).where(NoraConnection.id == grant.connection_id).with_for_update()) if grant else None
-        staff = db.get(Staff, connection.staff_id) if connection else None
-        if not connection or not connection.active or not staff or not staff.active or "admin" not in scopes_for(connection, staff): raise HTTPException(401)
+        service_staff = db.get(Staff, connection.staff_id) if connection else None
+        staff = db.get(Staff, grant.staff_id or connection.staff_id) if connection else None
+        if not connection or not connection.active or not service_staff or not service_staff.active or not staff or not staff.active or "admin" not in scopes_for(connection, service_staff): raise HTTPException(401)
         if db.scalar(select(NoraConnection.id).where(NoraConnection.id == connection.id, NoraConnection.expires_at > now())) is None: raise HTTPException(401)
         if request.headers.get("origin") != connection.nora_origin: raise HTTPException(403)
         login_token = secrets.token_urlsafe(48)
@@ -210,3 +232,8 @@ def register_nora(app, render):
 </html>''', headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
         response.set_cookie(COOKIE, login_token, httponly=True, secure=os.getenv("ADMIN_SECURE_COOKIES") == "true", samesite="strict", max_age=3600, path="/admin")
         return response
+
+    from .nora_workspace import register_workspace
+    register_workspace(app, authenticate)
+    from .nora_presence import register_presence
+    register_presence(app, authenticate)
