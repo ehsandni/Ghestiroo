@@ -99,7 +99,7 @@ with tempfile.TemporaryDirectory(prefix="ghestiroo-tours-ui-", ignore_cleanup_er
                 sort_order=index, status="published", details={
                     "scope": "domestic" if country=="ir" else "international", "destination": "city-"+slug, "country": "country-"+country,
                     "origin": "تهران", "summary": "فرصتی برای کشف مقصد، استراحت و تجربه‌های تازه؛ با اقامت و خدمات برنامه‌ریزی‌شده.",
-                    "body": "این محتوای آزمایشی برای بررسی اتصال صفحه تورها به پنل مدیریت است.", "image": image_id(slug), "alt": "تصویر نمونهٔ مقصد",
+                    "body": "این محتوای آزمایشی برای بررسی اتصال صفحه تورها به پنل مدیریت است.\n\nزمان آزاد برای بازدید از دیدنی‌ها و استراحت در مقصد در نظر بگیرید.\nخدمات خارج از برنامه:\n— ناهار و شام\n— عوارض خروج از کشور\nمسئولیت کنترل اعتبار گذرنامه بر عهده مسافر است.", "image": image_id(slug), "alt": "تصویر نمونهٔ مقصد",
                     "duration": days, "nights": nights, "hotel_stars": stars, "board": board, "transport": "flight", "airline": "airline-test",
                     "direct_flight": index % 2 == 0, "featured": index < 3, "services": "پرواز رفت و برگشت\nترانسفر فرودگاهی\nبیمه مسافرتی",
                     "price_mode": "installments", "installment_months": 12, "down_payment": down, "monthly_payment": monthly,
