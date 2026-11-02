@@ -13,7 +13,7 @@ test("combined hotels share one passenger selector and one total; each hotel ope
   await expect(party).toHaveCount(1);
   await expect(page.getByText('آنتالیا · ۳ شب',{exact:true})).toBeVisible();
   await expect(page.getByText('پوکت · ۴ شب',{exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'ⓘ اطلاعات کامل، قوانین و تصاویر هتل',exact:true}).nth(1).click();
+  await page.getByRole('button',{name:'مشاهده جزئیات',exact:true}).nth(1).click();
   const dialog=page.getByRole('dialog');
   await expect(dialog.getByRole('heading',{level:2})).toHaveText('Lagoon Singapore');
   await expect(dialog.getByText('اطلاعات اختصاصی هتل دوم پکیج',{exact:true})).toBeVisible();
