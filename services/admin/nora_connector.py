@@ -3,7 +3,7 @@ import json
 import os
 import re
 import secrets
-from datetime import timedelta
+from datetime import timedelta, timezone
 from urllib.parse import urlsplit
 from fastapi import Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
@@ -19,6 +19,12 @@ PREFIX = "/admin/integration/nora/v1"
 SCOPES = {"catalog": ("کاتالوگ", "catalog"), "customers": ("مشتریان", "users"),
           "requests": ("درخواست‌های سفر و پشتیبانی", "support"),
           "cases": ("وضعیت پرونده‌ها", "sales"), "admin": ("ورود به پنل مدیریت", None)}
+
+
+def utc_iso(value):
+    # SQLite fixtures lose tzinfo; production PostgreSQL retains it. The wire
+    # contract must always include UTC rather than the consumer's local zone.
+    return (value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)).isoformat()
 
 
 def origin(value):
@@ -94,7 +100,7 @@ def register_nora(app, render):
         audit(db, owner.username, "nora.connection.created", connection.id, ",".join(scopes))
         bundle = json.dumps({"contract": "ghestiroo.nora.v1", "origin": site_origin,
             "connectionId": connection.id, "apiKey": secret, "scopes": scopes, "noraOrigin": nora_origin,
-            "expiresAt": connection.expires_at.isoformat()}, ensure_ascii=False, indent=2)
+            "expiresAt": utc_iso(connection.expires_at)}, ensure_ascii=False, indent=2)
         return page(request, db, bundle)
 
     @app.post("/admin/nora/{connection_id}/revoke")
@@ -111,8 +117,38 @@ def register_nora(app, render):
     def capabilities(request: Request, db=Depends(session, scope="function")):
         connection, staff = authenticate(request, db)
         return {"contract": "ghestiroo.nora.v1", "connectionId": connection.id,
-            "scopes": scopes_for(connection, staff), "expiresAt": connection.expires_at.isoformat(),
+            "scopes": scopes_for(connection, staff), "expiresAt": utc_iso(connection.expires_at),
             "checkedAt": now().isoformat()}
+
+    @app.post(PREFIX+"/renew")
+    async def renew(request: Request, db=Depends(session, scope="function")):
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body)+len(chunk) > 512: raise HTTPException(413)
+            body.extend(chunk)
+        try:
+            data = json.loads(body)
+            if not isinstance(data, dict) or set(data) != {"nextApiKey"} or not isinstance(data["nextApiKey"], str) or not re.fullmatch(r"[A-Za-z0-9_-]{64}", data["nextApiKey"]):
+                raise ValueError()
+        except (ValueError, TypeError):
+            raise HTTPException(422, "درخواست تمدید اتصال معتبر نیست.")
+        connection, _ = authenticate(request, db)
+        # Re-read under the same row lock used by revocation. Authentication
+        # may have waited behind a concurrent renewal's rate-limit update.
+        connection = db.scalar(select(NoraConnection).where(NoraConnection.id == connection.id).with_for_update().execution_options(populate_existing=True))
+        staff = db.get(Staff, connection.staff_id, populate_existing=True)
+        if not connection.active or db.scalar(select(NoraConnection.id).where(NoraConnection.id == connection.id, NoraConnection.expires_at > now())) is None or not staff or not staff.active or connection.token_hash != hash_token(request.headers["authorization"][7:]):
+            raise HTTPException(401, "اتصال معتبر نیست یا لغو شده است.")
+        next_hash = hash_token(data["nextApiKey"])
+        if connection.token_hash != next_hash:
+            connection.token_hash = next_hash
+            connection.expires_at = now()+timedelta(days=90)
+            audit(db, staff.username, "nora.connection.renewed", connection.id)
+        # Retrying with the candidate key after a lost response acknowledges the
+        # original rotation; it never extends expiry again or widens scopes.
+        return {"contract": "ghestiroo.nora.v1", "renewal": "rotate.v1",
+            "connectionId": connection.id, "noraOrigin": connection.nora_origin,
+            "scopes": scopes_for(connection, staff), "expiresAt": utc_iso(connection.expires_at)}
 
     @app.get(PREFIX+"/resources/{resource}")
     def resources(request: Request, resource: str, after: str = "", db=Depends(session, scope="function")):
