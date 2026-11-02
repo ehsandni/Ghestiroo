@@ -86,6 +86,20 @@ def workbook(headers, rows, title='Data'):
     return base64.b64encode(raw.getvalue()).decode()
 
 
+def test_advanced_hotel_template_and_large_nested_money_are_lossless(setup):
+    from openpyxl import load_workbook
+    client,engine=setup
+    with Session(engine) as db:
+        hotel=db.scalar(select(Catalog).where(Catalog.kind=='hotels'));identifier=hotel.id
+        hotel.details={'rates':[{'amount':9007199254740993}], 'featured':True};db.commit()
+    schema=work(client,action='schema',kind='hotels',id=identifier).json()
+    assert schema['value']['rates'][0]['amount']=='9007199254740993'
+    assert schema['value']['featured'] is True
+    response=work(client,action='template',kind='hotels',format='advanced');assert response.status_code==200
+    book=load_workbook(io.BytesIO(base64.b64decode(response.json()['content'])))
+    assert {'Data','rates','room_offers'}<=set(book.sheetnames)
+
+
 def test_preview_cannot_cross_person_or_survive_catalogue_changes(setup):
     client,engine=setup
     preview=work(client,action='preview',kind='countries',command=str(uuid4()),filename='countries.xlsx',content=workbook(['external_id','title','flag','status'],[['new-country','Synthetic','ZZ','draft']])).json()
