@@ -1,11 +1,13 @@
 "use client";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { presenceSection } from "../lib/site-presence";
 
 export function SitePresenceHeartbeat() {
   const path = usePathname();
+  const section = presenceSection(path);
   useEffect(() => {
-    if (path.startsWith("/admin")) return;
+    if (!section) return;
     let browser: string;
     try {
       browser = localStorage.getItem("ghestiroo-presence-browser") || "";
@@ -14,11 +16,10 @@ export function SitePresenceHeartbeat() {
         localStorage.setItem("ghestiroo-presence-browser",browser);
       }
     } catch { return; }
-    const section = path.startsWith("/tours") ? "tours" : path.startsWith("/hotels") ? "hotels" : /^\/(flights|tickets)(\/|$)/.test(path) ? "flights" : /^\/(trains|buses)(\/|$)/.test(path) ? "trains" : path.startsWith("/cart") ? "cart" : /^\/(checkout|payment)(\/|$)/.test(path) ? "checkout" : /^\/(account|dashboard|login|register|forgot-password|reset-password)(\/|$)/.test(path) ? "account" : ["/","/home"].includes(path) ? "home" : "other";
     const send = () => { if (document.visibilityState === "visible") void fetch("/admin/integration/presence/heartbeat", { method:"POST", headers:{"content-type":"application/json"},body:JSON.stringify({browser,section}),cache:"no-store",credentials:"omit" }).catch(()=>{}); };
     send(); const timer=setInterval(send,25000);
     document.addEventListener("visibilitychange",send);
     return () => { clearInterval(timer);document.removeEventListener("visibilitychange",send); };
-  },[path]);
+  },[section]);
   return null;
 }

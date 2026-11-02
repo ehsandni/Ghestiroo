@@ -86,6 +86,26 @@ def workbook(headers, rows, title='Data'):
     return base64.b64encode(raw.getvalue()).decode()
 
 
+def test_source_owned_map_separates_services_and_preserves_legacy_totals(setup,monkeypatch):
+    client,engine=setup
+    monkeypatch.setenv('NORA_PRESENCE_ENABLED','true')
+    monkeypatch.setenv('ADMIN_ALLOWED_ORIGINS','http://localhost:3030')
+    for browser,section in [('a','trains'),('b','buses'),('c','visas'),('d','destinations'),('e','cart')]:
+        assert client.post('/admin/integration/presence/heartbeat',headers={'origin':'http://localhost:3030'},json={'browser':browser*64,'section':section}).status_code==200
+    with Session(engine) as db:
+        db.add(NoraPresence(browser_hash='f'*64,section='old-unknown-bucket',seen_at=now()));db.commit()
+    snapshot=client.get(PREFIX+'/presence',headers=headers()).json()
+    nodes={n['id']:n for n in snapshot['nodes']}
+    assert snapshot['mapKind']=='SITE_NAVIGATION' and len(snapshot['groups'])==4
+    assert 'cart' not in nodes and nodes['trains']['title']!=nodes['buses']['title']
+    for key in ['trains','buses','visas','destinations']:assert nodes[key]['count']==1
+    assert nodes['other']['count']==2 and snapshot['total']==sum(n['count'] for n in nodes.values())==6
+    for key in ['trains','buses','visas','destinations']:
+        assert any(e['from']=='home' and e['to']==key for e in snapshot['edges'])
+        assert any(e['from']==key and e['to']=='home' for e in snapshot['edges'])
+    assert all('paths' not in n for n in nodes.values())
+
+
 def test_advanced_hotel_template_and_large_nested_money_are_lossless(setup):
     from openpyxl import load_workbook
     client,engine=setup

@@ -2,6 +2,7 @@
 import hashlib
 import json
 import re
+from pathlib import Path
 from datetime import timedelta
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy import select,delete,func
@@ -9,7 +10,11 @@ from .db import session
 from .models import now
 from .nora_models import NoraPresence
 
-NODES=[('home','خانه','home',0,1),('tours','تورها','tour',1,0),('hotels','هتل‌ها','hotel',1,1),('flights','پروازها','plane',1,2),('trains','قطار و اتوبوس','plane',2,0),('cart','سبد خرید','cart',2,1),('account','حساب کاربری','users',2,2),('checkout','درخواست و پرداخت','wallet',3,1),('other','سایر صفحات','orders',3,2)]
+SITE_MAP=json.loads((Path(__file__).parent/'assets/nora-site-map.json').read_text(encoding='utf-8'))
+NODES=[{k:v for k,v in node.items() if k!='paths'} for node in SITE_MAP['nodes']]
+SECTIONS={node['id'] for node in NODES}
+# Old cached trackers may briefly report the former, nonexistent cart bucket.
+LEGACY_SECTIONS={'cart':'other'}
 
 def register_presence(app,authenticate):
     async def payload(request:Request):
@@ -19,7 +24,8 @@ def register_presence(app,authenticate):
             raw.extend(part)
         try:
             data=json.loads(raw)
-            if set(data)!={'browser','section'} or not re.fullmatch(r'[a-f0-9]{64}',data['browser']) or data['section'] not in {n[0] for n in NODES}: raise ValueError()
+            if set(data)!={'browser','section'} or not re.fullmatch(r'[a-f0-9]{64}',data['browser']) or data['section'] not in SECTIONS|LEGACY_SECTIONS.keys(): raise ValueError()
+            data['section']=LEGACY_SECTIONS.get(data['section'],data['section'])
         except (ValueError,TypeError,KeyError): raise HTTPException(422)
         return data
 
@@ -41,7 +47,11 @@ def register_presence(app,authenticate):
     @app.get('/admin/integration/nora/v1/presence')
     def presence(request:Request,db=Depends(session,scope='function')):
         authenticate(request,db,'catalog')
-        counts=dict(db.execute(select(NoraPresence.section,func.count()).where(NoraPresence.seen_at>now()-timedelta(seconds=90)).group_by(NoraPresence.section)).all())
+        counts={key:0 for key in SECTIONS}
+        for section,count in db.execute(select(NoraPresence.section,func.count()).where(NoraPresence.seen_at>now()-timedelta(seconds=90)).group_by(NoraPresence.section)).all():
+            counts[section if section in SECTIONS else 'other']+=count
         import os
         enabled=os.getenv('NORA_PRESENCE_ENABLED')=='true'
-        return {'contract':'ghestiroo.nora.v1','schemaVersion':1,'state':'ACTIVE' if enabled else 'NOT_CONFIGURED','environment':'PRODUCTION','checkedAt':now().isoformat(),'activeWindowSeconds':90,'heartbeatSeconds':25,'total':sum(counts.values()) if enabled else None,'nodes':[{'id':key,'title':title,'kind':kind,'column':column,'row':row,'count':counts.get(key,0) if enabled else None} for key,title,kind,column,row in NODES],'edges':[{'from':a,'to':b} for a,b in [('home','tours'),('home','hotels'),('home','flights'),('tours','cart'),('hotels','cart'),('flights','cart'),('cart','checkout'),('account','checkout')]]}
+        # The shared site header always exposes Home, including authenticated pages.
+        back_home=[{'from':node['id'],'to':'home','kind':'navigation'} for node in NODES if node['id'] not in {'home','other'}]
+        return {'contract':'ghestiroo.nora.v1','schemaVersion':1,'mapKind':SITE_MAP['mapKind'],'groups':SITE_MAP['groups'],'state':'ACTIVE' if enabled else 'NOT_CONFIGURED','environment':'PRODUCTION','checkedAt':now().isoformat(),'activeWindowSeconds':90,'heartbeatSeconds':25,'total':sum(counts.values()) if enabled else None,'nodes':[{**node,'count':counts[node['id']] if enabled else None} for node in NODES],'edges':SITE_MAP['edges']+back_home}
