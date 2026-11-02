@@ -8,8 +8,8 @@ test("one hotel details entry point keeps preview on failure and loads full deta
     else await route.continue();
   });
   await page.goto("/tours/tour-combined");
-  await expect(page.getByRole("button",{name:"مشاهده جزئیات",exact:true})).toHaveCount(0);
-  const trigger=page.getByRole("button",{name:"ⓘ اطلاعات کامل، قوانین و تصاویر هتل",exact:true}).nth(1);
+  await expect(page.getByRole("button",{name:"ⓘ اطلاعات کامل، قوانین و تصاویر هتل",exact:true})).toHaveCount(0);
+  const trigger=page.getByRole("button",{name:"مشاهده جزئیات",exact:true}).nth(1);
   await trigger.click();
   const dialog=page.getByRole("dialog");
   await expect(dialog.getByRole("heading",{level:2})).toHaveText("Lagoon Singapore");
