@@ -1,14 +1,11 @@
-import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { loadContactDetails } from "@/lib/contact-details-data";
 import { ContactIcon } from "./contact-icon";
 import { CopyPhone } from "./copy-phone";
 import styles from "./contact.module.css";
 
-export const metadata: Metadata = {
-  title: "تماس با ما",
-  description: "راه‌های ارتباط با دفتر قسطی روو؛ تلفن، ایمیل، ساعات کاری و نشانی دفتر."
-};
+export const metadata = publicPageMetadata("contact");
 
 export const dynamic = "force-dynamic";
 export default async function ContactPage() {

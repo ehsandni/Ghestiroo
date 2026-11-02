@@ -1,3 +1,6 @@
+import { publicPageMetadata } from "@/lib/seo";
+export const metadata = publicPageMetadata("destinations");
+
 import Link from "next/link";
 import { loadTravelDirectory } from "@/lib/travel-directory";
 import { DestinationPhoto } from "@/components/destination-photo";

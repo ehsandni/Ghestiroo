@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 import { installmentDurationLabel } from "@/lib/installment-options";
@@ -7,11 +7,7 @@ import { GuideChecklist } from "./guide-checklist";
 import { GuideIcon, type GuideIconName } from "./guide-icon";
 import styles from "./guide.module.css";
 
-export const metadata: Metadata = {
-  title: "راهنمای انتخاب و آمادگی سفر",
-  description:
-    "راهنمای قدم‌به‌قدم انتخاب سفر، مقایسهٔ پکیج‌ها، شناخت هزینه و پرداخت اقساطی، همراه با چک‌لیست آمادگی و پاسخ به پرسش‌های مهم.",
-};
+export const metadata = publicPageMetadata("guide");
 
 const sections = [
   { id: "journey", label: "مسیر انتخاب سفر" },

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { siteOrigin } from "@/lib/seo";
 import localFont from "next/font/local";
 import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
@@ -60,7 +61,7 @@ export const metadata: Metadata = {
     template: "%s | قسطی روو"
   },
   description: "تورهای سفر با پرداخت شفاف و امکان خرید اقساطی.",
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000")
+  metadataBase: new URL(siteOrigin())
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

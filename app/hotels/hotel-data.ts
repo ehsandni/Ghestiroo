@@ -1,8 +1,10 @@
 import "server-only";
+import { cache } from "react";
+import { hotelListing } from "@/lib/hotel-listing";
 import { readPublicCatalog } from "@/lib/public-catalog";
 import { hotelToday, type HotelCatalog, type HotelContent, type HotelSearch } from "./hotel-model";
 
-export async function loadHotels(query: HotelSearch): Promise<HotelCatalog> {
+export async function loadHotels(query: HotelSearch, recordId = ""): Promise<HotelCatalog> {
   const empty: HotelCatalog = { items: [], today: hotelToday(), stay: { checkin: query.date || "", checkout: query.until || "", rooms: Number(query.rooms || 1), guests: Number(query.travelers || 2), nights: 1 } };
   const origin = process.env.ADMIN_API_ORIGIN;
   if (!origin) return { ...empty, unavailable: true };
@@ -17,9 +19,20 @@ export async function loadHotels(query: HotelSearch): Promise<HotelCatalog> {
       }
       throw new Error("HOTELS_UNAVAILABLE");
     }
-    return await response.json() as HotelCatalog;
+    const catalog = await response.json() as HotelCatalog;
+    return recordId
+      ? { ...catalog, items: catalog.items.filter(hotel => hotel.id === recordId) }
+      : hotelListing(catalog);
   } catch { return { ...empty, unavailable: true }; }
 }
+export const loadHotelProfile = cache(async (id: string) => {
+  const origin = process.env.ADMIN_API_ORIGIN;
+  if (!origin || !/^[a-zA-Z0-9_-]{1,100}$/.test(id)) return undefined;
+  try {
+    const response = await fetch(new URL(`/internal/hotels/${id}/profile`, origin), { cache: "no-store", signal: AbortSignal.timeout(8000) });
+    return response.ok ? await response.json() as HotelCatalog["items"][number] : undefined;
+  } catch { return undefined; }
+});
 export async function loadHotelContent(): Promise<HotelContent[]> {
   try {
     const catalog = await readPublicCatalog("hotel-content");

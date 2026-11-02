@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { travelServices } from "@/lib/travel-content";
 import styles from "@/components/travel-directory.module.css";
 
-export const metadata: Metadata = { title: "خدمات سفر" };
+export const metadata = publicPageMetadata("services");
 
 export default function ServicesPage() {
   return (

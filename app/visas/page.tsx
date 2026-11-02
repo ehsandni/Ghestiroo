@@ -4,6 +4,12 @@ import { SearchSettingsPage } from "@/components/search-settings-page";
 import { loadSearchSettings } from "@/lib/search-box-settings";
 import { cleanSearchQuery } from "@/lib/search-box-filters";
 import { loadVisaSearch } from "@/lib/visa-search-data";
+import { detailMetadata } from "@/lib/seo";
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const query = await searchParams;
+  return detailMetadata("/visas", "خدمات ویزای سفر", "انواع خدمات ویزای سفر، مدارک، زمان بررسی و شرایط هر خدمت را پیش از ثبت درخواست در قسطی روو بررسی کنید.",
+    !["country", "destination", "query", "visa_type"].some(key => Boolean(query[key])));
+}
 export const dynamic = "force-dynamic";
 export default async function VisasPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [params, settings, data] = await Promise.all([searchParams, loadSearchSettings("visas"), loadVisaSearch()]);

@@ -1,11 +1,8 @@
-import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import styles from "./about.module.css";
 
-export const metadata: Metadata = {
-  title: "درباره ما",
-  description: "معرفی قسطی روو؛ اطلاعات تور، پرواز و هتل، راهنمای انتخاب سفر و بررسی شرایط پرداخت اقساطی."
-};
+export const metadata = publicPageMetadata("about");
 
 export default function AboutPage() {
   return (

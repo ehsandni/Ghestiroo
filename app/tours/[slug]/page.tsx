@@ -1,4 +1,6 @@
 import Link from "next/link";
+import type { Metadata } from "next";
+import { detailMetadata, hasTransientQuery } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { TravelViewTracker } from "@/components/travel-view-tracker";
 import { loadTours } from "../tour-data";
@@ -12,6 +14,18 @@ import { TourStory } from "../tour-story";
 import styles from "../tour-detail.module.css";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params, searchParams }: {
+  params: Promise<{ slug: string }>; searchParams: Promise<Query>;
+}): Promise<Metadata> {
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
+  if (!/^[a-zA-Z0-9_-]{1,100}$/.test(slug)) notFound();
+  const catalog = await loadTours({ recordId: slug, includeContent: false });
+  const tour = catalog.items.find(item => item.id === slug);
+  return detailMetadata(`/tours/${encodeURIComponent(slug)}`, tour?.title || "اطلاعات تور",
+    tour?.summary || "برنامه سفر، خدمات، مدارک، قیمت و شرایط پرداخت تور را پیش از انتخاب بررسی کنید.",
+    Boolean(tour) && !catalog.preview && !tour?.sample && !hasTransientQuery(query));
+}
 
 export default async function TourDetailsPage({ params, searchParams }: {
   params: Promise<{ slug: string }>; searchParams: Promise<Query>;

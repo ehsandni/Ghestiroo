@@ -1,3 +1,6 @@
+import { publicPageMetadata } from "@/lib/seo";
+export const metadata = publicPageMetadata("home");
+
 import { HomeSocialBanners } from "@/components/home-social-banners";
 import { loadHomeSocialBanners } from "@/lib/home-social-banners-data";
 import { ConceptHome } from "@/components/concept-home";

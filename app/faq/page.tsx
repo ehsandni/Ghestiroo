@@ -1,13 +1,10 @@
-import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { FaqBrowser } from "./faq-browser";
 import { FaqIcon } from "./faq-icon";
 import styles from "./faq.module.css";
 
-export const metadata: Metadata = {
-  title: "پرسش‌های متداول",
-  description: "پاسخ پرسش‌های شما دربارهٔ انتخاب سفر، رزرو، هزینه و اقساط، مدارک، تغییر برنامه و حساب کاربری قسطی روو."
-};
+export const metadata = publicPageMetadata("faq");
 
 export default function FaqPage() {
   return (

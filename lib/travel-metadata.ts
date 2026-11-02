@@ -1,5 +1,6 @@
 import "server-only";
 import type { Metadata } from "next";
+import { hasTransientQuery } from "./seo";
 import { loadTravelDirectory } from "./travel-directory";
 import { regionDisplayName, serviceNames, type TravelService } from "./travel-discovery";
 
@@ -13,8 +14,8 @@ export async function travelMetadata(service: TravelService, query: Record<strin
   const region = directory ? regionDisplayName(regionId, directory) : "";
   const title = region ? `${name} ${region} | مقایسه و انتخاب با پرداخت اقساطی` : `${name} ${scope === "all" ? "داخلی و خارجی" : scope === "domestic" ? "داخلی" : "خارجی"}؛ کشف مقصد و خرید اقساطی`;
   const canonical = new URLSearchParams();
-  if (scope !== "all") canonical.set(service === "tours" ? "type" : "scope", scope);
+  if ((service === "tours" && scope !== "all") || (service !== "tours" && scope === "international")) canonical.set(service === "tours" ? "type" : "scope", scope);
   if (region) canonical.set("region", regionId);
-  const transient = ["origin", "destination", "destinationText", "date", "departure", "until", "return_date", "query", "stars", "carrier", "currency", "budget", "sort", "page"].some(key => Boolean(query[key])) || (!regionId && query.results === "1");
+  const transient = hasTransientQuery(query) || (!regionId && query.results === "1");
   return { title, description: region ? `گزینه‌های ${name} در ${region} را ببینید؛ جزئیات خدمات، شرایط سفر، پیش‌پرداخت و اقساط را پیش از انتخاب مقایسه کنید.` : `از میان استان‌ها و کشورهای دارای ${name} مقصد خود را پیدا کنید؛ پیشنهادهای سفر و راهنمای انتخاب را در قسطی‌رو ببینید.`, alternates: { canonical: `/${service}${canonical.size ? `?${canonical}` : ""}` }, robots: { index: !transient && (!regionId || Boolean(region)), follow: true } };
 }

@@ -1,3 +1,6 @@
+import { publicPageMetadata } from "@/lib/seo";
+export const metadata = publicPageMetadata("installments");
+
 import Link from "next/link";
 import { InstallmentPlanner } from "@/components/installment-planner";
 import { installmentDurationLabel } from "@/lib/installment-options";

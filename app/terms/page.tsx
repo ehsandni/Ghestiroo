@@ -1,13 +1,10 @@
-import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { TermsNavigation } from "./terms-navigation";
 import styles from "./terms.module.css";
 
-export const metadata: Metadata = {
-  title: "شرایط استفاده",
-  description: "شرایط استفاده از قسطی روو؛ راهنمای شفاف اطلاعات سفر، قیمت و اقساط، رزرو، لغو، مدارک و حقوق کاربران در نسخهٔ فعلی سایت."
-};
+export const metadata = publicPageMetadata("terms");
 
 type IconName = "document" | "wallet" | "compass" | "arrow" | "check" | "info";
 

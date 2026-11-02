@@ -1,0 +1,33 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+const mocks = vi.hoisted(() => ({ tours: vi.fn(), catalog: vi.fn() }));
+vi.mock("@/app/tours/tour-data", () => ({ loadTours: mocks.tours }));
+vi.mock("@/lib/public-catalog", () => ({ readPublicCatalog: mocks.catalog }));
+import sitemap from "@/app/sitemap";
+
+afterEach(() => { vi.unstubAllEnvs(); vi.resetAllMocks(); });
+describe("published sitemap", () => {
+  it("contains only public canonical pages and omits preview fixtures without a live catalogue", async () => {
+    vi.stubEnv("ADMIN_API_ORIGIN", "");
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://ghestiroo.ir");
+    const entries = await sitemap();
+    expect(entries.map(item => item.url)).toContain("https://ghestiroo.ir/home");
+    expect(entries.some(item => /login|privacy|concept|checkout|dashboard|localhost/.test(item.url))).toBe(false);
+    expect(entries.every(item => !item.lastModified)).toBe(true);
+    expect(mocks.catalog).not.toHaveBeenCalled();
+  });
+  it("lists real tour and hotel details without sample tours or invalid hotel paths", async () => {
+    vi.stubEnv("ADMIN_API_ORIGIN", "http://catalog.test");
+    mocks.tours.mockResolvedValue({ unavailable: false, preview: false, items: [{ id: "tour-real" }, { id: "sample", sample: true }] });
+    mocks.catalog.mockResolvedValue({ items: [{ id: "hotel-real", details: { scope: "international" } }, { id: "../private", details: { scope: "domestic" } }] });
+    const urls = (await sitemap()).map(item => item.url);
+    expect(urls.some(url => url.endsWith("/tours/tour-real"))).toBe(true);
+    expect(urls.some(url => url.endsWith("/hotels/hotel-real"))).toBe(true);
+    expect(urls.some(url => /sample|private/.test(url))).toBe(false);
+  });
+  it("fails visibly on a catalogue outage instead of returning a misleading complete sitemap", async () => {
+    vi.stubEnv("ADMIN_API_ORIGIN", "http://catalog.test");
+    mocks.tours.mockResolvedValue({ unavailable: true, preview: false, items: [] });
+    mocks.catalog.mockResolvedValue({ items: [] });
+    await expect(sitemap()).rejects.toThrow("SITEMAP_CATALOG_UNAVAILABLE");
+  });
+});
