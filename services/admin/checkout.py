@@ -411,6 +411,8 @@ def confirm_checkout(db, customer, lead, months, fingerprint, accepted, deposit_
         raise HTTPException(409, "قیمت، ظرفیت یا شرایط تغییر کرده است؛ خلاصه تازه را دوباره بررسی و تأیید کنید.")
     plan = next((p for p in response["plans"] if p["months"] == months), None)
     if not plan: fail("دوره اقساط از طرح‌های مجاز این خرید انتخاب شود.")
+    from .inventory_guard import guard_inventory
+    guard_inventory(db, snapshots[months], lead.travelers, exclude_case=lead.case_id)
     actor = "customer:" + customer.external_user_id
     snapshot = {"version": 1, "source_request_id": lead.id, "accepted_at": now().isoformat(), "quote": deepcopy(plan),
                 "terms": plan["terms"], "request": request_info(lead), "first_due_rule": plan.get("first_due_rule"), "payment_mode": mode,

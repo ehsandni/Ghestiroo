@@ -87,6 +87,7 @@ jobs:
       - run: python -m pytest tests/hotels/test_hotels.py -q
       - run: python -m pytest tests/hotel_import/test_hotel_import.py -q
       - run: python -m pytest tests/checkout/test_checkout.py -q
+      - run: python -m pytest tests/operations/test_operations.py -q
       - name: Financial migrations and transitions on PostgreSQL
         run: python -m pytest services/admin/test_admin.py -q
         env:
@@ -213,6 +214,8 @@ jobs:
           docker volume create ghestiroo_compose_test_db
       - run: docker compose --env-file .env.compose.test.local -p ghestiroo_compose_test -f compose.yaml up --build -d --wait --wait-timeout 120
       - run: python scripts/smoke-compose.py
+      - name: Prove automatic rollback in an isolated disposable project
+        run: python3 tests/operations/host_release_smoke.py --image ghestiroo-admin:local --release-tool scripts/release-compose.py
       - name: Container diagnostics
         if: failure()
         run: docker compose --env-file .env.compose.test.local -p ghestiroo_compose_test -f compose.yaml logs --tail 100

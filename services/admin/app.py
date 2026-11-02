@@ -86,6 +86,8 @@ app.mount("/admin/static",StaticFiles(directory=HERE/"static"),name="static")
 
 from .security_headers import SecurityHeaders
 app.add_middleware(SecurityHeaders)
+from .request_telemetry import RequestTelemetry
+app.add_middleware(RequestTelemetry)
 
 def render(request,db,name,**ctx):
     user=ctx.pop("user",None) or current_staff(request,db)

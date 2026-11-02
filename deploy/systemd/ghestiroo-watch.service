@@ -1,0 +1,16 @@
+[Unit]
+Description=Ghestiroo readiness and financial integrity watchdog
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/ghestiroo/alerts.env
+ExecStart=/usr/bin/python3 /opt/ghestiroo-operations/operations-watch.py
+User=root
+UMask=0077
+TimeoutStartSec=90
+Nice=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ghestiroo-watch

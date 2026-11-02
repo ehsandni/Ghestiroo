@@ -1,5 +1,11 @@
 name: ${COMPOSE_PROJECT_NAME:-ghestiroo_develop}
 
+x-bounded-logs: &bounded-logs
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
 x-database-environment: &database-environment
   PGHOST: db
   PGPORT: "5432"
@@ -10,6 +16,7 @@ x-database-environment: &database-environment
 services:
   db:
     image: postgres:17-bookworm
+    logging: *bounded-logs
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-ghestiroo}
@@ -27,6 +34,7 @@ services:
 
   admin-api:
     image: ghestiroo-admin:local
+    logging: *bounded-logs
     build:
       context: .
       dockerfile: services/admin/Dockerfile
@@ -68,6 +76,7 @@ services:
   # Preserve the existing development service identity and data volume.
   ghestiroo_dev:
     image: ghestiroo-dev:local
+    logging: *bounded-logs
     build:
       context: .
       args:
@@ -119,6 +128,7 @@ services:
   # API/database remain unpublished; no upload volume is mounted here.
   public-delivery:
     image: ghestiroo-public-delivery:local
+    logging: *bounded-logs
     build:
       context: ./deploy
       dockerfile: Dockerfile.public-delivery

@@ -111,6 +111,97 @@ def confirm(client, headers, identifier, quote, months=6, **changes):
                        data={"months": months, "fingerprint": quote["fingerprint"], "accepted": "yes", **changes})
 
 
+def second_flight_request(client, headers, product_id):
+    with SessionLocal() as db:
+        product = db.get(Catalog, product_id)
+        plan = next(p for p in flight_plans(product.details) if p["months"] == 6)
+        payload = dict(submission_key=uuid4().hex, flight_id=product_id, offer_version=product.version,
+                       travelers=1, passengers=[person()], installment_months=6,
+                       quote={k: plan[k] for k in ("price", "down_payment", "monthly_installment")} | {"currency": "IRT"})
+    return client.post("/internal/customer/flight-requests", headers=headers, json=payload)
+
+
+def test_zero_flight_capacity_is_not_unlimited(client):
+    headers = account()
+    _, product_id = flight(client, headers)
+    with SessionLocal.begin() as db:
+        row = db.get(Catalog, product_id)
+        row.details = {**row.details, "capacity": 0, "availability": "available"}
+    assert second_flight_request(client, headers, product_id).status_code == 409
+
+
+def test_request_telemetry_uses_route_template_and_omits_sensitive_query(client, caplog):
+    headers = account()
+    identifier, _ = flight(client, headers)
+    with caplog.at_level('INFO', logger='uvicorn.error'):
+        response = client.get(f'/internal/customer/requests/{identifier}/checkout?private_token=never-log-this',
+                              headers={**headers, 'x-request-id':'spoofed-id'})
+    assert response.status_code == 200 and len(response.headers['x-request-id']) == 32
+    logs = [json.loads(record.message) for record in caplog.records if record.message.startswith('{"event": "http_request"')]
+    row = logs[-1]
+    assert row['route'] == '/internal/customer/requests/{request_id}/checkout'
+    assert row['status'] == 200 and row['duration_ms'] >= 0
+    assert 'never-log-this' not in json.dumps(logs) and identifier not in json.dumps(logs)
+
+
+@pytest.mark.parametrize("parallel", [False, True])
+def test_shared_flight_stock_across_different_customers(client, parallel):
+    if parallel and engine.dialect.name != "postgresql":
+        pytest.skip("Requires PostgreSQL row locking")
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    first, second = account(), account()
+    one, product_id = flight(client, first)
+    with SessionLocal.begin() as db:
+        row = db.get(Catalog, product_id)
+        row.details = {**row.details, "capacity": 1}
+    response = second_flight_request(client, second, product_id)
+    assert response.status_code == 200, response.text
+    two = response.json()["id"]
+    inputs = [(first, one, checkout(client, first, one)), (second, two, checkout(client, second, two))]
+    barrier = Barrier(2)
+    def submit(values):
+        connection = TestClient(app, follow_redirects=False)
+        try:
+            if parallel: barrier.wait(timeout=10)
+            return confirm(connection, *values)
+        finally:
+            connection.close()
+    if parallel:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(submit, inputs))
+    else:
+        results = [confirm(client, *values) for values in inputs]
+    assert sorted(r.status_code for r in results) == [200, 409], [r.text for r in results]
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count()).select_from(Case)) == 1
+
+
+def test_shared_return_train_inventory_and_cancel_release(client):
+    from fastapi import HTTPException
+    from services.admin.inventory_guard import guard_inventory
+    headers = account()
+    identifier, _ = flight(client, headers)
+    result = confirm(client, headers, identifier, checkout(client, headers, identifier))
+    case_id = result.json()["case_id"]
+    ids = [uuid4().hex for _ in range(3)]
+    def leg(index):
+        return dict(offer={"id": ids[index]}, reserved_places=4, compartments=1)
+    with SessionLocal.begin() as db:
+        for key in ids:
+            db.add(Catalog(id=key, kind="trains", title="test train", status="published", details={"capacity":4,"capacity_known":True,"whole_compartments":1}))
+        case = db.get(Case, case_id)
+        case.product_id = ids[0]
+        case.travel_snapshot = {"train":{"legs":[leg(0), leg(2)]}}
+    with SessionLocal.begin() as db:
+        with pytest.raises(HTTPException) as rejected:
+            guard_inventory(db, {"train":{"legs":[leg(1),leg(2)]}}, 1)
+        assert rejected.value.status_code == 409
+    with SessionLocal.begin() as db: db.get(Case, case_id).state = "cancelled"
+    with SessionLocal.begin() as db:
+        guard_inventory(db, {"train":{"legs":[leg(1),leg(2)]}}, 1)
+
+
 
 def approve_capacity(identifier):
     from services.admin.booking_review import selection_source
@@ -295,6 +386,24 @@ def test_bus_extras_final_quote_overrides_and_seat_changes(client):
         row = db.get(Catalog, "bus-snapshot"); changed = deepcopy(row.details)
         changed["seat_states"][0]["status"] = "reserved"; row.details = changed
     assert confirm(client, headers, identifier, quote).status_code == 409
+
+
+def test_bus_seat_cannot_be_allocated_to_two_customers(client):
+    with SessionLocal.begin() as db:
+        runpy.run_path(str(ROOT / 'tests/buses/fixtures.py'))['seed'](db)
+    offer = next(o for o in client.get('/internal/buses/catalog').json()['offers'] if o['id']=='bus-snapshot')
+    selections = []
+    for _ in range(2):
+        headers = account()
+        payload = dict(service_id=offer['id'], revision=offer['revision'], passengers=[person()], months=6,
+                       extras=[], seats=['1'], submission_key=uuid4().hex)
+        payload['quote_token'] = client.post('/internal/buses/quote', json=payload).json()['token']
+        response = client.post('/internal/customer/bus-requests', headers=headers, json=payload)
+        assert response.status_code == 200, response.text
+        identifier = response.json()['id']
+        selections.append((headers, identifier, checkout(client, headers, identifier)))
+    assert confirm(client, *selections[0]).status_code == 200
+    assert confirm(client, *selections[1]).status_code == 409
 
 
 def test_tour_quotes_all_periods_preserve_per_person_group_rounding(client):
@@ -527,6 +636,59 @@ class CashProvider:
     async def verify(self, *, merchant_order_id, authority):
         from services.admin.gateway import Verification
         return Verification(True, merchant_order_id, authority, self.orders[merchant_order_id]+self.delta, "IRT", "ref-"+merchant_order_id)
+
+
+def test_expired_unresolved_gateway_attempt_blocks_second_intent(client, monkeypatch):
+    from datetime import timedelta
+    from services.admin import gateway
+    from services.admin.models import GatewayAttempt, now
+    headers = account()
+    identifier, _ = flight(client, headers)
+    case_id = confirm(client, headers, identifier, checkout(client, headers, identifier)).json()["case_id"]
+    provider = CashProvider()
+    monkeypatch.setattr(gateway, "get_provider", lambda: provider)
+    endpoint = f"/internal/customer/cases/{case_id}/gateway"
+    first = client.post(endpoint, headers=headers, data={"submission_key":uuid4().hex})
+    assert first.status_code == 200, first.text
+    # A different browser key still converges on the same live intent.
+    assert client.post(endpoint, headers=headers, data={"submission_key":uuid4().hex}).json() == first.json()
+    with SessionLocal.begin() as db:
+        db.get(GatewayAttempt, first.json()["attempt_id"]).expires_at = now()-timedelta(seconds=1)
+    assert client.post(endpoint, headers=headers, data={"submission_key":uuid4().hex}).status_code == 409
+    assert len(provider.orders) == 1
+
+
+def test_postgres_duplicate_bank_receipt_across_cases_requires_review(client, monkeypatch):
+    if engine.dialect.name != "postgresql": pytest.skip("Requires PostgreSQL transaction locks")
+    import asyncio
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from services.admin import gateway
+    from services.admin.models import GatewayAttempt
+    class SharedReceipt(CashProvider):
+        async def verify(self, *, merchant_order_id, authority):
+            barrier.wait(timeout=10)
+            return gateway.Verification(True, merchant_order_id, authority, self.orders[merchant_order_id], "IRT", "same-bank-receipt")
+    provider = SharedReceipt()
+    monkeypatch.setattr(gateway, "get_provider", lambda: provider)
+    attempts = []
+    for _ in range(2):
+        headers = account()
+        identifier, _ = flight(client, headers)
+        case_id = confirm(client, headers, identifier, checkout(client, headers, identifier)).json()["case_id"]
+        response = client.post(f"/internal/customer/cases/{case_id}/gateway", headers=headers, data={"submission_key":uuid4().hex})
+        assert response.status_code == 200, response.text
+        attempts.append(response.json()["attempt_id"])
+    barrier = Barrier(2)
+    def verify(identifier):
+        with SessionLocal.begin() as db:
+            row = db.get(GatewayAttempt, identifier)
+            return asyncio.run(gateway.verify_attempt(db, identifier, row.authority))
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(verify, attempts))
+    assert sorted(r["status"] for r in results) == ["review", "verified"]
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count()).select_from(Payment)) == 1
 
 
 def verify_cash_payment(client, headers, case_id, monkeypatch, *, mismatch=False):

@@ -14,7 +14,7 @@ from typing import Protocol
 from urllib.parse import urlsplit
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, text
 from .models import GatewayAttempt, Payment, now
 from .finance import audit, deposited, fail, is_checkout_case, lock_case, notify, payment_kind, payment_received
 
@@ -97,9 +97,11 @@ async def start_payment(db, case, submission_key, actor):
         if existing.status == "pending" and aware(existing.expires_at) > now():
             return dict(ok=True, attempt_id=existing.id, redirect_url=existing.redirect_url)
         raise HTTPException(409, "این تلاش پرداخت تعیین تکلیف شده؛ وضعیت سفارش را تازه کنید.")
-    pending = db.scalar(select(GatewayAttempt).where(GatewayAttempt.case_id == case.id, GatewayAttempt.status == "pending", GatewayAttempt.expires_at > now()).order_by(GatewayAttempt.created_at.desc()))
+    pending = db.scalar(select(GatewayAttempt).where(GatewayAttempt.case_id == case.id, GatewayAttempt.status.in_(["pending", "created"])).order_by(GatewayAttempt.created_at.desc()))
     if pending:
-        return dict(ok=True, attempt_id=pending.id, redirect_url=pending.redirect_url)
+        if pending.status == "pending" and aware(pending.expires_at) > now():
+            return dict(ok=True, attempt_id=pending.id, redirect_url=pending.redirect_url)
+        raise HTTPException(409, "نتیجه تلاش قبلی پرداخت هنوز مشخص نیست؛ پیش از پرداخت دوباره، وضعیت آن باید بررسی شود.")
     # Deterministic order ID lets an adapter safely retry after a lost response
     # or DB rollback, without creating a second remote payment intent.
     identifier = hashlib.sha256((case.id + ":" + submission_key).encode()).hexdigest()[:32]
@@ -144,6 +146,11 @@ async def verify_attempt(db, attempt_id, authority):
              and result.currency == item.currency == "IRT"
              and isinstance(result.reference, str) and 1 <= len(result.reference) <= 160
              and is_checkout_case(case) and case.state in {"awaiting_deposit", "awaiting_payment"} and deposited(db, case) == 0)
+    # Serialize the same bank receipt across DIFFERENT cases, not just retries
+    # of one case. The unique constraint remains a final database backstop.
+    if isinstance(result.reference, str) and result.reference and db.bind.dialect.name == "postgresql":
+        key = int.from_bytes(hashlib.sha256((item.provider + ":" + result.reference).encode()).digest()[:8], "big", signed=True)
+        db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": key})
     duplicate = db.scalar(select(GatewayAttempt.id).where(GatewayAttempt.provider == item.provider, GatewayAttempt.reference == result.reference, GatewayAttempt.id != item.id)) if isinstance(result.reference, str) and result.reference else None
     if not valid or duplicate:
         item.status = "review"

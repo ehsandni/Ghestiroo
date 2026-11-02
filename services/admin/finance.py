@@ -114,7 +114,7 @@ def audit(db, actor, action, target, detail=""):
     db.add(Activity(actor=actor, action=action, target=target, detail=detail))
 
 def lock_case(db, case_id):
-    case = db.scalar(select(Case).where(Case.id == case_id).with_for_update())
+    case = db.scalar(select(Case).where(Case.id == case_id).with_for_update().execution_options(populate_existing=True))
     if not case: raise HTTPException(404, "پرونده پیدا نشد.")
     return case
 

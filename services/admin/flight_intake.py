@@ -45,7 +45,7 @@ def validate_flight_intake(db, payload):
     if counts["adults"] < 1 or seats > 9 or counts["infants"] > counts["adults"] or sum(counts.values()) != count:
         fail("حداقل یک بزرگسال، حداکثر ۹ بزرگسال و کودک و یک نوزاد به‌ازای هر بزرگسال مجاز است.")
     capacity = details.get("capacity", 0)
-    if details.get("availability", "available") != "on_request" and capacity and seats > capacity:
+    if details.get("availability", "available") != "on_request" and type(capacity) is int and seats > capacity:
         raise HTTPException(409, "ظرفیت اعلام‌شده کمتر از تعداد مسافران است. انتخاب خود را به‌روز کنید.")
     if type(payload.get("offer_version")) is not int or payload["offer_version"] != offer.version:
         raise HTTPException(409, "اطلاعات یا شرایط پرواز تغییر کرده است؛ جزئیات به‌روز را ببینید و دوباره تأیید کنید.")
