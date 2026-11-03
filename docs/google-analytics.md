@@ -20,3 +20,15 @@ Advertising storage, advertising user data and personalization are denied. Googl
 `pnpm check`, `pnpm test:unit`, `pnpm exec playwright test --config playwright.analytics.config.ts` and the SEO regression suite. Browser analytics tests proxy a synthetic production origin exclusively to the isolated local application; Google/Yektanet scripts are stubbed, so fixture data never reaches external analytics. Verify production receipt separately in GA Realtime; a queued event or installed script alone is not proof of receipt.
 
 Deployment must preserve the live Yektanet conversion integration (`db170c3`) and the SEO/Nora changes. Do not replace the running site with the old server checkout at `67e0182` or touch unrelated primary-worktree changes. No database migration is needed for this frontend-only integration.
+
+## Deployment verification, 2026-11-03
+
+- Published `ghestiroo-web:ga4-20261103`, based on the active `ghestiroo-web:yektanet-20261103-v3`. The Yektanet update `c7747b0` appeared during this task; its source was incorporated before publishing. The current task branch preserves both its event integration and the original bootstrap tests.
+- Only the web service was recreated. Compose comparison allowed only the web image change; backend/database images, networks, mounts and ports were preserved. Alembic remained at `20261102_nora_analytics`. Previous image/config retained under `/opt/ghestiroo/deploy/ga4-20261103` for rollback.
+- Final `pnpm check` succeeded; **683 unit tests**, **3 Analytics browser tests**, and **6 SEO browser tests** passed with the combined integrations.
+- Ten production HTTP checks returned 200, including website/backend health, main public pages, robots, sitemap and login. Sitemap still has 426 URLs. Hotel-list HTML measured 527,964 bytes (the prior payload reduction is preserved); private/login noindex headers remain present.
+- The production DOM loads exactly the target `G-RR64XKQB8X` Google tag. GA Realtime visibly received one active user and `page_view`, `session_start`, `first_visit`, with page title `contact`. The old Home onboarding warning may remain while standard reports catch up; receipt is verified independently in Realtime.
+- `contact_click` is a key event with no default monetary value, counted once per session. The event-scoped `Contact method` dimension maps to `method`. No production contact/purchase conversion was fabricated for testing.
+- Source is committed/pushed to `codex/seo-infrastructure`. A later release from another branch must include these commits; this task did not update `main` or `develop`.
+
+Local UI evidence is stored in ignored `.codex/ga4-*.jpg` files. No Google account credentials or Measurement Protocol secrets are stored in the repository.
