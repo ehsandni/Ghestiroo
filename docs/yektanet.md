@@ -20,6 +20,19 @@ so navigation and Strict Mode remounting do not insert it twice. The already
 installed inline bootstrap remains in the production layout; the integration
 also works without that bootstrap in repository checkouts.
 
+The vendor response advertises `Cache-Control: public, max-age=10800` while
+the supplied bootstrap changes its URL only hourly. Publishing new manual
+tags within that hour can leave a browser using older configuration. The
+loader therefore also includes the explicit `yektanetTagRevision` cache key;
+the existing production inline bootstrap uses the same release key. This
+does not remove the script-ID guard or insert a second tracker.
+
+An opt-in `?yn_debug=1` mode exposes primitive diagnostic DOM attributes on
+the root element: listener readiness, vendor API readiness, manual queue
+length, telephone-click count and dispatch phase. It does not create an
+event, send extra network requests, expose form fields or accept an API call
+to simulate a conversion. Normal visits do not enable this diagnostic mode.
+
 The delegated capture listener counts clicks on telephone anchors pointing
 to `tel:+982172075000`. Header/footer links that copy the number and navigate
 to `/contact` are not telephone conversions. Every separate phone click is a
@@ -85,9 +98,10 @@ Links:
 
 ## Verification and remaining checks
 
-- Seven focused unit tests cover host/private-route exclusion, duplicate
+- Eight focused unit tests cover host/private-route exclusion, duplicate
   initialization, queuing during download, independent phone clicks, ready
-  vendor API, success-only registration, deduplication and vendor failures.
+  vendor API, success-only registration, deduplication, vendor failures and
+  the fact that opt-in diagnostics do not create conversions.
 - Type check and local production build passed. The first local build used a
   temporary dependency junction rejected by Turbopack; dependencies were then
   installed inside the worktree and the build passed.
@@ -109,7 +123,11 @@ Links:
 - Browser security blocked automated `tel:` navigation. Do not work around
   that block. The owner's first manual check did not show the contact event;
   the listener was revised to capture real clicks before dialer prevention.
-  A fresh manual check after reloading the revised deployment is required.
+  Further manual checks still did not show the tag. Revision three added
+  a release cache key and opt-in diagnostics; the live diagnostic page
+  confirmed listener/API readiness and an empty queue before a user click.
+  A fresh manual click on that diagnostic page is still required; cache
+  invalidation alone is not proof of conversion receipt.
 - Successful online OTP registration and actual PWA installation have not
   been tested. Do not claim they were verified in the preview or dashboard.
 
