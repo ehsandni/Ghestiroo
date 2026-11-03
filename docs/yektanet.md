@@ -48,8 +48,9 @@ action is visibly labelled `فقط کپی شماره`. A short note explains tha
 does not start a call. Mobile stacks the two controls to avoid crowding.
 The online clipboard action was exercised and did not increment the contact
 counter or create a contact tag. Both mobile and desktop layouts were checked
-without horizontal overflow. Positive telephone delivery remains a manual
-check because automated `tel:` navigation is blocked by browser policy.
+without horizontal overflow. Positive telephone delivery was later confirmed
+in the panel: two distinct contact-tag users today after the owner's manual
+checks. This does not establish the exact click count or individual identity.
 
 `AuthForm` calls `trackRegistrationResult` only after the OTP verification API
 returns success. The helper requires `ok: true`, purpose `register` and a
@@ -94,9 +95,10 @@ switch did not persist; no install event is wired or sent by this integration.
   budget; monthly pacing is based on daily budget × days in the month.
 - Minimum top-up: 10,000,000 toman + 10% VAT = 11,000,000 toman.
 - Observed balance and campaign spend: zero. No payment or top-up performed.
-- UTM source `yektanet`, medium `cpc`, campaign
-  `ghestiroo-site-traffic-20261103`. The panel appends these automatically;
-  do not duplicate them in the landing URL.
+- Saved UTM source `yektanet`, medium `display`, campaign
+  `adv_1368257_6360163`. Earlier reported custom values were not the saved
+  values. These fields cannot be edited after campaign creation. The panel
+  appends them automatically; do not duplicate them in the landing URL.
 - Contact is the primary reporting tag and registration is an additional
   reporting tag; bidding uses fixed CPC rather than conversion optimization.
 
@@ -129,7 +131,8 @@ Links:
 - Rehearsal returned 200 for health, home, contact, registration, robots and
   sitemap. The public browser loaded the new tracking bundle and still had
   only one vendor script after navigation. No relevant browser error was seen.
-- Yektanet showed 20 distinct all-site visitors over three days.
+- Final panel check showed 21 distinct all-site visitors over four days,
+  and two distinct contact-tag users today.
 - Empty online registration submission was rejected without creating an
   account; direct registration entry did not initialize the vendor tracker.
 - Mobile and desktop ad previews were inspected. The panel's automatic
@@ -141,8 +144,9 @@ Links:
   Further manual checks still did not show the tag. Revision three added
   a release cache key and opt-in diagnostics; the live diagnostic page
   confirmed listener/API readiness and an empty queue before a user click.
-  A fresh manual click on that diagnostic page is still required; cache
-  invalidation alone is not proof of conversion receipt.
+  Subsequent manual checks were followed by panel receipt of the contact
+  tag (two distinct users today). Cache invalidation alone was not treated
+  as proof of conversion receipt.
 - Successful online OTP registration and actual PWA installation have not
   been tested. Do not claim they were verified in the preview or dashboard.
 
@@ -157,3 +161,28 @@ Official references read during setup:
 
 - https://www.yektanet.com/help/yektanet-script-guide/
 - https://www.yektanet.com/help/create-campaign-guide/
+
+## Final panel audit, 2026-11-03
+
+Reopening the campaign revealed auxiliary media were still checked. Disabled
+push, app and pre-roll, saved with `ویرایش کمپین`, then reopened the saved
+campaign and verified web checked and all three others unchecked. Geography
+remains all countries, including Iranian VPN visitors; all days/hours and
+no fixed end date. No narrower audience was confirmed. No publisher price
+overrides are configured. CPC and daily budget remain 1,500 and 2,000,000
+toman respectively. Panel warns daily spend may reach twice the budget.
+
+Reopened existing ad without changing content: destination, headline,
+72/90-character description and CTA are present, and its own-site Istanbul
+image resolves at 600 × 400. History confirms creation and deactivation,
+but does not expose a final content approval decision. Current display
+blocker is insufficient balance. Campaign and ad remain off, with zero paid
+impressions/clicks/spend. No duplicate campaign or ad was made.
+
+Launch requires establishing final Yektanet content approval, owner top-up
+(minimum 10,000,000 + 10% VAT = 11,000,000 toman), and explicit owner activation
+of both campaign and ad. Positive online OTP registration remains untested;
+test it before relying on registration CPA. This does not block traffic ads.
+App-install tracking remains unwired, its old panel definition remains
+enabled, and no real installation is claimed. No site code or production
+deployment changed during this final audit.
