@@ -125,6 +125,7 @@ jobs:
       - run: pnpm build
       - run: pnpm test:e2e
       - run: pnpm exec playwright test --config playwright.seo.config.ts --output test-results/seo
+      - run: pnpm exec playwright test --config playwright.analytics.config.ts --output test-results/analytics
       - run: pnpm exec playwright test --config playwright.trains.config.ts --output test-results/trains
       - run: pnpm exec playwright test --config playwright.flights.config.ts --output test-results/flights
       - run: pnpm exec playwright test --config playwright.company-logos.config.ts --output test-results/company-logos
