@@ -1,15 +1,18 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
-import { initializeYektanet, trackPrimaryPhoneClick, trackRegistrationResult, yektanetTags } from "../../lib/yektanet";
+import { initializeYektanet, trackPrimaryPhoneClick, trackRegistrationResult, updateYektanetDiagnostics, yektanetTagRevision, yektanetTags } from "../../lib/yektanet";
 
 let scripts: Map<string, { id: string; src: string; dataset: Record<string, string> }>;
-let browser: { location: { hostname: string; pathname: string }; sessionStorage: { getItem: (key: string) => string | null; setItem: (key: string, value: string) => void }; yektanet?: { event?: ReturnType<typeof vi.fn> }; yektanetManualTags?: string[] };
+let diagnosticData: Record<string, string>;
+let browser: { location: { hostname: string; pathname: string; search?: string }; sessionStorage: { getItem: (key: string) => string | null; setItem: (key: string, value: string) => void }; yektanet?: { event?: ReturnType<typeof vi.fn> }; yektanetManualTags?: string[] };
 
 beforeEach(() => {
   scripts = new Map();
+  diagnosticData = {};
   const storage = new Map<string, string>();
   browser = { location: { hostname: "ghestiroo.ir", pathname: "/home" }, sessionStorage: { getItem: key => storage.get(key) || null, setItem: (key, value) => { storage.set(key, value); } } };
   vi.stubGlobal("window", browser);
   vi.stubGlobal("document", {
+    documentElement: { dataset: diagnosticData },
     getElementById: (id: string) => scripts.get(id),
     createElement: () => ({ id: "", src: "", dataset: {} }),
     head: { appendChild: (script: { id: string; src: string; dataset: Record<string, string> }) => { scripts.set(script.id, script); } },
@@ -24,6 +27,7 @@ describe("verified Ghestiroo Yektanet events", () => {
     initializeYektanet();
     expect(scripts.size).toBe(1);
     expect([...scripts.values()][0].src).toContain("/LJ90SJYo/rg.complete.js");
+    expect([...scripts.values()][0].src).toContain(`ghestiroo_rev=${yektanetTagRevision}`);
   });
   it("does not initialize on another host or a private entry route", () => {
     browser.location.hostname = "jahanacademi.ir";
@@ -67,5 +71,18 @@ describe("verified Ghestiroo Yektanet events", () => {
     browser.yektanet = { event: vi.fn(() => { throw new Error("vendor unavailable"); }) };
     expect(() => trackPrimaryPhoneClick("tel:+982172075000")).not.toThrow();
     expect(trackPrimaryPhoneClick("tel:+982172075000")).toBe(false);
+  });
+  it("exposes opt-in local diagnostics without creating a conversion", () => {
+    updateYektanetDiagnostics("mounted");
+    expect(diagnosticData).toEqual({});
+    browser.location.search = "?yn_debug=1";
+    updateYektanetDiagnostics("mounted");
+    expect(diagnosticData).toEqual({ ynPhase: "mounted", ynApi: "waiting", ynQueue: "0" });
+    expect(browser.yektanetManualTags).toBeUndefined();
+    expect(scripts.size).toBe(0);
+    browser.yektanet = { event: vi.fn() };
+    updateYektanetDiagnostics("readiness-check");
+    expect(diagnosticData.ynApi).toBe("ready");
+    expect(browser.yektanet.event).not.toHaveBeenCalled();
   });
 });
