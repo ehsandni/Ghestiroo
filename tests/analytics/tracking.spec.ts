@@ -11,6 +11,11 @@ test.beforeEach(async ({ page, baseURL }) => {
   await page.route("https://cdn.yektanet.com/**", route => route.fulfill({ contentType: "application/javascript", body: "" }));
 });
 
+// Finish in-flight prefetch proxies before Playwright disposes their API responses.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: "wait" });
+});
+
 const commands = (page: import("@playwright/test").Page) => page.evaluate(() => ((window as unknown as { dataLayer: ArrayLike<unknown>[] }).dataLayer || []).map(entry => Array.from(entry)));
 
 test("public views are sanitized, one per navigation, contacts contain only method", async ({ page }) => {
@@ -59,4 +64,27 @@ test("Do Not Track and local development do not initialize GA", async ({ page, b
   expect(await commands(page)).toHaveLength(0);
   await page.goto(`${baseURL}/contact`);
   expect(await commands(page)).toHaveLength(0);
+});
+
+test("GA and Yektanet both record phone intent once per click across client navigation", async ({ page }) => {
+  await page.goto("https://ghestiroo.ir/contact");
+  await expect.poll(async () => (await commands(page)).filter(c => c[1] === "page_view").length).toBe(1);
+  // Prevent an actual dialer launch; exercise the real telephone link and both listeners.
+  const preventDialer = () => page.evaluate(() => {
+    document.querySelectorAll('a[href="tel:+982172075000"]').forEach(anchor => anchor.addEventListener("click", event => event.preventDefault()));
+  });
+  await preventDialer();
+  await page.locator('a[href="tel:+982172075000"]').first().click();
+  await page.getByRole("link", { name: "پرسش‌های متداول", exact: true }).first().click();
+  await expect(page).toHaveURL("https://ghestiroo.ir/faq");
+  await page.getByRole("link", { name: "تماس با ما", exact: true }).first().click();
+  await expect(page).toHaveURL("https://ghestiroo.ir/contact");
+  await preventDialer();
+  await page.locator('a[href="tel:+982172075000"]').first().click();
+  expect((await commands(page)).filter(c => c[1] === "contact_click")).toHaveLength(2);
+  expect(await page.evaluate(() => (window as unknown as { yektanetManualTags: string[] }).yektanetManualTags)).toEqual([
+    "e6ceaf72-788d-4f38-87a9-219eec6faa9b", "e6ceaf72-788d-4f38-87a9-219eec6faa9b",
+  ]);
+  await expect(page.locator('script[id="ua-script-LJ90SJYo"]')).toHaveCount(1);
+  await expect(page.locator('script[id="ghestiroo-ga4"]')).toHaveCount(1);
 });
