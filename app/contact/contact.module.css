@@ -42,11 +42,12 @@
 .callButton > svg { width: 18px; height: 18px; }
 .callButton > svg:last-child { margin-inline-start: auto; }
 .copyControl { flex: 0 0 auto; }
-.copyButton { display: grid; width: 50px; height: 50px; place-items: center; border: 1px solid #607085; border-radius: 10px; color: #e2e8ee; background: rgb(255 255 255 / 4%); transition: background .2s ease; }
+.copyButton { display: flex; min-width: 120px; min-height: 50px; align-items: center; justify-content: center; gap: 8px; padding: 10px; border: 1px solid #607085; border-radius: 10px; color: #e2e8ee; background: rgb(255 255 255 / 4%); font-size: 10px; transition: background .2s ease; }
 .copyButton:hover { background: rgb(255 255 255 / 13%); }
 .copyButton svg { width: 20px; height: 20px; }
 .copyStatus { position: absolute; inset-inline: 0; bottom: 0; color: #e8d7be; font-size: 10px; line-height: 1.8; }
 .phoneFootnote { display: block; border-top: 1px solid rgb(255 255 255 / 13%); padding-top: 13px; color: #b9c7d4; font-size: 10px; }
+.callHint { margin: 0 0 14px; color: #d2d9e1; font-size: 11px; line-height: 1.9; }
 .phoneCard :focus-visible { outline-color: #e8d7be; }
 .orbit { position: absolute; z-index: -1; top: -90px; left: -160px; width: 350px; height: 350px; pointer-events: none; }
 .orbit span { position: absolute; inset: 0; border: 1px solid rgb(232 215 190 / 9%); border-radius: 50%; }
@@ -139,7 +140,8 @@
   .phoneNumber { font-size: clamp(30px, 8.5vw, 42px); }
   .cardLabel { font-size: 10px; }
   .phoneHours { font-size: 11px; }
-  .phoneActions { margin-top: 22px; padding-bottom: 36px; }
+  .phoneActions { margin-top: 22px; padding-bottom: 36px; flex-direction: column; }
+  .copyButton { width: 100%; }
   .callButton { font-size: 12px; }
   .sectionHeading { align-items: flex-start; gap: 16px; margin-bottom: 21px; }
   .sectionHeading h2 { font-size: 20px; }

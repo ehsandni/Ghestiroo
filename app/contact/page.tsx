@@ -3,6 +3,7 @@ import Link from "next/link";
 import { contactDetails } from "./contact-details";
 import { ContactIcon } from "./contact-icon";
 import { CopyPhone } from "./copy-phone";
+import { TrackedPhoneLink } from "@/components/tracked-phone-link";
 import styles from "./contact.module.css";
 
 export const metadata: Metadata = {
@@ -40,16 +41,17 @@ export default function ContactPage() {
               <span className={styles.cardLabel}>یک خط ارتباط، برای شروع سفر</span>
             </div>
             <h2>با ما تماس بگیرید</h2>
-            <a className={styles.phoneNumber} href={contactDetails.phoneHref} dir="ltr" aria-label={`تماس با ${contactDetails.phoneDisplay}`}>
+            <TrackedPhoneLink className={styles.phoneNumber} href={contactDetails.phoneHref} dir="ltr" aria-label={`تماس با ${contactDetails.phoneDisplay}`}>
               {contactDetails.phoneDisplay}
-            </a>
+            </TrackedPhoneLink>
             <div className={styles.phoneHours}><ContactIcon name="clock" /><span>{contactDetails.hours}</span></div>
             <div className={styles.phoneActions}>
-              <a className={styles.callButton} href={contactDetails.phoneHref}>
-                <ContactIcon name="phone" />تماس با دفتر<ContactIcon name="arrow" />
-              </a>
+              <TrackedPhoneLink className={styles.callButton} href={contactDetails.phoneHref}>
+                <ContactIcon name="phone" />تماس تلفنی با دفتر<ContactIcon name="arrow" />
+              </TrackedPhoneLink>
               <CopyPhone value={contactDetails.phone} />
             </div>
+            <p className={styles.callHint}>برای بازکردن شماره‌گیر، «تماس تلفنی با دفتر» را بزنید. کپی شماره، تماس را شروع نمی‌کند.</p>
             <span className={styles.phoneFootnote}>دفتر قسطی روو</span>
           </div>
         </section>

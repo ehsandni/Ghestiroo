@@ -33,12 +33,23 @@ length, telephone-click count and dispatch phase. It does not create an
 event, send extra network requests, expose form fields or accept an API call
 to simulate a conversion. Normal visits do not enable this diagnostic mode.
 
-The delegated capture listener counts clicks on telephone anchors pointing
-to `tel:+982172075000`. Header/footer links that copy the number and navigate
+The two primary anchors on `/contact` use `TrackedPhoneLink`, which sends the
+event directly from their React click handler. They carry a
+`data-yn-direct-phone` marker, so the delegated capture listener explicitly
+skips them and does not double count. Other telephone anchors pointing to
+`tel:+982172075000` retain delegated tracking. Header/footer links that copy the number and navigate
 to `/contact` are not telephone conversions. Every separate phone click is a
 separate event; an externally blocked dialer does not erase the user's click.
 There is no claim that the call connected, was answered or produced a sale.
 Effect cleanup removes the same listener with the same capture flag.
+
+The actual telephone CTA is labelled `تماس تلفنی با دفتر`; the clipboard
+action is visibly labelled `فقط کپی شماره`. A short note explains that copying
+does not start a call. Mobile stacks the two controls to avoid crowding.
+The online clipboard action was exercised and did not increment the contact
+counter or create a contact tag. Both mobile and desktop layouts were checked
+without horizontal overflow. Positive telephone delivery remains a manual
+check because automated `tel:` navigation is blocked by browser policy.
 
 `AuthForm` calls `trackRegistrationResult` only after the OTP verification API
 returns success. The helper requires `ok: true`, purpose `register` and a
@@ -111,6 +122,10 @@ Links:
   Database, private environment, volumes, admin and delivery services stayed
   in place. No schema migration was made; observed migration head was
   `20261102_nora_analytics`.
+- A concurrent `ga4-20261103` deployment was detected before publishing the
+  contact UI change. The final image `ghestiroo-web:yektanet-contact-20261103`
+  was built from that deployment's source and runtime base, preserving its
+  Google Analytics integration. The public page still loaded the GA4 script.
 - Rehearsal returned 200 for health, home, contact, registration, robots and
   sitemap. The public browser loaded the new tracking bundle and still had
   only one vendor script after navigation. No relevant browser error was seen.
