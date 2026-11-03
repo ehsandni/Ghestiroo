@@ -6,7 +6,7 @@ test.beforeEach(({ page }) => observeHomeSearch(page));
 
 test("home reuses hotel destinations, stay calendar and guests without losing scoped drafts", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 1000 });
-  await page.goto("/home");
+  await page.goto("/home", { waitUntil: "domcontentloaded" });
   const home = page.getByRole("region", { name: "جست‌وجوی سفر", exact: true });
   const scope = home.getByRole("group", { name: "محدودهٔ سفر", exact: true });
   const search = new HotelSearchPopups(page);
