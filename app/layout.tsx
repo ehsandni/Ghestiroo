@@ -5,6 +5,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { SupportChat } from "@/components/support-chat";
 import { PurchaseGuardProvider } from "@/components/purchase-guard";
+import { YektanetTracking } from "@/components/yektanet-tracking";
 
 const estedad = localFont({
   src: "../node_modules/@fontsource-variable/estedad/files/estedad-arabic-wght-normal.woff2",
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html className={`${estedad.variable} ${inter.variable}`} lang="fa" dir="rtl" data-scroll-behavior="smooth">
       <body>
+        <YektanetTracking />
         <a className="skip-link" href="#main-content">پرش به محتوای اصلی</a>
         <SiteHeader />
         <PurchaseGuardProvider><main id="main-content">{children}</main></PurchaseGuardProvider>
