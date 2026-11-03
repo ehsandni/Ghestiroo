@@ -5,9 +5,10 @@ import { safeAuthReturn } from "@/lib/purchase-return";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import styles from "./auth-form.module.css";
+import { trackRegistrationResult } from "@/lib/yektanet";
 
 type Mode = "login" | "register" | "forgot" | "reset";
-type ApiResult = { error?: string; challengeId?: string; expiresIn?: number; mfaRequired?: boolean };
+type ApiResult = { ok?: boolean; error?: string; challengeId?: string; expiresIn?: number; mfaRequired?: boolean };
 
 function asciiDigits(value: string): string {
   return value.replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
@@ -132,7 +133,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
     if (!/^\d{6}$/.test(code)) { setError("کد شش‌رقمی را وارد کنید."); return; }
     setBusy(true); setError("");
     try {
-      await post("/api/auth/otp/verify", { challengeId, code, purpose: mode === "forgot" ? "reset" : mode });
+      const result = await post("/api/auth/otp/verify", { challengeId, code, purpose: mode === "forgot" ? "reset" : mode });
+      trackRegistrationResult(result, mode, challengeId);
       if (mode === "forgot") router.push("/reset-password");
       else if (mode === "register") setStage("done");
       else { router.push(returnUrl()); router.refresh(); }
