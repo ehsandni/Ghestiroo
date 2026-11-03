@@ -45,6 +45,15 @@ class NoraPresence(Base):
     seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
 
+class NoraPageView(Base):
+    __tablename__ = 'nora_page_views'
+    __table_args__ = (Index('ix_nora_views_browser_time', 'browser_hash', 'occurred_at'),)
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    browser_hash: Mapped[str] = mapped_column(String(64))
+    section: Mapped[str] = mapped_column(String(32))
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
 class NoraOperation(Record, Base):
     __tablename__ = "nora_operations"
     __table_args__ = (UniqueConstraint("connection_id","staff_id","command",name="uq_nora_operation"),)

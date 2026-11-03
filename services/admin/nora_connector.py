@@ -246,3 +246,5 @@ def register_nora(app, render):
     register_workspace(app, authenticate)
     from .nora_presence import register_presence
     register_presence(app, authenticate)
+    from .nora_dashboard import register_dashboard
+    register_dashboard(app, authenticate)
