@@ -56,7 +56,8 @@ switch did not persist; no install event is wired or sent by this integration.
 - Objective: website traffic, confirmed by the owner. Instagram remains a
   separate possible campaign, not an alternate destination of this ad.
 - Campaign: `1121647`, `قسطی‌رو | بازدید سایت | سفر اقساطی`.
-- Ad: `136913`; submitted for review, awaiting approval.
+- Ad: `136913`; submitted for review. The latest display-status popover says
+  the panel balance is insufficient; this alone is not proof of approval.
 - Campaign and ad both explicitly switched off and verified off.
 - Destination: `https://ghestiroo.ir/home`.
 - Source: the site's own Istanbul image, cropped in Yektanet to 600 × 400.
