@@ -29,6 +29,6 @@ Deployment must preserve the live Yektanet conversion integration (`db170c3`) an
 - Ten production HTTP checks returned 200, including website/backend health, main public pages, robots, sitemap and login. Sitemap still has 426 URLs. Hotel-list HTML measured 527,964 bytes (the prior payload reduction is preserved); private/login noindex headers remain present.
 - The production DOM loads exactly the target `G-RR64XKQB8X` Google tag. GA Realtime visibly received one active user and `page_view`, `session_start`, `first_visit`, with page title `contact`. The old Home onboarding warning may remain while standard reports catch up; receipt is verified independently in Realtime.
 - `contact_click` is a key event with no default monetary value, counted once per session. The event-scoped `Contact method` dimension maps to `method`. No production contact/purchase conversion was fabricated for testing.
-- Source is committed/pushed to `codex/seo-infrastructure`. A later release from another branch must include these commits; this task did not update `main` or `develop`.
+- Source was initially committed/pushed to `codex/seo-infrastructure`; the follow-up integration into `main` and `develop` and its regression results are documented in [the integration report](ga4-integration-2026-11-03.md). Future releases must retain these integrations.
 
 Local UI evidence is stored in ignored `.codex/ga4-*.jpg` files. No Google account credentials or Measurement Protocol secrets are stored in the repository.

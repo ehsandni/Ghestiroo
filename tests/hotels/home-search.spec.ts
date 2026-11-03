@@ -5,8 +5,14 @@ import { HotelSearchPopups } from "./search-popups.page";
 test.beforeEach(({ page }) => observeHomeSearch(page));
 
 test("home reuses hotel destinations, stay calendar and guests without losing scoped drafts", async ({ page }) => {
+  // The server renders tabs before hydration attaches their click handlers.
+  // Wait for the homepage's existing mount event instead of losing the first click.
+  await page.addInitScript(() => window.addEventListener("ghestiroo:analytics", event => {
+    if ((event as CustomEvent<{ event?: string }>).detail?.event === "theme_variant_viewed") document.documentElement.dataset.testHomeHydrated = "true";
+  }));
   await page.setViewportSize({ width: 390, height: 1000 });
   await page.goto("/home", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("html")).toHaveAttribute("data-test-home-hydrated", "true");
   const home = page.getByRole("region", { name: "جست‌وجوی سفر", exact: true });
   const scope = home.getByRole("group", { name: "محدودهٔ سفر", exact: true });
   const search = new HotelSearchPopups(page);
