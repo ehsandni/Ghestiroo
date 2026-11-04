@@ -137,9 +137,10 @@ export function FlightBrowser({ offers, content, unavailable, initial, today, de
       </div>
     </section>
 
-    <div className={styles.container}>
+    <div className={styles.searchContainer}>
       <FlightSearchPanel value={filters} routes={offers} today={today} onScopeChange={changeScope} onChange={next => setFilters(current => ({ ...current, ...next }))} onSubmit={viewResults} />
-
+    </div>
+    <div className={styles.container}>
       {!showResults && <TravelDiscovery service="flights" scope={filters.scope} regions={regions} offers={discoveryOffers} unavailable={unavailable} />}
       {showResults && <DestinationResultsHeading service="flights" scope={filters.scope} region={activeRegion} />}
       {showResults && <section className={styles.resultsSection} aria-labelledby="flight-results-title">
