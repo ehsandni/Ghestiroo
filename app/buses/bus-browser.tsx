@@ -114,7 +114,7 @@ export function BusBrowser({ catalog, initial, today, unavailable, directory = e
         <nav className={s.breadcrumb} aria-label="مسیر صفحه"><Link href="/home">خانه</Link><span aria-hidden="true">/</span><span>اتوبوس</span></nav><h1 className={flightSearch.pageTitle}>{intro?.title || "بلیط اتوبوس داخلی و خارجی"}</h1>
       </div>
     </section>
-    <div className={flightSearch.container}>
+    <div className={s.searchContainer}>
 <BusSearchPanel onScopeChange={selectScope} catalog={catalog} filters={filters} today={today} error={error} onChange={commit} onError={setError} onSubmit={() => { setShowResults(true); setRegionId(""); const query = new URLSearchParams(window.location.search); query.delete("region"); query.set("results", "1"); window.history.replaceState(null, "", management.cleanHref(`/buses?${query}#bus-results`)); recordRoute(filters); requestAnimationFrame(() => { results.current?.focus(); results.current?.scrollIntoView({ block: "start" }); }); }} />
     </div>
     <div className={s.page}>
