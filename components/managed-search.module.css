@@ -5,7 +5,8 @@
 .box :global([data-managed-grid])>.item{flex:1 1 165px;min-width:0;max-width:100%;grid-area:auto!important;grid-column:auto!important}
 .box :global([data-managed-grid])>.item[data-layout=action]{flex:1 1 150px}
 .box :global([data-managed-grid])>.item[data-layout=swap]{flex:0 0 36px;align-self:center;max-width:36px;padding-top:16px}
-.box :global([data-managed-grid])>.item>*{width:100%;min-width:0;grid-area:auto!important;grid-column:auto!important}
+/* Size field controls without stretching their native modal dialogs across the viewport. */
+.box :global([data-managed-grid])>.item>*:not(:global(dialog)){width:100%;min-width:0;grid-area:auto!important;grid-column:auto!important}
 .box :global([data-managed-grid])>.item[data-layout=swap] button{position:static!important;transform:none!important;margin:0!important;width:36px!important;height:36px!important}
 /* Ticket fields share the available width; the action never shrinks below 160px.
    This works with hidden fields and the extra return-date field in the CMS too. */
