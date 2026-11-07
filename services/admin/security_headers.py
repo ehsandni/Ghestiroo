@@ -21,7 +21,15 @@ class SecurityHeaders:
                 headers["X-Content-Type-Options"] = "nosniff"
                 headers["X-Frame-Options"] = "DENY"
                 headers["Referrer-Policy"] = "same-origin"
-                headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+                policy = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+                admin_page = path == "/admin" or path.startswith("/admin/")
+                html = headers.get("Content-Type", "").split(";", 1)[0].strip().lower() == "text/html"
+                if admin_page and html:
+                    # Browser annotation overlays inject style elements and attributes.
+                    # Permit their presentation only on admin documents; scripts and
+                    # external stylesheet origins remain restricted to this site.
+                    policy += "; style-src-elem 'self' 'unsafe-inline'; style-src-attr 'unsafe-inline'"
+                headers["Content-Security-Policy"] = policy
                 media = (method in {"GET", "HEAD"} and message["status"] in {200, 304}
                     and path.startswith(("/internal/public-files/", "/admin/files/"))
                     and headers.get("Cache-Control") in {"public, max-age=300, must-revalidate", "private, max-age=300, must-revalidate"})
