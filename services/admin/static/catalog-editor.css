@@ -1,4 +1,16 @@
 /* This stylesheet is loaded only by travel editors. */
+[data-travel-editor="tours"] :is(#editor-location,#editor-pricing,#editor-publish) .catalog-field>label:not(.checkbox){display:grid;grid-template-rows:minmax(44px,auto) auto;align-items:end}
+[data-travel-editor="tours"] .catalog-field:has(>label.checkbox){align-self:end;min-height:46px}
+[data-travel-editor="tours"] #editor-location [data-field="direct_flight"]{grid-column:1/5}
+[data-travel-editor="tours"] #editor-location [data-field="flight_included"],[data-travel-editor="tours"] #editor-location [data-field="transfer"]{grid-column:span 4}
+[data-travel-editor="tours"] #editor-publish .catalog-field{align-self:start}
+[data-travel-editor="tours"] #editor-publish [data-field="featured"]{padding-top:44px}
+[data-travel-editor="tours"] #editor-pricing [data-field="price_mode"]{grid-column:span 6}
+[data-travel-editor="tours"] #editor-pricing [data-field="default_months"]{grid-column:span 2}
+[data-travel-editor="tours"] [data-dated-finance-preview]>label{grid-column:span 6;display:grid;gap:8px;min-width:0}
+[data-travel-editor="tours"] [data-dated-finance-preview]>.hint{grid-column:1/-1}
+@media(max-width:700px){[data-travel-editor="tours"] #editor-location [data-field="direct_flight"],[data-travel-editor="tours"] #editor-location [data-field="flight_included"],[data-travel-editor="tours"] #editor-location [data-field="transfer"],[data-travel-editor="tours"] [data-dated-finance-preview]>label{grid-column:1/-1}}
+@media(max-width:700px){[data-travel-editor="tours"] #editor-pricing [data-field="price_mode"],[data-travel-editor="tours"] #editor-pricing [data-field="default_months"]{grid-column:1/-1}[data-travel-editor="tours"] #editor-publish [data-field="featured"]{padding-top:0}}
 [data-travel-editor] .editor-nav{display:flex;gap:8px;flex-wrap:wrap;padding:12px;background:#f7f8fb;border:1px solid var(--line);border-radius:12px}
 [data-travel-editor] .editor-nav a{font-size:11px;padding:7px 11px;border-radius:8px;background:white;border:1px solid var(--line)}
 [data-travel-editor] .editor-nav a:hover{border-color:#b98499;color:var(--pink)}

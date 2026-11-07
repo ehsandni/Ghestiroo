@@ -209,6 +209,8 @@ def catalog_page(request:Request,kind:str,db=Depends(session,scope="function")):
         if field.get("row_relations"):
             field["row_options"] = {key: [["", "انتخاب کنید…"], *[[row.id, row.title] for row in db.scalars(select(Catalog).where(Catalog.kind == target, Catalog.status != "archived").order_by(Catalog.title))]] for key, target in field["row_relations"].items()}
     values={**item.details,"title":item.title,"external_id":item.external_id or "","price":item.price,"currency":item.currency,"status":item.status,"sort_order":item.sort_order} if item else {"status":"draft","currency":"IRT"}
+    if kind=="airports" and not item:
+        values.update({key:request.query_params.get(key,"") for key in ("country","city","code")})
     if copy_source:
         from .tour_copy import tour_form_values
         values=tour_form_values(copy_source)
@@ -223,6 +225,11 @@ def catalog_page(request:Request,kind:str,db=Depends(session,scope="function")):
     cities=list(db.scalars(select(Catalog).where(Catalog.kind=="destinations",Catalog.status!="archived").order_by(Catalog.title)))
     city_countries={c.id:c for c in db.scalars(select(Catalog).where(Catalog.kind=="countries"))}
     city_choices=[dict(id=c.id,title=c.title,airport=c.details.get("airport",""),country=c.details.get("country",""),country_name=city_countries[c.details["country"]].title if c.details.get("country") in city_countries else "",province=c.details.get("province",""),timezone=c.details.get("timezone","")) for c in cities]
+    city_index={c.id:c for c in cities}
+    for airport in db.scalars(select(Catalog).where(Catalog.kind=="airports",Catalog.status!="archived")):
+        city=city_index.get(airport.details.get("city"))
+        if city:
+            city_choices.append(dict(id=city.id,title=city.title,airport=airport.details.get("code",""),airport_name=airport.title,country=airport.details.get("country",""),airport_only=True))
     for field in config["fields"]:
         if field["type"]=="repeat" and any(col[0]=="city" for col in field["options"]):
             field.setdefault("row_options",{})["city"]=[["","انتخاب شهر…"],*[[c["title"],c["title"]] for c in city_choices]]
@@ -321,6 +328,14 @@ async def catalog_restore(request:Request,kind:str,item_id:str,db=Depends(sessio
     item.status="draft"
     audit(db,user.username,"catalog.restored",item.id,item.title)
     return redirect("/admin/catalog/"+kind+"?edit="+item.id,"محتوا به‌صورت پیش‌نویس بازیابی شد؛ برای انتشار آن را بررسی کنید.")
+
+@app.post("/admin/catalog/{kind}/{item_id}/delete")
+async def catalog_delete(request:Request,kind:str,item_id:str,db=Depends(session,scope="function")):
+    user,data=await form_data(request,db,"catalog")
+    if kind not in CATALOG: raise HTTPException(404)
+    from .catalog_delete import permanently_delete
+    permanently_delete(db,user,kind,item_id,data.get("version"))
+    return redirect("/admin/catalog/"+kind+"?view=deleted","رکورد برای همیشه حذف شد؛ سوابق حسابرسی حفظ شدند.")
 
 
 def cases_access(request,db):

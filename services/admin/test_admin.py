@@ -71,6 +71,53 @@ def test_admin_session_one_hour_boundary_including_legacy_sessions(client,monkey
     browser.close()
 
 
+def test_tour_editor_single_preview_and_generated_reference(client):
+    response=client.get('/admin/catalog/tours')
+    assert response.text.count('class="editor-preview"') == 1
+    assert 'data-catalog-filter' in response.text
+    title='editor-'+uuid4().hex
+    data=catalog_form('tours',title=title,status='draft',price_mode='inquiry',nights='4',duration='',external_id='')
+    saved=client.post('/admin/catalog/tours/save',data={'csrf':csrf(client.get('/admin')),**data},headers={'Accept':'application/json'})
+    assert saved.status_code == 200, saved.json()
+    with SessionLocal() as db:
+        row=db.scalar(select(Catalog).where(Catalog.title==title))
+        assert row.external_id.startswith('tour-')
+        assert row.details['duration']==5
+
+
+def test_catalog_permanent_delete_only_archived_unreferenced_records(client):
+    from .models import CatalogLink
+    ids=[uuid4().hex for _ in range(3)]
+    with SessionLocal.begin() as db:
+        db.add_all([Catalog(id=ids[0],kind='tours',title='Deleted fixture',status='archived'),
+                    Catalog(id=ids[1],kind='tours',title='Active fixture',status='draft'),
+                    Catalog(id=ids[2],kind='hotels',title='Linked fixture',status='archived')])
+        db.flush()
+        db.add(CatalogLink(source_id=ids[1],field='hotels',target_id=ids[2]))
+    assert post(client,f'/admin/catalog/tours/{ids[1]}/delete',{'version':'1'}).status_code==409
+    assert post(client,f'/admin/catalog/hotels/{ids[2]}/delete',{'version':'1'}).status_code==409
+    assert post(client,f'/admin/catalog/tours/{ids[0]}/delete',{'version':'99'}).status_code==409
+    assert post(client,f'/admin/catalog/tours/{ids[0]}/delete',{'version':'1'}).status_code==303
+    with SessionLocal() as db:
+        assert db.get(Catalog,ids[0]) is None
+        assert db.get(Catalog,ids[1]) and db.get(Catalog,ids[2])
+
+
+def test_airport_registry_validation_and_choices(client):
+    country,city=uuid4().hex,uuid4().hex
+    with SessionLocal.begin() as db:
+        db.add(Catalog(id=country,kind='countries',title='کشور آزمایش',status='published',sort_order=90000))
+        db.add(Catalog(id=city,kind='destinations',title='شهر آزمایش',status='published',sort_order=90001,details={'country':country}))
+    data={'country':country,'city':city,'code':'zxy','status':'published'}
+    response=post(client,'/admin/catalog/airports/save',data)
+    assert response.status_code==303,response.text
+    assert post(client,'/admin/catalog/airports/save',data).status_code==400
+    with SessionLocal() as db:
+        airport=db.scalar(select(Catalog).where(Catalog.kind=='airports',Catalog.external_id=='ZXY'))
+        assert airport.details['code']=='ZXY'
+    assert 'ZXY' in client.get('/admin/catalog/tours').text
+
+
 def test_owner_provisioning_replaces_login_and_preserves_audit(client):
     from .manage_owner import configure_owner
     from .models import Activity, LoginSession, now
