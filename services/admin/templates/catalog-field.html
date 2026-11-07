@@ -28,7 +28,7 @@
                 <option value="">انتخاب شهر…</option>
                 {% set ids=city_choices|map(attribute='id')|list if field.get('city_picker')=='id' else city_choices|map(attribute='title')|list %}
                 {% if value and value not in ids %}<option value="{{ value }}" selected>{{ value }} · مقدار قبلی</option>{% endif %}
-                {% for city in city_choices %}{% set city_value=city.id if field.get('city_picker')=='id' else city.title %}<option value="{{ city_value }}" data-city-id="{{ city.id }}" {% if value==city_value %}selected{% endif %}>{{ city.title }}{{ ' · '+city.country_name if city.country_name else '' }}</option>{% endfor %}
+                {% for city in city_choices if not city.get('airport_only') %}{% set city_value=city.id if field.get('city_picker')=='id' else city.title %}<option value="{{ city_value }}" data-city-id="{{ city.id }}" {% if value==city_value %}selected{% endif %}>{{ city.title }}{{ ' · '+city.country_name if city.country_name else '' }}</option>{% endfor %}
               </select>
             {% elif field.type in ['select','relation'] %}
               <select name="{{ field.key }}" {% if required %}required{% endif %}>
@@ -56,6 +56,7 @@
         <input type="hidden" name="title_mode" value="{{ values.get('title_mode','auto') }}">
         {% endif %}
         {% if kind in ['countries','destinations'] and field.key=='sort_order' %}<div data-priority-warning hidden role="status" class="geo-priority-warning"><p data-priority-message></p><label class="checkbox"><input type="checkbox" name="insert_priority">درج در این اولویت و جابه‌جایی ردیف‌های بعد</label></div>{% endif %}
-        {% if field.get('help') %}{% if field.get('inline_help') %}<small class="field-help field-note">{{ field.help }}</small>{% else %}<details class="field-help field-note"><summary>راهنما</summary><small>{{ field.help }}</small></details>{% endif %}{% endif %}
+        {% if field.get('help') and not (kind=='tours' and field.key in ['show_card_summary','summary']) %}{% if field.get('inline_help') %}<small class="field-help field-note">{{ field.help }}</small>{% else %}<details class="field-help field-note"><summary>راهنما</summary><small>{{ field.help }}</small></details>{% endif %}{% endif %}
+        {% if field.get('airport_picker') %}<small class="field-help"><a data-register-airport href="/admin/catalog/airports" target="_blank" rel="noopener">ثبت / ویرایش فرودگاه جدید</a></small>{% endif %}
         {% if field.get('city_picker') %}<small class="field-help"><a href="/admin/catalog/destinations" target="_blank" rel="noopener">مدیریت شهرها و کد فرودگاه</a></small>{% elif editor and field.type in ['relation','multirelation'] %}<small class="field-help"><a href="/admin/catalog/{{ field.target }}" target="_blank" rel="noopener">افزودن / ویرایش {{ CATALOG[field.target].title }}</a></small>{% endif %}
       </div>

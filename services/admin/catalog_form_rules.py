@@ -21,10 +21,18 @@ def field_fail(field, message):
 
 
 def configure(catalog, f):
+    catalog["airports"] = dict(title="فرودگاه‌ها", singular="فرودگاه", group="اطلاعات سفر", icon="plane", fields=[
+        f("country", "کشور", "relation", target="countries", required=True),
+        f("city", "شهر", "relation", target="destinations", required=True),
+        f("title", "نام فرودگاه؛ اختیاری"),
+        f("code", "کد فرودگاه", required=True, pattern="[A-Z]{3}", maxlength=3, uppercase=True),
+        f("status", "وضعیت", "select", options=[("draft","پیش‌نویس"),("published","انتشار"),("archived","بایگانی")])])
     catalog["tours"]["fields"] = [field for field in catalog["tours"]["fields"] if field["key"] not in {"latin_title", "passport_notes", "entry_requirements"}]
     catalog["tours"]["fields"].append(f("destination_airport", "کد فرودگاه مقصد", when={"transport": ["flight", "mixed"]}))
     for kind, config in catalog.items():
         for field in config["fields"]:
+            if kind=="tours" and field["key"]=="external_id":
+                field["help"]="برای شناسایی تور هنگام ورود Excel و همگام‌سازی است؛ خالی بگذارید تا خودکار تولید شود. شناسهٔ تور موجود ثابت می‌ماند."
             if field["type"] == "number" and field["key"] in MONEY_KEYS:
                 field["money"] = True
             key = field["key"]

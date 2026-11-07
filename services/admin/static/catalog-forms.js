@@ -154,6 +154,8 @@
       }
       function render(){
         const country=countryId(),seen=new Set(),needsCountry=form.dataset.catalogKind==='destinations';
+        const registration=wrapper.closest('[data-field]')?.querySelector('[data-register-airport]');
+        if(registration){const origin=input.name==='origin_airport',picker=form.elements.namedItem(origin?'origin':form.dataset.catalogKind==='tours'?'destination':'destination_text');const city=picker?citySelection(picker):null;const url=new URL('/admin/catalog/airports',location.origin);url.search=new URLSearchParams({code:input.value,country:country||'',city:city?.id||''});registration.href=url.href;}
         select.replaceChildren(new Option(needsCountry&&!country?'ابتدا کشور را انتخاب کنید':'انتخاب کد…',''));
         airports.filter(row=>(!needsCountry||country)&&(!country||row.country===country)).forEach(row=>{if(seen.has(row.code))return;seen.add(row.code);select.add(new Option(`${row.code} · ${row.city}`,row.code))});
         if(input.value&&!seen.has(input.value))select.add(new Option(`${input.value} · کد دستی`,input.value));
@@ -213,4 +215,34 @@
       finally{delete form.dataset.saving;form.removeAttribute('aria-busy');if(submit)submit.disabled=false}
     });
   });
+})();
+// Replace only the result list: never replace an in-progress editor form.
+(()=>{
+ let pending;
+ async function load(url){
+  pending?.abort();const controller=new AbortController();pending=controller;
+  const panel=document.getElementById('catalog-list');if(!panel)return;
+  panel.setAttribute('aria-busy','true');
+  try{
+   const response=await fetch(url,{signal:controller.signal,headers:{Accept:'text/html'}});
+   if(response.redirected&&new URL(response.url).pathname==='/admin/login'){location.assign(response.url);return;}
+   if(!response.ok)throw Error('دریافت فهرست انجام نشد. دوباره تلاش کنید.');
+   const next=new DOMParser().parseFromString(await response.text(),'text/html').getElementById('catalog-list');
+   if(!next)throw Error('پاسخ فهرست معتبر نیست.');
+   panel.replaceWith(next);history.replaceState(null,'',url);
+   next.querySelectorAll('form[data-confirm]').forEach(form=>form.addEventListener('submit',event=>{if(!confirm(form.dataset.confirm))event.preventDefault()}));
+  }catch(error){if(error.name!=='AbortError'){const output=panel.querySelector('[data-list-feedback]');if(output){output.hidden=false;output.textContent=error.message;}}}
+  finally{if(pending===controller)document.getElementById('catalog-list')?.removeAttribute('aria-busy');}
+ }
+ document.addEventListener('submit',event=>{
+  const form=event.target;
+  if(form.matches('[data-catalog-filter]')){event.preventDefault();const url=new URL(form.action||location.href);url.search=new URLSearchParams(new FormData(form));load(url);}
+  if(form.matches('[data-permanent-delete]')&&!confirm('حذف دائمی قابل بازگشت نیست. این رکورد برای همیشه از پایگاه داده حذف شود؟'))event.preventDefault();
+ });
+ document.addEventListener('click',event=>{const link=event.target.closest('[data-catalog-list-nav], [data-catalog-pagination] a');if(link&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey){event.preventDefault();load(new URL(link.href));}});
+ const form=document.querySelector('[data-catalog-kind="tours"]');
+ if(form){const nights=form.elements.namedItem('nights'),days=form.elements.namedItem('duration');let automatic=!days?.value||Number(days.value)===Number(nights?.value)+1;
+  days?.addEventListener('input',()=>{automatic=!days.value});
+  nights?.addEventListener('input',()=>{if(days&&automatic){days.value=nights.value?String(Number(nights.value)+1):'';days.dispatchEvent(new Event('change',{bubbles:true}));}});
+ }
 })();
