@@ -37,7 +37,7 @@ def configure(catalog, f):
     for field in catalog["tours"]["fields"]:
         if field["key"] == "price_mode":
             field["options"].append(("configurable", "انتخاب تاریخ، رفت‌وبرگشت و هتل با اقساط انتخابی"))
-            field["options"].append(("dated", "قیمت تاریخ‌دار هتل و پرواز از Excel / تعرفه مسافران"))
+            field["options"].append(("dated", "قیمت‌گذاری هتل و پرواز از Excel؛ فروش نقدی و اقساطی"))
             field["help"] = "طرح دستی قبلی ۱۲ماهه حفظ می‌شود. در حالت انتخابی، نرخ کامل اقامت و رفت‌وبرگشت هر نفر را برای هر تاریخ ثبت کنید."
         if field["key"] in {"price_basis", "price_valid_until", "price_source"}:
             field["when"] = {"price_mode": ["installments", "configurable"]}

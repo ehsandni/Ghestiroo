@@ -1,5 +1,6 @@
 import json
 import re
+from uuid import uuid4
 from datetime import date, datetime, time
 from zoneinfo import ZoneInfo
 from urllib.parse import urlsplit
@@ -39,6 +40,10 @@ async def save_record(db,user,kind,data,item=None):
         from .tour_copy import copied_details
         details = copied_details(db, data)
     context=defaults(kind,dict(data))
+    if kind == "tours" and context.get("nights") and not context.get("duration"):
+        context["duration"] = str(integer(context["nights"])+1)
+        from starlette.datastructures import FormData
+        data = FormData([*data.multi_items(), ("duration", context["duration"])])
     if kind == "hotels" and context.get("destination"):
         destination=db.get(Catalog,context["destination"])
         if destination and destination.kind=="destinations":
@@ -162,8 +167,22 @@ async def save_record(db,user,kind,data,item=None):
                     fail("نوع خدمات هتل باید RO / BB / HB / FB / ALL / UALL باشد.")
             if key in {"title","external_id","status","price","currency","sort_order"}: values[key]=value
             else: details[key]=value
-    if not values.get("title") or len(values["title"])>240: field_fail("title","عنوان باید بین ۱ تا ۲۴۰ نویسه باشد.")
     values["external_id"]=str(data.get("external_id",values.get("external_id") or (item.external_id if item else "") or "")).strip() or None
+    if kind == "tours" and not values["external_id"]:
+        values["external_id"] = (item.external_id if item else None) or "tour-"+uuid4().hex
+    if kind == "airports":
+        code=str(details.get("code", "")).strip().upper()
+        if not re.fullmatch("[A-Z]{3}", code): field_fail("code", "کد فرودگاه باید دقیقاً سه حرف انگلیسی باشد.")
+        city=db.get(Catalog, details.get("city"))
+        if not city or city.kind != "destinations" or city.details.get("country") != details.get("country"):
+            field_fail("city", "شهر باید متعلق به کشور انتخاب‌شده باشد.")
+        for existing in db.scalars(select(Catalog).where(Catalog.kind=="airports")):
+            if existing.id != (item.id if item else None) and existing.details.get("code")==code:
+                field_fail("code", "این کد فرودگاه قبلاً ثبت شده است.")
+        details["code"]=code
+        values["external_id"]=code
+        values["title"]=values.get("title") or city.title+" · "+code
+    if not values.get("title") or len(values["title"])>240: field_fail("title","عنوان باید بین ۱ تا ۲۴۰ نویسه باشد.")
     if values["external_id"] and len(values["external_id"])>120: field_fail("external_id","شناسه خارجی بیش از ۱۲۰ نویسه است.")
     if kind == "airlines" and item and details.get("transport", "flight") != item.details.get("transport", "flight"):
         fail("نوع شرکت قابل تغییر نیست؛ شرکت نوع دیگر را جداگانه تعریف کنید.")

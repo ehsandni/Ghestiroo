@@ -36,6 +36,7 @@
 {% call nav_group('reference','اطلاعات پایه سفر','globe',active in ['countries','destinations','airlines','suppliers','train-stations','train-vehicles','train-policies'] or (request.url.path.startswith('/admin/buses/') and request.url.path not in ['/admin/buses/services','/admin/buses/page-content'])) %}
   {{ nav('countries','کشورها','/admin/catalog/countries','globe') }}
   {{ nav('destinations','شهرها و مقصدها','/admin/catalog/destinations','pin') }}
+  {{ nav('airports','فرودگاه‌ها و کدها','/admin/catalog/airports','plane') }}
   {{ nav('airlines','شرکت‌های حمل‌ونقل','/admin/catalog/airlines','plane') }}
   {{ nav('suppliers','تأمین‌کنندگان','/admin/catalog/suppliers','users') }}
   <span class="nav-subtitle">قطار</span>

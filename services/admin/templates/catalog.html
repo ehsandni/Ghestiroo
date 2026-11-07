@@ -23,7 +23,7 @@
         {% else %}<div class="form-grid">{% for field in part.fields %}{% include 'catalog-field.html' %}{% endfor %}</div>{% endif %}
         {% if part.key=='pricing' and kind=='tickets' %}<div class="inset" data-flight-payment-note hidden><output data-flight-total aria-live="polite"></output><p class="error" data-flight-currency-error hidden>واحد پول این پرواز را اصلاح کنید.</p></div>{% endif %}
         {% if kind=='tours' and part.key=='pricing' %}<div class="form-grid" data-dated-finance-preview hidden><label>نرخ اتاق برای پیش‌نمایش<select name="preview_rate_id"><option value="">انتخاب نرخ…</option></select></label><label>ماه‌های اقساط برای پیش‌نمایش<select name="preview_months"><option value="">دوره پیش‌فرض تور</option>{% for m in [3,4,6,9,12] %}<option value="{{ m }}">{{ m|fa }} ماه</option>{% endfor %}</select></label><p class="hint">محاسبه برای یک بزرگسال در اتاق دوتخته، با نرخ ارز پنل و شرایط همین فرم است. تغییر این دو انتخاب فقط پیش‌نمایش را به‌روز می‌کند.</p></div>{% endif %}
-        {% include 'catalog-preview.html' %}
+        {% if kind!='tours' or part.key=='identity' %}{% include 'catalog-preview.html' %}{% endif %}
       </section>
       {% endfor %}
     {% else %}
@@ -36,20 +36,7 @@
     <div class="form-actions wide"><button class="button primary" aria-label="ذخیره محتوا">{{ icon('check') }} {{ 'ذخیره تور جدید' if copy_source else 'ذخیره' }}</button></div>
   </form>
 </section>
-<section class="panel">
-  <div class="section-heading"><div><h2>فهرست {{ config.title }}</h2><span class="badge">{{ total|fa }} مورد</span></div><a class="button small" href="/admin/catalog/{{ kind }}{{ '' if archived else '?view=deleted' }}">{{ 'فهرست فعال' if archived else 'حذف‌شده‌ها' }}</a>
-    <form class="filter-form" method="get">
-      {% if archived %}<input type="hidden" name="view" value="deleted">{% endif %}<input name="q" value="{{ q }}" placeholder="جست‌وجوی عنوان…" aria-label="جست‌وجوی عنوان">
-      {% if scoped %}<select name="scope" aria-label="فیلتر محدوده"><option value="">همه محدوده‌ها</option>{% for key,label in SCOPES.items() %}<option value="{{ key }}" {{ 'selected' if scope_filter==key }}>{{ label }}</option>{% endfor %}<option value="unset" {{ 'selected' if scope_filter=='unset' }}>تعیین نشده</option></select>{% endif %}
-      {% if kind=='tickets' %}<select name="transport" aria-label="فیلتر نوع بلیط"><option value="">همه بلیط‌ها</option>{% for key,label in TRANSPORTS %}<option value="{{ key }}" {{ 'selected' if transport_filter==key }}>{{ label }}</option>{% endfor %}</select>{% endif %}
-      <button class="button">جست‌وجو</button>
-    </form>
-  </div>
-  {% for row in items %}
-    <div class="list-row"><div class="record-info">{% if row.details.get('image') %}{% if row.details.image.startswith(('https://','http://')) %}<a class="button small" href="{{ row.details.image }}" target="_blank" rel="noopener noreferrer" aria-label="مشاهده تصویر {{ row.title }}">{{ icon('image') }}</a>{% else %}<img class="thumb" src="/admin/files/{{ row.details.image }}?w=96" loading="lazy" decoding="async" alt="{{ row.details.get('alt','') }}">{% endif %}{% endif %}<div><b>{{ row.title }}</b>{% if scoped %} <span class="badge">{{ scope_label(row.details.get('scope')) }}</span>{% endif %}{% if kind=='tickets' %} <span class="badge">{{ dict(TRANSPORTS).get(row.details.get('transport'),'') }}</span>{% endif %}<small>{{ 'حذف‌شده' if archived else 'منتشرشده' if row.status=='published' else 'پیش‌نویس' }}{% if row.external_id %} · {{ row.external_id }}{% endif %}{% if row.price %} · {{ row.price|money }} {{ row.currency }}{% endif %}</small></div></div><div class="row-actions">{% if archived %}<form method="post" action="/admin/catalog/{{ kind }}/{{ row.id }}/restore">{{ token() }}<input type="hidden" name="version" value="{{ row.version }}"><button class="button small">بازیابی پیش‌نویس</button></form>{% else %}<a class="button small" href="/admin/catalog/{{ kind }}?edit={{ row.id }}">ویرایش</a>{% if kind=="tours" %}<a class="button small" href="/admin/catalog/tours?copy={{ row.id }}#catalog-editor" aria-label="کپی تور {{ row.title }}">کپی تور</a>{% endif %}<form method="post" action="/admin/catalog/{{ kind }}/{{ row.id }}/archive" data-confirm="این رکورد از سایت و فهرست فعال حذف شود؟ امکان بازیابی و سوابق خرید حفظ می‌شود.">{{ token() }}<input type="hidden" name="version" value="{{ row.version }}"><button class="button small danger">حذف</button></form>{% endif %}</div></div>
-  {% else %}<div class="empty compact">{{ icon(config.icon) }}<h3>محتوایی پیدا نشد</h3><p>محتوای جدید ثبت کنید یا فیلترهای فهرست را تغییر دهید.</p></div>{% endfor %}
-  <div class="pagination">{% if page>1 %}<a class="button small" href="?page={{ page-1 }}&view={{ 'deleted' if archived else '' }}&q={{ q|urlencode }}&scope={{ scope_filter }}&transport={{ transport_filter }}">صفحه قبل</a>{% endif %}{% if page*30<total %}<a class="button small" href="?page={{ page+1 }}&view={{ 'deleted' if archived else '' }}&q={{ q|urlencode }}&scope={{ scope_filter }}&transport={{ transport_filter }}">صفحه بعد</a>{% endif %}</div>
-</section>
+{% include 'catalog-list.html' %}
 <script type="application/json" data-catalog-cities>{{ city_choices|tojson }}</script><link rel="stylesheet" href="/admin/static/catalog-forms.css?v={{ asset_versions['catalog-forms.css'] }}"><script src="/admin/static/catalog-forms.js?v={{ asset_versions['catalog-forms.js'] }}" defer></script>
 {% if kind=='tickets' %}<script src="/admin/static/flights.js?v={{ asset_versions['flights.js'] }}" defer></script>{% endif %}
 {% if editor %}<script type="application/json" data-editor-relations>{{ preview_relations|tojson }}</script><link rel="stylesheet" href="/admin/static/catalog-editor.css?v={{ asset_versions['catalog-editor.css'] }}"><script src="/admin/static/catalog-editor.js?v={{ asset_versions['catalog-editor.js'] }}" defer></script>{% endif %}
