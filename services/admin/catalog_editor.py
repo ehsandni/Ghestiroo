@@ -136,8 +136,10 @@ def register_editor(app):
                     from .dated_tours import configuration, quote as dated_quote
                     config = configuration(db, row)
                     dated_rates = [{"id":h["id"], "label":h["title"]+" · "+h["room"]+" · "+h["board"]+" · "+next(d["date"] for d in config["departures"] if d["id"]==h["departure_id"])} for h in config["hotels"]]
-                    selected = next((h for h in config["hotels"] if h["id"]==data.get("preview_rate_id")), next(iter(config["hotels"]), None))
-                    if not selected: raise ValueError()
+                    selected = next((h for h in config["hotels"] if h["id"]==data.get("preview_rate_id")), None)
+                    if not selected:
+                        return JSONResponse(dict(ready=False,quote=None,dated_rates=dated_rates,
+                            message="برای پیش‌نمایش، یک نرخ را انتخاب کنید." if dated_rates else "تور را به‌صورت پیش‌نویس ذخیره کنید؛ هتل‌ها، نوبت‌ها و قیمت‌ها بعداً از Excel وارد می‌شوند."),headers={"Cache-Control":"no-store"})
                     calculated = dated_quote(db, row, {"departure_id":selected["departure_id"], "hotel_option_id":selected["id"],
                         "installment_months":int(data.get("preview_months") or details.get("default_months",12)), "travelers":1}, settle=True)
                     quote = calculated["settlement"]

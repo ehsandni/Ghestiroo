@@ -100,7 +100,7 @@ document.querySelectorAll('[data-travel-editor]').forEach(form => {
   function render() {
     form.querySelector("[data-dated-finance-preview]")?.toggleAttribute("hidden",value("price_mode")!=="dated");
     const rateSelect=field("preview_rate_id");
-    if(rateSelect&&quoteState?.dated_rates){const selected=rateSelect.value;rateSelect.replaceChildren(...quoteState.dated_rates.map(rate=>new Option(rate.label,rate.id)));if([...rateSelect.options].some(o=>o.value===selected))rateSelect.value=selected;}
+    if(rateSelect&&quoteState?.dated_rates){const selected=rateSelect.value;rateSelect.replaceChildren(new Option('بدون پیش‌نمایش',''),...quoteState.dated_rates.map(rate=>new Option(rate.label,rate.id)));rateSelect.value=[...rateSelect.options].some(o=>o.value===selected)?selected:'';}
 
     if (kind === 'tickets' && field('title')) {
       const manual = form.querySelector('[data-manual-title]').checked;

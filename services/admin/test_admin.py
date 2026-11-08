@@ -2440,7 +2440,8 @@ def test_tour_nights_field_is_visible_saved_and_conditionally_required(client):
     from .catalog import field_required
     from .catalog_fields import protected
     field=next(f for f in CATALOG['tours']['fields'] if f['key']=='nights')
-    assert field_required(field,{'price_mode':'dated','status':'draft'})
+    assert not field_required(field,{'price_mode':'dated','status':'draft'})
+    assert field_required(field,{'price_mode':'dated','status':'published'})
     assert not field_required(field,{'price_mode':'inquiry','status':'draft'})
     assert protected(field)
     page=client.get('/admin/catalog/tours')
@@ -2481,6 +2482,9 @@ def test_tour_card_summary_visibility_keeps_text_and_has_separate_admin_control(
 def test_tour_nights_error_marks_only_its_field(client,mode,nights):
     form=catalog_form('tours',status='draft',price_mode=mode,nights=nights)
     response=client.post('/admin/catalog/tours/save',data={'csrf':csrf(client.get('/admin')),**form},headers={'Accept':'application/json'})
+    if mode=='dated' and nights in {'','0'}:
+        assert response.status_code==200,response.text
+        return
     assert response.status_code==400,response.text
     assert response.json()['errors'][0]['field']=='nights'
     with SessionLocal() as db:
@@ -2594,7 +2598,19 @@ def catalog_payload_from_html(page):
     return {key:values if len(values)>1 else values[0] for key,values in parser.values.items()}
 
 
-def test_tour_copy_prefills_full_form_and_creates_independent_record(client):
+def test_new_dated_tour_can_be_saved_before_excel(client):
+    page=client.get('/admin/catalog/tours')
+    payload=catalog_payload_from_html(page.text)
+    payload.update(title='تور قبل از ورود اکسل '+uuid4().hex)
+    response=client.post('/admin/catalog/tours/save',data=payload,headers={'Accept':'application/json'})
+    assert response.status_code==200,response.text
+    with SessionLocal() as db:
+        row=db.scalar(select(Catalog).where(Catalog.title==payload['title']))
+        assert row.status=='draft' and row.price==0
+        assert row.details.get('departures',[])==[] and row.details.get('dated_rates',[])==[]
+
+
+def test_tour_copy_prefills_introduction_and_creates_independent_record(client):
     from copy import deepcopy
     from .models import CatalogField, CatalogLink, Departure
     identifier, details = configurable_tour_fixture("international")
@@ -2615,9 +2631,9 @@ def test_tour_copy_prefills_full_form_and_creates_independent_record(client):
     payload=catalog_payload_from_html(page.text)
     assert payload['copy_from']==identifier and payload['copy_version']==str(version)
     assert 'id' not in payload and 'version' not in payload and payload['external_id']==''
-    assert payload['price_mode']=='configurable' and payload[custom_key]=='متن اختصاصی'
-    assert json.loads(payload['departures'])==original['departures']
-    assert json.loads(payload['hotel_options'])==original['hotel_options']
+    assert payload['price_mode']=='dated' and payload[custom_key]=='متن اختصاصی'
+    assert json.loads(payload['departures'])==[]
+    assert json.loads(payload['hotel_options'])==[]
     with SessionLocal() as db:
         assert db.get(Catalog,identifier).version==version
     payload.update(title="تور مستقل جدید",external_id="clone-"+uuid4().hex)
@@ -2628,13 +2644,13 @@ def test_tour_copy_prefills_full_form_and_creates_independent_record(client):
         source=db.get(Catalog,identifier)
         assert clone.id!=identifier and clone.title==payload['title']
         assert source.details==original and source.version==version
-        for key in ('image','gallery',custom_key,'hotel_options','summary'):
+        for key in ('image','gallery',custom_key,'summary'):
             assert clone.details[key]==original[key]
-        for key in ('transport_options','departures','itinerary'):
-            # Normal saving fills absent optional columns; every supplied value stays intact.
-            assert [{k:after[k] for k in before} for before,after in zip(original[key],clone.details[key],strict=True)]==original[key]
-        assert set(db.scalars(select(CatalogLink.target_id).where(CatalogLink.source_id==clone.id))) >= set(original['hotels'])
-        assert db.scalar(select(func.count()).select_from(Departure).where(Departure.tour_id==clone.id))==2
+        for key in ('transport_options','departures','itinerary','hotels','dated_rates','hotel_options','packages'):
+            assert clone.details.get(key,[])==[]
+        assert clone.status=='draft' and clone.price==0
+        assert not set(db.scalars(select(CatalogLink.target_id).where(CatalogLink.source_id==clone.id))) & set(original['hotels'])
+        assert db.scalar(select(func.count()).select_from(Departure).where(Departure.tour_id==clone.id))==0
         assert db.scalar(select(func.count()).select_from(ManagedFile))==media_count
         clone.details={**clone.details,'summary':'تغییر مستقل'}
     with SessionLocal() as db:
@@ -2692,7 +2708,7 @@ def test_ticket_expiry_loop_runs_at_startup_and_retries(monkeypatch):
 
 
 @pytest.mark.parametrize('extra_flight', [None, '', '41000000 IRT'])
-def test_tour_copy_keeps_dated_excel_rates_and_combined_stays(client, extra_flight):
+def test_tour_copy_clears_dated_excel_rates_and_combined_stays(client, extra_flight):
     from copy import deepcopy
     identifier,details=configurable_tour_fixture('international')
     hotel_id=details['hotels'][0]
@@ -2712,15 +2728,39 @@ def test_tour_copy_keeps_dated_excel_rates_and_combined_stays(client, extra_flig
                         'hotels':[hotel_id,second_hotel],'itinerary':itinerary,'dated_rates':[rate]}
         db.flush(); original=deepcopy(source.details)
     payload=catalog_payload_from_html(client.get('/admin/catalog/tours?copy='+identifier).text)
-    assert json.loads(payload['dated_rates'])==[rate]
-    payload.update(title='کپی تور ترکیبی',external_id='dated-copy-'+uuid4().hex)
+    assert json.loads(payload['dated_rates'])==[]
+    payload.update(title='کپی تور ترکیبی',external_id='dated-copy-'+uuid4().hex,nights='6',duration='7')
     response=client.post('/admin/catalog/tours/save',data=payload,headers={'Accept':'application/json'})
     assert response.status_code==200,response.text
     with SessionLocal() as db:
         clone=db.scalar(select(Catalog).where(Catalog.external_id==payload['external_id']))
-        assert clone.details['dated_rates']==[rate]
-        assert clone.details['hotels']==[hotel_id,second_hotel]
+        assert clone.details['dated_rates']==[]
+        assert clone.details['hotels']==[]
         assert db.get(Catalog,identifier).details==original
     configuration=client.get('/api/public/tours/'+clone.id+'/configuration')
-    assert configuration.status_code==200,configuration.text
-    assert len(configuration.json()['hotels'][0]['stays'])==2
+    assert configuration.status_code==404
+    # A clean copy can be priced later: the existing Excel pipeline creates
+    # the new departure and links the hotel without touching the source tour.
+    from . import tour_price_import
+    from .models import ImportBatch
+    with SessionLocal.begin() as db:
+        raw={'departure_date':'2030-04-02','hotel_name':db.get(Catalog,hotel_id).title,
+             'service':'BB','room':'Standard','DBL':'500 EUR','flight per person':'42000000 IRT'}
+        rows=tour_price_import.prepare(db,clone.id,[raw])
+        assert not any(r['errors'] for r in rows),rows
+        owner=db.scalar(select(Staff).where(Staff.username=='testowner'))
+        batch=ImportBatch(kind='tours',actor=owner.id,rows=rows,status='preview')
+        db.add(batch);db.flush()
+        assert tour_price_import.apply(db,owner,batch)
+        updated=db.get(Catalog,clone.id)
+        assert len(updated.details['dated_rates'])==1
+        assert updated.details['departures'][0]['return_date']=='2030-04-08'
+        assert db.get(Catalog,identifier).details==original
+    preview_payload=catalog_payload_from_html(client.get('/admin/catalog/tours?edit='+clone.id).text)
+    preview_payload['preview_rate_id']=''
+    preview=post(client,'/admin/editor/preview/tours',preview_payload)
+    assert preview.status_code==200 and preview.json()['quote'] is None
+    assert len(preview.json()['dated_rates'])==1
+    preview_payload['preview_rate_id']=preview.json()['dated_rates'][0]['id']
+    selected=post(client,'/admin/editor/preview/tours',preview_payload)
+    assert selected.status_code==200 and selected.json()['ready'] is True

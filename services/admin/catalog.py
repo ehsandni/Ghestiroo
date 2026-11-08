@@ -132,7 +132,7 @@ CATALOG["tickets"]["fields"]=[*classification_fields(),
 # Tour listing and its editorial sections use the existing versioned CMS records.
 TOUR_PAYMENT = {"price_mode": ["installments"]}
 CATALOG["tours"]["fields"] += [
-    f("nights", "تعداد شب اقامت تور", "number", max=90, required_when={"price_mode":["dated"]}, inline_help=True,
+    f("nights", "تعداد شب اقامت تور", "number", max=90, required_when={"price_mode":["dated"],"status":["published"]}, inline_help=True,
       help="مبنای تاریخ برگشت نوبت‌های جدید Excel."),
     f("hotel_stars", "درجه هتل در پیشنهاد پایه", "select", options=[("", "تعیین نشده"), *[(str(n), f"{n} ستاره") for n in range(1, 6)]]),
     f("board", "خدمات هتل در پیشنهاد پایه", "select", options=[("", "تعیین نشده"), ("RO", "بدون وعده غذایی"), ("BB", "صبحانه"), ("HB", "صبحانه و یک وعده"), ("FB", "سه وعده"), ("ALL", "ALL"), ("UALL", "UALL")]),
