@@ -3,6 +3,7 @@ import re
 import zipfile
 from datetime import date, datetime
 from openpyxl import load_workbook
+from openpyxl.utils import get_column_letter
 from fastapi import HTTPException
 from .finance import fail
 
@@ -39,9 +40,11 @@ async def read_sheets(upload, *, locations=False, ignored_columns=(), money_colu
                 # Only trailing unlabelled columns are outside the table; never shift
                 # internal blanks, duplicate headers or unknown named columns.
                 while keys and not keys[-1]: keys.pop()
-            if len(keys)>80 or len(keys)!=len(set(keys)) or any(not k or k.startswith("__excel_") for k in keys): fail("نام ستون‌ها خالی یا تکراری نباشد؛ حداکثر ۸۰ ستون مجاز است.")
+            if len(keys)>80 or len(keys)!=len(set(keys)) or any(not k or k.startswith("__excel_") for k in keys):
+                fail(f"شیت «{sheet.title}»، ردیف ۱: نام ستون‌ها خالی یا تکراری نباشد؛ حداکثر ۸۰ ستون مجاز است.")
             if table_columns and set(keys)-set(table_columns):
-                fail("ستون‌های ناشناخته: "+"، ".join(sorted(set(keys)-set(table_columns))))
+                unknown=[f"«{key}» (سلول {get_column_letter(index)}1)" for index,key in enumerate(keys,1) if key not in table_columns]
+                fail(f"شیت «{sheet.title}»، ردیف ۱ — ستون‌های ناشناخته: "+"، ".join(unknown)+"\nنام‌های مجاز ستون‌ها: "+"، ".join(table_columns))
             rows=[]
             outside_count=0
             outside_examples=[]
@@ -57,13 +60,14 @@ async def read_sheets(upload, *, locations=False, ignored_columns=(), money_colu
                 errors=[]
                 for _,cell in cells:
                     if cell.data_type in {"f", "e"}:
-                        errors.append(f"ستون {cell.column_letter}: فرمول یا خطای Excel مجاز نیست؛ مقدار نهایی را وارد کنید.")
+                        errors.append(f"شیت «{sheet.title}»، سلول {cell.coordinate} (ستون {keys[cell.column-1]}): فرمول یا خطای Excel مجاز نیست؛ مقدار نهایی را وارد کنید.")
                 if errors and not locations: fail(f"ردیف {index}: "+" ".join(errors))
                 def value(cell, key):
                     if isinstance(cell.value,datetime): return cell.value.date().isoformat()
                     if isinstance(cell.value,date): return cell.value.isoformat()
                     if key in money_columns and cell.data_type == "n" and isinstance(cell.value,(int,float)) and not isinstance(cell.value,bool):
-                        currency=formatted_currency(cell.number_format)
+                        try: currency=formatted_currency(cell.number_format)
+                        except HTTPException as exc: fail(f"شیت «{sheet.title}»، سلول {cell.coordinate} (ستون {key}): "+str(exc.detail))
                         if currency: return str(cell.value)+" "+currency
                     return str(cell.value) if cell.value is not None else ""
                 row={keys[n]:value(c,keys[n]) for n,c in cells}

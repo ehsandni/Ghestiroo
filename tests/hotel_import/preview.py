@@ -23,6 +23,7 @@ with SessionLocal.begin() as db:
     db.add(Catalog(id="country-ir",kind="countries",title="ایران",status="published",details={"flag":"IR"}))
     db.flush()
     db.add(Catalog(id="dest-tehran",kind="destinations",title="تهران",status="published",details={"country":"country-ir","province":"تهران"}))
+    db.add(Catalog(id="tour-import-browser",kind="tours",title="تور آزمون گزارش خطا",status="draft",details={"scope":"international","nights":3}))
 
 if __name__ == "__main__":
     import uvicorn
