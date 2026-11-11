@@ -1,0 +1,24 @@
+{% macro report(id, section, message='', rows=[]) %}
+{% set invalid = rows|selectattr('errors')|list %}
+{% if message or invalid %}
+<div class="import-error" role="alert" data-import-failure>
+  <strong>{{ section }}؛ نیازمند اصلاح</strong>
+  <p>اطلاعات ثبت نشده‌اند. جزئیات بخش مشکل‌دار را در گزارش ببینید.</p>
+  <details class="import-error-details" id="{{ id }}-issues" data-import-issues>
+    <summary aria-haspopup="dialog" aria-controls="import-error-dialog"><span class="import-error-arrow" aria-hidden="true">⌄</span> مشاهده گزارش خطا{% if invalid %} · {{ invalid|length|fa }} ردیف{% endif %}</summary>
+    <div data-import-error-content>
+      <h2>{{ section }}</h2>
+      {% if message %}<article class="import-error-item"><h3>فایل و تنظیمات ورود اطلاعات</h3><p>{{ message }}</p></article>{% endif %}
+      {% for row in invalid %}
+      <article class="import-error-item">
+        <h3>ردیف {{ row.row|fa }}{% if row.get('end_row') and row.end_row!=row.row %} تا {{ row.end_row|fa }}{% endif %} Excel</h3>
+        {% set name = row.raw.get('hotel_name') or row.raw.get('نام هتل') %}
+        {% if name %}<p class="import-error-hotel">{{ name }}</p>{% endif %}
+        <ul>{% for error in row.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+      </article>
+      {% endfor %}
+    </div>
+  </details>
+</div>
+{% endif %}
+{% endmacro %}
