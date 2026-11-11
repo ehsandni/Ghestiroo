@@ -23,7 +23,7 @@ REQUIRED_COLUMNS = {"departure_date", "hotel_name", "service", "DBL"}
 
 def check_columns(columns):
     missing, unknown = REQUIRED_COLUMNS-set(columns), set(columns)-set(COLUMNS)
-    if missing: fail("ستون‌های الزامی موجود نیستند: "+"، ".join(sorted(missing)))
+    if missing: fail("شیت «قیمت تور»، ردیف ۱ — ستون‌های الزامی موجود نیستند: "+"، ".join(sorted(missing)))
     if unknown: fail("ستون‌های ناشناخته: "+"، ".join(sorted(unknown)))
 
 
@@ -72,13 +72,14 @@ def prepare(db, tour_id, raw_rows):
             values = {key: str(raw.get(column, "")).strip() for column, key in COLUMNS.items()}
             values["room"] = str(raw.get("room") or "").strip() or "Standard"
             if any(len(value) > 2000 for value in values.values()): fail("متن یا مبلغ سلول بیش از اندازه طولانی است.")
-            values["date"] = departure_date(values["date"])
+            try: values["date"] = departure_date(values["date"])
+            except HTTPException as exc: fail("ستون departure_date (تاریخ حرکت): "+str(exc.detail))
             if not values["hotel_name"]: fail("نام هتل الزامی است.")
             board = re.sub(r"^[1-5]\s*[*★]\s*", "", values["board"]).upper().strip()
             if board == "24H ALL":
                 board = "ALL"
                 entry["warnings"].append("خدمات 24H ALL به دسته ALL متصل شد.")
-            if board not in {"RO", "BB", "HB", "FB", "ALL", "UALL"}: fail("خدمات باید RO / BB / HB / FB / ALL / UALL باشد؛ مانند 5* UALL.")
+            if board not in {"RO", "BB", "HB", "FB", "ALL", "UALL"}: fail("ستون service (خدمات)، مقدار «"+values["board"]+"»: خدمات باید RO / BB / HB / FB / ALL / UALL باشد؛ مانند 5* UALL.")
             values["board"] = board
             candidates = [h for h in hotels if normalize(h.title) == normalize(values["hotel_name"])]
             if not candidates:
@@ -100,7 +101,10 @@ def prepare(db, tour_id, raw_rows):
                     fail("مقصد/کشور هتل «"+(actual.title if actual else "نامشخص")+"» با تور «"+(target.title if target else "نامشخص")+"» متفاوت است؛ تور درست را انتخاب کنید.")
             values["hotel_id"] = hotel.id
             for key in MONEY_KEYS:
-                parsed = money(values[key], key == "double")
+                try: parsed = money(values[key], key == "double")
+                except HTTPException as exc:
+                    column=next(column for column,field in COLUMNS.items() if field==key)
+                    fail("ستون "+column+": "+str(exc.detail))
                 values[key] = (parsed["amount"]+" "+parsed["currency"]) if parsed else ""
             if money(values["double"])["amount"] == "0": fail("نرخ دوتخته باید بیشتر از صفر باشد.")
             if tour.details.get("scope") == "domestic" and any((p := money(values[k])) and p["currency"] != "IRT" for k in MONEY_KEYS):

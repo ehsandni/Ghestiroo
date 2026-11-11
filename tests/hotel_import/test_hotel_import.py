@@ -183,7 +183,8 @@ def test_image_links_and_export_roundtrip(client):
 def test_malformed_file_stays_in_import_page_and_csrf(client):
     page=client.get("/admin/imports")
     response=client.post("/admin/imports/preview",data=dict(csrf=csrf(page),kind="hotels"),files={"file":("bad.xlsx",b"not-zip")})
-    assert response.status_code==400 and "فایل قابل بررسی نیست" in response.text and "بارگذاری و نمایش پیش‌نمایش" in response.text
+    assert response.status_code==400 and "فایل Excel قابل خواندن نیست" in response.text and "بارگذاری و نمایش پیش‌نمایش" in response.text
+    assert 'id="catalog-file-issues"' in response.text and 'مشاهده گزارش خطا' in response.text
     response=client.post("/admin/imports/preview",data=dict(csrf="bad",kind="hotels"),files={"file":("bad.xlsx",b"not-zip")})
     assert response.status_code==403
 

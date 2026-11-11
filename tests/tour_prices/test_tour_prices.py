@@ -798,6 +798,43 @@ def test_empty_price_file_error_is_next_to_price_form_and_keeps_tour(client):
         assert db.get(Catalog,"tour").details["price_mode"]=="inquiry"
 
 
+def test_import_error_report_identifies_unknown_header_cells_and_escapes_input(client):
+    book=load_workbook(io.BytesIO(workbook([row()])))
+    sheet=book['قیمت تور']
+    sheet['B1']='نام هتل'
+    sheet['D1']='<script>alert(1)</script>'
+    response=rate_upload(client,book)
+    assert response.status_code==400
+    assert 'data-import-errors="tour"' in response.text
+    assert 'id="tour-file-issues"' in response.text
+    assert 'مشاهده گزارش خطا' in response.text
+    assert 'سلول B1' in response.text and 'سلول D1' in response.text
+    assert 'شیت «قیمت تور»' in response.text and 'hotel_name' in response.text
+    assert '<script>alert(1)</script>' not in response.text
+    assert '&lt;script&gt;alert(1)&lt;/script&gt;' in response.text
+    assert 'value="tour" selected' in response.text
+    with SessionLocal() as db:
+        assert not list(db.scalars(select(ImportBatch)))
+        assert not db.get(Catalog,'tour').details.get('dated_rates')
+
+
+def test_import_row_report_includes_sheet_cell_hotel_and_service_field(client):
+    book=load_workbook(io.BytesIO(workbook([row(service=190)])))
+    book['قیمت تور']['C2']='=[1]Sheet1!B2'
+    response=rate_upload(client,book)
+    assert response.status_code==303
+    page=client.get(response.headers['location'])
+    assert 'id="tour-rows-issues"' in page.text
+    assert 'data-import-status="invalid"' in page.text
+    assert 'ردیف ۲ Excel' in page.text
+    assert 'سلول C2' in page.text and 'ستون loc' in page.text
+    assert 'ستون service (خدمات)' in page.text and 'مقدار «190»' in page.text
+    assert 'هتل   آزمون' in page.text
+    assert 'تأیید و ثبت قیمت‌ها' not in page.text
+    with SessionLocal() as db:
+        assert not db.get(Catalog,'tour').details.get('dated_rates')
+
+
 def rate_upload(client, book):
     stream=io.BytesIO();book.save(stream);book.close()
     return client.post("/admin/imports/tour-prices/preview",data={"csrf":client.csrf,"tour_id":"tour"},files={"file":("rates.xlsx",stream.getvalue())})
