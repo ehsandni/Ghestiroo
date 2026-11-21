@@ -15,7 +15,10 @@ export function FlightDialog({ title, eyebrow, wide = false, children, onClose }
     heading.current?.focus({ preventScroll: true });
     return () => { element?.close(); document.body.style.overflow = overflow; if (trigger?.isConnected) trigger.focus({ preventScroll: true }); };
   }, []);
-  return <dialog ref={dialog} className={`${styles.dialog} ${wide ? styles.detailDialog : ""}`} aria-labelledby={titleId} onClose={onClose} onClick={event => {
+  return <dialog ref={dialog} className={`${styles.dialog} ${wide ? styles.detailDialog : ""}`} aria-labelledby={titleId} onCancel={event => {
+    event.preventDefault();
+    onClose();
+  }} onClick={event => {
     if (event.target !== event.currentTarget) return;
     const box = event.currentTarget.getBoundingClientRect();
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) onClose();

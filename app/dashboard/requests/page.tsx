@@ -14,5 +14,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const value = (key: string) => typeof query[key] === "string" ? query[key] as string : "";
   const selection = /^[a-f0-9]{32}$/.test(value("catalog_id")) && ["visas", "tours", "hotels", "tickets"].includes(value("catalog_kind"))
     ? { id: value("catalog_id"), kind: value("catalog_kind"), title: value("title").slice(0, 200), service: ["visa", "tour", "hotel", "flight", "train", "bus"].includes(value("service")) ? value("service") : "other" } : undefined;
-  return <div className={styles.page}><Link href="/dashboard">بازگشت به حساب من ←</Link><h1>پرونده‌های خرید اقساطی من</h1><p>درخواست سفر، پاسخ کارشناس، پیش‌پرداخت، ضمانت و مدارک مسافران را اینجا پیگیری کن.</p><JourneyRequests key={selection?.id || "general"} selection={selection} /><details className={styles.identity}><summary>شناسهٔ اتصال حساب من به پرونده</summary><p>این شناسه را برای اتصال پرونده به کارشناس فروش بده.</p><code>{user.id}</code></details><FinanceRequests /></div>;
+  return <div className={styles.page}><Link href="/dashboard">بازگشت به حساب من ←</Link><h1>پرونده‌های خرید اقساطی من</h1><p>درخواست سفر، پاسخ کارشناس، پیش‌پرداخت، ضمانت و مدارک مسافران را اینجا پیگیری کن.</p>
+    {process.env.AVINA_FLIGHT_ORDERS_ENABLED === "true" && <Link href="/dashboard/avina-flights">سفارش‌های پرواز آوینا</Link>}
+    <JourneyRequests key={selection?.id || "general"} selection={selection} /><details className={styles.identity}><summary>شناسهٔ اتصال حساب من به پرونده</summary><p>این شناسه را برای اتصال پرونده به کارشناس فروش بده.</p><code>{user.id}</code></details><FinanceRequests /></div>;
 }

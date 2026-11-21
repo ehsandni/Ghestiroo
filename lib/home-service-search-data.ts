@@ -9,6 +9,9 @@ import { readBuses } from "@/app/buses/data";
 import { homeHotelSearchData, homeTourSearchData, type HomeHotelSearchCatalog, type HomeTourSearchItem } from "./home-stay-search";
 import type { HomeServiceSearchData } from "./home-service-search";
 import { homeServices, type HomeService } from "./home-discovery";
+import { readAvinaFlights } from "./avina-flights";
+import { loadTravelDirectory } from "./travel-directory";
+import { buildTravelRegions } from "./travel-discovery";
 
 async function staySearch<T>(service: "tour" | "hotel"): Promise<T> {
   const origin = process.env.ADMIN_API_ORIGIN;
@@ -30,9 +33,17 @@ export const loadHomeServiceSearchData = cache(async (service: HomeService): Pro
     }
     case "hotel": return { hotel: homeHotelSearchData(await staySearch<HomeHotelSearchCatalog>("hotel")) };
     case "flight": {
-      const catalog = await readPublicCatalog("tickets", "", "flight").catch(() => null);
-      return { flight: { routes: catalog ? homeFlightRoutes(mapFlightOffers(catalog, [], today)) : [], today,
-        defaultMonths: parseFlightMonths(catalog?.flight_default_months), unavailable: catalog === null } };
+      const [catalog, avina] = await Promise.all([
+        readPublicCatalog("tickets", "", "flight").catch(() => null),
+        readAvinaFlights().catch(() => null),
+      ]);
+      const native = catalog ? mapFlightOffers(catalog, [], today) : [];
+      const directory = avina?.length ? await loadTravelDirectory() : null;
+      const countries = directory ? buildTravelRegions((avina || []).map(offer => ({
+        id: offer.id, title: offer.title, city: offer.destination, scope: offer.scope, href: "",
+      })), directory).filter(region => region.kind === "country").map(({ id, name, image, scope }) => ({ id, name, image, scope })) : [];
+      return { flight: { routes: homeFlightRoutes([...native, ...(avina || [])]), today, countries,
+        defaultMonths: parseFlightMonths(catalog?.flight_default_months), unavailable: catalog === null || avina === null } };
     }
     case "visa": return { visa: await loadVisaSearch() };
     case "train": {

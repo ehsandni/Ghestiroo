@@ -8,6 +8,9 @@ import { homeFlightSearchHref, type HomeFlightDraft, type HomeFlightSearchData }
 import styles from "./home-flight-search.module.css";
 import { useManagedSearch } from "./managed-search";
 import { cleanFlightValues } from "@/lib/search-box-filters";
+import { discoveryHref } from "@/lib/travel-discovery";
+import Link from "next/link";
+import Image from "next/image";
 
 export function HomeFlightSearch({ scope, data, draft, onChange, passengers, onPassengersChange, onStart, onSubmit }: {
   scope: FlightScope;
@@ -22,6 +25,7 @@ export function HomeFlightSearch({ scope, data, draft, onChange, passengers, onP
   const [error, setError] = useState("");
   const management = useManagedSearch("flight");
   const effective = cleanFlightValues(management, { ...draft, scope, passengers });
+  const countries = data.countries?.filter(country => country.scope === effective.scope) || [];
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (effective.origin && effective.origin === effective.destination) {
@@ -43,6 +47,12 @@ export function HomeFlightSearch({ scope, data, draft, onChange, passengers, onP
       onChange({ origin: next.origin, destination: next.destination, departure: next.departure, returnDate: next.returnDate, tripType: next.tripType });
       onPassengersChange(next.passengers);
     }} />
+    {countries.length > 0 && <nav className={styles.countries} aria-label="کشورهای دارای پرواز">
+      {countries.map(country => <Link key={country.id} href={discoveryHref("flights", country.scope, country.id)}>
+        {country.image && <Image src={country.image} alt="" width={72} height={48} unoptimized />}
+        <span>{country.name}</span>
+      </Link>)}
+    </nav>}
     {data.unavailable && <p className={styles.note} role="status">فهرست مسیرها فعلاً در دسترس نیست؛ می‌توانی با تاریخ و تعداد مسافران ادامه بدهی.</p>}
     {error && <p className={styles.error} role="alert">{error}</p>}
   </>;

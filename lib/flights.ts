@@ -17,6 +17,7 @@ export type FlightLeg = {
   cabin: string; luggage: number;
 };
 export type FlightOffer = {
+  source?: undefined;
   cashPrice?: number; interestBps?: number;
   id: string; version: number; title: string; scope: FlightScope; tripType: "one-way" | "round-trip";
   origin: string; destination: string; originCode: string; destinationCode: string;
@@ -26,6 +27,15 @@ export type FlightOffer = {
   refund: string; changes: string; terms: string; body: string; documents: string; entry: string;
   image: string; imageAlt: string; custom: { label: string; value: string }[];
 };
+export type AvinaFlightLeg = Omit<FlightLeg, "stops" | "stopDescription" | "luggage"> & {
+  productId: string; offerId: string; origin: string; destination: string;
+  originCode: string; destinationCode: string; originAirport: string; destinationAirport: string;
+  luggage: number | null; stops?: undefined;
+};
+export type AvinaFlightOffer = Pick<FlightOffer, "id" | "title" | "scope" | "tripType" | "origin" | "destination" | "originCode" | "destinationCode" | "capacity" | "image"> & {
+  source: "avina"; outbound: AvinaFlightLeg; inbound: AvinaFlightLeg | null; amount: string; currency: string;
+};
+export type SearchFlightOffer = FlightOffer | AvinaFlightOffer;
 export type FlightContent = {
   id: string; placement: "intro" | "destinations" | "results" | "guide" | "faq";
   scope: FlightScope | ""; title: string; summary: string; body: string; image: string; alt: string;
@@ -34,6 +44,7 @@ export type FlightFilters = {
   scope: FlightScope; origin: string; destination: string; departure: string; returnDate: string; months: FlightMonths;
   tripType: "one-way" | "round-trip"; passengers: FlightPassengers; airline: string;
   cabin: string; direct: boolean; luggage: number; period: string; maxMonthly: string;
+  originAirport?: string; destinationAirport?: string; sameAirline?: boolean; arrivalPeriod?: string; durationRange?: string;
   sort: "recommended" | "departure" | "monthly" | "total";
 };
 const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
@@ -125,16 +136,37 @@ export function flightWithPlan(offer: FlightOffer, months: number): FlightOffer 
 }
 
 // Use the admin's units; never compare dollars, euros and tomans as raw numbers.
-export function flightComparisonCurrency(offers: FlightOffer[], scope: FlightScope): FlightCurrency | null {
-  const currencies = new Set(offers.filter(offer => offer.scope === scope).map(offer => offer.currency));
+export function flightComparisonCurrency(offers: SearchFlightOffer[], scope: FlightScope): FlightCurrency | null {
+  const currencies = new Set(offers.flatMap(offer => !offer.source && offer.scope === scope ? [offer.currency] : []));
   return currencies.size === 1 ? [...currencies][0] : null;
 }
 
-export function filterFlights(offers: FlightOffer[], filters: FlightFilters, options: { allTripTypes?: boolean } = {}): FlightOffer[] {
+const comparisonUnit = (offer: SearchFlightOffer) => offer.currency === "IRR" ? "IRT" : offer.currency;
+
+export const flightTimePeriod = (time: string) => /^\d{2}:\d{2}$/.test(time) ? String(Math.floor(Number(time.slice(0, 2)) / 6)) : "";
+export const flightDurationRange = (minutes: number) => minutes > 0 ? (minutes < 120 ? "0" : minutes < 240 ? "1" : "2") : "";
+export const displayFare = (offer: SearchFlightOffer) => {
+  if (!offer.source) return { amount: String(offer.price), currency: offer.currency };
+  return { amount: offer.amount, currency: offer.currency };
+};
+
+export function canCompareFlightTotals(offers: SearchFlightOffer[]) {
+  return new Set(offers.map(comparisonUnit)).size === 1;
+}
+
+export function exactComparableAmount(offer: SearchFlightOffer): bigint {
+  const [whole, fraction = ""] = (offer.source ? offer.amount : String(offer.price)).split(".");
+  const scaled = BigInt(whole) * 10_000_000n + BigInt(fraction.padEnd(7, "0"));
+  return offer.currency === "IRR" ? scaled / 10n : scaled;
+}
+
+type FilterOptions = { allTripTypes?: boolean };
+export function filterFlights(offers: FlightOffer[], filters: FlightFilters, options?: FilterOptions): FlightOffer[];
+export function filterFlights(offers: SearchFlightOffer[], filters: FlightFilters, options?: FilterOptions): SearchFlightOffer[];
+export function filterFlights(offers: SearchFlightOffer[], filters: FlightFilters, options: FilterOptions = {}): SearchFlightOffer[] {
   const comparisonCurrency = flightComparisonCurrency(offers, filters.scope);
   const same = (a: string, b: string) => normalizeFlightText(a) === normalizeFlightText(b);
-  const matches = offers.map(offer => flightWithPlan(offer, filters.months)).filter(offer => {
-    const hour = Number(offer.outbound.time.slice(0, 2));
+  const matches = offers.map(offer => offer.source ? offer : flightWithPlan(offer, filters.months)).filter(offer => {
     return offer.scope === filters.scope && (options.allTripTypes || offer.tripType === filters.tripType)
       && (!filters.origin || same(offer.origin, filters.origin) || same(offer.originCode, filters.origin))
       && (!filters.destination || same(offer.destination, filters.destination) || same(offer.destinationCode, filters.destination))
@@ -142,14 +174,27 @@ export function filterFlights(offers: FlightOffer[], filters: FlightFilters, opt
       && (!filters.returnDate || filters.tripType !== "round-trip" || offer.inbound?.date === filters.returnDate)
       && matchesFilter(filters.airline, offer.outbound.airline)
       && matchesFilter(filters.cabin, offer.outbound.cabin)
+      && matchesFilter(filters.originAirport || "", offer.originCode)
+      && matchesFilter(filters.destinationAirport || "", offer.destinationCode)
+      && (!filters.sameAirline || !offer.inbound || offer.outbound.airline === offer.inbound.airline)
       && (filters.scope !== "international" || !filters.direct || offer.outbound.stops === 0 && (!offer.inbound || offer.inbound.stops === 0))
-      && offer.outbound.luggage >= filters.luggage && (!offer.inbound || offer.inbound.luggage >= filters.luggage)
-      && matchesFilter(filters.period, Math.floor(hour / 6).toString())
-      && (!comparisonCurrency || !filters.maxMonthly || offer.monthly <= Number(filters.maxMonthly))
-      && (!offer.capacity || offer.availability === "on_request" || offer.capacity >= passengerSeats(filters.passengers));
+      && (!filters.luggage || (offer.outbound.luggage ?? -1) >= filters.luggage && (!offer.inbound || (offer.inbound.luggage ?? -1) >= filters.luggage))
+      && matchesFilter(filters.period, flightTimePeriod(offer.outbound.time))
+      && matchesFilter(filters.arrivalPeriod || "", flightTimePeriod(offer.outbound.arrival))
+      && matchesFilter(filters.durationRange || "", flightDurationRange(offer.outbound.duration))
+      && (!comparisonCurrency || !filters.maxMonthly || (!offer.source && offer.monthly <= Number(filters.maxMonthly)))
+      && ((!offer.source && (!offer.capacity || offer.availability === "on_request")) || offer.capacity >= passengerSeats(filters.passengers));
   });
-  // Mixed-currency catalogs keep editorial order for monetary sorts.
-  return matches.sort((a, b) => filters.sort === "departure" ? `${a.outbound.date}T${a.outbound.time}`.localeCompare(`${b.outbound.date}T${b.outbound.time}`)
-    : comparisonCurrency && filters.sort === "monthly" ? a.monthly - b.monthly
-      : comparisonCurrency && filters.sort === "total" ? a.price - b.price : 0);
+  if (filters.sort === "departure") return matches.sort((a, b) => `${a.outbound.date}T${a.outbound.time}`.localeCompare(`${b.outbound.date}T${b.outbound.time}`));
+  if (comparisonCurrency && filters.sort === "monthly") return matches.sort((a, b) => {
+    if (a.source || b.source) return Number(Boolean(a.source)) - Number(Boolean(b.source));
+    return a.monthly - b.monthly;
+  });
+  if (filters.sort === "total" && canCompareFlightTotals(offers.filter(offer => offer.scope === filters.scope))) {
+    return matches.sort((a, b) => {
+      const difference = exactComparableAmount(a) - exactComparableAmount(b);
+      return difference < 0 ? -1 : difference > 0 ? 1 : 0;
+    });
+  }
+  return matches;
 }

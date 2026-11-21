@@ -262,3 +262,31 @@
 @media(max-width:1100px){.resultsLayout{grid-template-columns:270px minmax(0,1fr);gap:20px;}}
 @media(max-width:900px){.resultsLayout{grid-template-columns:minmax(0,1fr);}.filterBody{grid-template-columns:repeat(2,minmax(0,1fr));}.filters{padding:20px;}}
 @media(max-width:600px){.container{width:calc(100% - 32px);}.filterBody{grid-template-columns:minmax(0,1fr);}.cardMain .payment{margin:0 12px 14px;}.cardMain .flightInfo{padding:18px 14px;}}
+.flightDays {
+  display: flex;
+  gap: .4rem;
+  padding: .35rem;
+  overflow-x: auto;
+}
+.flightDays button {
+  flex: 1 0 auto;
+  display: grid;
+  place-content: center;
+  gap: .2rem;
+  min-height: 3rem;
+  padding: .35rem .6rem;
+  border: 1px solid #ebdfe7;
+  border-radius: .6rem;
+  background: #fff;
+  color: #3d2636;
+  font: inherit;
+}
+.flightDays button[data-available="true"] { background: #ffebf5; }
+.flightDays button[aria-pressed="true"] { border-color: #bd367e; box-shadow: inset 0 0 0 1px #bd367e; }
+.flightDays button:disabled { opacity: .55; }
+.distributions { padding: .75rem; border: 1px solid #ebdfe7; border-radius: .65rem; }
+.distributions summary { cursor: pointer; }
+.histogram { margin: .8rem 0; }
+.histogram figcaption { font-weight: 600; margin-bottom: .3rem; }
+.histogram div { display: grid; grid-template-columns: minmax(8rem, 2fr) minmax(3rem, 1fr) 2rem; gap: .35rem; align-items: center; font-size: .85rem; }
+.histogram meter { width: 100%; }
