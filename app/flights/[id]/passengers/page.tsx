@@ -7,6 +7,8 @@ import { parsePassengers, passengerQuery, passengerSeats } from "@/lib/flight-pa
 import { PassengerForm } from "./passenger-form";
 import { checkPurchaseEligibility } from "@/app/account/actions";
 import { PurchaseAccess } from "@/components/purchase-guard";
+import { readAvinaFlights } from "@/lib/avina-flights";
+import { AvinaPassengerForm } from "./avina-passenger-form";
 import styles from "./passengers.module.css";
 
 export const metadata: Metadata = { title: "تکمیل اطلاعات مسافران پرواز", robots: { index: false, follow: false } };
@@ -20,7 +22,19 @@ export default async function PassengerPage({ params, searchParams }: { params: 
   let offers, defaultMonths = 6;
   const periodQuery = typeof query.months === "string" ? `&months=${encodeURIComponent(query.months)}` : "";
   const eligibility = await checkPurchaseEligibility();
-  if (eligibility.status !== "ready") return <PurchaseAccess eligibility={eligibility} returnTo={`/flights/${id}/passengers?${passengerQuery(group)}${periodQuery}`} />;
+  const back = typeof query.back === "string" && /^\/flights(?:[?#].*)?$/.test(query.back) ? query.back : "/flights";
+  const backQuery = back !== "/flights" ? `&back=${encodeURIComponent(back)}` : "";
+  if (eligibility.status !== "ready") return <PurchaseAccess eligibility={eligibility} returnTo={`/flights/${id}/passengers?${passengerQuery(group)}${periodQuery}${backQuery}`} />;
+  if (/^avina-[a-f0-9]{32}$/.test(id)) {
+    if (process.env.AVINA_FLIGHT_ORDERS_ENABLED !== "true") notFound();
+    const current = await readAvinaFlights().catch(() => null);
+    const offer = current?.find(item => item.id === id);
+    if (!offer || offer.capacity < passengerSeats(group)) return <div className={styles.page}>
+      <h1>{current ? "این پرواز یا ظرفیت انتخابی در دسترس نیست" : "ارتباط با کاتالوگ پرواز برقرار نشد"}</h1>
+      <Link href={back}>بازگشت به جست‌وجو</Link><Link href="/dashboard/avina-flights">پیگیری سفارش قبلی</Link>
+    </div>;
+    return <AvinaPassengerForm key={id + passengerQuery(group)} offer={offer} group={group} back={back} />;
+  }
   try {
     const [tickets, carriers] = await Promise.all([readPublicCatalog("tickets", "", "flight"), readPublicCatalog("airlines")]);
     offers = mapFlightOffers(tickets, carriers.items, flightToday());

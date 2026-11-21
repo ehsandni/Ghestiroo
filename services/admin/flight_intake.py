@@ -57,11 +57,18 @@ def validate_flight_intake(db, payload):
     quote["currency"] = offer.currency
     if payload.get("quote") != quote or any(type(payload["quote"].get(key)) is not int for key in ("price", "down_payment", "monthly_installment")):
         raise HTTPException(409, "قیمت یا شرایط پرداخت پرواز تغییر کرده است. اطلاعات به‌روز را ببینید و دوباره تأیید کنید.")
-    rows = payload.get("passengers")
-    if not isinstance(rows, list) or len(rows) != count:
-        fail("اطلاعات تمام مسافران را مطابق تعداد انتخاب‌شده وارد کنید.")
     end = calendar((details.get("return_arrival_date") or details.get("return_date")) if details.get("trip_type") == "round-trip" else (details.get("arrival_date") or details.get("departure")), "تاریخ پرواز")
     departure = calendar(details.get("departure"), "تاریخ پرواز رفت")
+    passengers = validate_flight_passengers(payload.get("passengers"), counts, departure, end, today, details["scope"] == "international")
+    snapshot_keys = ("scope", "origin", "destination_text", "origin_airport", "destination_airport", "departure", "time", "arrival", "arrival_date", "flight_number", "class", "luggage", "trip_type", "return_date", "return_time", "return_arrival", "return_arrival_date", "return_flight_number", "return_class", "return_luggage")
+    snapshot = {key: details.get(key, "") for key in snapshot_keys}
+    snapshot.update(id=offer.id, title=offer.title, version=offer.version, installment_months=months, **quote)
+    return {"offer": snapshot, "passengers": passengers, "passenger_counts": counts}
+
+
+def validate_flight_passengers(rows, counts, departure, end, today, international):
+    if not isinstance(rows, list) or len(rows) != sum(counts.values()):
+        fail("اطلاعات تمام مسافران را مطابق تعداد انتخاب‌شده وارد کنید.")
     types = ["adult"] * counts["adults"] + ["child"] * counts["children"] + ["infant"] * counts["infants"]
     passengers, documents = [], set()
     for index, row in enumerate(rows):
@@ -81,7 +88,7 @@ def validate_flight_intake(db, payload):
             person["passenger_type"] = passenger_type
             document_type = field(row, "document_type", "نوع مدرک", 20)
             if document_type not in {"national_id", "passport"}: fail("نوع مدرک معتبر نیست.")
-            if (details["scope"] == "international" or person["nationality"] != "IR") and document_type != "passport": fail("مشخصات گذرنامه این مسافر لازم است.")
+            if (international or person["nationality"] != "IR") and document_type != "passport": fail("مشخصات گذرنامه این مسافر لازم است.")
             number = digits(field(row, "document_number", "شماره مدرک", 20)).upper()
             if document_type == "national_id":
                 if not re.fullmatch(r"[0-9]{10}", number) or len(set(number)) == 1: fail("کد ملی معتبر نیست.")
@@ -102,7 +109,4 @@ def validate_flight_intake(db, payload):
             passengers.append(person)
         except HTTPException as error:
             raise HTTPException(error.status_code, f"مسافر {index + 1}: {error.detail}") from None
-    snapshot_keys = ("scope", "origin", "destination_text", "origin_airport", "destination_airport", "departure", "time", "arrival", "arrival_date", "flight_number", "class", "luggage", "trip_type", "return_date", "return_time", "return_arrival", "return_arrival_date", "return_flight_number", "return_class", "return_luggage")
-    snapshot = {key: details.get(key, "") for key in snapshot_keys}
-    snapshot.update(id=offer.id, title=offer.title, version=offer.version, installment_months=months, **quote)
-    return {"offer": snapshot, "passengers": passengers, "passenger_counts": counts}
+    return passengers
