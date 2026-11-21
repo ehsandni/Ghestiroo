@@ -1,0 +1,387 @@
+"""Review a live quote and create or recover an Avina draft for the signed-in buyer."""
+
+import hashlib
+import hmac
+import json
+import os
+import re
+from datetime import datetime, timezone
+from decimal import Decimal
+from urllib.parse import urlsplit
+
+import httpx
+from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from sqlalchemy import JSON, DateTime, ForeignKey, LargeBinary, String, Uuid, select
+from sqlalchemy.dialects.postgresql import insert as postgres_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from sqlalchemy.orm import Mapped, mapped_column
+
+from .avina_catalog import SITE, TEHRAN, Snapshot, decimal_text, timestamp
+from .db import Base, SessionLocal
+from .flight_intake import validate_flight_passengers
+from .security import bridge_customer
+
+router = APIRouter(prefix='/internal/avina/orders')
+CATEGORIES = {'adult': 'ADT', 'child': 'CHD', 'infant': 'INF'}
+KEY = re.compile(r'[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}')
+
+
+class Draft(Base):
+    __tablename__ = 'avina_flight_drafts'
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    buyer_id: Mapped[str] = mapped_column(Uuid(as_uuid=False), ForeignKey('users.id'), index=True)
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    route: Mapped[str] = mapped_column(String(320))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    prepared: Mapped[bytes | None] = mapped_column(LargeBinary)
+    result: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
+
+
+class Counts(BaseModel):
+    model_config = ConfigDict(strict=True, extra='forbid')
+    adults: int = Field(ge=1, le=9)
+    children: int = Field(ge=0, le=8)
+    infants: int = Field(ge=0, le=9)
+
+
+class Selection(BaseModel):
+    model_config = ConfigDict(strict=True, extra='forbid')
+    offerId: str = Field(pattern=r'^avina-[a-f0-9]{32}$')
+    counts: Counts
+    passengers: list[dict[str, str]] = Field(min_length=1, max_length=18)
+
+
+class Buyer(BaseModel):
+    model_config = ConfigDict(strict=True, extra='forbid')
+    firstName: str = Field(min_length=1, max_length=100)
+    lastName: str = Field(min_length=1, max_length=100)
+    birthDate: str = Field(pattern=r'^\d{4}-\d{2}-\d{2}$')
+    nationalId: str = Field(pattern=r'^\d{10}$')
+
+
+class Confirmation(Selection):
+    key: str = Field(pattern='^' + KEY.pattern + '$')
+    quoteToken: str = Field(pattern=r'^[a-f0-9]{64}$')
+    buyer: Buyer
+
+
+class Avina:
+    def __enter__(self):
+        origin = os.getenv('GHESTIROO_AVINA_API_URL', '').rstrip('/')
+        username = os.getenv('GHESTIROO_AVINA_USERNAME', '')
+        password = os.getenv('GHESTIROO_AVINA_PASSWORD', '')
+        url = urlsplit(origin)
+        if not username or not password or url.scheme != 'https' or not url.hostname or url.username or url.password or url.query or url.fragment:
+            raise HTTPException(503, 'اتصال ثبت سفارش آوینا تنظیم نشده است.')
+        self.http = httpx.Client(base_url=origin + '/', timeout=12, follow_redirects=False,
+            headers={'accept': 'application/json', 'x-nora-site-commerce': '1'})
+        try:
+            self.login(username, password)
+            return self
+        except BaseException:
+            self.http.close()
+            raise
+
+    def __exit__(self, *_):
+        self.http.close()
+
+    def login(self, username, password):
+        try:
+            response = self.http.post('iam/auth/login', json={'username': username, 'password': password})
+        except httpx.HTTPError as error:
+            raise HTTPException(503, 'ارتباط با آوینا برقرار نشد.') from error
+        if not response.is_success or not self.http.cookies.get('nora_access'):
+            raise HTTPException(503, 'احراز هویت اتصال آوینا انجام نشد.')
+
+    def call(self, method, path, payload=None, *, missing_ok=False):
+        try:
+            response = self.http.request(method, f'sales/site-commerce/v1/{SITE}/{path}', json=payload)
+        except httpx.HTTPError as error:
+            raise HTTPException(503, 'پاسخ آوینا کامل نشد. همین سفارش را دوباره پیگیری کن.') from error
+        if missing_ok and response.status_code == 404:
+            return None
+        if response.status_code in {400, 403, 404, 409, 410, 422}:
+            raise HTTPException(409, 'آوینا انتخاب یا نرخ را نپذیرفت. موجودی و اطلاعات مسافران را دوباره بررسی کن.')
+        if not response.is_success:
+            raise HTTPException(503, 'سرویس سفارش آوینا در دسترس نیست.')
+        try:
+            return response.json()['data']
+        except (ValueError, TypeError, KeyError) as error:
+            raise HTTPException(502, 'پاسخ سفارش آوینا معتبر نبود.') from error
+
+
+def order_secret():
+    secret = os.getenv('GHESTIROO_AVINA_ORDER_KEY', '')
+    if len(secret) < 32:
+        raise HTTPException(503, 'اتصال ثبت سفارش آوینا تنظیم نشده است.')
+    return secret.encode()
+
+
+def fingerprint(value):
+    encoded = json.dumps(value, sort_keys=True, separators=(',', ':')).encode()
+    return hmac.digest(order_secret(), b'avina-order-fingerprint-v1\x00' + encoded, 'sha256').hex()
+
+
+def order_cipher():
+    return AESGCM(hmac.digest(order_secret(), b'avina-order-encryption-v1', 'sha256'))
+
+
+def seal_order(payload, external):
+    nonce = os.urandom(12)
+    return nonce + order_cipher().encrypt(nonce, json.dumps(payload).encode(), external.encode())
+
+
+def open_order(payload, external):
+    try:
+        return json.loads(order_cipher().decrypt(payload[:12], payload[12:], external.encode()))
+    except (InvalidTag, ValueError):
+        raise HTTPException(503, 'بازیابی درخواست قبلی انجام نشد.') from None
+
+
+def load_selection(selection):
+    with SessionLocal() as db:
+        snapshot = db.get(Snapshot, SITE)
+        flight = next((flight for flight in snapshot.flights if flight['id'] == selection.offerId), None) if snapshot else None
+    current = datetime.now(timezone.utc)
+    counts = selection.counts.model_dump()
+    seats = counts['adults'] + counts['children']
+    if seats > 9 or counts['infants'] > counts['adults']:
+        raise HTTPException(422, 'ترکیب مسافران معتبر نیست.')
+    if not flight or timestamp(flight['outbound']['departure']) <= current or seats > flight['capacity']:
+        raise HTTPException(409, 'این پرواز یا ظرفیت انتخابی دیگر در دسترس نیست.')
+    departure = timestamp(flight['outbound']['departure']).astimezone(TEHRAN).date()
+    arrival = timestamp((flight['inbound'] or flight['outbound'])['arrival']).astimezone(TEHRAN).date()
+    passengers = validate_flight_passengers(selection.passengers, counts, departure, arrival,
+        current.astimezone(TEHRAN).date(), flight['international'])
+    return flight, passengers
+
+
+def quote(erp, flight, passengers):
+    values = erp.call('POST', 'flight-quote', {
+        'productIds': flight['productIds'], 'birthDates': [p['birth_date'] for p in passengers],
+    })
+    categories = [CATEGORIES[p['passenger_type']] for p in passengers]
+    try:
+        if not isinstance(values, list) or len(values) != len(flight['productIds']):
+            raise ValueError()
+        totals, grouped = {}, {}
+        for index, row in enumerate(values):
+            amount, currency = decimal_text(row['amount']), row['currencyCode']
+            if amount is None or not re.fullmatch(r'[A-Z]{3}', currency):
+                raise ValueError()
+            row['amount'] = amount
+            totals[currency] = totals.get(currency, Decimal(0)) + Decimal(amount)
+            breakdown = row.get('pricingBreakdown')
+            if index and len(values) == 2 and values[0]['pricingBreakdown']['coverage'] == 'round_trip' and not breakdown:
+                continue
+            fares = breakdown['passengers']
+            if [fare['category'] for fare in fares] != categories or breakdown['currencyCode'] != currency:
+                raise ValueError()
+            if breakdown['coverage'] != ('round_trip' if len(values) == 2 else 'one_way'):
+                raise ValueError()
+            breakdown_total = Decimal(0)
+            for fare in fares:
+                amount = decimal_text(fare['amount'])
+                if amount is None:
+                    raise ValueError()
+                breakdown_total += Decimal(amount)
+                key = (fare['category'], currency)
+                grouped[key] = grouped.get(key, Decimal(0)) + Decimal(amount)
+            if breakdown_total != Decimal(decimal_text(breakdown['totalAmount']) or '-1'):
+                raise ValueError()
+        if any(total != sum(amount for (_, code), amount in grouped.items() if code == currency) for currency, total in totals.items()):
+            raise ValueError()
+    except (TypeError, ValueError, KeyError, AttributeError) as error:
+        raise HTTPException(502, 'تفکیک نرخ مسافران با جمع سفارش آوینا مطابقت ندارد.') from error
+    return values, {
+        'totals': [{'currency': currency, 'amount': format(amount, 'f')} for currency, amount in sorted(totals.items())],
+        'passengerFares': [{'category': category, 'currency': currency, 'amount': format(amount, 'f')}
+                           for (category, currency), amount in grouped.items()],
+    }
+
+
+def person_payload(person):
+    identity = {'nationalId': person['document_number']} if person['document_type'] == 'national_id' else {
+        'passportNumber': person['document_number'], 'passportExpiryDate': person['expiry'],
+        'passportFirstName': person['latin_first_name'], 'passportLastName': person['latin_last_name'],
+    }
+    return {
+        'kind': 'person', 'roles': ['passenger'], 'firstName': person['first_name'], 'lastName': person['last_name'],
+        'displayName': f"{person['first_name']} {person['last_name']}"[:200],
+        'birthDate': person['birth_date'], 'gender': 'M' if person['gender'] == 'male' else 'F', **identity,
+    }
+
+
+def prepare(erp, external, buyer, flight, passengers, prices, totals):
+    legs = [flight['outbound']] + ([flight['inbound']] if flight['inbound'] else [])
+    keys = ['flight-outbound', 'flight-return'][:len(legs)]
+    payer = erp.call('POST', f'buyers/{external}-buyer', {
+        **buyer, 'kind': 'person', 'roles': ['customer'],
+        'displayName': f"{buyer['firstName']} {buyer['lastName']}"[:200],
+    })
+    people = [erp.call('POST', 'people', person_payload(person)) for person in passengers]
+    services, tickets = [], []
+    for index, (leg, key, price) in enumerate(zip(legs, keys, prices, strict=True)):
+        direction = 'RETURN' if index else 'OUTBOUND'
+        amount, currency = price['amount'], price['currencyCode']
+        services.append({
+            'kind': 'FLIGHT', 'clientKey': key, 'referenceId': leg['offerId'],
+            'titleSnapshot': f"{leg['carrier']} {leg['number']}".strip(),
+            'metadata': {'direction': direction, 'catalogSaleQuoteVersion': 1,
+                         'catalogSaleQuoteAmount': amount, 'catalogSaleQuoteCurrency': currency},
+        })
+        tickets.append({
+            'offerId': leg['offerId'], 'direction': direction, 'serviceClientKey': key,
+            'originId': leg['originId'], 'destinationId': leg['destinationId'],
+            'departureAt': leg['departure'], 'arrivalAt': leg['arrival'], 'carrierNameSnapshot': leg['carrier'],
+            'cabinClassCode': leg['cabin'], 'serviceNumberSnapshot': leg['number'],
+            'quotedPrice': {'amount': amount, 'currencyCode': currency},
+        })
+    try:
+        rows = [{
+            'customerId': person['id'],
+            'displayNameSnapshot': person.get('displayName') or f"{source['first_name']} {source['last_name']}",
+            'birthDate': source['birth_date'], 'ageCategory': CATEGORIES[source['passenger_type']], 'serviceClientKeys': keys,
+        } for person, source in zip(people, passengers, strict=True)]
+        payer_id = payer['id']
+        if not payer_id or any(not row['customerId'] for row in rows):
+            raise ValueError()
+    except (TypeError, ValueError, KeyError, AttributeError) as error:
+        raise HTTPException(502, 'شناسهٔ مسافر یا خریدار در پاسخ آوینا معتبر نبود.') from error
+    outbound = legs[0]
+    return {
+        'customerId': payer_id, 'originId': outbound['originId'], 'destinationId': outbound['destinationId'],
+        'departureDate': timestamp(outbound['departure']).astimezone(TEHRAN).date().isoformat(),
+        'tripType': 'ROUND_TRIP' if len(legs) == 2 else 'ONE_WAY',
+        'services': services, 'passengers': rows, 'ticketSelections': tickets,
+        'priceComponents': [{'type': 'BASE', 'title': 'نرخ آوینا', 'amount': line['amount'], 'currencyCode': line['currency']} for line in totals],
+        **({'returnNotBefore': timestamp(legs[1]['departure']).astimezone(TEHRAN).date().isoformat()} if len(legs) == 2 else {}),
+    }
+
+
+def public_order(draft):
+    return {'id': draft.id, 'route': draft.route, **(draft.result or {'status': 'pending', 'paymentStatus': 'unpaid'})}
+
+
+def external_id(customer, key):
+    return 'ghestiroo-flight-' + hashlib.sha256(f'{customer}:{key}'.encode()).hexdigest()
+
+
+def sync_order(erp, key, customer, *, send=False):
+    with SessionLocal() as db:
+        draft = db.get(Draft, key)
+        if not draft or draft.buyer_id != customer:
+            raise HTTPException(404, 'سفارش پیدا نشد.')
+        prepared = draft.prepared
+    external = external_id(customer, key)
+    order = erp.call('GET', f'orders/{external}', missing_ok=True)
+    rejected = False
+    if order is None and send and prepared:
+        try:
+            order = erp.call('POST', f'orders/{external}', open_order(prepared, external))
+        except HTTPException as error:
+            if error.status_code != 409:
+                raise
+            order = erp.call('GET', f'orders/{external}', missing_ok=True)
+            rejected = order is None
+    with SessionLocal.begin() as db:
+        draft = db.get(Draft, key)
+        if order is not None:
+            if not isinstance(order, dict) or order.get('externalId') != external or not isinstance(order.get('contractNumber'), (int, str)) or not order.get('contractId'):
+                raise HTTPException(502, 'پاسخ پیگیری آوینا معتبر نبود.')
+            draft.result = {'contractNumber': str(order['contractNumber']), 'status': order.get('status'),
+                'paymentStatus': 'paid' if order.get('paymentStatus') == 'paid' and order.get('hasConfirmedPayment') is True and order.get('fullySettled') is True else 'unpaid'}
+            draft.prepared = None
+        elif rejected and not draft.result:
+            draft.result = {'status': 'rejected', 'paymentStatus': 'unpaid'}
+            draft.prepared = None
+        return public_order(draft)
+
+
+async def parse(request, model):
+    bridge_customer(request)
+    try:
+        return model.model_validate(await request.json())
+    except (ValueError, ValidationError):
+        raise HTTPException(422, 'مشخصات سفارش معتبر نیست.') from None
+
+
+async def selection_body(request: Request):
+    return await parse(request, Selection)
+
+
+async def confirmation_body(request: Request):
+    return await parse(request, Confirmation)
+
+
+@router.post('/review')
+def review(request: Request, selection: Selection = Depends(selection_body)):
+    customer = bridge_customer(request)
+    flight, passengers = load_selection(selection)
+    with Avina() as erp:
+        _, result = quote(erp, flight, passengers)
+    result['quoteToken'] = fingerprint([customer, flight, passengers, result])
+    return result
+
+
+@router.post('/confirm')
+def confirm(request: Request, selection: Confirmation = Depends(confirmation_body)):
+    customer = bridge_customer(request)
+    key = selection.key
+    identity = fingerprint([customer, selection.offerId, selection.counts.model_dump(), selection.passengers])
+    with SessionLocal() as db:
+        previous = db.get(Draft, key)
+        if previous and (previous.buyer_id != customer or previous.fingerprint != identity):
+            raise HTTPException(409, 'شناسهٔ درخواست به سفارش دیگری تعلق دارد.')
+    with Avina() as erp:
+        if not previous:
+            flight, passengers = load_selection(selection)
+            prices, result = quote(erp, flight, passengers)
+            if not hmac.compare_digest(selection.quoteToken, fingerprint([customer, flight, passengers, result])):
+                raise HTTPException(409, 'نرخ یا مشخصات پرواز تغییر کرده است. نرخ جدید را دوباره تأیید کن.')
+            external = external_id(customer, key)
+            prepared = prepare(erp, external, selection.buyer.model_dump(), flight, passengers, prices, result['totals'])
+            route = f"{flight['outbound']['origin']} به {flight['outbound']['destination']}"
+            with SessionLocal.begin() as db:
+                insert = sqlite_insert if db.get_bind().dialect.name == 'sqlite' else postgres_insert
+                record = insert(Draft).values(id=key, buyer_id=customer, fingerprint=identity, route=route,
+                    created_at=datetime.now(timezone.utc), prepared=seal_order(prepared, external))
+                db.execute(record.on_conflict_do_nothing(index_elements=[Draft.id]))
+                previous = db.get(Draft, key)
+                if previous.buyer_id != customer or previous.fingerprint != identity:
+                    raise HTTPException(409, 'شناسهٔ درخواست به سفارش دیگری تعلق دارد.')
+        return sync_order(erp, key, customer, send=True)
+
+
+@router.get('')
+def recent(request: Request):
+    customer = bridge_customer(request)
+    with SessionLocal() as db:
+        rows = db.scalars(select(Draft).where(Draft.buyer_id == customer).order_by(Draft.created_at.desc()).limit(30))
+        return [public_order(row) for row in rows]
+
+
+@router.get('/{key}')
+def status(key: str, request: Request):
+    return owned_order(key, request, send=False)
+
+
+@router.post('/{key}/resume')
+def resume(key: str, request: Request):
+    return owned_order(key, request, send=True)
+
+
+def owned_order(key, request, *, send):
+    customer = bridge_customer(request)
+    if not KEY.fullmatch(key):
+        raise HTTPException(404, 'سفارش پیدا نشد.')
+    with SessionLocal() as db:
+        row = db.get(Draft, key)
+        if not row or row.buyer_id != customer:
+            raise HTTPException(404, 'سفارش پیدا نشد.')
+    with Avina() as erp:
+        return sync_order(erp, key, customer, send=send)

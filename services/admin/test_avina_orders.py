@@ -1,0 +1,111 @@
+from datetime import date
+from uuid import uuid4
+
+from fastapi import FastAPI, HTTPException
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+from . import avina_orders
+from .avina_catalog import Catalog, accept
+from .models import WebsiteUser
+from .test_avina_catalog import flight
+
+
+class TestUpstream:
+    __test__ = False
+
+    def __init__(self):
+        self.calls = []
+        self.orders = {}
+        self.amount = '12500000'
+        self.lose_response = False
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        pass
+
+    def call(self, method, path, payload=None, *, missing_ok=False):
+        self.calls.append((method, path))
+        if path == 'flight-quote':
+            return [{'amount': self.amount, 'currencyCode': 'IRR', 'pricingBreakdown': {
+                'coverage': 'one_way', 'currencyCode': 'IRR', 'totalAmount': self.amount,
+                'passengers': [{'category': 'ADT', 'amount': self.amount}],
+            }}]
+        if path.startswith('buyers/'):
+            assert payload['displayName']
+            return {'id': 'buyer'}
+        if path == 'people':
+            assert payload['displayName']
+            return {'id': 'passenger', 'displayName': 'Synthetic passenger'}
+        external = path.removeprefix('orders/')
+        if method == 'GET':
+            return self.orders.get(external)
+        assert payload['ticketSelections'][0]['offerId'] == 'test-offer'
+        assert payload['departureDate'] == '2099-11-21'
+        assert 'payments' not in payload
+        self.orders[external] = {'externalId': external, 'contractId': 'fake-only', 'contractNumber': 'SYNTH-1121',
+                                 'status': 'DRAFT', 'hasConfirmedPayment': False, 'fullySettled': False}
+        if self.lose_response:
+            raise HTTPException(503, 'Synthetic response lost')
+        return self.orders[external]
+
+
+def setup(tmp_path, monkeypatch):
+    engine = create_engine(f'sqlite:///{tmp_path / "orders.db"}')
+    avina_orders.Base.metadata.create_all(engine)
+    db_factory = sessionmaker(engine)
+    monkeypatch.setattr(avina_orders, 'SessionLocal', db_factory)
+    upstream = TestUpstream()
+    monkeypatch.setattr(avina_orders, 'Avina', lambda: upstream)
+    monkeypatch.setenv('GHESTIROO_AVINA_ORDER_KEY', 'synthetic-db-order-fingerprint-key')
+    monkeypatch.setenv('ADMIN_BRIDGE_SECRET', 'synthetic-internal-bridge-only-test')
+    buyer_id, other_id = str(uuid4()), str(uuid4())
+    with db_factory.begin() as db:
+        for identifier in (buyer_id, other_id):
+            db.add(WebsiteUser(id=identifier, email=f'{identifier}@example.invalid', name='Synthetic buyer', password_hash='fixture'))
+        accept(db, Catalog(site='ghestiroo', version=1, revision=1, data=[flight('test-product', 'test-offer')]))
+    with db_factory() as db:
+        offer = db.get(avina_orders.Snapshot, 'ghestiroo').flights[0]
+    selection = {'offerId': offer['id'], 'counts': {'adults': 1, 'children': 0, 'infants': 0}, 'passengers': [{
+        'first_name': 'Synthetic', 'last_name': 'Passenger', 'gender': 'male', 'nationality': 'IR',
+        'birth_date': date(1990, 3, 20).isoformat(), 'document_type': 'passport', 'document_number': 'XTEST1121',
+        'expiry': '2099-12-25', 'latin_first_name': 'Synthetic', 'latin_last_name': 'Passenger',
+    }]}
+    app = FastAPI()
+    app.include_router(avina_orders.router)
+    headers = {'authorization': 'Bearer synthetic-internal-bridge-only-test', 'x-customer-id': buyer_id}
+    return TestClient(app), upstream, headers, other_id, selection, db_factory
+
+
+def test_quote_confirmation_and_status_first_recovery(tmp_path, monkeypatch):
+    client, upstream, headers, other, selection, factory = setup(tmp_path, monkeypatch)
+    base = '/internal/avina/orders'
+    quote = client.post(f'{base}/review', json=selection, headers=headers).json()
+    assert quote['passengerFares'] == [{'category': 'ADT', 'currency': 'IRR', 'amount': '12500000'}]
+    assert upstream.calls == [('POST', 'flight-quote')]
+    key = str(uuid4())
+    request = {**selection, 'quoteToken': quote['quoteToken'], 'key': key, 'buyer': {
+        'firstName': 'Synthetic', 'lastName': 'Buyer', 'birthDate': '1990-03-20', 'nationalId': '0000000000',
+    }}
+    upstream.amount = '13000000'
+    assert client.post(f'{base}/confirm', json=request, headers=headers).status_code == 409
+    assert not upstream.orders
+    assert all(path == 'flight-quote' for _, path in upstream.calls)
+    request['quoteToken'] = client.post(f'{base}/review', json=selection, headers=headers).json()['quoteToken']
+    upstream.lose_response = True
+    assert client.post(f'{base}/confirm', json=request, headers=headers).status_code == 503
+    assert len(upstream.orders) == 1
+    with factory() as db:
+        sealed = db.get(avina_orders.Draft, key).prepared
+        assert isinstance(sealed, bytes) and b'Synthetic' not in sealed
+    assert client.get(f'{base}/{key}', headers={**headers, 'x-customer-id': other}).status_code == 404
+    recovered = client.get(f'{base}/{key}', headers=headers).json()
+    assert (recovered['contractNumber'], recovered['status'], recovered['paymentStatus']) == ('SYNTH-1121', 'DRAFT', 'unpaid')
+    assert client.post(f'{base}/confirm', json=request, headers=headers).json() == recovered
+    assert client.get(base, headers=headers).json() == [recovered]
+    assert sum(method == 'POST' and path.startswith('orders/') for method, path in upstream.calls) == 1
+    with factory() as db:
+        assert db.get(avina_orders.Draft, key).prepared is None

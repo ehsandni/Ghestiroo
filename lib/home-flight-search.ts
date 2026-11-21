@@ -7,6 +7,7 @@ export type HomeFlightSearchData = {
   today: string;
   defaultMonths: FlightMonths;
   unavailable: boolean;
+  countries?: { id: string; name: string; image: string; scope: FlightScope }[];
 };
 export type HomeFlightDraft = {
   origin: string;
@@ -20,7 +21,7 @@ export const emptyHomeFlightDraft = (): HomeFlightDraft => ({
   origin: "", destination: "", departure: "", returnDate: "", tripType: "one-way"
 });
 
-export function homeFlightRoutes(offers: FlightOffer[]): HomeFlightRoute[] {
+export function homeFlightRoutes(offers: HomeFlightRoute[]): HomeFlightRoute[] {
   const routes = new Map<string, HomeFlightRoute>();
   for (const { scope, origin, destination, originCode, destinationCode } of offers) {
     routes.set(JSON.stringify([scope, origin, destination, originCode, destinationCode]), { scope, origin, destination, originCode, destinationCode });
