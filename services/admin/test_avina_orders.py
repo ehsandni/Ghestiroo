@@ -30,6 +30,7 @@ class TestUpstream:
     def call(self, method, path, payload=None, *, missing_ok=False):
         self.calls.append((method, path))
         if path == 'flight-quote':
+            assert payload == {'productIds': ['test-product'], 'passengerCounts': {'adults': 1, 'children': 0, 'infants': 0}}
             return [{'amount': self.amount, 'currencyCode': 'IRR', 'pricingBreakdown': {
                 'coverage': 'one_way', 'currencyCode': 'IRR', 'totalAmount': self.amount,
                 'passengers': [{'category': 'ADT', 'amount': self.amount}],

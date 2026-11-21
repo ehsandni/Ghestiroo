@@ -161,10 +161,12 @@ def load_selection(selection):
 
 
 def quote(erp, flight, passengers):
-    values = erp.call('POST', 'flight-quote', {
-        'productIds': flight['productIds'], 'birthDates': [p['birth_date'] for p in passengers],
-    })
     categories = [CATEGORIES[p['passenger_type']] for p in passengers]
+    values = erp.call('POST', 'flight-quote', {
+        'productIds': flight['productIds'],
+        'passengerCounts': {'adults': categories.count('ADT'), 'children': categories.count('CHD'),
+                            'infants': categories.count('INF')},
+    })
     try:
         if not isinstance(values, list) or len(values) != len(flight['productIds']):
             raise ValueError()
