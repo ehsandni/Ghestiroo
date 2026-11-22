@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { hotelListing } from "@/lib/hotel-listing";
 import { readPublicCatalog } from "@/lib/public-catalog";
+import { readAvinaHotel } from "../tours/avina-tour-data";
 import { hotelToday, type HotelCatalog, type HotelContent, type HotelSearch } from "./hotel-model";
 
 export async function loadHotels(query: HotelSearch, recordId = ""): Promise<HotelCatalog> {
@@ -28,10 +29,27 @@ export async function loadHotels(query: HotelSearch, recordId = ""): Promise<Hot
 export const loadHotelProfile = cache(async (id: string) => {
   const origin = process.env.ADMIN_API_ORIGIN;
   if (!origin || !/^[a-zA-Z0-9_-]{1,100}$/.test(id)) return undefined;
+  if (id.startsWith("avina-")) return (await loadAvinaProfile(id))?.hotel;
   try {
     const response = await fetch(new URL(`/internal/hotels/${id}/profile`, origin), { cache: "no-store", signal: AbortSignal.timeout(8000) });
     return response.ok ? await response.json() as HotelCatalog["items"][number] : undefined;
   } catch { return undefined; }
+});
+
+export const loadAvinaProfile = cache(async (id: string) => {
+  const item = await readAvinaHotel(id);
+  if (!item) return undefined;
+  const { profile, data } = item;
+  const hotel: HotelCatalog["items"][number] = {
+    id, title: profile.title, version: Math.max(1, ...data.flatMap(tour => tour.periods.map(period => period.version))),
+    latin_title: profile.latinTitle, scope: /^(?:IR|IRN)$/i.test(profile.countryCode) ? "domestic" : "international",
+    country: profile.country, province: "", city: profile.city, district: "", address: profile.address,
+    stars: profile.stars, summary: profile.description, body: profile.description, rules: profile.rules,
+    refund_rules: profile.refund, amenities: profile.amenities, image: profile.images[0] || "",
+    alt: profile.title, gallery: profile.images.slice(1), check_in: "", check_out: "", local_charges: "",
+    entry_requirements: "", passport_notes: "", reception_documents: "", rooms: [],
+  };
+  return { hotel, tours: [...new Map(data.map(({ id: tourId, title }) => [tourId, { id: tourId, title }])).values()] };
 });
 export async function loadHotelContent(): Promise<HotelContent[]> {
   try {

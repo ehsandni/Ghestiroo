@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { TravelViewTracker } from "@/components/travel-view-tracker";
-import { loadHotels, loadHotelProfile, stringQuery } from "../hotel-data";
+import { loadAvinaProfile, loadHotels, loadHotelProfile, stringQuery } from "../hotel-data";
+import { hotelToday } from "../hotel-model";
 import { detailMetadata, hasTransientQuery } from "@/lib/seo";
 import { HotelDetail } from "../hotel-detail";
 export const dynamic = "force-dynamic";
@@ -16,6 +17,12 @@ export default async function HotelPage({ params, searchParams }: { params: Prom
   const [{ id }, raw] = await Promise.all([params, searchParams]);
   if (!/^[a-zA-Z0-9_-]{1,100}$/.test(id)) notFound();
   const query = stringQuery(raw);
+  if (id.startsWith("avina-")) {
+    const profile = await loadAvinaProfile(id);
+    if (!profile) notFound();
+    return <HotelDetail hotel={profile.hotel} initial={query} publishedTours={profile.tours}
+      catalog={{ items: [profile.hotel], today: hotelToday(), stay: { checkin: "", checkout: "", rooms: 1, guests: 2, nights: 1 } }} />;
+  }
   const catalog = await loadHotels(query, id);
   const hotel = catalog.items.find(item => item.id === id);
   if (!hotel && !catalog.unavailable && !catalog.error) notFound();
