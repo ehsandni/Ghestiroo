@@ -9,16 +9,29 @@ export const currencies: Record<Currency, string> = { IRT: "تومان", USD: "�
 export const transports: Record<string, string> = { flight: "هوایی", train: "قطار", bus: "اتوبوس", own: "وسیله شخصی", mixed: "ترکیبی" };
 export const boards: Record<string, string> = { RO: "بدون وعده غذایی", BB: "صبحانه", HB: "صبحانه و یک وعده", FB: "سه وعده", ALL: "ALL", UALL: "UALL" };
 export type Payment = { total: number; down: number; monthly: number; cashPrice?: number; currency: Currency; basis: string; validUntil: string };
+type TourDeparture = { date: string; returnDate: string; availability: string; capacity?: number };
+export type AvinaSearchPeriod = {
+  departure?: TourDeparture;
+  monthly?: MonthlyPeriod;
+  destination: string;
+  origin: string;
+  carriers: string[];
+  hotels: { stars: string; board: string }[];
+  currencies: string[];
+  startingPrice?: MoneyComponent[];
+  days: number;
+  transport: string;
+};
 export type TourItem = {
   id: string; title: string; scope: Scope; destination: string; country: string; province?: string; origin: string;
   summary: string; showCardSummary?: boolean; body: string; image: string; discoveryImage?: string; alt: string; gallery: string[];
   days: number; nights: number; stars: string; tourRating?: number; board: string; carrier: string; transport: string;
   direct: boolean; featured: boolean; payment: Payment | null; sample?: boolean; nativePrice?: MoneyComponent[];
-  departures: { date: string; returnDate: string; availability: string; capacity?: number }[];
+  departures: TourDeparture[];
   itinerary: { title: string; city: string; body: string; days: number; nights?: number }[];
   hotels: string[]; services: string[]; documents: string; terms: string; refund: string;
   custom: { label: string; value: string }[];
-  avina?: { preview: boolean; monthly: MonthlyPeriod[]; cities: string[]; countries: string[]; stars: string[]; carriers: string[]; origins: string[] };
+  avina?: { preview: boolean; periods: AvinaSearchPeriod[] };
 };
 export type ContentSection = {
   id: string; title: string; scope: string; section: string; summary: string; body: string;
@@ -153,31 +166,60 @@ export function selectTours(items: TourItem[], filters: Filters, pageSize = 9) {
   const scopeItems = items.filter((item) => filters.type === "all" || item.scope === filters.type);
   const eligibleDepartures = (item: TourItem) => item.departures.filter((d) => (!filters.date || d.date >= filters.date) && (!filters.until || d.date <= filters.until)
     && (!d.capacity || d.availability === "on_request" || d.capacity >= filters.travelers));
-  const found = issues.length ? [] : scopeItems.filter((item) => {
-    const match = (target: string, query: string) => !query || normalizePersian(target).includes(normalizePersian(query));
+  const found = issues.length ? [] : scopeItems.flatMap((item) => {
+    if (item.avina) return selectAvinaTour(item, item.avina.periods, filters);
     const departures = eligibleDepartures(item);
-    const source = item.avina;
-    const locations = source ? [...source.cities, ...source.countries].join(" ") : "";
-    return match([item.title, item.destination, item.country, locations].join(" "), filters.destination)
-      && match(source?.origins.join(" ") || item.origin, filters.origin)
+    const matches = matchText([item.title, item.destination, item.country].join(" "), filters.destination)
+      && matchText(item.origin, filters.origin)
       && (!filters.featured || item.featured) && (!filters.direct || item.direct)
-      && (!filters.stars || (source ? source.stars.includes(filters.stars) : item.stars === filters.stars)) && (!filters.board || item.board === filters.board)
-      && (!filters.carrier || (source ? source.carriers.includes(filters.carrier) : item.carrier === filters.carrier)) && (!filters.transport || item.transport === filters.transport)
+      && (!filters.stars || item.stars === filters.stars) && (!filters.board || item.board === filters.board)
+      && (!filters.carrier || item.carrier === filters.carrier) && (!filters.transport || item.transport === filters.transport)
       && (!filters.currency || item.payment?.currency === filters.currency || !!item.nativePrice?.some(p=>p.currency===filters.currency))
       && (!filters.budget || !!item.payment && item.payment.monthly <= filters.budget)
       && (!filters.downBudget || !!item.payment && item.payment.down <= filters.downBudget)
       && (!filters.priced || !!item.payment || !!item.nativePrice?.length)
-      && (!filters.duration || item.days > 0 && (filters.duration === "short" ? item.days <= 4 : filters.duration === "week" ? item.days >= 5 && item.days <= 8 : item.days >= 9))
-      && (!filters.available || !source || departures.some(d => !["closed", "sold_out"].includes(d.availability)))
-      && (!(filters.date || filters.until || filters.available || item.departures.length) || departures.length > 0
-        || source && !filters.available && monthlyMatches(source.monthly, filters.date, filters.until));
-  }).map(item => ({ ...item, departures: eligibleDepartures(item) }));
+      && matchesDuration(item.days, filters.duration)
+      && (!(filters.date || filters.until || filters.available || item.departures.length) || departures.length > 0);
+    return matches ? [{ ...item, departures }] : [];
+  });
   found.sort((a, b) => filters.sort === "monthly" ? (a.payment?.monthly ?? Infinity) - (b.payment?.monthly ?? Infinity)
     : filters.sort === "total" ? comparableTotal(a, filters.currency) - comparableTotal(b, filters.currency)
     : filters.sort === "shortest" ? (a.days || Infinity) - (b.days || Infinity)
     : filters.sort === "departure" ? (a.departures[0]?.date || "9999").localeCompare(b.departures[0]?.date || "9999") : Number(b.featured) - Number(a.featured));
   const pages = Math.max(1, Math.ceil(found.length / pageSize)), page = Math.min(filters.page, pages);
   return { scopeItems, items: found.slice((page - 1) * pageSize, page * pageSize), total: found.length, pages, page, issues };
+}
+
+function matchText(target: string, query: string) {
+  return !query || normalizePersian(target).includes(normalizePersian(query));
+}
+
+function matchesDuration(days: number, filter: string) {
+  return !filter || days > 0 && (filter === "short" ? days <= 4 : filter === "week" ? days >= 5 && days <= 8 : days >= 9);
+}
+
+function selectAvinaTour(item: TourItem, periods: AvinaSearchPeriod[], filters: Filters) {
+  if (filters.featured || filters.direct || filters.budget || filters.downBudget) return [];
+  const matched = periods.filter(period => {
+    const date = period.departure;
+    const withinDates = date
+      ? (!filters.date || date.date >= filters.date) && (!filters.until || date.date <= filters.until)
+      : period.monthly && monthlyMatches([period.monthly], filters.date, filters.until);
+    return withinDates && matchText(period.destination, filters.destination)
+      && matchText(period.origin, filters.origin)
+      && (!filters.carrier || period.carriers.includes(filters.carrier))
+      && (!filters.transport || filters.transport === period.transport)
+      && (!filters.currency || period.currencies.includes(filters.currency))
+      && (!filters.priced || period.currencies.length > 0)
+      && matchesDuration(period.days, filters.duration)
+      && (!(filters.stars || filters.board) || period.hotels.some(hotel =>
+        (!filters.stars || hotel.stars === filters.stars) && (!filters.board || hotel.board === filters.board)))
+      && (!filters.available || !!date && date.availability === "on_request" && (date.capacity == null || date.capacity >= filters.travelers));
+  });
+  if (!matched.length) return [];
+  const starting = matched.find(period => !filters.currency || period.startingPrice?.some(part => part.currency === filters.currency));
+  return [{ ...item, nativePrice: starting?.startingPrice ?? [],
+    departures: matched.flatMap(period => period.departure ? [period.departure] : []) }];
 }
 
 function comparableTotal(item: TourItem, currency: string) {

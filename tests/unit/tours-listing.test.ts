@@ -128,3 +128,21 @@ it("keeps an empty published catalog empty", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ items: [], fields: [] })));
   expect(await loadTours()).toMatchObject({ items: [], preview: false, unavailable: false });
 });
+it("applies dates, hotel class and airline to the same Avina departure", () => {
+  const item = {
+    ...toursPreview[0], id: "avina-fixture", scope: "international" as const, payment: null,
+    avina: { preview: false, periods: [
+      { departure: {date: "2099-03-01", returnDate: "2099-03-08", availability: "on_request", capacity: 4},
+        destination: "آنتالیا ترکیه", origin: "تهران", carriers: ["آزمون یک"], hotels: [{stars: "4", board: "BB"}],
+        currencies: ["EUR"], days: 8, transport: "flight" },
+      { departure: {date: "2099-03-08", returnDate: "2099-03-15", availability: "on_request", capacity: 8},
+        destination: "آنتالیا ترکیه", origin: "تهران", carriers: ["آزمون دو"], hotels: [{stars: "5", board: "HB"}],
+        currencies: ["USD"], days: 8, transport: "flight" },
+    ] },
+  };
+  const first = {destination: "آنتالیا", date: "2099-03-01", until: "2099-03-01"};
+  expect(selectTours([item], filtersFrom({...first, stars: "5"})).total).toBe(0);
+  expect(selectTours([item], filtersFrom({...first, stars: "4", carrier: "آزمون دو"})).total).toBe(0);
+  expect(selectTours([item], filtersFrom({...first, stars: "4", currency: "USD"})).total).toBe(0);
+  expect(selectTours([item], filtersFrom({...first, stars: "4", currency: "EUR"})).items[0].departures.map(row => row.date)).toEqual(["2099-03-01"]);
+});
