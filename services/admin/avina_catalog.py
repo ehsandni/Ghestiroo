@@ -1,4 +1,4 @@
-"""Receive the Avina v1 flight snapshot and expose only its public projection."""
+"""Receive the Avina v1 site snapshot and expose only its public projection."""
 
 import base64
 import hashlib
@@ -20,6 +20,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from .db import Base, session
+from .avina_tours import active_tours, match_hotel, photo_path, project_tours, published_hotels
 
 SITE = 'ghestiroo'
 MAX_BODY = 4 * 1024 * 1024
@@ -38,6 +39,7 @@ class Snapshot(Base):
     received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     flights: Mapped[list] = mapped_column(JSON)
     logos: Mapped[dict] = mapped_column(JSON)
+    tours: Mapped[list] = mapped_column(JSON, default=list)
 
 
 class Catalog(BaseModel):
@@ -213,11 +215,14 @@ def accept(db: Session, catalog: Catalog) -> None:
     table = Snapshot.__table__
     logos = logos_from(catalog)
     flights = project(catalog, logos)
-    serialized = json.dumps({'flights': flights, 'logos': logos}, sort_keys=True, separators=(',', ':'))
+    tours = project_tours(catalog.data)
+    # Keep the digest of pre-tour snapshots compatible during a replay.
+    projected = {'flights': flights, 'logos': logos, **({'tours': tours} if tours else {})}
+    serialized = json.dumps(projected, sort_keys=True, separators=(',', ':'))
     digest = hashlib.sha256(serialized.encode()).hexdigest()
     insert = sqlite_insert if db.get_bind().dialect.name == 'sqlite' else postgres_insert
     record = insert(table).values(site=SITE, revision=catalog.revision, digest=digest,
-        received_at=datetime.now(timezone.utc), flights=flights, logos=logos)
+        received_at=datetime.now(timezone.utc), flights=flights, logos=logos, tours=tours)
     row = db.execute(record.on_conflict_do_update(
         index_elements=[table.c.site],
         set_={column.name: record.excluded[column.name] for column in table.c if column.name != 'site'},
@@ -242,8 +247,8 @@ async def receive(request: Request, db: Session = Depends(session, scope='functi
     payload = bytes(body)
     if not signed(payload, request.headers.get('x-erp-timestamp', ''), request.headers.get('x-erp-signature', ''), secret):
         raise HTTPException(401, 'Invalid catalog signature')
-    # The dispatcher can recompute metadata on a retry. Compare the flight and logo
-    # projections, excluding unrelated tours and cancellation records.
+    # The dispatcher can recompute envelope metadata on retries. Compare the
+    # stored public projection, excluding cancellation records.
     try:
         decoded = json.loads(payload)
         if not isinstance(decoded, dict) or type(decoded.get('version')) is not int:
@@ -263,6 +268,60 @@ def flights(db: Session = Depends(session, scope='function')):
     now = datetime.now(timezone.utc)
     return {'revision': snapshot.revision, 'receivedAt': snapshot.received_at,
         'data': [flight for flight in snapshot.flights if timestamp(flight['outbound']['departure']) > now]}
+
+
+def current_tours(snapshot):
+    today = datetime.now(TEHRAN).date().isoformat()
+    return list(active_tours(snapshot.tours, today)) if snapshot else []
+
+
+def public_tour(tour, records):
+    hotels = []
+    for hotel in tour['hotels']:
+        profile_id, status = match_hotel(hotel, records, tour['publishProfiles'])
+        hotels.append({**hotel, 'profileId': profile_id, 'profileStatus': status,
+                       'images': [photo_path(url) for url in hotel['images']]})
+    return {**tour, 'hotels': hotels, 'image': photo_path(tour['image']) if tour['image'] else ''}
+
+
+@router.get('/tours')
+def tours(record_id: str = '', db: Session = Depends(session, scope='function')):
+    snapshot = db.get(Snapshot, SITE)
+    items = [tour for tour in current_tours(snapshot) if not record_id or tour['id'] == record_id]
+    records = published_hotels(db) if items else []
+    return {'revision': snapshot.revision if snapshot else None,
+            'receivedAt': snapshot.received_at if snapshot else None,
+            'data': [public_tour(tour, records) for tour in items]}
+
+
+@router.get('/hotels/{profile_id}')
+def tour_hotel(profile_id: str, db: Session = Depends(session, scope='function')):
+    snapshot = db.get(Snapshot, SITE)
+    items = current_tours(snapshot)
+    records = published_hotels(db) if items else []
+    related = []
+    profile = None
+    for tour in items:
+        projected = public_tour(tour, records)
+        for hotel in projected['hotels']:
+            if hotel['profileId'] == profile_id:
+                profile = hotel
+                related.append(projected)
+    if not profile or not profile_id.startswith('avina-'):
+        raise HTTPException(404)
+    return {'profile': profile, 'data': related}
+
+
+@router.get('/tour-images/{digest}')
+def tour_image(digest: str, db: Session = Depends(session, scope='function')):
+    if not HASH.fullmatch(digest):
+        raise HTTPException(404)
+    path = '/api/v1/erp/tour-images/' + digest
+    for tour in current_tours(db.get(Snapshot, SITE)):
+        for url in [tour['image'], *(url for hotel in tour['hotels'] for url in hotel['images'])]:
+            if url and photo_path(url) == path:
+                return {'url': url}
+    raise HTTPException(404)
 
 
 @router.get('/airline-logos/{digest}')

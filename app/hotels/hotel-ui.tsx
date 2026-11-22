@@ -20,7 +20,7 @@ export function HotelIcon({ kind = "hotel" }: { kind?: "hotel" | "pin" | "arrow"
 }
 export function HotelImage({ id, alt = "", className = "", hero = false }: { id?: string; alt?: string; className?: string; hero?: boolean }) {
   const source = id || (hero ? "hotel-hero" : "");
-  const imageSrc = id ? (/^https?:\/\//i.test(id) ? id : `/api/catalog/media/${encodeURIComponent(id)}`) : "/images/home-hero/hero-hotel.webp";
+  const imageSrc = id ? ((/^https?:\/\//i.test(id) || /^\/api\/v1\/erp\/tour-images\/[a-f0-9]{64}$/.test(id)) ? id : `/api/catalog/media/${encodeURIComponent(id)}`) : "/images/home-hero/hero-hotel.webp";
   const [failedSource, setFailedSource] = useState<string | null>(null);
   const Photo = hero ? HeroArtwork : Image;
   return <div className={`${styles.image} ${className}`}>

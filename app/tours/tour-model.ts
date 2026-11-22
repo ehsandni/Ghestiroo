@@ -1,5 +1,6 @@
 import type { PublishedCatalog, PublishedRecord } from "@/lib/public-catalog";
 import { componentSchema, type MoneyComponent } from "@/lib/dated-tour";
+import type { MonthlyPeriod } from "./avina-tour-model";
 
 export type Scope = "domestic" | "international";
 export type Currency = "IRT" | "USD" | "EUR";
@@ -17,6 +18,7 @@ export type TourItem = {
   itinerary: { title: string; city: string; body: string; days: number; nights?: number }[];
   hotels: string[]; services: string[]; documents: string; terms: string; refund: string;
   custom: { label: string; value: string }[];
+  avina?: { preview: boolean; monthly: MonthlyPeriod[]; cities: string[]; countries: string[]; stars: string[]; carriers: string[]; origins: string[] };
 };
 export type ContentSection = {
   id: string; title: string; scope: string; section: string; summary: string; body: string;
@@ -37,6 +39,27 @@ export function dateValue(value: unknown) {
   return !Number.isNaN(time.getTime()) && time.toISOString().slice(0, 10) === day ? day : "";
 }
 export function todayInTehran() { return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); }
+export function monthlyAllowed(day: string, period: MonthlyPeriod) {
+  if (!dateValue(day)) return false;
+  const calendar = period.calendar === "PERSIAN" ? "persian" : "gregory";
+  const month = new Intl.DateTimeFormat("en-u-ca-" + calendar, { month: "numeric", timeZone: "UTC" }).format(new Date(day + "T12:00:00Z"));
+  return period.months.includes(Number(month));
+}
+
+function monthlyMatches(periods: MonthlyPeriod[], from: string, until: string) {
+  if (!periods.length) return false;
+  if (!until && !from) return true;
+  const min = from || todayInTehran();
+  const end = until || min;
+  const date = new Date(min + "T12:00:00Z");
+  for (let index = 0; index < 367; index++) {
+    const day = date.toISOString().slice(0, 10);
+    if (day > end) break;
+    if (periods.some(period => monthlyAllowed(day, period))) return true;
+    date.setUTCDate(date.getUTCDate() + 1);
+  }
+  return false;
+}
 export function persianDate(day: string) { return dateValue(day) ? new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeZone: "Asia/Tehran" }).format(new Date(`${day}T12:00:00Z`)) : "زمان سفر با هماهنگی"; }
 export function money(value: number, currency: Currency) { return `${value.toLocaleString("fa-IR")} ${currencies[currency]}`; }
 export function paymentFor(record: PublishedRecord, today: string): Payment | null {
@@ -133,21 +156,32 @@ export function selectTours(items: TourItem[], filters: Filters, pageSize = 9) {
   const found = issues.length ? [] : scopeItems.filter((item) => {
     const match = (target: string, query: string) => !query || normalizePersian(target).includes(normalizePersian(query));
     const departures = eligibleDepartures(item);
-    return match(`${item.title} ${item.destination} ${item.country}`, filters.destination) && match(item.origin, filters.origin)
+    const source = item.avina;
+    const locations = source ? [...source.cities, ...source.countries].join(" ") : "";
+    return match([item.title, item.destination, item.country, locations].join(" "), filters.destination)
+      && match(source?.origins.join(" ") || item.origin, filters.origin)
       && (!filters.featured || item.featured) && (!filters.direct || item.direct)
-      && (!filters.stars || item.stars === filters.stars) && (!filters.board || item.board === filters.board)
-      && (!filters.carrier || item.carrier === filters.carrier) && (!filters.transport || item.transport === filters.transport)
+      && (!filters.stars || (source ? source.stars.includes(filters.stars) : item.stars === filters.stars)) && (!filters.board || item.board === filters.board)
+      && (!filters.carrier || (source ? source.carriers.includes(filters.carrier) : item.carrier === filters.carrier)) && (!filters.transport || item.transport === filters.transport)
       && (!filters.currency || item.payment?.currency === filters.currency || !!item.nativePrice?.some(p=>p.currency===filters.currency))
       && (!filters.budget || !!item.payment && item.payment.monthly <= filters.budget)
       && (!filters.downBudget || !!item.payment && item.payment.down <= filters.downBudget)
       && (!filters.priced || !!item.payment || !!item.nativePrice?.length)
       && (!filters.duration || item.days > 0 && (filters.duration === "short" ? item.days <= 4 : filters.duration === "week" ? item.days >= 5 && item.days <= 8 : item.days >= 9))
-      && (!(filters.date || filters.until || filters.available || item.departures.length) || departures.length > 0);
+      && (!filters.available || !source || departures.some(d => !["closed", "sold_out"].includes(d.availability)))
+      && (!(filters.date || filters.until || filters.available || item.departures.length) || departures.length > 0
+        || source && !filters.available && monthlyMatches(source.monthly, filters.date, filters.until));
   }).map(item => ({ ...item, departures: eligibleDepartures(item) }));
   found.sort((a, b) => filters.sort === "monthly" ? (a.payment?.monthly ?? Infinity) - (b.payment?.monthly ?? Infinity)
-    : filters.sort === "total" ? (a.payment?.total ?? Infinity) - (b.payment?.total ?? Infinity)
+    : filters.sort === "total" ? comparableTotal(a, filters.currency) - comparableTotal(b, filters.currency)
     : filters.sort === "shortest" ? (a.days || Infinity) - (b.days || Infinity)
     : filters.sort === "departure" ? (a.departures[0]?.date || "9999").localeCompare(b.departures[0]?.date || "9999") : Number(b.featured) - Number(a.featured));
   const pages = Math.max(1, Math.ceil(found.length / pageSize)), page = Math.min(filters.page, pages);
   return { scopeItems, items: found.slice((page - 1) * pageSize, page * pageSize), total: found.length, pages, page, issues };
+}
+
+function comparableTotal(item: TourItem, currency: string) {
+  if (item.payment?.currency === currency) return item.payment.total;
+  return item.nativePrice?.length === 1 && item.nativePrice[0].currency === currency
+    ? Number(item.nativePrice[0].amount) : Infinity;
 }
