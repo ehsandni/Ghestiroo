@@ -36,6 +36,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ dig
     }
     return new Response(Buffer.concat(parts, size), { headers: {
       "Content-Type": contentType, "X-Content-Type-Options": "nosniff",
+      "Content-Length": String(size),
       "Cache-Control": "public, max-age=60",
     } });
   } catch {
