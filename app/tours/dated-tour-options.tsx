@@ -2,6 +2,7 @@
 
 import { useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
+import { isAvinaTourImage } from "@/lib/catalog-image";
 import { type Party } from "@/lib/dated-tour";
 import { avinaMoney, avinaRateLabel, type AvinaTourOptions } from "./avina-tour-model";
 import { media, persianDate } from "./tour-model";
@@ -78,6 +79,6 @@ function HotelCardGallery({hotel:h,onDetails}:{hotel:Hotel;onDetails:(button:HTM
   const images=[...new Set([h.image,...(h.gallery||[])].filter(Boolean))];
   const [index,setIndex]=useState(0);
   const active=Math.min(index,Math.max(0,images.length-1));
-  const source = (image: string) => /^\/api\/v1\/erp\/tour-images\/[a-f0-9]{64}$/.test(image) ? image : media(image);
+  const source = (image: string) => isAvinaTourImage(image) ? image : media(image);
   return <div className={s.hotelGallery}><div className={s.hotelPhoto}><TourPhoto key={images[active]||h.id} src={source(images[active]||"")} alt={h.title} eager={Boolean(h.publishedRates)}/>{images.length>1&&<div className={s.galleryArrows}><button type="button" aria-label={`تصویر قبلی ${h.title}`} onClick={()=>setIndex((active+images.length-1)%images.length)}>‹</button><button type="button" aria-label={`تصویر بعدی ${h.title}`} onClick={()=>setIndex((active+1)%images.length)}>›</button></div>}{h.profileId ? <Link className={s.photoDetails} href={"/hotels/" + encodeURIComponent(h.profileId)}>جزئیات هتل</Link> : <button type="button" className={s.photoDetails} aria-haspopup="dialog" onClick={e=>onDetails(e.currentTarget)}>مشاهده جزئیات</button>}</div>{images.length>1&&<><div className={s.cardThumbnails} data-count={images.length} role="group" aria-label={`گالری تصاویر ${h.title}`}>{images.map((image,i)=>{let offset=(i-active+images.length)%images.length;if(offset>images.length/2)offset-=images.length;const visible=Math.abs(offset)<=2;return <button type="button" key={image} aria-label={`انتخاب تصویر ${(i+1).toLocaleString("fa-IR")} ${h.title}`} aria-pressed={i===active} aria-hidden={!visible} tabIndex={visible?0:-1} data-visible={visible} style={{"--offset":offset,"--depth":Math.abs(offset),zIndex:3-Math.abs(offset)} as CSSProperties} onClick={()=>setIndex(i)}><TourPhoto src={source(image)} alt="" thumbnail/></button>;})}</div><p className={s.galleryPosition} aria-live="polite">{(active+1).toLocaleString("fa-IR")} از {images.length.toLocaleString("fa-IR")} تصویر</p></>}</div>;
 }
