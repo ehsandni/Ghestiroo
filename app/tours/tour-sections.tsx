@@ -8,7 +8,7 @@ import { TourPhoto, TourPreview } from "./tour-interactions";
 import styles from "./tours.module.css";
 
 function Payment({ item, compact = false }: { item: TourItem; compact?: boolean }) {
-  if(item.nativePrice?.length) return <div className={`${styles.payment} ${compact ? styles.compactPayment : ""}`}><div className={styles.total}><span>شروع نرخ از</span><strong><bdi>{mixedMoney(item.nativePrice)}</bdi></strong></div>{!compact && <p className={styles.priceBasis}>هر نفر در اتاق دوتخته؛ شامل کل اقامت و پرواز. مبلغ نهایی پس از انتخاب تاریخ و مسافران مشخص می‌شود.</p>}</div>;
+  if(item.nativePrice?.length) return <div className={`${styles.payment} ${compact ? styles.compactPayment : ""}`}><div className={styles.total}><span>{item.avina?.preview ? "شروع نرخ نمایشی از" : "شروع نرخ از"}</span><strong><bdi>{mixedMoney(item.nativePrice)}</bdi></strong></div>{!compact && <p className={styles.priceBasis}>هر نفر در اتاق دوتخته؛ شامل کل اقامت و پرواز. مبلغ نهایی پس از انتخاب تاریخ و مسافران مشخص می‌شود.</p>}</div>;
   const p = item.payment;
   const starting = p?.cashPrice ?? p?.total ?? 0;
   return p ? <div className={`${styles.payment} ${compact ? styles.compactPayment : ""}`}>
@@ -29,7 +29,7 @@ export function TourCard({ item, travelers = 1 }: { item: TourItem; travelers?: 
       {item.showCardSummary && item.summary && <p className={styles.summary}>{item.summary}</p>}
       {(item.board || item.direct || item.services.length > 0) && <div className={styles.tags}>{[item.board && (boards[item.board] || item.board), item.direct && "پرواز مستقیم", ...item.services].filter(Boolean).slice(0, 2).map((service, index) => <span key={index} title={String(service)}>{service}</span>)}</div>}
       <Payment item={item} compact />
-      <Link className={styles.primary} href={detailUrl}>انتخاب تاریخ، هتل و اقساط <span aria-hidden="true">←</span></Link>
+      <Link className={styles.primary} href={detailUrl}>{item.avina ? "مشاهده تاریخ و هتل‌ها" : "انتخاب تاریخ، هتل و اقساط"} <span aria-hidden="true">←</span></Link>
       <TourPreview title={item.title} id={item.id}>
         <div className={styles.detailLead}><TourPhoto src={item.image} alt={item.alt} /><div><p>{item.summary}</p><p>{item.destination}{item.origin && ` · از ${item.origin}`}{item.days > 0 && ` · ${item.days.toLocaleString("fa-IR")} روز`}</p><Payment item={item} />{item.payment?.validUntil && <small>اعتبار قیمت تا {persianDate(item.payment.validUntil)}</small>}{item.sample && <p className={styles.previewNote}>این پیشنهاد و مبلغ‌های آن نمونهٔ طراحی هستند.</p>}</div></div>
         {item.body && <section className={styles.detailSection}><h3>درباره این سفر</h3><p>{item.body}</p></section>}
@@ -40,7 +40,7 @@ export function TourCard({ item, travelers = 1 }: { item: TourItem; travelers?: 
         {[["مدارک و شرایط ورود", item.documents], ["شرایط اقساط", item.terms], ["شرایط لغو سفر", item.refund]].map(([title, body]) => body && <details className={styles.detailSection} key={title}><summary>{title}</summary><p>{body}</p></details>)}
         {item.custom.length > 0 && <section className={styles.detailSection}><h3>اطلاعات تکمیلی</h3><dl className={styles.customFields}>{item.custom.map((field) => <div key={field.label}><dt>{field.label}</dt><dd>{field.value}</dd></div>)}</dl></section>}
         {item.gallery.length > 0 && <div className={styles.gallery}>{item.gallery.map((src) => <TourPhoto key={src} src={src} alt={item.title} />)}</div>}
-        <footer className={styles.detailFooter}><Link className={styles.primary} href={detailUrl}>انتخاب تاریخ، هتل و اقساط</Link><PurchaseButton href={item.sample ? "/contact" : "/dashboard/requests#new-request"}>درخواست سفر و مشاوره</PurchaseButton></footer>
+        <footer className={styles.detailFooter}><Link className={styles.primary} href={detailUrl}>{item.avina ? "مشاهده تاریخ و هتل‌ها" : "انتخاب تاریخ، هتل و اقساط"}</Link>{!item.avina && <PurchaseButton href={item.sample ? "/contact" : "/dashboard/requests#new-request"}>درخواست سفر و مشاوره</PurchaseButton>}</footer>
       </TourPreview>
     </div>
   </article>;

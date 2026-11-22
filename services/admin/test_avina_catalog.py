@@ -2,6 +2,7 @@ import hashlib
 import hmac
 import json
 import time
+from copy import deepcopy
 from concurrent.futures import ThreadPoolExecutor
 
 from fastapi import FastAPI
@@ -10,6 +11,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from . import avina_catalog
+from .models import Catalog as TravelRecord
 
 
 TEST_KEY = 'synthetic-ghestiroo-catalog-key-for-test'
@@ -35,6 +37,7 @@ def setup_client(tmp_path, monkeypatch):
     monkeypatch.setenv('GHESTIROO_CATALOG_WEBHOOK_SECRET', TEST_KEY)
     engine = create_engine(f'sqlite:///{tmp_path / "snapshot.db"}')
     avina_catalog.Snapshot.__table__.create(engine)
+    TravelRecord.__table__.create(engine)
     app = FastAPI()
     app.include_router(avina_catalog.router)
 
@@ -111,3 +114,75 @@ def test_concurrent_deliveries_end_at_highest_revision(tmp_path, monkeypatch):
     assert responses[1].status_code == 200
     assert all(response.status_code in {200, 409} for response in responses)
     assert client.get('/internal/avina/flights').json()['revision'] == 4
+
+
+def dated_tour():
+    image = '/api/v1/master-data/hotel-images/' + 'a' * 64 + '.webp'
+    hotel = {'id': 'hotel-a', 'identificationCode': 'HTL-AYT-01', 'name': 'Antalya First',
+             'starRating': 5, 'city': {'name': 'آنتالیا', 'country': {'name': 'ترکیه', 'code': 'TR'}},
+             'sourceMainImage': image, 'sourceGalleryImages': image}
+    def room(name, amount):
+        return {'hotelId': hotel['id'], 'roomTypeName': name, 'checkIn': '2099-11-20',
+                'checkOut': '2099-11-27', 'kind': 'double',
+                'hotel': [{'amount': amount, 'currencyCode': 'IRR'}],
+                'total': [{'amount': amount, 'currencyCode': 'IRR'}, {'amount': '37.50', 'currencyCode': 'EUR'}]}
+    return {'id': 'publication-a', 'kind': 'tour', 'resourceId': 'departure-a', 'enabled': True,
+            'version': 1, 'previewOnly': True, 'salesStopped': True,
+            'tour': {'startsOn': '2099-11-20', 'endsOn': '2099-11-27', 'remainingCapacity': 0,
+                     'package': {'id': 'package-a', 'name': 'آنتالیا'}},
+            'presentation': {'publishHotelProfiles': True},
+            'hotels': [hotel], 'passengerRates': [room('standard', '87654321'), room('sea view', '123456789')]}
+
+
+def test_tour_snapshot_preserves_flights_rates_and_profile_permissions(tmp_path, monkeypatch):
+    client = setup_client(tmp_path, monkeypatch)
+    tour = dated_tour()
+    air = flight('flight-a', 'offer-a')
+    assert send(client, 1, [tour, air]).status_code == 200
+    response = client.get('/internal/avina/tours?record_id=avina-package-a').json()
+    product, = response['data']
+    period, = product['periods']
+    assert (period['id'], period['preview'], period['stopped']) == ('departure-a', True, True)
+    assert len({option['id'] for option in period['options']}) == 2
+    assert period['options'][0]['rates'][0]['total'] == [
+        {'amount': '8765432.1', 'currency': 'IRT'}, {'amount': '37.5', 'currency': 'EUR'}]
+    assert period['options'][1]['stays'][0]['room'] == 'sea view'
+    profile, = product['hotels']
+    assert profile['code'] == 'HTL-AYT-01' and profile['profileId'] == 'avina-hotel-a'
+    assert client.get('/internal/avina/hotels/avina-hotel-a').json()['profile']['city'] == 'آنتالیا'
+    image, = profile['images']
+    assert client.get(image.replace('/api/v1/erp', '/internal/avina')).json()['url'].endswith('.webp')
+    assert send(client, 1, [tour, air]).status_code == 200
+
+    changed = deepcopy(tour)
+    changed['passengerRates'][0]['total'][0]['amount'] = '90000000'
+    changed['presentation']['publishHotelProfiles'] = False
+    assert send(client, 2, [changed, air], site='nss').status_code == 422
+    assert send(client, 2, [changed, air]).status_code == 200
+    assert send(client, 1, [tour, air]).status_code == 409
+    assert send(client, 2, [tour, air]).status_code == 409
+    assert client.get('/internal/avina/tours').json()['data'][0]['periods'][0]['options'][0]['rates'][0]['total'][0]['amount'] == '9000000'
+    assert client.get('/internal/avina/hotels/avina-hotel-a').status_code == 404
+    assert send(client, 3, [{**changed, 'enabled': False}, air]).status_code == 200
+    assert client.get('/internal/avina/tours?record_id=avina-package-a').json()['data'] == []
+    assert client.get(image.replace('/api/v1/erp', '/internal/avina')).status_code == 404
+    assert len(client.get('/internal/avina/flights').json()['data']) == 1
+
+
+def test_floating_periods_keep_stays_and_rates_for_their_own_dates(tmp_path, monkeypatch):
+    client = setup_client(tmp_path, monkeypatch)
+    tour = dated_tour()
+    stay = {'hotelId': 'hotel-a', 'room': 'standard', 'service': 'BB', 'nights': 7}
+    price = {'startsOn': '2099-11-20', 'endsOn': '2099-11-27', 'nights': 7, 'stays': [stay],
+             'prices': {'childNoBed': [{'currency': 'EUR', 'amount': '120'}]}}
+    floating = {**tour, 'kind': 'floating-tour', 'id': 'publication-floating',
+                'floatingTour': {'package': {'id': 'floating-package', 'name': 'آنتالیا'},
+                                 'dated': [price], 'monthly': {'calendar': 'PERSIAN', 'months': [2, 3],
+                                      'rows': [{**price, 'startsOn': None, 'endsOn': None,
+                                                'stays': [{**stay, 'room': 'sea view'}]}]}}}
+    assert send(client, 5, [floating]).status_code == 200
+    dated, monthly = client.get('/internal/avina/tours').json()['data'][0]['periods']
+    assert dated['id'] != monthly['id']
+    assert dated['start'] == '2099-11-20' and dated['options'][0]['stays'][0]['room'] == 'standard'
+    assert monthly['monthly']['months'] == [2, 3] and monthly['options'][0]['stays'][0]['room'] == 'sea view'
+    assert monthly['options'][0]['rates'][0]['group'] == 'child_no_bed'

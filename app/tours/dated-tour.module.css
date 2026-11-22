@@ -90,3 +90,7 @@
 .detailsNotice p{margin:0}.detailsNotice button{font:inherit;border:1px solid #c9d8e7;border-radius:8px;background:white;color:#254b70;padding:6px 12px;cursor:pointer}
 @media(max-width:600px){.hotelGallery{display:block}.cardThumbnails{height:78px;max-width:320px;margin:8px auto 0}.route{grid-template-columns:minmax(0,1fr) minmax(96px,1.2fr) minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.cardThumbnails button{transition:none}}
+.publishedRates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: .75rem; padding: 1rem; margin: 0; }
+.publishedRates > div { display: grid; gap: .25rem; padding: .65rem; background: var(--color-surface, #f6f6f6); border-radius: .5rem; }
+.publishedRates dd { margin: 0; font-weight: 700; }
+.publishedRates small { display: block; font-weight: 400; }
