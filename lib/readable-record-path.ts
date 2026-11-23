@@ -14,10 +14,15 @@ export function recordPath(family: RecordFamily, id: string, title: string, engl
 }
 
 export function recordId(segment: string) {
-  // App Router params arrive decoded. Readable prefixes never affect identity.
-  if (segment.length > 246) return undefined;
-  const candidate = segment.match(readable)?.[1];
-  return candidate || (identifier.test(segment) ? segment : undefined);
+  // Proxies can hand the route an encoded segment. Decode it once and still
+  // constrain both the human-readable prefix and the immutable identifier.
+  if (segment.length > 966 || /%2f|%5c/i.test(segment)) return undefined;
+  let decoded: string;
+  try { decoded = segment.includes("%") ? decodeURIComponent(segment) : segment; }
+  catch { return undefined; }
+  if (decoded.length > 246) return undefined;
+  const candidate = decoded.match(readable)?.[1];
+  return candidate || (identifier.test(decoded) ? decoded : undefined);
 }
 
 export function isReadableRecordPath(path: string, family: RecordFamily, id?: string) {
@@ -26,7 +31,8 @@ export function isReadableRecordPath(path: string, family: RecordFamily, id?: st
   try {
     const suffix = path.slice(prefix.length);
     const segment = decodeURIComponent(suffix);
-    if (!readable.test(segment) || encodeURIComponent(segment) !== suffix) return false;
-    return id === undefined || recordId(segment) === id;
+    const candidate = segment.match(readable)?.[1];
+    if (!candidate || encodeURIComponent(segment) !== suffix) return false;
+    return id === undefined || candidate === id;
   } catch { return false; }
 }

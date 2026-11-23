@@ -22,11 +22,24 @@ describe("readable public links", () => {
     expect(safePurchaseReturn(`${path}?travelers=2&token=secret#choose-tour`)).toBe(`${path}?travelers=2#choose-tour`);
   });
 
+  it("resolves either form of the Persian city segment returned by a proxy", () => {
+    const segment = `%D9%82%D8%B4%D9%85--${id}`;
+    expect(recordPath("destinations/cities", id, "قشم")).toBe(`/destinations/cities/${segment}`);
+    expect(recordId(segment)).toBe(id);
+    expect(recordId(`قشم--${id}`)).toBe(id);
+    expect(recordId(`${"%D9%82".repeat(72)}--${id}`)).toBe(id);
+  });
+
   it("does not accept a foreign path, invalid escape, or mismatched receipt ID", () => {
     expect(isReadableRecordPath(`//elsewhere.test/hotels/example--${id}`, "hotels", id)).toBe(false);
     expect(isReadableRecordPath(`/hotels/%2Fexample--${id}`, "hotels", id)).toBe(false);
     expect(isReadableRecordPath(`/hotels/example--${id}`, "hotels", "another-id")).toBe(false);
     expect(isReadableRecordPath(`/hotels/example--${id}`, "hotels", id)).toBe(true);
     expect(recordId("a/b")).toBeUndefined();
+    expect(recordId(`example%2Fpart--${id}`)).toBeUndefined();
+    expect(recordId(`example%5cpart--${id}`)).toBeUndefined();
+    expect(recordId(`example%252fpart--${id}`)).toBeUndefined();
+    expect(recordId(`%25D9%2582%D8%B4%D9%85--${id}`)).toBeUndefined();
+    expect(recordId(`%D9%ZZ--${id}`)).toBeUndefined();
   });
 });
