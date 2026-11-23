@@ -1,8 +1,9 @@
 const headers = { "Cache-Control": "no-store" };
+type ProfileEndpoint = "hotel-profile" | "geography-profile" | "visa-profile";
 
 export async function forwardDelivery(
   request: Request,
-  endpoint: "catalog-delivery" | "hotel-profile" | "geography-profile",
+  endpoint: "catalog-delivery" | ProfileEndpoint,
   limit: number,
   timeout: number,
 ): Promise<Response> {
@@ -49,7 +50,7 @@ export async function forwardDelivery(
   }
 }
 
-export async function publishProfile(request: Request, endpoint: "hotel-profile" | "geography-profile") {
+export async function publishProfile(request: Request, endpoint: ProfileEndpoint) {
   const result = await forwardDelivery(request, endpoint, 600_000, 45_000);
   const receipt = await result.json().catch(() => null);
   if (!result.ok) {
@@ -61,6 +62,12 @@ export async function publishProfile(request: Request, endpoint: "hotel-profile"
   if (typeof receipt?.slug !== "string"
       || (endpoint === "hotel-profile" && typeof receipt?.identificationCode !== "string")) {
     return new Response(null, { status: 502, headers });
+  }
+  if (endpoint === "visa-profile") {
+    if (typeof receipt.code !== "string" || receipt.urlPath !== `/visas/${receipt.slug}`) {
+      return new Response(null, { status: 502, headers });
+    }
+    return Response.json({ slug: receipt.slug, code: receipt.code, urlPath: receipt.urlPath }, { headers });
   }
   return Response.json({
     slug: receipt.slug,

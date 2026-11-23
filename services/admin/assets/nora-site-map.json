@@ -16,7 +16,7 @@
     {"id":"flights","title":"پروازها","kind":"plane","group":"explore","column":2,"row":2,"paths":["^/flights(?:/[^/]+)?/?$"]},
     {"id":"trains","title":"قطار","kind":"train","group":"explore","column":2,"row":3,"paths":["^/trains/?$"]},
     {"id":"buses","title":"اتوبوس","kind":"bus","group":"explore","column":2,"row":4,"paths":["^/buses/?$"]},
-    {"id":"visas","title":"ویزا","kind":"visa","group":"explore","column":2,"row":5,"paths":["^/visas/?$"]},
+    {"id":"visas","title":"ویزا","kind":"visa","group":"explore","column":2,"row":5,"paths":["^/visas(?:/|$)"]},
     {"id":"travelers","title":"مشخصات مسافران","kind":"users","group":"booking","column":3,"row":1,"paths":["^/flights/[^/]+/passengers/?$","^/trains/passengers/?$","^/checkout/[^/]+/travelers/?$"]},
     {"id":"checkout","title":"رزرو و پرداخت","kind":"wallet","group":"booking","column":3,"row":3,"paths":["^/checkout/[^/]+(?:/(?:payment|guarantee|documents))?/?$"]},
     {"id":"requests","title":"پیگیری خرید و اقساط","kind":"orders","group":"booking","column":3,"row":5,"paths":["^/dashboard/(?:requests|avina-flights)/?$"]},
