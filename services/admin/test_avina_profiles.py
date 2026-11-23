@@ -222,7 +222,8 @@ def test_visa_receipt_and_country_relation_stay_current_without_resetting_price(
         assert row.details["documents"] == "گذرنامه\nعکس پرسنلی"
         assert row.details["english_name"] == "Sample Visa" and row.details["visa_type"] == "tourist"
         assert row.details["reference_validity_days"] == 90
-        assert db.get(CatalogLink, (visa_id, "country", row.details["country"])) is not None
+        country_id = row.details["country"]
+        assert db.get(CatalogLink, (visa_id, "country", country_id)) is not None
         image_ids = [row.details["image"], *row.details["gallery"]]
         assert len(set(image_ids)) == 2
         assert all(published_image(db, asset) for asset in image_ids)
@@ -230,7 +231,9 @@ def test_visa_receipt_and_country_relation_stay_current_without_resetting_price(
         row.price = 2_000_000
         row.details = {**row.details, "processing": "سه روز کاری"}
 
-    updated = {**VISA, "code": "VSA-AE-002", "name": "عنوان جدید", "countryName": "امارات", "countryCode": "AE",
+    conflict = {**VISA, "countryCode": "AE", "sourceMainImage": None, "sourceGalleryImages": []}
+    assert send(client, "visa-profile", conflict).status_code == 409
+    updated = {**conflict, "code": "VSA-TR-002", "name": "عنوان جدید",
                "active": False, "referenceValidityMode": "PASSPORT_EXPIRY", "referenceValidityDays": None,
                "sourceMainImage": "https://untrusted.invalid/unavailable.webp"}
     response = send(client, "visa-profile", updated)
@@ -244,7 +247,9 @@ def test_visa_receipt_and_country_relation_stay_current_without_resetting_price(
         assert [row.details["image"], *row.details["gallery"]] == image_ids
         assert not any(published_image(db, asset) for asset in image_ids)
         assert len(db.scalars(select(Catalog).where(Catalog.kind == "visas")).all()) == 1
-        assert [link.target_id for link in db.scalars(select(CatalogLink))] == [row.details["country"]]
+        assert row.details["country"] == country_id
+        assert db.get(Catalog, country_id).details["flag"] == "TR"
+        assert [link.target_id for link in db.scalars(select(CatalogLink))] == [country_id]
 
 
 def test_visa_rejects_invalid_signature_gallery_and_image_origin(profiles):

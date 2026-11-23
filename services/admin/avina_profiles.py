@@ -161,7 +161,7 @@ def one_match(rows, message):
     return rows[0] if rows else None
 
 
-def publish_country(db, name, code, external_id=None, flag=None, *, publish=True):
+def publish_country(db, name, code, external_id=None, flag=None):
     countries = db.scalars(select(Catalog).where(Catalog.kind == "countries")).all()
     row = one_match([
         row for row in countries if (external_id and external_id in {
@@ -187,8 +187,7 @@ def publish_country(db, name, code, external_id=None, flag=None, *, publish=True
         bind_geography(row, external_id, name)
     if flag:
         row.details = {**row.details, "flag_image": persistent_image(db, name, flag)}
-    if publish:
-        row.status = "published"
+    row.status = "published"
     db.flush()
     return row
 
@@ -294,7 +293,6 @@ def store_visa(db, profile, main, gallery):
     if row is None:
         row = Catalog(kind="visas", external_id=external_id, details={})
 
-    country = publish_country(db, profile.countryName, profile.countryCode, publish=profile.active)
     visa_type = normalize(profile.visaType).removeprefix("ویزای").removesuffix("visa")
     visa_category = {"tourist": "tourist", "توریستی": "tourist", "گردشگری": "tourist",
                      "business": "business", "تجاری": "business"}.get(visa_type, "other")
@@ -305,7 +303,6 @@ def store_visa(db, profile, main, gallery):
         **row.details,
         "code": profile.code,
         "english_name": profile.englishName or "",
-        "country": country.id,
         "visa_type": visa_category,
         "visa_type_label": profile.visaType,
         "reference_validity_days": profile.referenceValidityDays,
@@ -313,8 +310,10 @@ def store_visa(db, profile, main, gallery):
         "body": profile.description or "",
         "documents": "\n".join(profile.requiredDocuments),
     }
-    if profile.active:
+    country = publish_country(db, profile.countryName, profile.countryCode) if profile.active else None
+    if country is not None:
         details.update({
+            "country": country.id,
             "image": persistent_image(db, profile.name, main) if main else "",
             "alt": profile.name if main else "",
             "gallery": list(dict.fromkeys(persistent_image(db, profile.name, raw) for raw in gallery)),
@@ -322,10 +321,11 @@ def store_visa(db, profile, main, gallery):
     row.details = details
     db.add(row)
     db.flush()
-    db.execute(delete(CatalogLink).where(CatalogLink.source_id == row.id, CatalogLink.field == "country",
-                                        CatalogLink.target_id != country.id))
-    if db.get(CatalogLink, (row.id, "country", country.id)) is None:
-        db.add(CatalogLink(source_id=row.id, field="country", target_id=country.id))
+    if country is not None:
+        db.execute(delete(CatalogLink).where(CatalogLink.source_id == row.id, CatalogLink.field == "country",
+                                            CatalogLink.target_id != country.id))
+        if db.get(CatalogLink, (row.id, "country", country.id)) is None:
+            db.add(CatalogLink(source_id=row.id, field="country", target_id=country.id))
     return row.id
 
 
