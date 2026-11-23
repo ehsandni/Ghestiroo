@@ -1,17 +1,18 @@
-"""Publish signed Avina hotel and geography profiles into the native catalog."""
+"""Publish signed Avina profiles into the native catalog."""
 
 import asyncio
 import base64
 import hashlib
 import os
 import re
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import urljoin, urlsplit
+from uuid import UUID
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
@@ -19,7 +20,7 @@ from .avina_catalog import signed_body
 from .avina_tours import country_key, media_url, normalize
 from .db import session
 from .geo_catalog import assign_priority, lock_editor
-from .models import Catalog, ManagedFile
+from .models import Catalog, CatalogLink, ManagedFile
 from .storage import LIMIT, save_file
 
 router = APIRouter(prefix="/internal/avina")
@@ -65,6 +66,23 @@ class Hotel(Profile):
     sourceGalleryImages: str | None = Field(default=None, max_length=16000)
 
 
+class Visa(Profile):
+    kind: Literal["visa-profile"]
+    id: UUID
+    code: str = Field(min_length=1, max_length=64)
+    englishName: str | None = Field(max_length=180)
+    countryName: str = Field(min_length=1, max_length=180)
+    visaType: str = Field(min_length=1, max_length=120)
+    referenceValidityDays: int | None = Field(ge=0, le=2_147_483_647)
+    referenceValidityMode: Literal["DAYS", "PASSPORT_EXPIRY"]
+    description: str | None = Field(max_length=20000)
+    requiredDocuments: list[Annotated[str, Field(min_length=1, max_length=500)]] = Field(max_length=100)
+    displayOrder: int = Field(ge=0, le=2_147_483_647)
+    active: bool
+    sourceMainImage: str | None = Field(max_length=2000)
+    sourceGalleryImages: list[Annotated[str, Field(min_length=1, max_length=2000)]] = Field(max_length=6)
+
+
 async def parse(request, model):
     body = await signed_body(request, MAX_BODY)
     try:
@@ -91,11 +109,11 @@ async def download(client, source):
             body = bytearray()
             async for chunk in response.aiter_bytes():
                 if len(body) + len(chunk) > LIMIT:
-                    raise HTTPException(413, "حجم تصویر هتل بیش از حد مجاز است.")
+                    raise HTTPException(413, "حجم تصویر بیش از حد مجاز است.")
                 body.extend(chunk)
             return bytes(body)
     except (httpx.HTTPError, ValueError) as exc:
-        raise HTTPException(422, "دریافت تصویر هتل از منبع مجاز انجام نشد.") from exc
+        raise HTTPException(422, "دریافت تصویر از منبع مجاز انجام نشد.") from exc
 
 
 async def hotel_images(profile):
@@ -105,7 +123,11 @@ async def hotel_images(profile):
     ))
     if len(gallery) > 6:
         raise HTTPException(422, "گالری هتل حداکثر شش تصویر می‌پذیرد.")
-    urls = list(dict.fromkeys(filter(None, [profile.sourceMainImage, *gallery])))
+    return await profile_images(profile.sourceMainImage, gallery)
+
+
+async def profile_images(main, gallery):
+    urls = list(dict.fromkeys(filter(None, [main, *gallery])))
     if not urls:
         return None, []
     try:
@@ -115,12 +137,12 @@ async def hotel_images(profile):
                     *(download(client, url) for url in urls), return_exceptions=True
                 )
     except TimeoutError as exc:
-        raise HTTPException(504, "دریافت تصاویر هتل به پایان نرسید.") from exc
+        raise HTTPException(504, "دریافت تصاویر به پایان نرسید.") from exc
     for image in images:
         if isinstance(image, BaseException):
             raise image
     by_url = dict(zip(urls, images, strict=True))
-    return by_url.get(profile.sourceMainImage), [by_url[url] for url in gallery]
+    return by_url.get(main), [by_url[url] for url in gallery]
 
 
 def persistent_image(db, name, raw):
@@ -139,7 +161,7 @@ def one_match(rows, message):
     return rows[0] if rows else None
 
 
-def publish_country(db, name, code, external_id=None, flag=None):
+def publish_country(db, name, code, external_id=None, flag=None, *, publish=True):
     countries = db.scalars(select(Catalog).where(Catalog.kind == "countries")).all()
     row = one_match([
         row for row in countries if (external_id and external_id in {
@@ -165,7 +187,8 @@ def publish_country(db, name, code, external_id=None, flag=None):
         bind_geography(row, external_id, name)
     if flag:
         row.details = {**row.details, "flag_image": persistent_image(db, name, flag)}
-    row.status = "published"
+    if publish:
+        row.status = "published"
     db.flush()
     return row
 
@@ -262,6 +285,46 @@ def store_hotel(db, profile, main, gallery):
     return row.id
 
 
+def store_visa(db, profile, main, gallery):
+    lock_editor(db, None)
+    external_id = f"avina-visa-{profile.id}"
+    row = db.scalar(select(Catalog).where(
+        Catalog.kind == "visas", Catalog.external_id == external_id,
+    ).with_for_update())
+    if row is None:
+        row = Catalog(kind="visas", external_id=external_id, details={})
+
+    country = publish_country(db, profile.countryName, profile.countryCode, publish=profile.active)
+    visa_type = normalize(profile.visaType).removeprefix("ویزای").removesuffix("visa")
+    visa_category = {"tourist": "tourist", "توریستی": "tourist", "گردشگری": "tourist",
+                     "business": "business", "تجاری": "business"}.get(visa_type, "other")
+    row.title = profile.name
+    row.status = "published" if profile.active else "archived"
+    row.sort_order = profile.displayOrder
+    row.details = {
+        **row.details,
+        "code": profile.code,
+        "english_name": profile.englishName or "",
+        "country": country.id,
+        "visa_type": visa_category,
+        "visa_type_label": profile.visaType,
+        "reference_validity_days": profile.referenceValidityDays,
+        "reference_validity_mode": profile.referenceValidityMode,
+        "body": profile.description or "",
+        "documents": "\n".join(profile.requiredDocuments),
+        "image": persistent_image(db, profile.name, main) if main else "",
+        "alt": profile.name if main else "",
+        "gallery": list(dict.fromkeys(persistent_image(db, profile.name, raw) for raw in gallery)),
+    }
+    db.add(row)
+    db.flush()
+    db.execute(delete(CatalogLink).where(CatalogLink.source_id == row.id, CatalogLink.field == "country",
+                                        CatalogLink.target_id != country.id))
+    if db.get(CatalogLink, (row.id, "country", country.id)) is None:
+        db.add(CatalogLink(source_id=row.id, field="country", target_id=country.id))
+    return row.id
+
+
 @router.post("/geography-profile")
 async def geography(request: Request, db: Session = Depends(session, scope="function")):
     profile = await parse(request, Geography)
@@ -283,3 +346,11 @@ async def hotel(request: Request, db: Session = Depends(session, scope="function
     main, gallery = await hotel_images(profile)
     slug = await run_in_threadpool(store_hotel, db, profile, main, gallery)
     return {"slug": slug, "identificationCode": profile.identificationCode}
+
+
+@router.post("/visa-profile")
+async def visa(request: Request, db: Session = Depends(session, scope="function")):
+    profile = await parse(request, Visa)
+    main, gallery = await profile_images(profile.sourceMainImage, profile.sourceGalleryImages)
+    slug = await run_in_threadpool(store_visa, db, profile, main, gallery)
+    return {"slug": slug, "code": profile.code, "urlPath": f"/visas/{slug}"}

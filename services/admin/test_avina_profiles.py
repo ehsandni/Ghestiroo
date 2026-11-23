@@ -15,7 +15,8 @@ from sqlalchemy.orm import Session
 
 from . import avina_profiles, storage
 from .hotel_routes import register_hotels
-from .models import Catalog, CatalogField, ManagedFile
+from .models import Catalog, CatalogField, CatalogLink, ManagedFile, Setting
+from .public_media import published_image
 
 KEY = "ghestiroo-synthetic-profile-signing-key"
 COUNTRY = {
@@ -28,6 +29,15 @@ HOTEL = {
     "countryCode": "TR", "starRating": 4, "description": "شرح هتل",
     "facilityNames": "استخر | اسپا",
 }
+VISA = {
+    "site": "ghestiroo", "kind": "visa-profile", "id": "be961690-3904-44d0-b29c-1f46f3fcb9fc",
+    "code": "VSA-TR-001", "name": "ویزای نمونه", "englishName": "Sample Visa", "countryName": "ترکیه",
+    "countryCode": "TR", "visaType": "Tourist Visa", "referenceValidityDays": 90,
+    "referenceValidityMode": "DAYS", "description": "توضیحات ویزا", "requiredDocuments": ["گذرنامه", "عکس پرسنلی"],
+    "displayOrder": 3, "active": True,
+    "sourceMainImage": f"https://avinaofficial.ir/api/v1/master-data/hotel-images/{'a' * 64}.webp",
+    "sourceGalleryImages": [f"https://avinaofficial.ir/api/v1/master-data/hotel-images/{'b' * 64}.webp"],
+}
 
 
 @pytest.fixture
@@ -37,7 +47,7 @@ def profiles(tmp_path, monkeypatch):
     monkeypatch.setattr(storage, "UPLOADS", uploads)
     monkeypatch.setenv("GHESTIROO_CATALOG_WEBHOOK_SECRET", KEY)
     engine = create_engine(f'sqlite:///{tmp_path / "profiles.db"}')
-    for model in (Catalog, CatalogField, ManagedFile):
+    for model in (Catalog, CatalogField, CatalogLink, ManagedFile, Setting):
         model.__table__.create(engine)
     app = FastAPI()
     app.include_router(avina_profiles.router)
@@ -67,9 +77,9 @@ def send(client, path, profile, *, key=KEY):
     })
 
 
-def png():
+def png(color="red"):
     image = io.BytesIO()
-    Image.new("RGB", (10, 10), "red").save(image, "PNG")
+    Image.new("RGB", (10, 10), color).save(image, "PNG")
     return image.getvalue()
 
 
@@ -188,3 +198,60 @@ def test_jahan_public_media_path_allows_only_numeric_asset(profiles, monkeypatch
     asset = origin + "/backend-gateway/media/42"
     assert send(client, "hotel-profile", {**HOTEL, "sourceMainImage": asset}).status_code == 200
     assert requested == [asset]
+
+
+def test_visa_receipt_and_country_relation_stay_current_without_resetting_price(profiles, monkeypatch):
+    client, engine, _ = profiles
+    original = httpx.AsyncClient
+
+    def respond(request):
+        assert request.url.host == "avinaofficial.ir"
+        return httpx.Response(200, content=png("red" if str(request.url) == VISA["sourceMainImage"] else "blue"))
+
+    monkeypatch.setattr(avina_profiles.httpx, "AsyncClient", lambda **options:
+                        original(**options, transport=httpx.MockTransport(respond)))
+    first = send(client, "visa-profile", VISA)
+    assert first.status_code == 200, first.text
+    visa_id = first.json()["slug"]
+    assert first.json() == {"slug": visa_id, "code": VISA["code"], "urlPath": f"/visas/{visa_id}"}
+    assert send(client, "visa-profile", VISA).json() == first.json()
+
+    with Session(engine) as db, db.begin():
+        row = db.get(Catalog, visa_id)
+        assert row.status == "published" and row.sort_order == 3 and row.price == 0
+        assert row.details["documents"] == "گذرنامه\nعکس پرسنلی"
+        assert row.details["english_name"] == "Sample Visa" and row.details["visa_type"] == "tourist"
+        assert row.details["reference_validity_days"] == 90
+        assert db.get(CatalogLink, (visa_id, "country", row.details["country"])) is not None
+        image_ids = [row.details["image"], *row.details["gallery"]]
+        assert len(set(image_ids)) == 2
+        assert all(published_image(db, asset) for asset in image_ids)
+        assert len(db.scalars(select(ManagedFile)).all()) == 2
+        row.price = 2_000_000
+        row.details = {**row.details, "processing": "سه روز کاری"}
+
+    updated = {**VISA, "code": "VSA-AE-002", "name": "عنوان جدید", "countryName": "امارات", "countryCode": "AE",
+               "active": False, "referenceValidityMode": "PASSPORT_EXPIRY", "referenceValidityDays": None,
+               "sourceGalleryImages": [], "sourceMainImage": None}
+    response = send(client, "visa-profile", updated)
+    assert response.status_code == 200, response.text
+    assert response.json() == {**first.json(), "code": updated["code"]}
+    with Session(engine) as db:
+        row = db.get(Catalog, visa_id)
+        assert row.title == "عنوان جدید" and row.status == "archived"
+        assert row.price == 2_000_000 and row.details["processing"] == "سه روز کاری"
+        assert row.details["reference_validity_mode"] == "PASSPORT_EXPIRY"
+        assert row.details["image"] == "" and row.details["gallery"] == []
+        assert not any(published_image(db, asset) for asset in image_ids)
+        assert len(db.scalars(select(Catalog).where(Catalog.kind == "visas")).all()) == 1
+        assert [link.target_id for link in db.scalars(select(CatalogLink))] == [row.details["country"]]
+
+
+def test_visa_rejects_invalid_signature_gallery_and_image_origin(profiles):
+    client, engine, _ = profiles
+    assert send(client, "visa-profile", VISA, key="another-site").status_code == 401
+    assert send(client, "visa-profile", {**VISA, "sourceGalleryImages": ["/photo.webp"] * 7}).status_code == 422
+    assert send(client, "visa-profile", {**VISA, "sourceMainImage": "https://untrusted.invalid/photo.webp",
+                                         "sourceGalleryImages": []}).status_code == 422
+    with Session(engine) as db:
+        assert not db.scalars(select(Catalog)).all()

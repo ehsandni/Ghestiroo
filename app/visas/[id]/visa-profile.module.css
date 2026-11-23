@@ -1,0 +1,75 @@
+.back {
+  color: var(--primary, #253881);
+  font-weight: 700;
+}
+
+.content {
+  display: grid;
+  gap: 1.25rem;
+  padding-block: clamp(2rem, 5vw, 4rem);
+}
+
+.card {
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid var(--border, #e0e4ec);
+  border-radius: 16px;
+  background: var(--surface, #fff);
+}
+
+.card h2 {
+  margin: 0 0 .85rem;
+  font-size: 1.125rem;
+}
+
+.cover {
+  display: block;
+  width: 100%;
+  max-height: 460px;
+  object-fit: cover;
+  border-radius: 16px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 1rem;
+  margin: 0 0 1.25rem;
+}
+
+.facts dt {
+  color: var(--text-muted, #64748b);
+  font-size: .85rem;
+}
+
+.facts dd {
+  margin: .25rem 0 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.description {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.documents {
+  display: grid;
+  gap: .35rem;
+  margin: 0;
+  padding-inline-start: 1.5rem;
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: .75rem;
+}
+
+.gallery img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 12px;
+}
