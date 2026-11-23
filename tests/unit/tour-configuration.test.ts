@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { gunzipSync } from "node:zlib";
 import { EMPTY_PROFILE } from "@/app/account/profile-model";
 import { parseTourConfiguration, parseTourQuote, parseTourRequest, type TourConfiguration, type TourQuote, type TourRequestPayload } from "@/lib/tour-configuration";
 
@@ -29,21 +28,22 @@ const quote: TourQuote = {
   total: { cash_price: 3000, down_payment: 900, monthly_installment: 300, price: 4500 }, fingerprint: "a".repeat(64),
 };
 
-it('compresses public configuration only after fresh validation and reflects edits/withdrawal immediately', async () => {
+it('returns validated JSON and reflects edits/withdrawal immediately', async () => {
  const request = new Request('https://travel.test/api/tours/encoding-tour/configuration', {headers:{'Accept-Encoding':'gzip',cookie:'PRIVATE'}});
- const compressed = async (response: Response) => {
-  expect(response.headers.get('content-encoding')).toBe('gzip');
-  return JSON.parse(gunzipSync(Buffer.from(await response.arrayBuffer())).toString());
+ const json = async (response: Response) => {
+  expect(response.headers.get('content-type')).toContain('application/json');
+  expect(response.headers.get('cache-control')).toBe('no-store');
+  return response.json();
  };
  const ctx = {params:Promise.resolve({id:'encoding-tour'})};
  const tag='"'+'c'.repeat(64)+'"';
  const large={...configuration,id:'encoding-tour',title:'تور آزمون '.repeat(100)};
  mocks.fetch.mockResolvedValueOnce(Response.json(large,{headers:{etag:tag}}));
- expect((await compressed(await configurationGET(request,ctx))).version).toBe(2);
+ expect((await json(await configurationGET(request,ctx))).version).toBe(2);
  mocks.fetch.mockResolvedValueOnce(new Response(null,{status:304,headers:{etag:tag}}));
- expect((await compressed(await configurationGET(request,ctx))).version).toBe(2);
+ expect((await json(await configurationGET(request,ctx))).version).toBe(2);
  mocks.fetch.mockResolvedValueOnce(Response.json({...large,version:3}));
- expect((await compressed(await configurationGET(request,ctx))).version).toBe(3);
+ expect((await json(await configurationGET(request,ctx))).version).toBe(3);
  mocks.fetch.mockResolvedValueOnce(Response.json({detail:'Withdrawn'},{status:404}));
  const withdrawn=await configurationGET(request,ctx);
  expect(withdrawn.status).toBe(404);

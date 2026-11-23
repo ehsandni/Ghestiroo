@@ -35,11 +35,22 @@ def hotel_profile(item, countries, destinations, details, fields):
     if type(details.get("stars")) is not int or not 0 <= details["stars"] <= 5: details["stars"] = 0
     destination = destinations.get(details.get("destination"))
     country = countries.get(details.get("country") or (destination.details.get("country") if destination else ""))
+    profile_fields = (
+        ("chain_name", "زنجیره هتل"),
+        ("website", "وب‌سایت هتل"),
+        ("avina_room_types" if details.get("avina_room_types") else "room", "انواع اتاق"),
+        ("avina_meal_services" if details.get("avina_meal_services") else "service", "خدمات پذیرایی"),
+    )
+    profile_extras = [
+        dict(key=key, label=label, value=details[key])
+        for key, label in profile_fields
+        if isinstance(details.get(key), str) and details[key].strip()
+    ]
     return dict(id=item.id, version=item.version, title=item.title, featured=details.get("featured") is True, scope=details.get("scope"),
         country=country.title if country else "", province=details.get("province", ""),
         city=details.get("city") or (destination.title if destination else ""),
         **{key: details.get(key, "") for key in ("latin_title", "district", "address", "stars", "summary", "body", "rules", "refund_rules", "amenities", "image", "discovery_image", "alt", "gallery", "check_in", "check_out", "local_charges", "entry_requirements", "passport_notes", "reception_documents")},
-        extra_fields=extra_fields(fields, details))
+        extra_fields=profile_extras + extra_fields(fields, details))
 
 def hotel_data(item, countries, destinations, stay, details, fields):
     return {**hotel_profile(item, countries, destinations, details, fields), "rooms": public_rooms(item.details, stay)}

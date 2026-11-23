@@ -20,6 +20,7 @@ class TestUpstream:
         self.orders = {}
         self.amount = '12500000'
         self.lose_response = False
+        self.valid_passenger = True
 
     def __enter__(self):
         return self
@@ -29,6 +30,9 @@ class TestUpstream:
 
     def call(self, method, path, payload=None, *, missing_ok=False):
         self.calls.append((method, path))
+        if path == 'people/check':
+            assert len(payload['passengers']) == 1
+            return [{'index': 0, 'valid': self.valid_passenger}]
         if path == 'flight-quote':
             assert payload == {'productIds': ['test-product'], 'passengerCounts': {'adults': 1, 'children': 0, 'infants': 0}}
             return [{'amount': self.amount, 'currencyCode': 'IRR', 'pricingBreakdown': {
@@ -86,7 +90,7 @@ def test_quote_confirmation_and_status_first_recovery(tmp_path, monkeypatch):
     base = '/internal/avina/orders'
     quote = client.post(f'{base}/review', json=selection, headers=headers).json()
     assert quote['passengerFares'] == [{'category': 'ADT', 'currency': 'IRR', 'amount': '12500000'}]
-    assert upstream.calls == [('POST', 'flight-quote')]
+    assert upstream.calls == [('POST', 'people/check'), ('POST', 'flight-quote')]
     key = str(uuid4())
     request = {**selection, 'quoteToken': quote['quoteToken'], 'key': key, 'buyer': {
         'firstName': 'Synthetic', 'lastName': 'Buyer', 'birthDate': '1990-03-20', 'nationalId': '0000000000',
@@ -94,7 +98,7 @@ def test_quote_confirmation_and_status_first_recovery(tmp_path, monkeypatch):
     upstream.amount = '13000000'
     assert client.post(f'{base}/confirm', json=request, headers=headers).status_code == 409
     assert not upstream.orders
-    assert all(path == 'flight-quote' for _, path in upstream.calls)
+    assert all(path in {'people/check', 'flight-quote'} for _, path in upstream.calls)
     request['quoteToken'] = client.post(f'{base}/review', json=selection, headers=headers).json()['quoteToken']
     upstream.lose_response = True
     assert client.post(f'{base}/confirm', json=request, headers=headers).status_code == 503
@@ -110,3 +114,11 @@ def test_quote_confirmation_and_status_first_recovery(tmp_path, monkeypatch):
     assert sum(method == 'POST' and path.startswith('orders/') for method, path in upstream.calls) == 1
     with factory() as db:
         assert db.get(avina_orders.Draft, key).prepared is None
+
+
+def test_review_rejects_passenger_identity_before_quote(tmp_path, monkeypatch):
+    client, upstream, headers, _, selection, _ = setup(tmp_path, monkeypatch)
+    upstream.valid_passenger = False
+    response = client.post('/internal/avina/orders/review', json=selection, headers=headers)
+    assert response.status_code == 422
+    assert upstream.calls == [('POST', 'people/check')]

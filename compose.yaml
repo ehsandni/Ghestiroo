@@ -56,13 +56,15 @@ services:
       GHESTIROO_AVINA_USERNAME: ${GHESTIROO_AVINA_USERNAME:-}
       GHESTIROO_AVINA_PASSWORD: ${GHESTIROO_AVINA_PASSWORD:-}
       GHESTIROO_AVINA_ORDER_KEY: ${GHESTIROO_AVINA_ORDER_KEY:-}
+      GHESTIROO_AVINA_HOTEL_IMAGE_HOSTS: ${GHESTIROO_AVINA_HOTEL_IMAGE_HOSTS:-}
+      AVINA_FLIGHT_ORDERS_ENABLED: ${AVINA_FLIGHT_ORDERS_ENABLED:-false}
     depends_on:
       db:
         condition: service_healthy
     volumes:
       - admin_data:/app/data/admin
       - app_data:/website-data:ro
-    networks: [database]
+    networks: [database, admin-egress]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8040/admin/health', timeout=4)"]
       interval: 10s
@@ -157,3 +159,4 @@ volumes:
 networks:
   database:
     internal: true
+  admin-egress:
