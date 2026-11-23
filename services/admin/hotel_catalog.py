@@ -16,6 +16,10 @@ def configure(catalog, f):
         elif field["key"] == "service":
             field["help"] = "اختیاری؛ RO / BB / HB / FB / ALL / UALL"
     catalog["hotels"]["fields"] += [
+        f("chain_name", "زنجیره هتل"),
+        f("website", "وب‌سایت هتل"),
+        f("avina_room_types", "انواع اتاق در آوینا"),
+        f("avina_meal_services", "خدمات پذیرایی در آوینا"),
         f("summary", "معرفی کوتاه هتل"),
         f("service_grade", "درجه خدمات؛ اقتصادی، استاندارد، لوکس یا متن دلخواه"),
         f("deposit_percent", "درصد پیش‌پرداخت اقامت", "number", default=30,

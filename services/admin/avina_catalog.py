@@ -234,19 +234,24 @@ def accept(db: Session, catalog: Catalog) -> None:
             raise HTTPException(409, 'Superseded or conflicting catalog revision')
 
 
-@router.post('/catalog-delivery')
-async def receive(request: Request, db: Session = Depends(session, scope='function')):
+async def signed_body(request: Request, limit: int):
     secret = os.getenv('GHESTIROO_CATALOG_WEBHOOK_SECRET', '')
     if len(secret) < 32:
         raise HTTPException(503, 'Catalog receiver is not configured')
     body = bytearray()
     async for chunk in request.stream():
-        if len(body) + len(chunk) > MAX_BODY:
+        if len(body) + len(chunk) > limit:
             raise HTTPException(413, 'Catalog too large')
         body.extend(chunk)
     payload = bytes(body)
     if not signed(payload, request.headers.get('x-erp-timestamp', ''), request.headers.get('x-erp-signature', ''), secret):
         raise HTTPException(401, 'Invalid catalog signature')
+    return payload
+
+
+@router.post('/catalog-delivery')
+async def receive(request: Request, db: Session = Depends(session, scope='function')):
+    payload = await signed_body(request, MAX_BODY)
     # The dispatcher can recompute envelope metadata on retries. Compare the
     # stored public projection, excluding cancellation records.
     try:

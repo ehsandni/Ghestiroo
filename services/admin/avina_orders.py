@@ -218,6 +218,25 @@ def person_payload(person):
     }
 
 
+def check_passengers(erp, passengers):
+    result = erp.call(
+        'POST', 'people/check',
+        {'passengers': [person_payload(person) for person in passengers]},
+        missing_ok=True,
+    )
+    if result is None:  # Support an older Avina instance during rollout.
+        return
+    if not isinstance(result, list) or len(result) != len(passengers) or any(
+        not isinstance(item, dict) or type(item.get('index')) is not int
+        or item['index'] != index or type(item.get('valid')) is not bool
+        for index, item in enumerate(result)
+    ):
+        raise HTTPException(502, 'پاسخ بررسی هویت مسافران از آوینا معتبر نبود.')
+    for index, item in enumerate(result):
+        if not item['valid']:
+            raise HTTPException(422, f'اطلاعات هویتی مسافر {index + 1} را بررسی کنید.')
+
+
 def prepare(erp, external, buyer, flight, passengers, prices, totals):
     legs = [flight['outbound']] + ([flight['inbound']] if flight['inbound'] else [])
     keys = ['flight-outbound', 'flight-return'][:len(legs)]
@@ -325,6 +344,7 @@ def review(request: Request, selection: Selection = Depends(selection_body)):
     customer = bridge_customer(request)
     flight, passengers = load_selection(selection)
     with Avina() as erp:
+        check_passengers(erp, passengers)
         _, result = quote(erp, flight, passengers)
     result['quoteToken'] = fingerprint([customer, flight, passengers, result])
     return result
@@ -345,6 +365,7 @@ def confirm(request: Request, selection: Confirmation = Depends(confirmation_bod
             prices, result = quote(erp, flight, passengers)
             if not hmac.compare_digest(selection.quoteToken, fingerprint([customer, flight, passengers, result])):
                 raise HTTPException(409, 'نرخ یا مشخصات پرواز تغییر کرده است. نرخ جدید را دوباره تأیید کن.')
+            check_passengers(erp, passengers)
             external = external_id(customer, key)
             prepared = prepare(erp, external, selection.buyer.model_dump(), flight, passengers, prices, result['totals'])
             route = f"{flight['outbound']['origin']} به {flight['outbound']['destination']}"
