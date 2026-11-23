@@ -83,6 +83,28 @@ def png(color="red"):
     return image.getvalue()
 
 
+def test_signed_withdrawal_blocks_dependents_and_preserves_archived_rows(profiles):
+    client, engine, _ = profiles
+    hotel_id = send(client, "hotel-profile", HOTEL).json()["slug"]
+    country = {key: value for key, value in COUNTRY.items() if key != "countryCode"}
+    country["action"] = "withdraw"
+    assert send(client, "profile-withdrawal", country).status_code == 409
+    hotel = {
+        **country, "kind": "hotels", "name": HOTEL["name"],
+        "identificationCode": HOTEL["identificationCode"], "action": "inspect",
+    }
+    assert send(client, "profile-withdrawal", hotel, key="wrong").status_code == 401
+    assert send(client, "profile-withdrawal", hotel).json() == {"linked": True, "blocked": False}
+    with Session(engine) as db:
+        assert db.get(Catalog, hotel_id).status == "published"
+    for _ in range(2):
+        assert send(client, "profile-withdrawal", {**hotel, "action": "withdraw"}).json() == {
+            "linked": True, "blocked": False,
+        }
+    with Session(engine) as db:
+        assert db.get(Catalog, hotel_id).status == "archived"
+
+
 def test_hotel_retry_preserves_native_prices_and_reuses_geography(profiles):
     client, engine, _ = profiles
     response = send(client, "hotel-profile", HOTEL)
