@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { recordPath } from "@/lib/readable-record-path";
 import { matchVisa } from "@/lib/visa-search";
 import { PurchaseButton } from "@/app/account/purchase-button";
 import { readPublicCatalog, type PublicCatalogKind, type PublishedField, type PublishedRecord } from "@/lib/public-catalog";
@@ -32,7 +33,7 @@ export async function PublishedCatalog({ kind, transport = "", query = "", featu
     <div className={styles.tableScroll}><table className={styles.table}><caption>مقایسه مشخصات خدمات منتشرشده</caption><thead><tr>{fields.map((field) => <th key={field.key} scope="col">{field.label}</th>)}<th scope="col">درخواست</th></tr></thead><tbody>{items.map((item) => <tr key={item.id}>
       {fields.map((field) => <td key={field.key}>
         {field.key === "title" && typeof item.details.image === "string" && item.details.image ? <img loading="lazy" decoding="async" className={styles.thumb} src={`/api/catalog/media/${item.details.image}`} alt={String(item.details.alt || "")} /> : null}
-        {field.key === "title" && isVisa ? <Link href={`/visas/${item.id}`}>{item.title}</Link> : display(item, field, isVisa)}
+        {field.key === "title" && isVisa ? <Link href={recordPath("visas", item.id, item.title, item.details.english_name)}>{item.title}</Link> : display(item, field, isVisa)}
       </td>)}
       <td><PurchaseButton href={`/dashboard/requests?${new URLSearchParams({ catalog_id: item.id, catalog_kind: kind, title: item.title, service: isVisa ? "visa" : kind === "tours" ? "tour" : kind === "hotels" ? "hotel" : kind === "tickets" ? (transport || "flight") : "other" })}#new-request`}>درخواست خرید اقساطی</PurchaseButton></td>
     </tr>)}</tbody></table></div>

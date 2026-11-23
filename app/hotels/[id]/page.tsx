@@ -4,18 +4,22 @@ import { TravelViewTracker } from "@/components/travel-view-tracker";
 import { loadAvinaProfile, loadHotels, loadHotelProfile, stringQuery } from "../hotel-data";
 import { hotelToday } from "../hotel-model";
 import { detailMetadata, hasTransientQuery } from "@/lib/seo";
+import { recordId, recordPath } from "@/lib/readable-record-path";
 import { HotelDetail } from "../hotel-detail";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<Metadata> {
-  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const [{ id: segment }, query] = await Promise.all([params, searchParams]);
+  const id = recordId(segment);
+  if (!id) notFound();
   const hotel = await loadHotelProfile(id);
-  return detailMetadata(`/hotels/${encodeURIComponent(id)}`, hotel?.title || "اطلاعات هتل",
+  return detailMetadata(recordPath("hotels", id, hotel?.title || "", hotel?.latin_title), hotel?.title || "اطلاعات هتل",
     hotel?.summary || "جزئیات هتل، اتاق‌ها، خدمات، شرایط اقامت و پرداخت را پیش از ثبت درخواست بررسی کنید.",
     Boolean(hotel) && !hasTransientQuery(query));
 }
 export default async function HotelPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [{ id }, raw] = await Promise.all([params, searchParams]);
-  if (!/^[a-zA-Z0-9_-]{1,100}$/.test(id)) notFound();
+  const [{ id: segment }, raw] = await Promise.all([params, searchParams]);
+  const id = recordId(segment);
+  if (!id) notFound();
   const query = stringQuery(raw);
   if (id.startsWith("avina-")) {
     const profile = await loadAvinaProfile(id);

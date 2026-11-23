@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { detailMetadata, hasTransientQuery } from "@/lib/seo";
+import { recordId, recordPath } from "@/lib/readable-record-path";
 import { notFound } from "next/navigation";
 import { TravelViewTracker } from "@/components/travel-view-tracker";
 import { loadTours } from "../tour-data";
@@ -19,11 +20,12 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params, searchParams }: {
   params: Promise<{ slug: string }>; searchParams: Promise<Query>;
 }): Promise<Metadata> {
-  const [{ slug }, query] = await Promise.all([params, searchParams]);
-  if (!/^[a-zA-Z0-9_-]{1,100}$/.test(slug)) notFound();
+  const [{ slug: segment }, query] = await Promise.all([params, searchParams]);
+  const slug = recordId(segment);
+  if (!slug) notFound();
   const catalog = await loadTours({ recordId: slug, includeContent: false });
   const tour = catalog.items.find(item => item.id === slug);
-  return detailMetadata(`/tours/${encodeURIComponent(slug)}`, tour?.title || "اطلاعات تور",
+  return detailMetadata(recordPath("tours", slug, tour?.title || "", tour?.englishName), tour?.title || "اطلاعات تور",
     tour?.summary || "برنامه سفر، خدمات، مدارک، قیمت و شرایط پرداخت تور را پیش از انتخاب بررسی کنید.",
     Boolean(tour) && !catalog.preview && !tour?.sample && !tour?.avina?.preview && !hasTransientQuery(query));
 }
@@ -31,8 +33,9 @@ export async function generateMetadata({ params, searchParams }: {
 export default async function TourDetailsPage({ params, searchParams }: {
   params: Promise<{ slug: string }>; searchParams: Promise<Query>;
 }) {
-  const { slug } = await params;
-  if (!/^[a-zA-Z0-9_-]{1,100}$/.test(slug)) notFound();
+  const { slug: segment } = await params;
+  const slug = recordId(segment);
+  if (!slug) notFound();
   const [catalog, result, initial] = await Promise.all([loadTours({ recordId: slug, includeContent: false }),
     slug.startsWith("avina-") ? Promise.resolve({ configuration: null, unavailable: false }) : loadTourConfiguration(slug), searchParams]);
   const tour = catalog.items.find(item => item.id === slug);

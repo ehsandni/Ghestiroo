@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { publicPages, siteOrigin } from "@/lib/seo";
 import { loadTours } from "@/app/tours/tour-data";
 import { readPublicCatalog } from "@/lib/public-catalog";
+import { recordPath } from "@/lib/readable-record-path";
 
 // Do not freeze the catalogue at build time or publish preview fixtures.
 export const dynamic = "force-dynamic";
@@ -16,14 +17,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
   if (process.env.ADMIN_API_ORIGIN) {
     // A failed source must not silently replace a complete sitemap with a partial one.
-    const [tours, hotels] = await Promise.all([
+    const [tours, hotels, visas, countries, cities] = await Promise.all([
       loadTours({ includeContent: false }), readPublicCatalog("hotels", "", "", "listing"),
+      readPublicCatalog("visas"), readPublicCatalog("countries"), readPublicCatalog("destinations"),
     ]);
     if (tours.unavailable || tours.preview) throw new Error("SITEMAP_CATALOG_UNAVAILABLE");
-    paths.push(...tours.items.filter(tour => !tour.sample).map(tour => `/tours/${encodeURIComponent(tour.id)}`));
+    paths.push(...tours.items.filter(tour => !tour.sample && !tour.avina?.preview)
+      .map(tour => recordPath("tours", tour.id, tour.title, tour.englishName)));
     paths.push(...hotels.items.filter(hotel => /^[a-zA-Z0-9_-]{1,100}$/.test(hotel.id) &&
       (hotel.details.scope === "domestic" || hotel.details.scope === "international"))
-      .map(hotel => `/hotels/${encodeURIComponent(hotel.id)}`));
+      .map(hotel => recordPath("hotels", hotel.id, hotel.title, hotel.details.latin_title)));
+    paths.push(...visas.items.map(visa => recordPath("visas", visa.id, visa.title, visa.details.english_name)));
+    paths.push(...countries.items.map(country => recordPath("destinations/countries", country.id, country.title, country.details.english_name)));
+    paths.push(...cities.items.map(city => recordPath("destinations/cities", city.id, city.title, city.details.english_name)));
   }
   // lastmod is omitted until a trustworthy content modification time is available.
   return [...new Set(paths)].map(path => ({ url: `${origin}${path}` }));
