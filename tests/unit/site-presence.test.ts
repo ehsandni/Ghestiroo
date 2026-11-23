@@ -28,7 +28,7 @@ describe("the actual public site map", () => {
   });
   it.each([
     ["/", "home"], ["/home", "home"], ["/destinations", "destinations"],
-    ["/visas", "visas"], ["/trains", "trains"], ["/buses", "buses"],
+    ["/visas", "visas"], ["/visas/a-visa", "visas"], ["/trains", "trains"], ["/buses", "buses"],
     ["/tours/a-tour", "tours"], ["/hotels/a-hotel", "hotels"],
     ["/flights", "flights"], ["/flights/flight-id/passengers", "travelers"],
     ["/trains/passengers", "travelers"], ["/checkout/private-id/travelers", "travelers"],
