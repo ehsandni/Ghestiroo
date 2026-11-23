@@ -13,9 +13,12 @@ LIMIT=8*1024*1024
 
 async def save_upload(db, upload, private=True, case_id=None):
     if not upload or not getattr(upload,"filename",""): return None
-    raw=await upload.read(LIMIT+1)
+    return save_file(db, upload.filename, await upload.read(LIMIT+1), private, case_id)
+
+
+def save_file(db, filename, raw, private=True, case_id=None, *, file_id=None):
     if len(raw)>LIMIT or not raw: raise HTTPException(400,"فایل باید بین ۱ بایت و ۸ مگابایت باشد.")
-    name=Path(upload.filename.replace("\\","/")).name[:200]
+    name=Path(filename.replace("\\","/")).name[:200]
     if private and raw.startswith(b"%PDF-"):
         ext=".pdf"; mime="application/pdf"
     else:
@@ -38,5 +41,7 @@ async def save_upload(db, upload, private=True, case_id=None):
     (UPLOADS/filename).write_bytes(raw)
     db.info.setdefault("new_uploads",[]).append(UPLOADS/filename)
     record=ManagedFile(name=name,path=filename,mime=mime,size=len(raw),private=private,case_id=case_id)
+    if file_id:
+        record.id = file_id
     db.add(record); db.flush()
     return record.id

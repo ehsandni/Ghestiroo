@@ -82,6 +82,7 @@ jobs:
       - run: python -m pip install -r services/requirements.txt -r services/admin/requirements-dev.txt
       - run: python -m unittest discover -s services/tests -v
       - run: python -m pytest services/admin/test_admin.py -q
+      - run: python -m pytest services/admin/test_avina_profiles.py services/admin/test_avina_catalog.py services/admin/test_avina_orders.py -q
       - run: python -m pytest tests/trains/test_train_service.py -q
       - run: python -m pytest tests/buses/test_buses.py -q
       - run: python -m pytest tests/hotels/test_hotels.py -q
