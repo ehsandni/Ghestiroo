@@ -232,7 +232,7 @@ def test_visa_receipt_and_country_relation_stay_current_without_resetting_price(
 
     updated = {**VISA, "code": "VSA-AE-002", "name": "عنوان جدید", "countryName": "امارات", "countryCode": "AE",
                "active": False, "referenceValidityMode": "PASSPORT_EXPIRY", "referenceValidityDays": None,
-               "sourceGalleryImages": [], "sourceMainImage": None}
+               "sourceMainImage": "https://untrusted.invalid/unavailable.webp"}
     response = send(client, "visa-profile", updated)
     assert response.status_code == 200, response.text
     assert response.json() == {**first.json(), "code": updated["code"]}
@@ -241,7 +241,7 @@ def test_visa_receipt_and_country_relation_stay_current_without_resetting_price(
         assert row.title == "عنوان جدید" and row.status == "archived"
         assert row.price == 2_000_000 and row.details["processing"] == "سه روز کاری"
         assert row.details["reference_validity_mode"] == "PASSPORT_EXPIRY"
-        assert row.details["image"] == "" and row.details["gallery"] == []
+        assert [row.details["image"], *row.details["gallery"]] == image_ids
         assert not any(published_image(db, asset) for asset in image_ids)
         assert len(db.scalars(select(Catalog).where(Catalog.kind == "visas")).all()) == 1
         assert [link.target_id for link in db.scalars(select(CatalogLink))] == [row.details["country"]]

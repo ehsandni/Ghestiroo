@@ -301,7 +301,7 @@ def store_visa(db, profile, main, gallery):
     row.title = profile.name
     row.status = "published" if profile.active else "archived"
     row.sort_order = profile.displayOrder
-    row.details = {
+    details = {
         **row.details,
         "code": profile.code,
         "english_name": profile.englishName or "",
@@ -312,10 +312,14 @@ def store_visa(db, profile, main, gallery):
         "reference_validity_mode": profile.referenceValidityMode,
         "body": profile.description or "",
         "documents": "\n".join(profile.requiredDocuments),
-        "image": persistent_image(db, profile.name, main) if main else "",
-        "alt": profile.name if main else "",
-        "gallery": list(dict.fromkeys(persistent_image(db, profile.name, raw) for raw in gallery)),
     }
+    if profile.active:
+        details.update({
+            "image": persistent_image(db, profile.name, main) if main else "",
+            "alt": profile.name if main else "",
+            "gallery": list(dict.fromkeys(persistent_image(db, profile.name, raw) for raw in gallery)),
+        })
+    row.details = details
     db.add(row)
     db.flush()
     db.execute(delete(CatalogLink).where(CatalogLink.source_id == row.id, CatalogLink.field == "country",
@@ -351,6 +355,8 @@ async def hotel(request: Request, db: Session = Depends(session, scope="function
 @router.post("/visa-profile")
 async def visa(request: Request, db: Session = Depends(session, scope="function")):
     profile = await parse(request, Visa)
-    main, gallery = await profile_images(profile.sourceMainImage, profile.sourceGalleryImages)
+    main, gallery = None, []
+    if profile.active:
+        main, gallery = await profile_images(profile.sourceMainImage, profile.sourceGalleryImages)
     slug = await run_in_threadpool(store_visa, db, profile, main, gallery)
     return {"slug": slug, "code": profile.code, "urlPath": f"/visas/{slug}"}
