@@ -186,3 +186,10 @@ def test_floating_periods_keep_stays_and_rates_for_their_own_dates(tmp_path, mon
     assert dated['start'] == '2099-11-20' and dated['options'][0]['stays'][0]['room'] == 'standard'
     assert monthly['monthly']['months'] == [2, 3] and monthly['options'][0]['stays'][0]['room'] == 'sea view'
     assert monthly['options'][0]['rates'][0]['group'] == 'child_no_bed'
+def test_public_catalog_keeps_an_explicitly_approved_past_departure():
+    from .avina_tours import active_tours
+
+    past = {"end": "2020-01-10", "pastDepartureApproved": True, "stopped": True}
+    future = {"end": "2090-01-10"}
+    tours = [{"periods": [past, {"end": "2020-01-09"}, future]}]
+    assert next(active_tours(tours, "2026-11-23"))["periods"] == [past, future]

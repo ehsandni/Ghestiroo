@@ -158,10 +158,11 @@ def floating_periods(row, product):
         if type(nights) is not int or not 1 <= nights <= 90:
             raise ValueError('Invalid length of stay')
         schedule = price.get('flightSchedule') or {}
+        route = row.get('floatingRoute') or {}
         period = result.setdefault(key(row['id'], start, end, nights), {
             'start': start, 'end': end, 'nights': nights, 'capacity': None,
             'monthly': {'calendar': months['calendar'], 'months': months['months']} if months else None,
-            'outbound': flight(schedule.get('outbound')), 'returning': flight(schedule.get('inbound')),
+            'outbound': flight(schedule.get('outbound') or route), 'returning': flight(schedule.get('inbound')),
             'options': [],
         })
         stays = [{'hotelId': identifier(stay['hotelId']), 'room': string(stay.get('room')),
@@ -207,6 +208,7 @@ def project_tours(items):
                 'publicationId': publication_id, 'resourceId': row['resourceId'],
                 'version': row['version'], 'preview': row.get('previewOnly') is True,
                 'stopped': row.get('salesStopped') is True,
+                'pastDepartureApproved': row.get('pastDepartureApproved') is True,
             })
         result.append({
             'id': 'avina-' + identifier(package['id']), 'kind': kind, 'periods': periods, 'hotels': hotels,
@@ -278,7 +280,10 @@ def match_hotel(hotel, records, allow_profile):
 
 def active_tours(tours, today):
     for tour in tours:
-        periods = [period for period in tour['periods'] if period.get('monthly') or period['end'] >= today]
+        periods = [
+            period for period in tour['periods']
+            if period.get('monthly') or period.get('pastDepartureApproved') or period['end'] >= today
+        ]
         if periods:
             yield {**tour, 'periods': periods}
 

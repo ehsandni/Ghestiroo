@@ -83,6 +83,14 @@ class Visa(Profile):
     sourceGalleryImages: list[Annotated[str, Field(min_length=1, max_length=2000)]] = Field(max_length=6)
 
 
+class ProfileWithdrawal(Profile):
+    kind: Literal["hotels", "countries", "cities"]
+    action: Literal["inspect", "withdraw"]
+    id: str = Field(pattern=r"^[A-Fa-f0-9]{8}(?:-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}$")
+    countryName: str | None = Field(default=None, max_length=180)
+    identificationCode: str | None = Field(default=None, max_length=64)
+
+
 async def parse(request, model):
     body = await signed_body(request, MAX_BODY)
     try:
@@ -360,3 +368,67 @@ async def visa(request: Request, db: Session = Depends(session, scope="function"
         main, gallery = await profile_images(profile.sourceMainImage, profile.sourceGalleryImages)
     slug = await run_in_threadpool(store_visa, db, profile, main, gallery)
     return {"slug": slug, "code": profile.code, "urlPath": f"/visas/{slug}"}
+
+
+def remove_publication(db, profile):
+    if profile.action == "withdraw":
+        lock_editor(db, None)
+    rows = db.scalars(select(Catalog).where(
+        Catalog.kind.in_(("hotels", "countries", "destinations", "tours"))
+    )).all()
+    external_id = "avina-" + profile.id.lower()
+    if profile.kind == "hotels":
+        row = one_match([
+            row for row in rows if row.kind == "hotels" and profile.identificationCode
+            and normalize(profile.identificationCode) in {
+                normalize(row.details.get("identification_code")),
+                normalize(row.details.get("hotel_code")),
+                normalize(row.external_id),
+            }
+        ], "تطبیق هتل در قسطی‌رو یکتا نیست.")
+        dependencies = []
+    elif profile.kind == "countries":
+        row = one_match([
+            row for row in rows if row.kind == "countries" and (
+                external_id in {row.details.get("avina_geography_id"), row.external_id}
+                or country_key(row.title) == country_key(profile.name)
+            )
+        ], "تطبیق کشور در قسطی‌رو یکتا نیست.")
+        dependencies = ["country"]
+    else:
+        country_ids = {
+            row.id for row in rows if row.kind == "countries" and profile.countryName
+            and country_key(row.title) == country_key(profile.countryName)
+        }
+        row = one_match([
+            row for row in rows if row.kind == "destinations" and (
+                external_id in {row.details.get("avina_geography_id"), row.external_id}
+                or (row.details.get("country") in country_ids
+                    and normalize(row.title) == normalize(profile.name))
+            )
+        ], "تطبیق شهر در قسطی‌رو یکتا نیست.")
+        dependencies = ["destination"]
+    if row is None or row.status not in {"published", "archived"}:
+        return {"linked": False, "blocked": False}
+    blocked = any(
+        item.status == "published" and item.details.get(key) == row.id
+        for item in rows for key in dependencies
+    )
+    if profile.kind == "hotels":
+        blocked = any(
+            item.kind == "tours" and item.status == "published"
+            and row.id in (item.details.get("hotels") or [])
+            for item in rows
+        )
+    if profile.action == "withdraw" and blocked:
+        raise HTTPException(409, "محتوای منتشرشده به این مقصد وابسته است.")
+    if profile.action == "withdraw":
+        row.status = "archived"
+        db.flush()
+    return {"linked": True, "blocked": blocked}
+
+
+@router.post("/profile-withdrawal")
+async def profile_withdrawal(request: Request, db: Session = Depends(session, scope="function")):
+    profile = await parse(request, ProfileWithdrawal)
+    return await run_in_threadpool(remove_publication, db, profile)

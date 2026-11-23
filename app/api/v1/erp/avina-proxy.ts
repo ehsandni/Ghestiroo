@@ -3,7 +3,7 @@ type ProfileEndpoint = "hotel-profile" | "geography-profile" | "visa-profile";
 
 export async function forwardDelivery(
   request: Request,
-  endpoint: "catalog-delivery" | ProfileEndpoint,
+  endpoint: "catalog-delivery" | ProfileEndpoint | "profile-withdrawal",
   limit: number,
   timeout: number,
 ): Promise<Response> {
