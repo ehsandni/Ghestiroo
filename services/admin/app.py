@@ -43,6 +43,7 @@ from .avina_catalog import router as avina_catalog_router
 from .avina_profiles import router as avina_profiles_router
 from .avina_orders import router as avina_orders_router
 from .avina_tour_applications import router as avina_tour_applications_router
+from .website_agencies import router as website_agencies_router
 
 HERE=Path(__file__).parent
 templates=Jinja2Templates(directory=HERE/"templates")
@@ -88,6 +89,7 @@ app.include_router(avina_catalog_router)
 app.include_router(avina_profiles_router)
 app.include_router(avina_orders_router)
 app.include_router(avina_tour_applications_router)
+app.include_router(website_agencies_router)
 from .home_search import register_home_search
 register_home_search(app)
 app.mount("/admin/static",StaticFiles(directory=HERE/"static"),name="static")
