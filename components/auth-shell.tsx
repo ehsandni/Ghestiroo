@@ -22,7 +22,7 @@ export function AuthShell({ mode, next }: { mode: Mode; next?: string | string[]
         <div className={styles.inner}>
           <Link className={styles.back} href="/home">← بازگشت به سایت</Link>
           {(mode === "login" || mode === "register") ? <h1 className={styles.srOnly}>{copy.title}</h1> : <div className={styles.heading}><span className={styles.eyebrow}>{copy.eyebrow}</span><h1>{copy.title}</h1><p>{copy.description}</p></div>}
-          {(mode === "login" || mode === "register") ? <nav className={styles.nav} aria-label="حساب کاربری"><Link href={`/login${suffix}`} aria-current={mode === "login" ? "page" : undefined}>ورود به حساب</Link><Link href={`/register${suffix}`} aria-current={mode === "register" ? "page" : undefined}>ساخت حساب</Link></nav> : null}
+          {(mode === "login" || mode === "register") ? <nav className={styles.nav} aria-label="حساب کاربری"><Link href={`/login${suffix}`} aria-current={mode === "login" ? "page" : undefined}>ورود به حساب</Link><Link href={`/register${suffix}`} aria-current={mode === "register" ? "page" : undefined}>ساخت حساب</Link><Link href="/agency-registration">ثبت‌نام آژانس</Link></nav> : null}
           <AuthForm mode={mode} />
           <p className={styles.assurance}>اطلاعات حساب شما فقط برای ورود و مدیریت سفر استفاده می‌شود.</p>
         </div>

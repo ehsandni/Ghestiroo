@@ -123,6 +123,8 @@ def test_application_receipt_is_private_encrypted_idempotent_and_creates_unpaid_
     assert receipt['quote']['totals'] == [{'currency': 'EUR', 'amount': '15.50'}, {'currency': 'IRR', 'amount': '12000000'}]
     assert response.headers['cache-control'] == 'private, no-store'
     assert client.get(f'{BASE}/{receipt["id"]}', headers={**owner, 'X-Customer-Id': other}).status_code == 404
+    assert client.get(f'{BASE}/{receipt["id"]}/insurance', headers={**owner, 'X-Customer-Id': other}).status_code == 404
+    assert client.get(f'{BASE}/{receipt["id"]}/insurance/{uuid4()}', headers={**owner, 'X-Customer-Id': other}).status_code == 404
     assert client.get(BASE, headers={**owner, 'X-Customer-Id': other}).json() == []
     assert client.post(f'{BASE}/confirm', headers={**owner, 'X-Customer-Id': other}, json=accepted).status_code == 409
 

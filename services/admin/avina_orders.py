@@ -98,9 +98,18 @@ class Avina:
         if not response.is_success or not self.http.cookies.get('nora_access'):
             raise HTTPException(503, 'احراز هویت اتصال آوینا انجام نشد.')
 
-    def call(self, method, path, payload=None, *, missing_ok=False):
+    def call(self, method, path, payload=None, *, missing_ok=False, support=False):
+        prefix = (
+            "customer-affairs/sites/ghestiroo/tickets"
+            if support
+            else f"sales/site-commerce/v1/{SITE}"
+        )
+        token = self.http.cookies.get("nora_access") if support else None
+        headers = {"Authorization": f"Bearer {token}"} if token else None
         try:
-            response = self.http.request(method, f'sales/site-commerce/v1/{SITE}/{path}', json=payload)
+            response = self.http.request(
+                method, f"{prefix}/{path}" if path else prefix, json=payload, headers=headers
+            )
         except httpx.HTTPError as error:
             raise HTTPException(503, 'پاسخ آوینا کامل نشد. همین سفارش را دوباره پیگیری کن.') from error
         if missing_ok and response.status_code == 404:

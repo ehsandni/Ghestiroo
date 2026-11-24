@@ -96,6 +96,7 @@ export default async function DashboardPage({ searchParams }: {
                   </Link>
                 ))}
                 <Link className={styles.navItem} href="/dashboard/requests"><DashboardIcon name="bag" /><span>پرونده‌ها و پرداخت اقساط</span><DashboardIcon name="chevron" className={styles.navArrow} /></Link>
+                {process.env.AVINA_SUPPORT_SYNC_ENABLED === "true" && <Link className={styles.navItem} href="/dashboard/support"><span>پشتیبانی</span><DashboardIcon name="chevron" className={styles.navArrow} /></Link>}
                 <Link className={styles.navItem} href="/account"><DashboardIcon name="user" /><span>پروفایل کاربر</span><DashboardIcon name="chevron" className={styles.navArrow} /></Link>
               </nav>
               <div className={styles.logoutArea}><LogoutButton /></div>
