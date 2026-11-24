@@ -14,7 +14,7 @@ from .models import WebsiteUser
 
 PUBLICATION = '08645db7-113b-401f-82ca-7f2152400581'
 ROOM = {
-    'publicationId': 'fixture-room-pricing-publication', 'hotelName': 'Synthetic hotel', 'hotelId': 'fixture-hotel',
+    'publicationId': 'de057920-c775-4dd7-a741-85f1bfd8d8e2', 'hotelName': 'Synthetic hotel', 'hotelId': 'fixture-hotel',
     'roomCode': json.dumps([2, 'fixture-room', 1, [[2, 12]], 'BB']), 'roomTypeName': 'Family room',
     'checkIn': '2099-11-20', 'checkOut': '2099-11-27',
     'prices': [{'currencyCode': 'IRR', 'amount': '12000000'}, {'currencyCode': 'EUR', 'amount': '15.50'}],
@@ -60,6 +60,24 @@ def customer_site(tmp_path, monkeypatch):
             calls.append((method, path))
             if (method, path) == ('GET', 'catalog'):
                 return deepcopy(rows)
+            if method == 'GET' and path.startswith('orders/GH-TOUR-'):
+                assert missing_ok
+                return None
+            if method == 'POST' and path.startswith('buyers/GH-TOUR-'):
+                assert payload['roles'] == ['customer']
+                return {'id': 'payer'}
+            if (method, path) == ('POST', 'people'):
+                assert payload['roles'] == ['passenger']
+                return {'id': payload['passportNumber'], 'displayName': 'Synthetic Traveler'}
+            if method == 'POST' and path.startswith('dated-tour-orders/GH-TOUR-'):
+                assert payload['publicationId'] == PUBLICATION
+                assert payload['rooms'] == [
+                    {'publicationId': ROOM['publicationId'], 'roomCode': ROOM['roomCode'], 'passengerIndexes': [0, 1]},
+                ]
+                assert payload['expectedTotals'] == [
+                    {'currencyCode': 'EUR', 'amount': '15.50'}, {'currencyCode': 'IRR', 'amount': '12000000'},
+                ]
+                return {'externalId': path.split('/')[1], 'contractId': 'synthetic-contract', 'contractNumber': 4202}
             assert (method, path) == ('POST', 'people/check') and missing_ok is True
             assert [person['passportNumber'] for person in payload['passengers']] == ['SYNTHYOUNG', 'SYNTHADULT']
             assert all('passportFirstName' in person and 'birthDate' in person for person in payload['passengers'])
@@ -91,7 +109,7 @@ def selection(client, headers):
             'rooms': [{'roomId': room['id'], 'passengerIndexes': [0, 1]}]}
 
 
-def test_application_receipt_is_private_encrypted_idempotent_and_creates_no_erp_order(customer_site, monkeypatch):
+def test_application_receipt_is_private_encrypted_idempotent_and_creates_unpaid_contract(customer_site, monkeypatch):
     client, factory, owner, other, rows, calls = customer_site
     payload = selection(client, owner)
     review = client.post(f'{BASE}/review', headers=owner, json=payload)
@@ -101,7 +119,7 @@ def test_application_receipt_is_private_encrypted_idempotent_and_creates_no_erp_
     assert response.status_code == 200, response.text
     receipt = response.json()
     assert receipt['status'] == 'awaiting_avina' and receipt['paymentAvailable'] is False
-    assert 'contractNumber' not in receipt
+    assert receipt['contractNumber'] == '4202'
     assert receipt['quote']['totals'] == [{'currency': 'EUR', 'amount': '15.50'}, {'currency': 'IRR', 'amount': '12000000'}]
     assert response.headers['cache-control'] == 'private, no-store'
     assert client.get(f'{BASE}/{receipt["id"]}', headers={**owner, 'X-Customer-Id': other}).status_code == 404
@@ -116,7 +134,8 @@ def test_application_receipt_is_private_encrypted_idempotent_and_creates_no_erp_
         assert b'SYNTHADULT' not in stored.prepared and b'Synthetic test street' not in stored.prepared
         assert 'passengers' not in stored.summary and 'buyer' not in stored.summary
     assert calls.count(('POST', 'people/check')) == 1
-    assert all(call in {('GET', 'catalog'), ('POST', 'people/check')} for call in calls)
+    assert sum(method == 'POST' and path.startswith('dated-tour-orders/') for method, path in calls) == 1
+    assert not any('payment' in path or 'paid' in path for _, path in calls)
     from datetime import datetime
 
     class AfterDeparture(datetime):

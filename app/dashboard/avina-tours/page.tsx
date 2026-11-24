@@ -18,6 +18,6 @@ export default async function Page() {
     <Link href="/dashboard/requests">بازگشت به پرونده‌های خرید</Link><h1>درخواست‌های تور آوینا</h1>
     {items === null ? <p role="alert">فهرست درخواست‌ها در دسترس نیست.</p> : !items.length ? <p>درخواستی برای این حساب ثبت نشده است.</p> :
       <ul>{items.map(item => <li key={item.id}><h2><Link href={`/dashboard/avina-tours/${item.id}`}>{item.quote.title}</Link></h2>
-        <p>{tourApplicationStatus(item.status)}</p></li>)}</ul>}
+        <p>{tourApplicationStatus(item)}</p></li>)}</ul>}
   </div>;
 }
