@@ -1,0 +1,53 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { DestinationPhoto } from "@/components/destination-photo";
+import { recordId, recordPath } from "@/lib/readable-record-path";
+import { detailMetadata } from "@/lib/seo";
+import { loadTravelDirectory } from "@/lib/travel-directory";
+import styles from "../../page.module.css";
+
+type Props = { params: Promise<{ kind: string; id: string }> };
+
+async function loadDestination(params: Props["params"]) {
+  const { kind, id: segment } = await params;
+  const id = recordId(segment);
+  if (!id || (kind !== "countries" && kind !== "cities")) notFound();
+  const directory = await loadTravelDirectory();
+  const city = kind === "cities" ? directory.cities.find(item => item.id === id) : undefined;
+  const country = directory.countries.find(item => item.id === (kind === "countries" ? id : city?.country));
+  const destination = kind === "cities" ? city : country;
+  if (!destination) notFound();
+  return { kind, destination, country, cities: kind === "countries" ? directory.cities.filter(item => item.country === id) : [] } as const;
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { kind, destination } = await loadDestination(params);
+  return detailMetadata(recordPath(`destinations/${kind}`, destination.id, destination.name, destination.englishName),
+    destination.name, destination.summary || `مقصدهای سفر و پیشنهادهای مرتبط با ${destination.name} در قسطی‌رو`);
+}
+
+export default async function DestinationPage({ params }: Props) {
+  const { kind, destination, country, cities } = await loadDestination(params);
+  return <section className="page-section"><div className="container">
+    <header className={styles.heading}>
+      <nav aria-label="مسیر صفحه"><Link href="/destinations">مقصدهای سفر</Link>
+        {kind === "cities" && country && <> / <Link href={recordPath("destinations/countries", country.id, country.name, country.englishName)}>{country.name}</Link></>}
+      </nav>
+      <h1 className={styles.destinationTitle}>{country?.flagImage && <img src={country.flagImage} alt={`پرچم ${country.name}`} />}{destination.name}</h1>
+      {destination.englishName && <p><bdi>{destination.englishName}</bdi></p>}
+      {destination.summary && <p>{destination.summary}</p>}
+    </header>
+    {destination.image && <div className={`${styles.photo} ${styles.destinationPhoto}`}><DestinationPhoto src={destination.image} alt={destination.imageAlt || destination.name} /></div>}
+    {destination.body && <p className={styles.destinationBody}>{destination.body}</p>}
+    {cities.length > 0 && <section className={styles.country}>
+      <h2>شهرهای {destination.name}</h2>
+      <div className={styles.grid}>{cities.map(city => <article className={styles.card} key={city.id}>
+        {city.image && <div className={styles.photo}><DestinationPhoto src={city.image} alt={city.imageAlt || city.name} /></div>}
+        <div className={styles.body}><h3><Link href={recordPath("destinations/cities", city.id, city.name, city.englishName)}>{city.name}</Link></h3>
+          {city.summary && <p>{city.summary}</p>}</div>
+      </article>)}</div>
+    </section>}
+    <Link href={`/tours?destination=${encodeURIComponent(destination.name)}#tour-results`}>دیدن سفرهای {destination.name} ←</Link>
+  </div></section>;
+}

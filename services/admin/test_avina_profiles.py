@@ -26,7 +26,7 @@ COUNTRY = {
 HOTEL = {
     "site": "ghestiroo", "kind": "hotel-profile", "identificationCode": "HTL-AYT-001",
     "name": "هتل نمونه", "cityName": "آنتالیا", "countryName": "ترکیه",
-    "countryCode": "TR", "starRating": 4, "description": "شرح هتل",
+    "countryCode": "TR", "starRating": 4, "description": "شرح هتل", "englishName": "Sample Hotel",
     "facilityNames": "استخر | اسپا",
 }
 VISA = {
@@ -126,7 +126,8 @@ def test_hotel_retry_preserves_native_prices_and_reuses_geography(profiles):
         "mealServiceNames": "UALL",
     }
     response = send(client, "hotel-profile", edited)
-    assert response.json() == {"slug": hotel_id, "identificationCode": HOTEL["identificationCode"]}
+    assert response.json() == {"slug": hotel_id, "identificationCode": HOTEL["identificationCode"],
+                               "urlPath": f"/hotels/sample-hotel--{hotel_id}"}
     assert send(client, "hotel-profile", edited).json() == response.json()
     with Session(engine) as db:
         assert len(db.scalars(select(Catalog)).all()) == 3
@@ -146,10 +147,12 @@ def test_geography_rename_keeps_bound_record_and_legacy_external_id(profiles):
     with Session(engine) as db, db.begin():
         db.scalar(select(Catalog).where(Catalog.kind == "destinations")).external_id = "legacy"
     city = {
-        **COUNTRY, "kind": "cities", "countryName": "ترکیه", "name": "آنتالیا",
+        **COUNTRY, "kind": "cities", "countryName": "ترکیه", "name": "آنتالیا", "englishName": "Antalya",
     }
     first = send(client, "geography-profile", city)
     assert first.status_code == 200, first.text
+    city_id = first.json()["slug"]
+    assert first.json()["urlPath"] == f"/destinations/cities/antalya--{city_id}"
     assert send(client, "geography-profile", {**city, "name": "Antalya"}).json() == first.json()
     conflict = send(client, "geography-profile", {
         **city, "name": "Antalya", "id": "be961690-3904-44d0-b29c-1f46f3fcb9fb",
@@ -235,7 +238,7 @@ def test_visa_receipt_and_country_relation_stay_current_without_resetting_price(
     first = send(client, "visa-profile", VISA)
     assert first.status_code == 200, first.text
     visa_id = first.json()["slug"]
-    assert first.json() == {"slug": visa_id, "code": VISA["code"], "urlPath": f"/visas/{visa_id}"}
+    assert first.json() == {"slug": visa_id, "code": VISA["code"], "urlPath": f"/visas/sample-visa--{visa_id}"}
     assert send(client, "visa-profile", VISA).json() == first.json()
 
     with Session(engine) as db, db.begin():

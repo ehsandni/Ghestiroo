@@ -213,6 +213,7 @@ def project_tours(items):
         result.append({
             'id': 'avina-' + identifier(package['id']), 'kind': kind, 'periods': periods, 'hotels': hotels,
             'title': string(presentation.get('title')) or string(product.get('name')) or string(package.get('name')),
+            'englishName': string(presentation.get('englishName')) or string(product.get('englishName')) or string(package.get('englishName')),
             'summary': string(details.get('summary')),
             'description': string(presentation.get('description')) or string(details.get('description')),
             'services': [string(details.get('services')), *[label for field, label in (

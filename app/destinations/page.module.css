@@ -17,5 +17,9 @@
 .body .prose{margin-top:12px;white-space:pre-line}
 .body>a{display:flex;justify-content:space-between;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid #edf1f4;font-size:12px;font-weight:650;color:#254f70}
 .empty{padding:28px;border:1px dashed #d9e3eb;border-radius:14px;color:#6a8094;font-size:13px}
+.destinationTitle{display:flex;align-items:center;gap:12px}
+.destinationTitle img{width:44px;height:32px;object-fit:contain}
+.destinationPhoto{height:clamp(200px,32vw,420px);border-radius:19px;overflow:hidden}
+.destinationBody{white-space:pre-line;margin-block:24px;line-height:2}
 @media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:580px){.grid{grid-template-columns:1fr}.photo{height:210px}}

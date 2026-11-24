@@ -1,5 +1,12 @@
+import { isReadableRecordPath } from "@/lib/readable-record-path";
+
 const headers = { "Cache-Control": "no-store" };
 type ProfileEndpoint = "hotel-profile" | "geography-profile" | "visa-profile";
+const profilePaths = {
+  "hotel-profile": ["hotels"],
+  "geography-profile": ["destinations/countries", "destinations/cities"],
+  "visa-profile": ["visas"],
+} as const;
 
 export async function forwardDelivery(
   request: Request,
@@ -59,18 +66,20 @@ export async function publishProfile(request: Request, endpoint: ProfileEndpoint
     }
     return new Response(null, { status: result.status, headers });
   }
-  if (typeof receipt?.slug !== "string"
-      || (endpoint === "hotel-profile" && typeof receipt?.identificationCode !== "string")) {
+  if (typeof receipt?.slug !== "string" || !/^[a-f0-9]{32}$/.test(receipt.slug)
+      || (endpoint === "hotel-profile" && typeof receipt.identificationCode !== "string")
+      || (endpoint === "visa-profile" && typeof receipt.code !== "string")) {
     return new Response(null, { status: 502, headers });
   }
-  if (endpoint === "visa-profile") {
-    if (typeof receipt.code !== "string" || receipt.urlPath !== `/visas/${receipt.slug}`) {
-      return new Response(null, { status: 502, headers });
-    }
-    return Response.json({ slug: receipt.slug, code: receipt.code, urlPath: receipt.urlPath }, { headers });
+  const path = receipt.urlPath;
+  if (path !== undefined && (typeof path !== "string" || !profilePaths[endpoint].some(family =>
+    path === `/${family}/${receipt.slug}` || isReadableRecordPath(path, family, receipt.slug)))) {
+    return new Response(null, { status: 502, headers });
   }
   return Response.json({
     slug: receipt.slug,
     ...(endpoint === "hotel-profile" ? { identificationCode: receipt.identificationCode } : {}),
+    ...(endpoint === "visa-profile" ? { code: receipt.code } : {}),
+    ...(path !== undefined ? { urlPath: path } : {}),
   }, { headers });
 }

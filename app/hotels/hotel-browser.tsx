@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { recordPath } from "@/lib/readable-record-path";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
@@ -22,7 +23,7 @@ export function HotelBrowser({ catalog, content, initial, directory = emptyTrave
   const [submitted, setSubmitted] = useState(false);
   const regionId = management.isShown("destination") ? searchParams.get("region") || "" : "";
   const showResults = submitted || hasTravelSearch(Object.fromEntries(searchParams.entries()));
-  const discoveryOffers = catalog.items.map(hotel => ({ id: hotel.id, title: hotel.title, cardImage: discoveryImage(hotel.discovery_image), featured: hotel.featured, city: hotel.city, country: hotel.country, province: hotel.province, scope: hotel.scope, image: hotel.image ? (/^https?:\/\//i.test(hotel.image) ? hotel.image : `/api/catalog/media/${encodeURIComponent(hotel.image)}`) : "", href: `/hotels/${encodeURIComponent(hotel.id)}?${hotelQuery(filters, catalog.stay)}`, description: hotel.summary }));
+  const discoveryOffers = catalog.items.map(hotel => ({ id: hotel.id, title: hotel.title, cardImage: discoveryImage(hotel.discovery_image), featured: hotel.featured, city: hotel.city, country: hotel.country, province: hotel.province, scope: hotel.scope, image: hotel.image ? (/^https?:\/\//i.test(hotel.image) ? hotel.image : `/api/catalog/media/${encodeURIComponent(hotel.image)}`) : "", href: `${recordPath("hotels", hotel.id, hotel.title, hotel.latin_title)}?${hotelQuery(filters, catalog.stay)}`, description: hotel.summary }));
   const destinationRegions = buildTravelRegions(discoveryOffers, directory);
   const activeRegion = destinationRegions.find(region => region.id === regionId && region.scope === filters.scope);
   const scoped = catalog.items.filter(hotel => hotel.scope === filters.scope);
@@ -70,7 +71,7 @@ export function HotelBrowser({ catalog, content, initial, directory = emptyTrave
 
 function HotelCard({ hotel, filters, stay }: { hotel: Hotel; filters: HotelFilters; stay: HotelStay }) {
   const baseRoom = startingRoom(hotel, filters);
-  const href = `/hotels/${encodeURIComponent(hotel.id)}?${hotelQuery(filters, stay)}`;
+  const href = `${recordPath("hotels", hotel.id, hotel.title, hotel.latin_title)}?${hotelQuery(filters, stay)}`;
   const mixed = !baseRoom && hotel.rooms.some(room => room.plans.length > 0);
   const latinTitle = hotel.latin_title?.trim();
   return <article className={styles.hotelCard} aria-label={hotel.title}>

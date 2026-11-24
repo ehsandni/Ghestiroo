@@ -10,6 +10,7 @@ import { filterOffers as busOffers, restoreFilters, quoteForMonths, searchError 
 import { defaultFlightFilters, filterFlights, flightToday, mapFlightOffers, parseFlightMonths } from "./flights";
 import { defaultPassengers, parsePassengers } from "./flight-passengers";
 import { readPublicCatalog } from "./public-catalog";
+import { recordPath } from "./readable-record-path";
 import { loadTravelDirectory } from "./travel-directory";
 import { buildTravelRegions, discoveryImage, normalizePlace, type TravelScope } from "./travel-discovery";
 import { homeDestinations, homeMoney, type HomeDiscovery, type HomeOffer, type HomeService } from "./home-discovery";
@@ -49,7 +50,7 @@ export async function loadHomeDiscovery(service: HomeService, scope: TravelScope
     const selected = selectTours(items, tourFilters(q), Number.MAX_SAFE_INTEGER);
     error = selected.issues.join(" "); matches = selected.items.map(item => item.id);
     all = items.map(item => ({ id: item.id, title: item.title, city: item.destination, country: item.country, province: item.province,
-      scope: item.scope, image: item.image, cardImage: item.discoveryImage, href: `/tours/${encodeURIComponent(item.id)}?${new URLSearchParams({ travelers: String(tourFilters(q).travelers), ...(query.date ? { date: query.date } : {}) })}`,
+      scope: item.scope, image: item.image, cardImage: item.discoveryImage, href: `${recordPath("tours", item.id, item.title, item.englishName)}?${new URLSearchParams({ travelers: String(tourFilters(q).travelers), ...(query.date ? { date: query.date } : {}) })}`,
       description: [item.origin && `از ${item.origin}`, item.nights && `${item.nights.toLocaleString("fa-IR")} شب`, item.summary].filter(Boolean).join(" · "),
       amounts: item.nativePrice?.length ? item.nativePrice.map(p => ({ amount: Number(p.amount), currency: p.currency })) : amount(item.payment?.total, item.payment?.currency || "IRT"),
       ...(item.payment && !item.nativePrice?.length ? { down: money(item.payment.down, item.payment.currency), monthly: money(item.payment.monthly, item.payment.currency), months: 12 } : {}) }));
@@ -63,7 +64,7 @@ export async function loadHomeDiscovery(service: HomeService, scope: TravelScope
       const room = startingRoom(item, filters), plan = room && roomPlan(room, filters.months);
       const params = new URLSearchParams(q); params.delete("region");
       return { id: item.id, title: item.title, city: item.city, country: item.country, province: item.province, scope: item.scope,
-        image: media(item.image), cardImage: media(item.discovery_image), href: `/hotels/${encodeURIComponent(item.id)}?${params}`, description: [item.stars && `${item.stars.toLocaleString("fa-IR")} ستاره`, item.summary].filter(Boolean).join(" · "),
+        image: media(item.image), cardImage: media(item.discovery_image), href: `${recordPath("hotels", item.id, item.title, item.latin_title)}?${params}`, description: [item.stars && `${item.stars.toLocaleString("fa-IR")} ستاره`, item.summary].filter(Boolean).join(" · "),
         amounts: amount(plan?.total, room?.currency || "IRT"), ...(plan ? { down: money(plan.down_payment, room!.currency), monthly: money(plan.monthly_installment, room!.currency), months: plan.months } : {}) };
     });
   } else if (service === "flight") {
@@ -117,7 +118,7 @@ export async function loadHomeDiscovery(service: HomeService, scope: TravelScope
     all = scope === "domestic" ? [] : data.items.map(item => {
       const place = countryByReference.get(text(item.details.country))?.name || text(item.details.country) || text(item.details.destination_text) || text(item.details.city);
       return { id: item.id, title: item.title, city: place || "سایر مقصدها", country: place, scope: "international", image: media(item.details.image),
-        href: `/dashboard/requests?${new URLSearchParams({ catalog_id: item.id, catalog_kind: "visas", title: item.title, service: "visa" })}#new-request`, description: text(item.details.processing), amounts: amount(item.price, item.currency) };
+        href: recordPath("visas", item.id, item.title, item.details.english_name), description: text(item.details.processing), amounts: amount(item.price, item.currency) };
     });
     matches = all.filter(item => !q.destination || normalizePlace(`${item.title} ${item.city}`).includes(normalizePlace(q.destination))).map(item => item.id);
   }

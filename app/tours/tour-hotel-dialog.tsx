@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { DatedConfiguration } from "@/lib/dated-tour";
+import { recordPath } from "@/lib/readable-record-path";
 import { z } from "zod";
 import { TourPhoto } from "./tour-interactions";
 import { media } from "./tour-model";
@@ -27,7 +28,7 @@ export function TourHotelDialog({ id, title, preview, onClose }: { id: string; t
       <nav className={s.hotelNav} aria-label="بخش‌های اطلاعات هتل"><a href="#tour-hotel-about">درباره هتل</a><a href="#tour-hotel-amenities">امکانات</a><a href="#tour-hotel-rules">قوانین اقامت</a></nav>
       <section id="tour-hotel-about"><h3>دربارهٔ {displayed.title}</h3><p className={s.multiline}>{displayed.body||displayed.summary||"معرفی تکمیلی ثبت نشده است."}</p>{displayed.address&&<p>آدرس: {displayed.address}</p>}{!!displayed.extra_fields?.length&&<dl className={s.hotelFacts}>{displayed.extra_fields.map(f=><div key={f.key}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>}</section>
       <section id="tour-hotel-amenities"><h3>امکانات هتل</h3><ul className={s.amenities}>{displayed.amenities.split(/\r?\n/).filter(Boolean).map((a,i)=><li key={i}><span aria-hidden="true">✓</span>{a}</li>)}</ul>{!displayed.amenities&&<p>امکانات تکمیلی ثبت نشده است.</p>}</section>
-      <section id="tour-hotel-rules"><h3>قوانین و شرایط اقامت</h3><p className={s.multiline}>{displayed.rules||"قوانین تکمیلی پیش از تأیید رزرو اعلام می‌شود."}</p>{displayed.refund_rules&&<><h4>لغو و استرداد</h4><p className={s.multiline}>{displayed.refund_rules}</p></>}{[displayed.local_charges,displayed.reception_documents,displayed.passport_notes,displayed.entry_requirements].filter(Boolean).map((t,i)=><p className={s.multiline} key={i}>{t}</p>)}</section><a href={`/hotels/${id}`} target="_blank" rel="noopener noreferrer">صفحه کامل هتل ↗</a>
+      <section id="tour-hotel-rules"><h3>قوانین و شرایط اقامت</h3><p className={s.multiline}>{displayed.rules||"قوانین تکمیلی پیش از تأیید رزرو اعلام می‌شود."}</p>{displayed.refund_rules&&<><h4>لغو و استرداد</h4><p className={s.multiline}>{displayed.refund_rules}</p></>}{[displayed.local_charges,displayed.reception_documents,displayed.passport_notes,displayed.entry_requirements].filter(Boolean).map((t,i)=><p className={s.multiline} key={i}>{t}</p>)}</section><a href={recordPath("hotels", id, displayed.title, hotel?.latin_title)} target="_blank" rel="noopener noreferrer">صفحه کامل هتل ↗</a>
     </>}
   </div></dialog>;
 }

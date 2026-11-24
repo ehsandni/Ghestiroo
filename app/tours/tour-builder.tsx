@@ -5,7 +5,7 @@ import { DepositAmount } from "@/components/deposit-amount";
 import { usePaymentChoice } from "@/components/payment-choice";
 import { TomanEquivalent } from "@/components/toman-equivalent";
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { PaymentModeChoice, type PaymentMode } from "@/components/payment-mode-choice";
 import { checkoutPath } from "@/lib/checkout-path";
 import { createSubmissionKey } from "@/lib/submission-key";
@@ -23,6 +23,7 @@ function availability(option: { availability: string; capacity: number | null })
 
 export function TourBuilder({ configuration: config, tour, initial }: { configuration: Extract<TourConfiguration, { mode: "configurable" }>; tour: TourItem; initial: Query }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [paymentMode,setPaymentMode] = useState<PaymentMode>("installments");
   const cash = paymentMode === "cash";
   const [,remember] = usePaymentChoice();
@@ -40,7 +41,7 @@ export function TourBuilder({ configuration: config, tour, initial }: { configur
   const submissionKey = useRef("");
   const query = selectionQuery(selection);
   const currentQuote = quote?.key === query ? quote.value : null;
-  const returnTo = `/tours/${encodeURIComponent(config.id)}?${query}`;
+  const returnTo = `${pathname}?${query}`;
   const availableFor = (option: { availability: string; capacity: number | null }) => option.capacity === null || option.capacity >= selection.travelers;
   const departures = config.departures.filter(availableFor);
   const travelOptions = config.transports.filter(t => t.departure_id === selection.departure && availableFor(t));
@@ -54,7 +55,7 @@ export function TourBuilder({ configuration: config, tour, initial }: { configur
     const next = selectionFor(config, Object.fromEntries(Object.entries({ ...selection, ...values }).map(([key, value]) => [key, String(value)])));
     setSelection(next); setAccepted(""); setError(""); if(priceChanged) setQuote(null); setAmountValid(true); setLoading(false); submissionKey.current = "";
     if (values.departure || values.transport) { setHotelSearch(""); setStars(""); }
-    window.history.replaceState(null, "", `/tours/${encodeURIComponent(config.id)}?${selectionQuery(next)}#choose-tour`);
+    window.history.replaceState(null, "", `${pathname}?${selectionQuery(next)}#choose-tour`);
   }
 
   useEffect(() => {

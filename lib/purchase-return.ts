@@ -1,3 +1,5 @@
+import { isReadableRecordPath } from "./readable-record-path";
+
 const travelPaths = /^\/(?:home|contact|hotels(?:\/[a-zA-Z0-9-]{1,80})?|tours(?:\/[a-zA-Z0-9_-]{1,100})?|flights(?:\/[a-zA-Z0-9-]{1,80}\/passengers)?|trains(?:\/passengers)?|buses|visas|services|destinations|installments|dashboard\/requests|checkout\/[a-f0-9]{32}(?:\/travelers)?)$/;
 const searchKeys = new Set([
   "scope", "query", "origin", "destination", "date", "departure", "return_date", "trip", "trip_type",
@@ -15,7 +17,8 @@ export function safePurchaseReturn(value: unknown): string | null {
   if (typeof value !== "string" || value.length > 4000 || !value.startsWith("/") || value.startsWith("//") || /[\u0000-\u0020\\]/.test(value)) return null;
   try {
     const url = new URL(value, "https://local.invalid");
-    if (url.origin !== "https://local.invalid" || !travelPaths.test(url.pathname) || url.pathname !== value.split(/[?#]/)[0]) return null;
+    const allowed = travelPaths.test(url.pathname) || isReadableRecordPath(url.pathname, "hotels") || isReadableRecordPath(url.pathname, "tours");
+    if (url.origin !== "https://local.invalid" || !allowed || url.pathname !== value.split(/[?#]/)[0]) return null;
     const query = new URLSearchParams();
     for (const [key, val] of url.searchParams) if (searchKeys.has(key) && val.length <= 240) query.append(key, val);
     const hash = /^#[a-zA-Z][a-zA-Z0-9_-]{0,79}$/.test(url.hash) ? url.hash : "";
