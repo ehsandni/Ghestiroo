@@ -34,6 +34,7 @@ export const privateRoutePatterns = [
   "/checkout/:path*", "/login", "/register", "/forgot-password", "/reset-password",
   "/concept/:path*", "/search-box-preview/:path*", "/privacy",
   "/flights/:id/passengers/:path*", "/trains/passengers/:path*",
+  "/tours/application/:path*",
 ];
 
 const transientKeys = new Set([

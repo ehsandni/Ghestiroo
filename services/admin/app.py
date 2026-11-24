@@ -42,6 +42,7 @@ from .transport_companies import company_page, company_choices, register_compani
 from .avina_catalog import router as avina_catalog_router
 from .avina_profiles import router as avina_profiles_router
 from .avina_orders import router as avina_orders_router
+from .avina_tour_applications import router as avina_tour_applications_router
 
 HERE=Path(__file__).parent
 templates=Jinja2Templates(directory=HERE/"templates")
@@ -86,6 +87,7 @@ app=FastAPI(title="Ghestiroo administration",version="1.0.0",lifespan=lifespan,d
 app.include_router(avina_catalog_router)
 app.include_router(avina_profiles_router)
 app.include_router(avina_orders_router)
+app.include_router(avina_tour_applications_router)
 from .home_search import register_home_search
 register_home_search(app)
 app.mount("/admin/static",StaticFiles(directory=HERE/"static"),name="static")
