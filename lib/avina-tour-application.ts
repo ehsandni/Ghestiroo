@@ -14,13 +14,14 @@ export type TourOffer = {
   departureAt: string; returnAt: string | null; international: boolean; capacity: number; rooms: TourRoom[];
 };
 export type TourQuote = Omit<TourOffer, "capacity"> & { roomCount: number; passengerCount: number; totals: TourAmount[] };
-export type TourApplication = { id: string; status: "awaiting_avina" | "expired"; paymentAvailable: false; createdAt: string; quote: TourQuote };
+export type TourApplication = { id: string; status: "awaiting_avina" | "expired"; contractNumber?: string | null; paymentAvailable: false; createdAt: string; quote: TourQuote };
 
 export function tourAmount({ amount, currency }: TourAmount) {
   return avinaMoney(amount, currency);
 }
 
-export function tourApplicationStatus(status: TourApplication["status"]) {
-  return status === "expired" ? "زمان حرکت نوبت گذشته است" : "در انتظار فعال‌سازی ثبت تور در آوینا";
+export function tourApplicationStatus({ status, contractNumber }: TourApplication) {
+  if (status === "expired") return "زمان حرکت نوبت گذشته است";
+  return contractNumber ? "پیش‌نویس قرارداد ثبت شد" : "در انتظار ثبت قرارداد";
 }
-export const tourApplicationPayment = "پرداخت آنلاین پس از فعال‌شدن ثبت تور آوینا و اتصال درگاه در همین صفحه در دسترس خواهد بود.";
+export const tourApplicationPayment = "پرداخت آنلاین پس از اتصال درگاه در همین صفحه در دسترس خواهد بود.";

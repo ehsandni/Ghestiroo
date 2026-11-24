@@ -1,4 +1,4 @@
-"""Owner-bound local pre-invoices for fixed Avina tours, with live read-only validation."""
+"""Owner-bound checkout and Avina contracts for published dated tours."""
 
 import hashlib
 import hmac
@@ -18,7 +18,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from .avina_catalog import decimal_text
 from .avina_expiry import TEHRAN, timestamp
-from .avina_orders import Avina, Buyer, KEY, check_passengers, fingerprint, parse, seal_order
+from .avina_orders import Avina, Buyer, KEY, check_passengers, fingerprint, open_order, parse, person_payload, seal_order
 from .db import Base, SessionLocal
 from .flight_intake import calendar, validate_flight_passengers
 from .security import bridge_customer
@@ -85,13 +85,17 @@ def unavailable():
 
 
 def room_choice(room, starts, ends):
-    if room.get('stays') or room.get('checkIn') != starts or room.get('checkOut') != ends:
-        return None
     try:
         required = ('publicationId', 'hotelId', 'hotelName', 'roomTypeName', 'roomCode')
         if not all(isinstance(room[key], str) and 0 < len(room[key]) <= 2000 for key in required):
             return None
-        version, type_id, adults, bands, board = json.loads(room['roomCode'])
+        code = json.loads(room['roomCode'])
+        stays = room.get('stays') or [room]
+        if room['checkIn'] != starts or stays[-1]['checkOut'] != ends:
+            return None
+        if isinstance(code, dict) and code.get('combined') == 1:
+            code = json.loads(code['identity'])
+        version, type_id, adults, bands, board = code
         if (version != 2 or not isinstance(type_id, str) or not type_id or type(adults) is not int
                 or not 1 <= adults <= 20 or not isinstance(board, str) or not isinstance(bands, list)
                 or adults + len(bands) > MAX_TRAVELERS):
@@ -238,8 +242,44 @@ def quote_selection(selection, buyer_id):
 
 def public_application(row):
     state = 'expired' if timestamp(row.summary['departureAt']) <= datetime.now(timezone.utc) else 'awaiting_avina'
+    created = row.created_at if row.created_at.tzinfo else row.created_at.replace(tzinfo=timezone.utc)
     return {'id': row.id, 'status': state, 'paymentAvailable': False,
-            'createdAt': row.created_at.isoformat(), 'quote': row.summary}
+            'contractNumber': row.summary.get('contractNumber'),
+            'createdAt': created.isoformat(), 'quote': row.summary}
+
+
+def register_contract(erp, external, prepared):
+    buyer = prepared['buyer']
+    full_name = f"{buyer['firstName']} {buyer['lastName']}"
+    payer = erp.call('POST', f'buyers/{external}-buyer', {
+        **{key: buyer[key] for key in ('firstName', 'lastName', 'birthDate', 'nationalId')},
+        'kind': 'person', 'roles': ['customer'], 'displayName': full_name,
+    })
+    travelers = []
+    for source in prepared['passengers']:
+        identity = person_payload(source)
+        person = erp.call('POST', 'people', identity)
+        if not isinstance(person, dict) or not person.get('id'):
+            raise HTTPException(502, 'شناسهٔ مسافر در آوینا دریافت نشد.')
+        travelers.append({'customerId': person['id'], 'birthDate': source['birth_date'],
+                          'displayNameSnapshot': person.get('displayName') or identity['displayName']})
+    if not isinstance(payer, dict) or not payer.get('id'):
+        raise HTTPException(502, 'شناسهٔ خریدار در آوینا دریافت نشد.')
+    return erp.call('POST', f'dated-tour-orders/{external}', {
+        'publicationId': prepared['quote']['publicationId'],
+        'customerId': payer['id'],
+        'buyerContact': {**{key: buyer[key] for key in ('address', 'phone', 'postalCode')}, 'name': full_name},
+        'passengers': travelers,
+        'rooms': [
+            {'publicationId': room['pricePublicationId'], 'roomCode': room['roomCode'],
+             'passengerIndexes': room['passengerIndexes']}
+            for room in prepared['rooms']
+        ],
+        'expectedTotals': [
+            {'currencyCode': line['currency'], 'amount': line['amount']}
+            for line in prepared['quote']['totals']
+        ],
+    })
 
 
 @router.get('/catalog/{publication_id}')
@@ -276,24 +316,44 @@ def confirm(request: Request, selection: Confirmation = Depends(confirmation_bod
             raise HTTPException(409, 'این شناسه به درخواست دیگری تعلق دارد.')
         return public_application(row)
 
+    binding = f'ghestiroo-tour/{customer}/{selection.key}'
+    external = f"GH-TOUR-{hashlib.sha256(binding.encode()).hexdigest()[:40]}"
     with SessionLocal() as db:
-        previous = db.scalar(query)
-        if previous:
-            return receipt(previous)
-    current, prepared, token = quote_selection(selection, customer)
-    if not hmac.compare_digest(token, selection.quoteToken):
-        raise HTTPException(409, 'مشخصات یا نرخ تور تغییر کرده است. اطلاعات جدید را دوباره بررسی کنید.')
+        row = db.scalar(query)
+    if row is None:
+        current, prepared, token = quote_selection(selection, customer)
+        if not hmac.compare_digest(token, selection.quoteToken):
+            raise HTTPException(409, 'مشخصات یا نرخ تور تغییر کرده است. اطلاعات جدید را دوباره بررسی کنید.')
+        with Avina() as erp:
+            check_passengers(erp, prepared['passengers'], require_available=True)
+        if timestamp(current['departureAt']) <= datetime.now(timezone.utc):
+            raise unavailable()
+        seal = seal_order(prepared, binding)
+        with SessionLocal.begin() as db:
+            insert = sqlite_insert if db.get_bind().dialect.name == 'sqlite' else postgres_insert
+            statement = insert(TourApplication).values(id=uuid4().hex, buyer_id=customer, request_key=selection.key,
+                fingerprint=identity, created_at=datetime.now(timezone.utc), summary=current, prepared=seal)
+            db.execute(statement.on_conflict_do_nothing(index_elements=[TourApplication.buyer_id, TourApplication.request_key]))
+        with SessionLocal() as db:
+            row = db.scalar(query)
+    result = receipt(row)
+    if result['contractNumber']:
+        return result
     with Avina() as erp:
-        check_passengers(erp, prepared['passengers'], require_available=True)
-    if timestamp(current['departureAt']) <= datetime.now(timezone.utc):
-        raise unavailable()
-    seal = seal_order(prepared, f'ghestiroo-tour/{customer}/{selection.key}')
+        order = erp.call('GET', f'orders/{external}', missing_ok=True)
+        if order is None:
+            if (result['status'] == 'expired'
+                    or datetime.now(timezone.utc).timestamp() - timestamp(result['createdAt']).timestamp() > 15 * 60):
+                raise HTTPException(409, 'مهلت این پیش‌فاکتور تمام شده است.')
+            order = register_contract(erp, external, open_order(row.prepared, binding))
+    if (not isinstance(order, dict) or order.get('externalId') != external or not order.get('contractId')
+            or not isinstance(order.get('contractNumber'), (int, str))):
+        raise HTTPException(502, 'پاسخ قرارداد آوینا معتبر نبود.')
     with SessionLocal.begin() as db:
-        insert = sqlite_insert if db.get_bind().dialect.name == 'sqlite' else postgres_insert
-        statement = insert(TourApplication).values(id=uuid4().hex, buyer_id=customer, request_key=selection.key,
-            fingerprint=identity, created_at=datetime.now(timezone.utc), summary=current, prepared=seal)
-        db.execute(statement.on_conflict_do_nothing(index_elements=[TourApplication.buyer_id, TourApplication.request_key]))
-        return receipt(db.scalar(query))
+        row = db.scalar(query.with_for_update())
+        receipt(row)
+        row.summary = {**row.summary, 'contractNumber': str(order['contractNumber'])}
+        return receipt(row)
 
 
 @router.get('')
