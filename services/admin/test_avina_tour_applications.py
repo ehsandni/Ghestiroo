@@ -63,8 +63,10 @@ def customer_site(tmp_path, monkeypatch):
             if method == 'GET' and path.startswith('orders/GH-TOUR-'):
                 assert missing_ok
                 return None
-            if method == 'POST' and path.startswith('buyers/GH-TOUR-'):
+            if method == 'PUT' and path.startswith('buyer-profile/'):
+                assert path == f'buyer-profile/{buyers[0]}'
                 assert payload['roles'] == ['customer']
+                assert 'nationalId' not in payload
                 return {'id': 'payer'}
             if (method, path) == ('POST', 'people'):
                 assert payload['roles'] == ['passenger']

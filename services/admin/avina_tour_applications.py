@@ -20,7 +20,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from .avina_catalog import decimal_text
 from .avina_expiry import TEHRAN, timestamp
-from .avina_orders import Avina, Buyer, KEY, check_passengers, fingerprint, open_order, parse, person_payload, seal_order
+from .avina_orders import Avina, Buyer, KEY, buyer_profile, check_passengers, fingerprint, open_order, parse, person_payload, seal_order
 from .db import Base, SessionLocal
 from .flight_intake import calendar, validate_flight_passengers
 from .security import bridge_customer
@@ -255,13 +255,10 @@ def application_identity(customer, key):
     return binding, f"GH-TOUR-{hashlib.sha256(binding.encode()).hexdigest()[:40]}"
 
 
-def register_contract(erp, external, prepared):
+def register_contract(erp, external, account_id, prepared):
     buyer = prepared['buyer']
     full_name = f"{buyer['firstName']} {buyer['lastName']}"
-    payer = erp.call('POST', f'buyers/{external}-buyer', {
-        **{key: buyer[key] for key in ('firstName', 'lastName', 'birthDate', 'nationalId')},
-        'kind': 'person', 'roles': ['customer'], 'displayName': full_name,
-    })
+    payer = buyer_profile(erp, account_id, buyer)
     travelers = []
     for source in prepared['passengers']:
         identity = person_payload(source)
@@ -272,6 +269,8 @@ def register_contract(erp, external, prepared):
                           'displayNameSnapshot': person.get('displayName') or identity['displayName']})
     if not isinstance(payer, dict) or not payer.get('id'):
         raise HTTPException(502, 'شناسهٔ خریدار در آوینا دریافت نشد.')
+    if len({traveler['customerId'] for traveler in travelers}) != len(travelers):
+        raise HTTPException(422, 'مسافر تکراری مجاز نیست.')
     return erp.call('POST', f'dated-tour-orders/{external}', {
         'publicationId': prepared['quote']['publicationId'],
         'customerId': payer['id'],
@@ -351,7 +350,7 @@ def confirm(request: Request, selection: Confirmation = Depends(confirmation_bod
             if (result['status'] == 'expired'
                     or datetime.now(timezone.utc).timestamp() - timestamp(result['createdAt']).timestamp() > 15 * 60):
                 raise HTTPException(409, 'مهلت این پیش‌فاکتور تمام شده است.')
-            order = register_contract(erp, external, open_order(row.prepared, binding))
+            order = register_contract(erp, external, customer, open_order(row.prepared, binding))
     if (not isinstance(order, dict) or order.get('externalId') != external or not order.get('contractId')
             or not isinstance(order.get('contractNumber'), (int, str))):
         raise HTTPException(502, 'پاسخ قرارداد آوینا معتبر نبود.')
