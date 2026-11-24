@@ -90,6 +90,26 @@ def _put(key, content):
             _bytes -= len(removed)
 
 
+def json_content(value):
+    return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
+
+
+def json_response(content, if_none_match, token=None):
+    headers = {"Cache-Control": "no-store"}
+    if token is not None:
+        headers["ETag"] = f'"{token}"'
+        if if_none_match == headers["ETag"]:
+            return Response(status_code=304, headers=headers)
+    return Response(content, media_type="application/json", headers=headers)
+
+
+def live_json(value, if_none_match=None):
+    # Time can change a result without a database revision. Only return 304
+    # after calculating the current representation from the live clock.
+    content = json_content(value)
+    return json_response(content, if_none_match, hashlib.sha256(content).hexdigest())
+
+
 def public_json(identity, produce, if_none_match=None):
     identity = json.dumps(identity, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     with SessionLocal() as db:
@@ -110,19 +130,16 @@ def public_json(identity, produce, if_none_match=None):
                     actual_key = actual, identity
                     content = _get(actual_key)
                     if content is None:
-                        content = json.dumps(produce(db), ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
+                        content = json_content(produce(db))
                         # Do not retain a representation assembled across a
                         # concurrent edit. The next request will read it again.
                         if actual == revision(db):
                             _put(actual_key, content)
                         else:
                             response_stamp = None
-    headers = {"Cache-Control": "no-store"}
+    token = None
     if response_stamp is not None:
         # Exclude the process-local engine id so conditional reads work across
         # workers. Every 304 still follows a fresh database revision check.
         token = hashlib.sha256(json.dumps((response_stamp[1:], identity), sort_keys=True).encode()).hexdigest()
-        headers["ETag"] = f'"{token}"'
-        if if_none_match == headers["ETag"]:
-            return Response(status_code=304, headers=headers)
-    return Response(content, media_type="application/json", headers=headers)
+    return json_response(content, if_none_match, token)

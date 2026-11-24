@@ -19,7 +19,8 @@ from sqlalchemy.dialects.postgresql import insert as postgres_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Mapped, mapped_column
 
-from .avina_catalog import SITE, TEHRAN, Snapshot, decimal_text, timestamp
+from .avina_catalog import SITE, Snapshot, decimal_text
+from .avina_expiry import TEHRAN, departure_is_current, flight_is_current, timestamp
 from .db import Base, SessionLocal
 from .flight_intake import validate_flight_passengers
 from .security import bridge_customer
@@ -151,7 +152,7 @@ def load_selection(selection):
     seats = counts['adults'] + counts['children']
     if seats > 9 or counts['infants'] > counts['adults']:
         raise HTTPException(422, 'ترکیب مسافران معتبر نیست.')
-    if not flight or timestamp(flight['outbound']['departure']) <= current or seats > flight['capacity']:
+    if not flight or not flight_is_current(flight, current) or seats > flight['capacity']:
         raise HTTPException(409, 'این پرواز یا ظرفیت انتخابی دیگر در دسترس نیست.')
     departure = timestamp(flight['outbound']['departure']).astimezone(TEHRAN).date()
     arrival = timestamp((flight['inbound'] or flight['outbound'])['arrival']).astimezone(TEHRAN).date()
@@ -302,8 +303,12 @@ def sync_order(erp, key, customer, *, send=False):
     order = erp.call('GET', f'orders/{external}', missing_ok=True)
     rejected = False
     if order is None and send and prepared:
+        payload = open_order(prepared, external)
+        current = datetime.now(timezone.utc)
+        if not all(departure_is_current(leg.get('departureAt'), current) for leg in payload['ticketSelections']):
+            raise HTTPException(409, 'زمان حرکت این پرواز گذشته است. پرواز دیگری انتخاب کنید.')
         try:
-            order = erp.call('POST', f'orders/{external}', open_order(prepared, external))
+            order = erp.call('POST', f'orders/{external}', payload)
         except HTTPException as error:
             if error.status_code != 409:
                 raise

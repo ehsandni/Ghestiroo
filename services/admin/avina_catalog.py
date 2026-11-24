@@ -10,7 +10,6 @@ import time
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Any, Literal
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -20,11 +19,11 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from .db import Base, session
+from .avina_expiry import TEHRAN, flight_is_current, timestamp
 from .avina_tours import active_tours, match_hotel, photo_path, project_tours, published_hotels
 
 SITE = 'ghestiroo'
 MAX_BODY = 4 * 1024 * 1024
-TEHRAN = ZoneInfo('Asia/Tehran')
 LOGO_URL = re.compile(r'https://ghestiroo\.ir/api/v1/erp/airline-logos/([0-9a-f]{64})')
 HASH = re.compile(r'[0-9a-f]{64}')
 router = APIRouter(prefix='/internal/avina')
@@ -76,13 +75,6 @@ def logos_from(catalog: Catalog) -> dict[str, str]:
         if len(data) <= 256 * 1024 and data.startswith(b'\x89PNG\r\n\x1a\n') and hashlib.sha256(data).hexdigest() == digest:
             logos[digest] = encoded
     return logos
-
-
-def timestamp(value: str) -> datetime:
-    result = datetime.fromisoformat(value)
-    if result.utcoffset() is None:
-        raise ValueError('Timestamp must include an offset')
-    return result
 
 
 def airport(value: object) -> dict:
@@ -272,12 +264,11 @@ def flights(db: Session = Depends(session, scope='function')):
         return {'revision': None, 'receivedAt': None, 'data': []}
     now = datetime.now(timezone.utc)
     return {'revision': snapshot.revision, 'receivedAt': snapshot.received_at,
-        'data': [flight for flight in snapshot.flights if timestamp(flight['outbound']['departure']) > now]}
+        'data': [flight for flight in snapshot.flights if flight_is_current(flight, now)]}
 
 
 def current_tours(snapshot):
-    today = datetime.now(TEHRAN).date().isoformat()
-    return list(active_tours(snapshot.tours, today)) if snapshot else []
+    return list(active_tours(snapshot.tours, datetime.now(timezone.utc))) if snapshot else []
 
 
 def public_tour(tour, records):

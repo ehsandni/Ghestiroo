@@ -1893,6 +1893,44 @@ def test_configurable_tour_quotes_all_periods_and_component_prices(client, scope
     assert listing["price"] == listing["details"]["starting_plan"]["price"]
 
 
+def test_configurable_tour_publication_and_live_quote_expire_each_departure_variant(client, monkeypatch):
+    from datetime import datetime
+    from importlib import import_module
+    from . import tour_rules
+
+    identifier, _ = configurable_tour_fixture()
+    base = f"/api/public/tours/{identifier}"
+    app_module = import_module(".app", __package__)
+    clock = datetime.fromisoformat("2030-03-01T04:29:59+00:00")
+    monkeypatch.setattr(app_module, "now", lambda: clock)
+    monkeypatch.setattr(tour_rules, "now", lambda: clock)
+    initial = dict(departure="D1", transport="T1", hotel="H1")
+    quote = client.get(base + "/quote", params=initial)
+    configuration = client.get(base + "/configuration")
+    assert quote.status_code == 200 and configuration.status_code == 200
+    quote_etag = {"If-None-Match": quote.headers["etag"]}
+    configuration_etag = {"If-None-Match": configuration.headers["etag"]}
+    assert client.get(base + "/quote", params=initial, headers=quote_etag).status_code == 304
+    assert client.get(base + "/configuration", headers=configuration_etag).status_code == 304
+
+    clock = datetime.fromisoformat("2030-03-01T04:30:00+00:00")
+    assert client.get(base + "/quote", params=initial, headers=quote_etag).status_code == 409
+    assert client.get(base + "/configuration", headers=configuration_etag).status_code == 200
+    assert client.get(base + "/quote", params={**initial, "transport": "T2"}).status_code == 200
+    public_url = f"/internal/catalog/tours?record_id={identifier}"
+    item, = client.get(public_url).json()["items"]
+    assert [value["external_id"] for value in item["details"]["departures"]] == ["D1", "D2"]
+    assert [value["external_id"] for value in item["details"]["transport_options"]] == ["T2", "T3"]
+    assert [value["external_id"] for value in item["details"]["hotel_options"]] == ["H1", "H3"]
+
+    clock = datetime.fromisoformat("2030-04-01T20:30:00+00:00")
+    assert client.get(public_url).json()["items"] == []
+    assert client.get(base + "/configuration").json()["departures"] == []
+    with SessionLocal() as db:
+        record = db.get(Catalog, identifier)
+        assert record.status == "published" and len(record.details["departures"]) == 2
+
+
 @pytest.mark.parametrize("selection", [dict(departure="D1", transport="T3", hotel="H1"), dict(departure="D1", transport="T2", hotel="H2"),
     dict(departure="D1", transport="T1", hotel="H3"), dict(departure="D1", transport="T1", hotel="H1", travelers=4),
     dict(departure="D1", transport="T1", hotel="H1", months=5), dict(departure="D1", transport="T1", hotel="H1", travelers=0)])
