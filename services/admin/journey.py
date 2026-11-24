@@ -316,6 +316,14 @@ def register_journey(app, render, redirect):
             product=db.get(Catalog,product_id)
             if not product or product.kind!=product_kind or product.status!="published": raise HTTPException(410,"خدمت انتخاب‌شده دیگر قابل درخواست نیست.")
             if product_kind=="tickets" and product.details.get("transport")!=service: fail("نوع بلیط با خدمت انتخاب‌شده یکسان نیست.")
+            if product_kind == "tickets":
+                from .flight_rules import flight_is_publishable
+                if not flight_is_publishable(product):
+                    raise HTTPException(410, "بلیط انتخاب‌شده دیگر قابل درخواست نیست.")
+            if product_kind == "tours" and product.details.get("departures"):
+                from .tour_expiry import current_tour_details
+                if not current_tour_details(product.details, now())["departures"]:
+                    raise HTTPException(410, "زمان حرکت نوبت‌های این تور گذشته است.")
             body += f"\nخدمت انتخاب‌شده: {product.title} | شناسه: {product.id} | نسخه: {product.version}"
         item=TravelRequest(customer_id=customer.id,submission_key=key,kind=kind,title=title,service=service,destination=text(data,"destination",160),travel_date=travel.isoformat() if travel else "",travelers=travelers,budget=integer(data.get("budget","")),case_id=case_id)
         db.add(item); db.flush(); db.add(RequestMessage(request_id=item.id,author_kind="customer",author_name=customer.name,body=body))

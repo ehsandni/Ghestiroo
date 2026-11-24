@@ -4,6 +4,7 @@ import json
 import time
 from copy import deepcopy
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -103,6 +104,16 @@ def test_round_trip_requires_published_reverse_and_uses_tehran_days(tmp_path, mo
     assert len(offers) == 3 and len(pairs) == 1
     assert pairs[0]['productIds'] == ['outgoing-product', 'return-product']
     assert pairs[0]['capacity'] == 2
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls.fromisoformat('2099-11-20T20:45:00+00:00').astimezone(tz)
+
+    monkeypatch.setattr(avina_catalog, 'datetime', Clock)
+    current = client.get('/internal/avina/flights').json()
+    assert current['revision'] == 1
+    assert [item['productIds'] for item in current['data']] == [['return-product']]
+    assert send(client, 1, [outgoing, returning]).status_code == 200
     assert send(client, 2, [outgoing, {**returning, 'salesStopped': True}]).status_code == 200
     assert not any(offer['inbound'] for offer in client.get('/internal/avina/flights').json()['data'])
 
@@ -186,10 +197,74 @@ def test_floating_periods_keep_stays_and_rates_for_their_own_dates(tmp_path, mon
     assert dated['start'] == '2099-11-20' and dated['options'][0]['stays'][0]['room'] == 'standard'
     assert monthly['monthly']['months'] == [2, 3] and monthly['options'][0]['stays'][0]['room'] == 'sea view'
     assert monthly['options'][0]['rates'][0]['group'] == 'child_no_bed'
-def test_public_catalog_keeps_an_explicitly_approved_past_departure():
+
+
+def test_floating_tour_later_rate_survives_an_earlier_same_day_departure(tmp_path, monkeypatch):
+    client = setup_client(tmp_path, monkeypatch)
+    tour = dated_tour()
+    stay = {'hotelId': 'hotel-a', 'room': 'standard', 'service': 'BB', 'nights': 7}
+    price = {'startsOn': '2099-11-20', 'endsOn': '2099-11-27', 'nights': 7, 'stays': [stay],
+             'prices': {'double': [{'currency': 'EUR', 'amount': '120'}]}}
+
+    def schedule(hour):
+        return {'outbound': {'departureAt': f'2099-11-20T{hour}:00:00Z'},
+                'inbound': {'departureAt': '2099-11-27T09:00:00Z'}}
+
+    floating = {**tour, 'kind': 'floating-tour', 'id': 'publication-floating',
+                'floatingTour': {'package': {'id': 'floating-package', 'name': 'آنتالیا'}, 'dated': [
+                    {**price, 'flightSchedule': schedule('08')},
+                    {**price, 'stays': [{**stay, 'room': 'late departure'}], 'flightSchedule': schedule('10')},
+                ]}}
+    assert send(client, 1, [floating]).status_code == 200
+    earlier, later = client.get('/internal/avina/tours').json()['data'][0]['periods']
+    assert earlier['id'] != later['id']
+    assert '_schedule' not in later['options'][0]
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls.fromisoformat('2099-11-20T08:00:00+00:00').astimezone(tz)
+
+    monkeypatch.setattr(avina_catalog, 'datetime', Clock)
+    result = client.get('/internal/avina/tours?record_id=avina-floating-package').json()
+    assert result['revision'] == 1 and result['data'][0]['periods'] == [later]
+def test_public_catalog_expires_each_tour_variant_at_departure_even_when_previously_approved():
     from .avina_tours import active_tours
 
-    past = {"end": "2020-01-10", "pastDepartureApproved": True, "stopped": True}
-    future = {"end": "2090-01-10"}
-    tours = [{"periods": [past, {"end": "2020-01-09"}, future]}]
-    assert next(active_tours(tours, "2026-11-23"))["periods"] == [past, future]
+    same_day = {'start': '2026-11-24', 'end': '2026-11-27'}
+    expired = {**same_day, 'outbound': {'departureAt': '2026-11-24T11:30:00+03:30'},
+               'pastDepartureApproved': True}
+    future = {**same_day, 'outbound': {'departureAt': '2026-11-24T12:00:00+03:30'}}
+    invalid_return = {**future, 'returning': {'departureAt': '2026-11-24T11:15:00+03:30'}}
+    date_only = {**same_day, 'outbound': {'departureAt': '2026-11-24T11:00:00'}}
+    monthly = {'monthly': {'calendar': 'PERSIAN', 'months': [2, 3]}, 'start': None, 'end': None}
+    items = [{'periods': [expired, future, invalid_return, date_only, monthly]}, {'periods': [expired]}]
+    started = datetime.fromisoformat('2026-11-24T08:00:00+00:00')
+    last_second = datetime.fromisoformat('2026-11-24T20:29:59+00:00')
+    midnight = datetime.fromisoformat('2026-11-24T20:30:00+00:00')
+
+    assert list(active_tours(items, started)) == [{'periods': [future, date_only, monthly]}]
+    assert list(active_tours(items, last_second)) == [{'periods': [date_only, monthly]}]
+    assert list(active_tours(items, midnight)) == [{'periods': [monthly]}]
+    assert items[0]['periods'][0]['pastDepartureApproved'] is True
+
+
+def test_dated_tour_disappears_from_list_detail_and_related_public_views(tmp_path, monkeypatch):
+    client = setup_client(tmp_path, monkeypatch)
+    tour = dated_tour()
+    assert send(client, 1, [tour]).status_code == 200
+    hotel = client.get('/internal/avina/hotels/avina-hotel-a').json()['profile']
+    image = hotel['images'][0].replace('/api/v1/erp', '/internal/avina')
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls.fromisoformat('2099-11-20T20:30:00+00:00').astimezone(tz)
+
+    monkeypatch.setattr(avina_catalog, 'datetime', Clock)
+    assert client.get('/internal/avina/tours').json()['data'] == []
+    detail = client.get('/internal/avina/tours?record_id=avina-package-a').json()
+    assert detail['revision'] == 1 and detail['data'] == []
+    assert client.get('/internal/avina/hotels/avina-hotel-a').status_code == 404
+    assert client.get(image).status_code == 404
+    assert send(client, 1, [tour]).status_code == 200

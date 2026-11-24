@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException
@@ -103,6 +103,13 @@ def test_quote_confirmation_and_status_first_recovery(tmp_path, monkeypatch):
     upstream.lose_response = True
     assert client.post(f'{base}/confirm', json=request, headers=headers).status_code == 503
     assert len(upstream.orders) == 1
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls.fromisoformat('2099-11-20T20:45:00+00:00').astimezone(tz)
+
+    monkeypatch.setattr(avina_orders, 'datetime', Clock)
+    assert client.post(f'{base}/review', json=selection, headers=headers).status_code == 409
     with factory() as db:
         sealed = db.get(avina_orders.Draft, key).prepared
         assert isinstance(sealed, bytes) and b'Synthetic' not in sealed
@@ -122,3 +129,21 @@ def test_review_rejects_passenger_identity_before_quote(tmp_path, monkeypatch):
     response = client.post('/internal/avina/orders/review', json=selection, headers=headers)
     assert response.status_code == 422
     assert upstream.calls == [('POST', 'people/check')]
+
+
+def test_pending_draft_cannot_start_an_expired_sale_but_remains_in_history(tmp_path, monkeypatch):
+    client, upstream, headers, _, _, factory = setup(tmp_path, monkeypatch)
+    buyer, key = headers['x-customer-id'], str(uuid4())
+    external = avina_orders.external_id(buyer, key)
+    payload = {'ticketSelections': [{'departureAt': '2020-11-20T20:45:00+00:00'}]}
+    prepared = avina_orders.seal_order(payload, external)
+    with factory.begin() as db:
+        db.add(avina_orders.Draft(id=key, buyer_id=buyer, fingerprint='expired-fixture', route='Synthetic route',
+                                  created_at=datetime.fromisoformat('2020-11-19T08:00:00+00:00'), prepared=prepared))
+
+    base = '/internal/avina/orders'
+    assert client.post(f'{base}/{key}/resume', headers=headers).status_code == 409
+    assert upstream.calls == [('GET', f'orders/{external}')]
+    assert client.get(base, headers=headers).json()[0]['id'] == key
+    with factory() as db:
+        assert db.get(avina_orders.Draft, key).prepared == prepared

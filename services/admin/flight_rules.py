@@ -55,9 +55,10 @@ def validate_flight(details, values):
 
 def flight_is_publishable(record, at=None):
     """Hide legacy/incomplete, closed and expired offers; never invent payment terms."""
-    from .ticket_lifecycle import ticket_has_departed
+    from .ticket_lifecycle import departure_cutoff, local_departure_cutoff
     clock = at or datetime.now(timezone.utc)
-    if ticket_has_departed(record, clock):
+    cutoff = departure_cutoff(record)
+    if cutoff is not None and cutoff <= clock:
         return False
     details = record.details
     if details.get("transport") != "flight":
@@ -77,13 +78,17 @@ def flight_is_publishable(record, at=None):
         return False
     if details.get("availability") in {"closed", "sold_out"}:
         return False
+    if details.get("trip_type") == "round-trip" and details.get("return_date"):
+        returning = local_departure_cutoff(details["return_date"], details.get("return_time"))
+        if returning is not None and returning <= clock:
+            return False
     for key in ("departure", "booking_deadline", "price_valid_until"):
         value = details.get(key)
         if key == "departure" and not value:
             return False
         if value:
             try:
-                if date.fromisoformat(value).isoformat() < today:
+                if date.fromisoformat(value).isoformat() < today and (key != "departure" or cutoff is None):
                     return False
             except (ValueError, TypeError):
                 return False

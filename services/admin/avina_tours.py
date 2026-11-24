@@ -10,6 +10,7 @@ from urllib.parse import urljoin, urlsplit
 
 from sqlalchemy import select
 
+from .avina_expiry import departure_is_current
 from .models import Catalog
 
 
@@ -159,19 +160,23 @@ def floating_periods(row, product):
             raise ValueError('Invalid length of stay')
         schedule = price.get('flightSchedule') or {}
         route = row.get('floatingRoute') or {}
+        legs = {'outbound': flight(schedule.get('outbound') or route), 'returning': flight(schedule.get('inbound'))}
         period = result.setdefault(key(row['id'], start, end, nights), {
             'start': start, 'end': end, 'nights': nights, 'capacity': None,
             'monthly': {'calendar': months['calendar'], 'months': months['months']} if months else None,
-            'outbound': flight(schedule.get('outbound') or route), 'returning': flight(schedule.get('inbound')),
+            **legs,
             'options': [],
         })
         stays = [{'hotelId': identifier(stay['hotelId']), 'room': string(stay.get('room')),
                   'board': string(stay.get('service')), 'nights': stay.get('nights')} for stay in price['stays']]
         option_id = key(row['id'], start, end, stays)
-        period['options'].append({'id': option_id, 'stays': stays, 'rates': [
+        option = {'id': option_id, 'stays': stays, 'rates': [
             {'id': key(option_id, group), 'group': GROUPS[group], 'total': money_parts(parts)}
             for group, parts in price['prices'].items() if group in GROUPS and parts
-        ]})
+        ]}
+        if not months and any(period[name] != leg for name, leg in legs.items()):
+            option['_schedule'] = legs
+        period['options'].append(option)
     return list(result.values())
 
 
@@ -279,14 +284,41 @@ def match_hotel(hotel, records, allow_profile):
     return None, 'profile_incomplete' if allow_profile else 'profile_permission_required'
 
 
-def active_tours(tours, today):
+def current_period(period, at):
+    if period.get('monthly'):
+        # A recurring calendar month is reusable with a future arrival date.
+        return True
+    outbound = period.get('outbound') or {}
+    returning = period.get('returning') or {}
+    return departure_is_current(outbound.get('departureAt'), at, period['start']) and (
+        not returning or departure_is_current(returning.get('departureAt'), at, period['end'])
+    )
+
+
+def scheduled_variants(period):
+    options = period.get('options') or []
+    if not any('_schedule' in option for option in options):
+        yield period
+        return
+    variants = {}
+    for option in options:
+        schedule = option.get('_schedule')
+        identity = key(period['id'], schedule) if schedule else period['id']
+        variant = variants.setdefault(identity, {**period, **(schedule or {}), 'id': identity, 'options': []})
+        variant['options'].append({name: value for name, value in option.items() if name != '_schedule'})
+    yield from variants.values()
+
+
+def active_tours(tours, at):
     for tour in tours:
-        periods = [
-            period for period in tour['periods']
-            if period.get('monthly') or period.get('pastDepartureApproved') or period['end'] >= today
-        ]
+        periods = [variant for period in tour['periods'] for variant in scheduled_variants(period)
+                   if current_period(variant, at)]
         if periods:
-            yield {**tour, 'periods': periods}
+            result = {**tour, 'periods': periods}
+            if tour.get('kind') == 'floating-tour':
+                hotel_ids = {stay['hotelId'] for period in periods for option in period['options'] for stay in option['stays']}
+                result['hotels'] = [hotel for hotel in tour['hotels'] if hotel['id'] in hotel_ids]
+            yield result
 
 
 def photo_path(url):

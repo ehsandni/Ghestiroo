@@ -12,6 +12,17 @@ TICKET_KINDS = ("tickets", "trains", "bus-services")
 TEHRAN = ZoneInfo("Asia/Tehran")
 
 
+def local_departure_cutoff(day, clock=None, zone=TEHRAN):
+    try:
+        civil_day = date.fromisoformat(day)
+        if clock:
+            departure_time = time.fromisoformat(clock)
+            return datetime.combine(civil_day, departure_time, zone) if departure_time.tzinfo is None else None
+        return datetime.combine(civil_day + timedelta(days=1), time.min, zone)
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
 def departure_cutoff(record):
     """Use the origin's local departure time, or end of day for date-only offers."""
     if record.kind not in TICKET_KINDS:
@@ -21,14 +32,8 @@ def departure_cutoff(record):
         if record.kind == "bus-services":
             departure = datetime.fromisoformat(details["departure"])
             return departure if departure.utcoffset() is not None else None
-        day = date.fromisoformat(details["departure"])
         zone = ZoneInfo(details.get("origin_timezone") or "Asia/Tehran") if record.kind == "tickets" else TEHRAN
-        if details.get("time"):
-            clock = time.fromisoformat(details["time"])
-            if clock.tzinfo is not None:
-                return None
-            return datetime.combine(day, clock, zone)
-        return datetime.combine(day + timedelta(days=1), time.min, zone)
+        return local_departure_cutoff(details.get("departure"), details.get("time"), zone)
     except (KeyError, TypeError, ValueError, OverflowError, ZoneInfoNotFoundError):
         # Incomplete drafts and corrupt legacy dates must never be guessed/deleted.
         return None
