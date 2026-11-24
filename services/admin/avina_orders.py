@@ -219,13 +219,15 @@ def person_payload(person):
     }
 
 
-def check_passengers(erp, passengers):
+def check_passengers(erp, passengers, *, require_available=False):
     result = erp.call(
         'POST', 'people/check',
         {'passengers': [person_payload(person) for person in passengers]},
         missing_ok=True,
     )
-    if result is None:  # Support an older Avina instance during rollout.
+    if result is None:  # Support older flight integrations during rollout.
+        if require_available:
+            raise HTTPException(503, 'بررسی هویت مسافران در آوینا در دسترس نیست.')
         return
     if not isinstance(result, list) or len(result) != len(passengers) or any(
         not isinstance(item, dict) or type(item.get('index')) is not int
