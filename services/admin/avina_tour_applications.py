@@ -7,7 +7,9 @@ import os
 import re
 from datetime import datetime, timezone
 from decimal import Decimal
-from uuid import uuid4
+from uuid import UUID, uuid4
+
+import httpx
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
@@ -248,6 +250,11 @@ def public_application(row):
             'createdAt': created.isoformat(), 'quote': row.summary}
 
 
+def application_identity(customer, key):
+    binding = f'ghestiroo-tour/{customer}/{key}'
+    return binding, f"GH-TOUR-{hashlib.sha256(binding.encode()).hexdigest()[:40]}"
+
+
 def register_contract(erp, external, prepared):
     buyer = prepared['buyer']
     full_name = f"{buyer['firstName']} {buyer['lastName']}"
@@ -316,8 +323,7 @@ def confirm(request: Request, selection: Confirmation = Depends(confirmation_bod
             raise HTTPException(409, 'این شناسه به درخواست دیگری تعلق دارد.')
         return public_application(row)
 
-    binding = f'ghestiroo-tour/{customer}/{selection.key}'
-    external = f"GH-TOUR-{hashlib.sha256(binding.encode()).hexdigest()[:40]}"
+    binding, external = application_identity(customer, selection.key)
     with SessionLocal() as db:
         row = db.scalar(query)
     if row is None:
@@ -375,3 +381,44 @@ def status(application_id: str, request: Request):
         if not row:
             raise HTTPException(404, 'درخواست تور پیدا نشد.')
         return public_application(row)
+
+
+def insurance_external(application_id: str, request: Request):
+    customer = bridge_customer(request)
+    if not re.fullmatch(r'[a-f0-9]{32}', application_id):
+        raise HTTPException(404)
+    with SessionLocal() as db:
+        row = db.scalar(select(TourApplication).where(
+            TourApplication.id == application_id, TourApplication.buyer_id == customer,
+        ))
+        if not row or not row.summary.get('contractNumber'):
+            raise HTTPException(404)
+        _, external = application_identity(customer, row.request_key)
+        return external
+
+
+@router.get('/{application_id}/insurance')
+def insurance_status(application_id: str, request: Request):
+    external = insurance_external(application_id, request)
+    with Avina() as erp:
+        return erp.call('GET', f'orders/{external}/tour-insurance', missing_ok=True)
+
+
+@router.get('/{application_id}/insurance/{policy_id}')
+def insurance_pdf(application_id: str, policy_id: UUID, request: Request):
+    external = insurance_external(application_id, request)
+    with Avina() as erp:
+        try:
+            result = erp.http.get(f'sales/site-commerce/v1/ghestiroo/orders/{external}/tour-insurance/{policy_id}')
+        except httpx.HTTPError as error:
+            raise HTTPException(503) from error
+        if result.status_code in (403, 404):
+            raise HTTPException(404)
+        if (not result.is_success or result.headers.get('Content-Type', '').split(';')[0] != 'application/pdf'
+                or not result.content.startswith(b'%PDF-') or len(result.content) > 20 * 1024 * 1024):
+            raise HTTPException(502)
+        return Response(result.content, media_type='application/pdf', headers={
+            'Cache-Control': 'private, no-store',
+            'Content-Disposition': 'attachment; filename="tour-insurance.pdf"',
+            'X-Content-Type-Options': 'nosniff',
+        })

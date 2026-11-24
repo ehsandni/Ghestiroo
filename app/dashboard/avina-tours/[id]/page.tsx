@@ -18,6 +18,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (response?.status === 404) notFound();
   if (!response?.ok) return <section className={styles.page}><p role="alert">دریافت درخواست کامل نشد.</p><Link href="/dashboard/avina-tours">همهٔ درخواست‌ها</Link></section>;
   const item = await response.json() as TourApplication;
+  const insuranceResponse = item.contractNumber
+    ? await tourApplicationRequest(user.id, `/${id}/insurance`).catch(() => null)
+    : null;
+  const insurance = insuranceResponse?.ok ? await insuranceResponse.json() as {
+    sandbox?: boolean; policies?: { id: string; passengerName: string; ready: boolean }[];
+  } | null : null;
   return <div className={styles.page}>
     <Link className={styles.back} href="/dashboard/avina-tours">همهٔ درخواست‌های تور</Link>
     <header className={styles.heading}><p>پیش‌فاکتور تور</p><h1>{item.quote.title}</h1>
@@ -29,6 +35,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <p>{item.quote.passengerCount.toLocaleString("fa-IR")} مسافر · {item.quote.roomCount.toLocaleString("fa-IR")} اتاق</p>
       <ul>{item.quote.rooms.map((room, index) => <li key={`${room.id}-${index}`}>{room.hotel} · {room.room}</li>)}</ul>
       <p><strong>مبلغ برآوردشده</strong> {item.quote.totals.map(tourAmount).join(" + ")}</p>
+      {insurance?.sandbox && insurance.policies?.length ? <section>
+        <h3>بیمهٔ آزمایشی تور</h3>
+        <ul>{insurance.policies.map(policy => <li key={policy.id}>{policy.passengerName} · {policy.ready
+          ? <a href={`/api/avina-tour-insurance/${id}/${encodeURIComponent(policy.id)}`}>دریافت بیمه‌نامه</a>
+          : "در حال صدور"}</li>)}</ul>
+      </section> : null}
       {item.status !== "expired" && <>
         <h3>در انتظار اتصال درگاه پرداخت</h3><p>{tourApplicationPayment}</p>
         <button className={styles.primary} type="button" disabled>درگاه پرداخت</button>
