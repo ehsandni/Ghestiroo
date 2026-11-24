@@ -5,6 +5,7 @@ import { cache } from "react";
 import { PurchaseButton } from "@/app/account/purchase-button";
 import { readPublicCatalog } from "@/lib/public-catalog";
 import { detailMetadata } from "@/lib/seo";
+import { recordId, recordPath } from "@/lib/readable-record-path";
 import { visaTypeNames } from "@/lib/visa-search";
 import directory from "@/components/travel-directory.module.css";
 import styles from "./visa-profile.module.css";
@@ -12,8 +13,9 @@ import styles from "./visa-profile.module.css";
 type Props = { params: Promise<{ id: string }> };
 const catalogId = /^[a-f0-9]{32}$/;
 const currencyNames: Record<string, string> = { IRT: "تومان", USD: "دلار آمریکا", EUR: "یورو", TRY: "لیر ترکیه" };
-const loadVisa = cache(async (id: string) => {
-  if (!catalogId.test(id)) return undefined;
+const loadVisa = cache(async (segment: string) => {
+  const id = recordId(segment);
+  if (!id || !catalogId.test(id)) return undefined;
   const catalog = await readPublicCatalog("visas", "", "", "", id);
   return catalog.items[0];
 });
@@ -21,7 +23,7 @@ const loadVisa = cache(async (id: string) => {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const visa = await loadVisa(id);
-  return detailMetadata(`/visas/${encodeURIComponent(id)}`, visa?.title || "اطلاعات ویزا",
+  return detailMetadata(recordPath("visas", visa?.id || recordId(id) || "", visa?.title || "", visa?.details.english_name), visa?.title || "اطلاعات ویزا",
     typeof visa?.details.body === "string" ? visa.details.body.slice(0, 160) : "مشخصات، شرایط و مدارک لازم ویزا", Boolean(visa));
 }
 

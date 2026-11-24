@@ -1,9 +1,9 @@
 /** Shared, serializable discovery model. Counts always come from published inventory. */
 export type TravelScope = "domestic" | "international";
 export type TravelService = "flights" | "tours" | "hotels" | "trains" | "buses";
-export type DestinationEntry = { id: string; name: string; province: string; country: string; image: string; imageAlt?: string; summary?: string; body?: string; featured?: boolean };
+export type DestinationEntry = { id: string; name: string; englishName?: string; province: string; country: string; image: string; imageAlt?: string; summary?: string; body?: string; featured?: boolean };
 export type RegionDefinition = { id: string; name: string; scope: TravelScope; cities: string[]; image: string; summary: string; body: string; imageAlt?: string; flagImage?: string };
-export type TravelDirectory = { cities: DestinationEntry[]; countries: { id: string; name: string; code: string; image: string; imageAlt?: string; flagImage?: string }[]; regions: RegionDefinition[]; authoritative?: boolean };
+export type TravelDirectory = { cities: DestinationEntry[]; countries: { id: string; name: string; englishName?: string; code: string; image: string; imageAlt?: string; flagImage?: string; summary?: string; body?: string }[]; regions: RegionDefinition[]; authoritative?: boolean };
 export const emptyTravelDirectory: TravelDirectory = { cities: [], countries: [], regions: [] };
 export type DiscoveryOffer = { id: string; title: string; city: string; cityId?: string; scope: TravelScope; province?: string; country?: string; image?: string; cardImage?: string; featured?: boolean; href: string; description?: string };
 export type TravelRegion = RegionDefinition & { kind: "province" | "country" | "city"; offerIds: string[]; cities: string[] };

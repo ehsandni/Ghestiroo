@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DepositAmount } from "@/components/deposit-amount";
 import { usePaymentChoice } from "@/components/payment-choice";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { PurchaseButton } from "@/app/account/purchase-button";
 import { createSubmissionKey } from "@/lib/submission-key";
 import { checkoutPath } from "@/lib/checkout-path";
@@ -15,6 +15,7 @@ import datedStyles from "./dated-tour.module.css";
 const initialParty:Party={double:1,single:0,extra:0,child_bed:0,child_no_bed:0,infant:0};
 export function DatedTourBuilder({configuration:c,initial}:{configuration:DatedConfiguration;initial:Query}) {
   const router=useRouter();
+  const pathname=usePathname();
   const firstDeparture=c.departures.find(d=>d.id===initial.departure&&canChooseDate(c,d.id))?.id||c.departures.find(d=>canChooseDate(c,d.id))?.id||"";
   const [departure,setDeparture]=useState(firstDeparture);
   const [hotel,setHotel]=useState(c.hotels.find(h=>h.id===initial.hotel && h.departure_id===firstDeparture)?.id||"");
@@ -34,7 +35,7 @@ export function DatedTourBuilder({configuration:c,initial}:{configuration:DatedC
   useEffect(()=>{
     setAccepted("");submission.current="";setError("");setLoading(false);
     if(!departure)return;
-    window.history.replaceState(null,"",`/tours/${c.id}?${query}#choose-tour`);
+    window.history.replaceState(null,"",`${pathname}?${query}#choose-tour`);
     if(!hotel)return;
     const controller=new AbortController();setLoading(true);
     const timer=window.setTimeout(()=>{fetch(`/api/tours/${c.id}/quote?${query}`,{signal:controller.signal,cache:"no-store"}).then(async r=>{
@@ -44,7 +45,7 @@ export function DatedTourBuilder({configuration:c,initial}:{configuration:DatedC
       if(!controller.signal.aborted)setQuote({key:query,value:parsed.data});
     }).catch(e=>{if(!controller.signal.aborted){setQuote(null);setError(e.message);}}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});},150);
     return()=>{window.clearTimeout(timer);controller.abort();};
-  },[query,c.id,c.version,hotel,departure,months,percent,party,retry]);
+  },[query,c.id,c.version,hotel,departure,months,percent,party,retry,pathname]);
   async function submit(){
     if(!current||accepted!==current.fingerprint||sending)return;
     setSending(true);setError("");
@@ -69,7 +70,7 @@ export function DatedTourBuilder({configuration:c,initial}:{configuration:DatedC
       {current&&<><div className={datedStyles.finalPrice} data-tour-final-price aria-live="polite"><span>{current.settlement?(cash?"مبلغ نهایی خرید نقدی":"مبلغ نهایی خرید اقساطی"):"جمع قیمت سفر"}</span><strong><bdi>{current.settlement?money(cash?current.settlement.cash:current.settlement.total,"IRT"):mixedMoney(current.components)}</bdi></strong><small>برای {travelers.toLocaleString("fa-IR")} مسافر{current.settlement&&!cash?` · ${months.toLocaleString("fa-IR")} قسط`:""}</small></div>{current.settlement&&<p className={datedStyles.sourceTotal}>قیمت پایه سفر: <bdi>{mixedMoney(current.components)}</bdi></p>}{current.lines.map(l=><p key={l.group}>{l.count.toLocaleString("fa-IR")} × {l.label}<br/><bdi>{mixedMoney(l.total)}</bdi></p>)}
         {current.settlement?<dl><div><dt>معادل پایه قابل پرداخت</dt><dd>{money(current.settlement.cash,"IRT")}</dd></div>{cash?<><div><dt>سود خرید نقدی</dt><dd>صفر</dd></div><div><dt>پرداخت کامل</dt><dd>{money(current.settlement.cash,"IRT")}</dd></div></>:<><div><dt>پیش‌پرداخت</dt><dd>{money(current.settlement.down_payment,"IRT")}</dd></div><div><dt>هر یک از {months.toLocaleString("fa-IR")} قسط</dt><dd>{money(current.settlement.monthly_installment,"IRT")}</dd></div><div><dt>جمع کل اقساطی</dt><dd>{money(current.settlement.total,"IRT")}</dd></div></>}</dl>:<p className={datedStyles.pendingPrice}>شرایط پرداخت نیازمند بررسی کارشناس است.</p>}
         <label className={styles.accept}><input type="checkbox" checked={accepted===current.fingerprint} onChange={e=>setAccepted(e.target.checked?current.fingerprint:"")}/>قیمت و ترکیب مسافران را بررسی کردم.</label></>}
-      <PurchaseButton className={styles.primary} disabled={!current||accepted!==current.fingerprint||(!cash&&!amountValid)||sending||loading} returnTo={`/tours/${c.id}?${query}#choose-tour`} onEligible={submit}>{sending?"ثبت درخواست…":"بررسی ظرفیت و ادامه خرید"}</PurchaseButton>
+      <PurchaseButton className={styles.primary} disabled={!current||accepted!==current.fingerprint||(!cash&&!amountValid)||sending||loading} returnTo={`${pathname}?${query}#choose-tour`} onEligible={submit}>{sending?"ثبت درخواست…":"بررسی ظرفیت و ادامه خرید"}</PurchaseButton>
     </div></aside>
   </div>;
 }

@@ -15,14 +15,20 @@ describe("published sitemap", () => {
     expect(entries.every(item => !item.lastModified)).toBe(true);
     expect(mocks.catalog).not.toHaveBeenCalled();
   });
-  it("lists real tour and hotel details without sample tours or invalid hotel paths", async () => {
+  it("lists readable canonical pages without sample tours or invalid hotel paths", async () => {
     vi.stubEnv("ADMIN_API_ORIGIN", "http://catalog.test");
-    mocks.tours.mockResolvedValue({ unavailable: false, preview: false, items: [{ id: "tour-real" }, { id: "sample", sample: true }] });
-    mocks.catalog.mockResolvedValue({ items: [{ id: "hotel-real", details: { scope: "international" } }, { id: "../private", details: { scope: "domestic" } }] });
+    mocks.tours.mockResolvedValue({ unavailable: false, preview: false, items: [{ id: "tour-real", title: "Antalya Tour" }, { id: "sample", sample: true }] });
+    mocks.catalog.mockImplementation(async kind => ({ items: kind === "hotels" ? [
+      { id: "hotel-real", title: "نمونه", details: { scope: "international", latin_title: "Sample Hotel" } },
+      { id: "../private", details: { scope: "domestic" } },
+    ] : [{ id: `${kind}-real`, title: "Example", details: {} }] }));
     const urls = (await sitemap()).map(item => item.url);
-    expect(urls.some(url => url.endsWith("/tours/tour-real"))).toBe(true);
-    expect(urls.some(url => url.endsWith("/hotels/hotel-real"))).toBe(true);
-    expect(urls.some(url => /sample|private/.test(url))).toBe(false);
+    expect(urls.some(url => url.endsWith("/tours/antalya-tour--tour-real"))).toBe(true);
+    expect(urls.some(url => url.endsWith("/hotels/sample-hotel--hotel-real"))).toBe(true);
+    expect(urls.some(url => url.endsWith("/visas/example--visas-real"))).toBe(true);
+    expect(urls.some(url => url.endsWith("/destinations/countries/example--countries-real"))).toBe(true);
+    expect(urls.some(url => url.endsWith("/destinations/cities/example--destinations-real"))).toBe(true);
+    expect(urls.some(url => /tours\/sample|private/.test(url))).toBe(false);
   });
   it("fails visibly on a catalogue outage instead of returning a misleading complete sitemap", async () => {
     vi.stubEnv("ADMIN_API_ORIGIN", "http://catalog.test");

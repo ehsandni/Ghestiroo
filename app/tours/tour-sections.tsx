@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { recordPath } from "@/lib/readable-record-path";
 import { TourRating } from "./tour-rating";
 import { mixedMoney } from "@/lib/dated-tour";
 import { TomanEquivalent } from "@/components/toman-equivalent";
@@ -17,7 +18,7 @@ function Payment({ item, compact = false }: { item: TourItem; compact?: boolean 
   </div> : <div className={`${styles.payment} ${styles.inquiry} ${compact ? styles.compactPayment : ""}`}><strong>استعلام نرخ تور</strong>{!compact && <p>برای دریافت پیشنهاد سفر با کارشناس در ارتباط باشید.</p>}</div>;
 }
 export function TourCard({ item, travelers = 1 }: { item: TourItem; travelers?: number }) {
-  const detailUrl = `/tours/${encodeURIComponent(item.id)}?travelers=${travelers}${item.departures[0] ? `&date=${item.departures[0].date}` : ""}`;
+  const detailUrl = `${recordPath("tours", item.id, item.title, item.englishName)}?travelers=${travelers}${item.departures[0] ? `&date=${item.departures[0].date}` : ""}`;
   return <article className={styles.card}>
     <div className={styles.cardVisual}><TourPhoto src={item.image} alt={item.alt} /><span className={styles.location}>{item.destination || (item.scope === "domestic" ? "سفر داخلی" : "سفر خارجی")}{item.country && `، ${item.country}`}</span>{item.sample && <span className={styles.sampleBadge}>پیشنهاد نمونه</span>}</div>
     <div className={styles.cardBody}>

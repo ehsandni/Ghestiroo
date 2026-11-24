@@ -9,7 +9,7 @@
   ],
   "nodes": [
     {"id":"home","title":"خانه","kind":"home","group":"home","column":0,"row":2,"paths":["^/(?:home/?)?$"]},
-    {"id":"destinations","title":"مقصدها","kind":"destination","group":"explore","column":1,"row":0,"paths":["^/destinations/?$"]},
+    {"id":"destinations","title":"مقصدها","kind":"destination","group":"explore","column":1,"row":0,"paths":["^/destinations(?:/|$)"]},
     {"id":"services","title":"خدمات سفر","kind":"services","group":"explore","column":1,"row":1,"paths":["^/services/?$"]},
     {"id":"tours","title":"تورها","kind":"tour","group":"explore","column":2,"row":0,"paths":["^/tours(?:/|$)"]},
     {"id":"hotels","title":"هتل‌ها","kind":"hotel","group":"explore","column":2,"row":1,"paths":["^/hotels(?:/|$)"]},

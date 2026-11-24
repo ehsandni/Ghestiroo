@@ -23,10 +23,11 @@ export type AvinaPeriod = {
 };
 export type AvinaTour = {
   id: string; kind: "tour" | "floating-tour"; title: string; summary: string; description: string; image: string;
+  englishName?: string;
   documents: string; refund: string; services: string[]; hotels: AvinaHotel[]; periods: AvinaPeriod[];
   itinerary: { title?: string; location?: string; description?: string; stayDays?: number }[];
 };
-type AvinaHotelDisplay = DatedConfiguration["hotels"][number] & { profileId?: string; publishedRates?: Rate[] };
+type AvinaHotelDisplay = DatedConfiguration["hotels"][number] & { profileId?: string; profileEnglishName?: string; publishedRates?: Rate[] };
 export type AvinaTourOptions = {
   departures: DatedConfiguration["departures"];
   hotels: AvinaHotelDisplay[];
@@ -83,7 +84,7 @@ export function avinaOptions(source: AvinaTour, period: AvinaPeriod, start: stri
         hotel_id: hotel.id, title: hotel.title, location: hotel.city, stars: hotel.stars,
         room: stay.room || "", board: stay.board || hotel.board, image: hotel.images[0] || "",
         gallery: hotel.images.slice(1), summary: hotel.description, amenities: hotel.amenities, rules: hotel.rules,
-        profileId: hotel.profileId ?? undefined, destination_id: hotel.id, destination: hotel.city,
+        profileId: hotel.profileId ?? undefined, profileEnglishName: hotel.latinTitle, destination_id: hotel.id, destination: hotel.city,
         nights: stay.nights ?? (stay.start && stay.end ? Math.round((Date.parse(stay.end) - Date.parse(stay.start)) / 86_400_000) : period.nights),
       }];
     });
@@ -151,7 +152,7 @@ export function groupAvinaTours(items: AvinaTour[], destinationNames: string[]):
     const searchPeriods = periods.map(row => searchPeriod(row, canon));
     const preview = periods.every(row => row.period.preview);
     const item: TourItem = {
-      id, title: source.title, image: source.image || source.hotels.find(hotel => hotel.images.length)?.images[0] || "",
+      id, title: source.title, englishName: source.englishName, image: source.image || source.hotels.find(hotel => hotel.images.length)?.images[0] || "",
       alt: source.title, scope: /^(?:IR|IRN|ایران)$/i.test(source.hotels[0]?.countryCode || country) ? "domestic" : "international",
       destination, country, origin: period.outbound?.originName || "", summary: source.summary,
       body: source.description, gallery: [], nights: period.nights, days: period.nights + 1,

@@ -24,6 +24,7 @@ export type AvinaSearchPeriod = {
 };
 export type TourItem = {
   id: string; title: string; scope: Scope; destination: string; country: string; province?: string; origin: string;
+  englishName?: string;
   summary: string; showCardSummary?: boolean; body: string; image: string; discoveryImage?: string; alt: string; gallery: string[];
   days: number; nights: number; stars: string; tourRating?: number; board: string; carrier: string; transport: string;
   direct: boolean; featured: boolean; payment: Payment | null; sample?: boolean; nativePrice?: MoneyComponent[];
@@ -111,7 +112,7 @@ export function normalizeTours(catalog: PublishedCatalog, related: PublishedReco
         ?? (typeof value === "boolean" ? value ? "بله" : "خیر" : typeof value === "number" ? value.toLocaleString("fa-IR") : String(value));
       return [{ label: field.label, value: display }];
     });
-    return [{ id: record.id, title: record.title, scope: d.scope, destination: name(d.destination), country: name(d.country), province: text(d.province), origin: text(d.origin),
+    return [{ id: record.id, title: record.title, englishName: text(d.english_name) || text(d.latin_title), scope: d.scope, destination: name(d.destination), country: name(d.country), province: text(d.province), origin: text(d.origin),
       summary: text(d.summary), showCardSummary: d.show_card_summary === true, body: text(d.body), image: media(d.image), discoveryImage: media(d.discovery_image), alt: text(d.alt),
       gallery: Array.isArray(d.gallery) ? d.gallery.map(media).filter(Boolean) : [],
       days: amount(d.duration), nights: amount(d.nights), stars: text(d.hotel_stars), tourRating: /^[1-5]$/.test(String(d.tour_rating)) ? Number(d.tour_rating) : 0, board: text(d.board), carrier: name(d.airline), transport: text(d.transport),

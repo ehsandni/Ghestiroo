@@ -21,6 +21,7 @@ from .avina_tours import country_key, media_url, normalize
 from .db import session
 from .geo_catalog import assign_priority, lock_editor
 from .models import Catalog, CatalogLink, ManagedFile
+from .readable_record_path import record_path
 from .storage import LIMIT, save_file
 
 router = APIRouter(prefix="/internal/avina")
@@ -40,6 +41,7 @@ class Geography(Profile):
     kind: Literal["countries", "cities"]
     id: str = Field(pattern=r"^[A-Fa-f0-9]{8}(?:-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}$")
     countryName: str | None = Field(default=None, max_length=100)
+    englishName: str | None = Field(default=None, max_length=180)
     flag: str | None = Field(default=None, max_length=500_000)
 
 
@@ -81,6 +83,14 @@ class Visa(Profile):
     active: bool
     sourceMainImage: str | None = Field(max_length=2000)
     sourceGalleryImages: list[Annotated[str, Field(min_length=1, max_length=2000)]] = Field(max_length=6)
+
+
+class ProfileWithdrawal(Profile):
+    kind: Literal["hotels", "countries", "cities"]
+    action: Literal["inspect", "withdraw"]
+    id: str = Field(pattern=r"^[A-Fa-f0-9]{8}(?:-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}$")
+    countryName: str | None = Field(default=None, max_length=180)
+    identificationCode: str | None = Field(default=None, max_length=64)
 
 
 async def parse(request, model):
@@ -230,11 +240,15 @@ def store_geography(db, profile, flag):
     lock_editor(db, None)
     external_id = "avina-" + profile.id.lower()
     if profile.kind == "countries":
-        return publish_country(db, profile.name, profile.countryCode, external_id, flag).id
-    if not profile.countryName:
-        raise HTTPException(422, "کشور شهر الزامی است.")
-    country = publish_country(db, profile.countryName, profile.countryCode)
-    return publish_city(db, country, profile.name, external_id).id
+        row = publish_country(db, profile.name, profile.countryCode, external_id, flag)
+    else:
+        if not profile.countryName:
+            raise HTTPException(422, "کشور شهر الزامی است.")
+        country = publish_country(db, profile.countryName, profile.countryCode)
+        row = publish_city(db, country, profile.name, external_id)
+    if profile.englishName:
+        row.details = {**row.details, "english_name": profile.englishName}
+    return {"slug": row.id, "urlPath": record_path(f"destinations/{profile.kind}", row.id, row.title, row.details.get("english_name"))}
 
 
 def store_hotel(db, profile, main, gallery):
@@ -281,7 +295,8 @@ def store_hotel(db, profile, main, gallery):
     row.details = details
     db.add(row)
     db.flush()
-    return row.id
+    return {"slug": row.id, "identificationCode": code,
+            "urlPath": record_path("hotels", row.id, row.title, details.get("latin_title"))}
 
 
 def store_visa(db, profile, main, gallery):
@@ -326,7 +341,8 @@ def store_visa(db, profile, main, gallery):
                                             CatalogLink.target_id != country.id))
         if db.get(CatalogLink, (row.id, "country", country.id)) is None:
             db.add(CatalogLink(source_id=row.id, field="country", target_id=country.id))
-    return row.id
+    return {"slug": row.id, "code": profile.code,
+            "urlPath": record_path("visas", row.id, row.title, details.get("english_name"))}
 
 
 @router.post("/geography-profile")
@@ -340,16 +356,14 @@ async def geography(request: Request, db: Session = Depends(session, scope="func
             flag = base64.b64decode(profile.flag, validate=True)
         except ValueError as exc:
             raise HTTPException(422, "تصویر پرچم معتبر نیست.") from exc
-    slug = await run_in_threadpool(store_geography, db, profile, flag)
-    return {"slug": slug}
+    return await run_in_threadpool(store_geography, db, profile, flag)
 
 
 @router.post("/hotel-profile")
 async def hotel(request: Request, db: Session = Depends(session, scope="function")):
     profile = await parse(request, Hotel)
     main, gallery = await hotel_images(profile)
-    slug = await run_in_threadpool(store_hotel, db, profile, main, gallery)
-    return {"slug": slug, "identificationCode": profile.identificationCode}
+    return await run_in_threadpool(store_hotel, db, profile, main, gallery)
 
 
 @router.post("/visa-profile")
@@ -358,5 +372,68 @@ async def visa(request: Request, db: Session = Depends(session, scope="function"
     main, gallery = None, []
     if profile.active:
         main, gallery = await profile_images(profile.sourceMainImage, profile.sourceGalleryImages)
-    slug = await run_in_threadpool(store_visa, db, profile, main, gallery)
-    return {"slug": slug, "code": profile.code, "urlPath": f"/visas/{slug}"}
+    return await run_in_threadpool(store_visa, db, profile, main, gallery)
+
+
+def remove_publication(db, profile):
+    if profile.action == "withdraw":
+        lock_editor(db, None)
+    rows = db.scalars(select(Catalog).where(
+        Catalog.kind.in_(("hotels", "countries", "destinations", "tours"))
+    )).all()
+    external_id = "avina-" + profile.id.lower()
+    if profile.kind == "hotels":
+        row = one_match([
+            row for row in rows if row.kind == "hotels" and profile.identificationCode
+            and normalize(profile.identificationCode) in {
+                normalize(row.details.get("identification_code")),
+                normalize(row.details.get("hotel_code")),
+                normalize(row.external_id),
+            }
+        ], "تطبیق هتل در قسطی‌رو یکتا نیست.")
+        dependencies = []
+    elif profile.kind == "countries":
+        row = one_match([
+            row for row in rows if row.kind == "countries" and (
+                external_id in {row.details.get("avina_geography_id"), row.external_id}
+                or country_key(row.title) == country_key(profile.name)
+            )
+        ], "تطبیق کشور در قسطی‌رو یکتا نیست.")
+        dependencies = ["country"]
+    else:
+        country_ids = {
+            row.id for row in rows if row.kind == "countries" and profile.countryName
+            and country_key(row.title) == country_key(profile.countryName)
+        }
+        row = one_match([
+            row for row in rows if row.kind == "destinations" and (
+                external_id in {row.details.get("avina_geography_id"), row.external_id}
+                or (row.details.get("country") in country_ids
+                    and normalize(row.title) == normalize(profile.name))
+            )
+        ], "تطبیق شهر در قسطی‌رو یکتا نیست.")
+        dependencies = ["destination"]
+    if row is None or row.status not in {"published", "archived"}:
+        return {"linked": False, "blocked": False}
+    blocked = any(
+        item.status == "published" and item.details.get(key) == row.id
+        for item in rows for key in dependencies
+    )
+    if profile.kind == "hotels":
+        blocked = any(
+            item.kind == "tours" and item.status == "published"
+            and row.id in (item.details.get("hotels") or [])
+            for item in rows
+        )
+    if profile.action == "withdraw" and blocked:
+        raise HTTPException(409, "محتوای منتشرشده به این مقصد وابسته است.")
+    if profile.action == "withdraw":
+        row.status = "archived"
+        db.flush()
+    return {"linked": True, "blocked": blocked}
+
+
+@router.post("/profile-withdrawal")
+async def profile_withdrawal(request: Request, db: Session = Depends(session, scope="function")):
+    profile = await parse(request, ProfileWithdrawal)
+    return await run_in_threadpool(remove_publication, db, profile)

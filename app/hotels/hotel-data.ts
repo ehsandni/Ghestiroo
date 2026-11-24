@@ -49,7 +49,7 @@ export const loadAvinaProfile = cache(async (id: string) => {
     alt: profile.title, gallery: profile.images.slice(1), check_in: "", check_out: "", local_charges: "",
     entry_requirements: "", passport_notes: "", reception_documents: "", rooms: [],
   };
-  return { hotel, tours: [...new Map(data.map(({ id: tourId, title }) => [tourId, { id: tourId, title }])).values()] };
+  return { hotel, tours: [...new Map(data.map(({ id: tourId, title, englishName }) => [tourId, { id: tourId, title, englishName }])).values()] };
 });
 export async function loadHotelContent(): Promise<HotelContent[]> {
   try {
