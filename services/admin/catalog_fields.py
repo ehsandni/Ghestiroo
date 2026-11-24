@@ -4,6 +4,7 @@ from copy import deepcopy
 from sqlalchemy import select, func
 from fastapi import HTTPException
 from .catalog import CATALOG, SCOPED_KINDS, SCOPES, TRANSPORTS, f
+from .geo_catalog import AVINA_GALLERY, AVINA_IMAGE, KINDS as GEOGRAPHY_KINDS
 from .models import CatalogField
 from .finance import fail, audit
 
@@ -38,9 +39,20 @@ def public_details(db, kind, details, rows=None):
     rows = definitions(db, kind) if rows is None else rows
     permitted_custom = {row.key for row in rows if row.active and row.public and row.field_type != "builtin"}
     disabled = {row.key for row in rows if not row.active}
-    if kind in {"countries", "destinations"}:
+    if kind in GEOGRAPHY_KINDS:
         disabled -= {field["key"] for field in CATALOG[kind]["fields"] if field.get("geo_core")}
     result = {key: value for key, value in details.items() if key not in {"internal_note", "price_source"} and key not in disabled and (not key.startswith("custom_") or key in permitted_custom)}
+    if kind in GEOGRAPHY_KINDS:
+        avina_image = result.pop(AVINA_IMAGE, None)
+        avina_gallery = result.pop(AVINA_GALLERY, None)
+        if isinstance(avina_image, str) and avina_image:
+            result["image"] = avina_image
+            result.pop("alt", None)
+        if isinstance(avina_gallery, list) and avina_gallery and "gallery" not in disabled:
+            native_gallery = result.get("gallery")
+            if not isinstance(native_gallery, list):
+                native_gallery = []
+            result["gallery"] = list(dict.fromkeys(asset for asset in avina_gallery + native_gallery if isinstance(asset, str)))
     return without_room_inventory(result) if kind == "hotels" else result
 
 

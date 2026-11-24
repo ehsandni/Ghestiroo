@@ -14,6 +14,7 @@ from sqlalchemy import cast, exists, func, or_, select
 from sqlalchemy.dialects.postgresql import JSONB
 
 from .db import DATA
+from .geo_catalog import AVINA_GALLERY, AVINA_IMAGE
 from .models import Catalog, Setting
 from .storage import UPLOADS
 
@@ -47,17 +48,25 @@ def _remember_body(key, content):
             _body_bytes -= len(removed)
 
 
+def gallery_contains(db, key, file_id):
+    if db.bind.dialect.name == "postgresql":
+        return cast(Catalog.details, JSONB).contains({key: [file_id]})
+    path = f"$.{key}"
+    entries = func.json_each(Catalog.details, path).table_valued("key", "value")
+    return (func.json_type(Catalog.details, path) == "array") & exists(select(1).select_from(entries).where(entries.c.value == file_id).correlate(Catalog))
+
+
 def published_image(db, file_id):
     """Project one id, never deserialize every published catalog's full tariffs."""
-    if db.bind.dialect.name == "postgresql":
-        gallery = cast(Catalog.details, JSONB).contains({"gallery": [file_id]})
-    else:
-        entries = func.json_each(Catalog.details, "$.gallery").table_valued("key", "value")
-        gallery = (func.json_type(Catalog.details, "$.gallery") == "array") & exists(select(1).select_from(entries).where(entries.c.value == file_id).correlate(Catalog))
+    countries = select(Catalog.id).where(Catalog.kind == "countries", Catalog.status == "published")
+    public_geography = (Catalog.kind == "countries") | (
+        (Catalog.kind == "destinations") & Catalog.details["country"].as_string().in_(countries)
+    )
     query = select(Catalog.id).where(Catalog.status == "published", or_(
         Catalog.details["image"].as_string() == file_id,
         (Catalog.kind == "countries") & (Catalog.details["flag_image"].as_string() == file_id),
-        gallery,
+        gallery_contains(db, "gallery", file_id),
+        public_geography & or_(Catalog.details[AVINA_IMAGE].as_string() == file_id, gallery_contains(db, AVINA_GALLERY, file_id)),
     )).limit(1)
     # Cache only a candidate owner id. Each request still checks its current
     # publication and exact file reference in SQL, including after withdrawal.

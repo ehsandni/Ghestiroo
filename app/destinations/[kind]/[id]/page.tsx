@@ -38,8 +38,14 @@ export default async function DestinationPage({ params }: Props) {
       {destination.englishName && <p><bdi>{destination.englishName}</bdi></p>}
       {destination.summary && <p>{destination.summary}</p>}
     </header>
-    {destination.image && <div className={`${styles.photo} ${styles.destinationPhoto}`}><DestinationPhoto src={destination.image} alt={destination.imageAlt || destination.name} /></div>}
+    {destination.image && <div className={`${styles.photo} ${styles.destinationPhoto}`}><DestinationPhoto src={destination.image} alt={destination.imageAlt || destination.name} wide /></div>}
     {destination.body && <p className={styles.destinationBody}>{destination.body}</p>}
+    {!!destination.gallery?.length && <section className={styles.country} aria-labelledby="destination-gallery">
+      <h2 id="destination-gallery">گالری تصاویر</h2>
+      <div className={styles.grid}>{destination.gallery.map((src, index) => <a className={styles.card} key={src} href={src}>
+        <div className={styles.photo}><DestinationPhoto src={src} alt={`تصویر ${new Intl.NumberFormat("fa").format(index + 1)} از ${destination.name}`} /></div>
+      </a>)}</div>
+    </section>}
     {cities.length > 0 && <section className={styles.country}>
       <h2>شهرهای {destination.name}</h2>
       <div className={styles.grid}>{cities.map(city => <article className={styles.card} key={city.id}>
