@@ -6,12 +6,31 @@ import { AuthPage } from "./pages/auth.page";
 const launcherName = "باز کردن گفت‌وگوی پشتیبانی";
 const dialogName = "پشتیبانی قسطی روو";
 const closeName = "بستن گفت‌وگوی پشتیبانی";
+const token = `${"a".repeat(32)}.1820000000.${"b".repeat(64)}`;
 
 async function openSupport(page: Page) {
   await page.getByRole("button", { name: launcherName, exact: true }).click();
   const dialog = page.getByRole("dialog", { name: dialogName, exact: true });
   await expect(dialog).toBeVisible();
   return dialog;
+}
+
+async function enterContact(dialog: Locator) {
+  await dialog.getByRole("textbox", { name: "نام و نام خانوادگی", exact: true }).fill("نام آزمایشی");
+  await dialog.getByRole("textbox", { name: "شماره همراه", exact: true }).fill("۰۹۱۲۰۰۰۰۰۰۰");
+  await dialog.getByRole("button", { name: "ادامه گفتگو", exact: true }).click();
+  await expect(dialog.getByRole("textbox", { name: "پیام شما", exact: true })).toBeVisible();
+}
+
+async function mockSupport(page: Page, statuses: number[] = []) {
+  const dispatches: { action: string; body: unknown }[] = [];
+  await page.route("**/api/support/*", async route => {
+    const action = new URL(route.request().url()).pathname.split("/").at(-1)!;
+    dispatches.push({ action, body: route.request().postDataJSON() });
+    if (action === "event") await route.fulfill({ json: { token } });
+    else await route.fulfill({ status: statuses.shift() ?? 204 });
+  });
+  return dispatches;
 }
 
 async function expectInsideViewport(locator: Locator, width: number, height: number) {
@@ -31,7 +50,9 @@ test("support is available once across public pages and route variants", async (
     await expect(launcher, path).toHaveCount(1);
     await expect(launcher, path).toBeVisible();
     const dialog = await openSupport(page);
-    await expect(dialog.getByText("راهنمای خودکار", { exact: true })).toBeVisible();
+    await expect(dialog.getByRole("textbox", { name: "نام و نام خانوادگی", exact: true })).toBeVisible();
+    await expect(dialog.getByRole("textbox", { name: "پیام شما", exact: true })).toHaveCount(0);
+    await expect(dialog.getByRole("button", { name: "انتخاب تور", exact: true })).toHaveCount(0);
     await dialog.getByRole("button", { name: closeName, exact: true }).click();
     await expect(dialog).not.toBeVisible();
   }
@@ -74,24 +95,26 @@ test("support contains keyboard focus and restores it after Escape, close and ba
 });
 
 test("automatic guidance exposes real destinations and established contact details", async ({ page }) => {
+  const dispatches = await mockSupport(page);
   await page.goto("/guide", { waitUntil: "domcontentloaded" });
   const dialog = await openSupport(page);
+  await enterContact(dialog);
   for (const [topic, href] of [["انتخاب تور", "/guide"], ["خرید اقساطی", "/installments"], ["رزرو و حساب کاربری", "/dashboard"]]) {
     await dialog.getByRole("button", { name: topic, exact: true }).click();
     await expect(dialog.locator(`a[href="${href}"]`).last()).toBeVisible();
   }
+  expect(dispatches.map(entry => entry.action)).toEqual(["event", "lead", "event", "lead", "event", "lead"]);
   await expect(dialog.getByRole("link", { name: "تماس با پشتیبانی", exact: true })).toHaveAttribute("href", "tel:+982172075000");
   await expect(dialog.getByRole("link", { name: "صفحه تماس با ما", exact: true })).toHaveAttribute("href", "/contact");
   await expect(dialog.locator('a[href*="wa.me"], a[href*="wa.link"], a[href*="whatsapp"]')).toHaveCount(0);
 });
 
-test("messages stay unsent drafts with an email handoff and no support request", async ({ page }) => {
+test("messages stay private while Avina gets only the contact event, with retry", async ({ page }) => {
+  const dispatches = await mockSupport(page, [503, 204]);
   await page.goto("/home", { waitUntil: "domcontentloaded" });
-  const writeRequests: string[] = [];
-  page.on("request", (request) => {
-    if (!["GET", "HEAD", "OPTIONS"].includes(request.method())) writeRequests.push(`${request.method()} ${request.url()}`);
-  });
   const dialog = await openSupport(page);
+  await enterContact(dialog);
+  expect(dispatches).toEqual([]);
   const input = dialog.getByRole("textbox", { name: "پیام شما", exact: true });
   const prepare = dialog.getByRole("button", { name: "آماده‌کردن پیام", exact: true });
   await expect(input).toHaveAttribute("maxlength", "1000");
@@ -103,6 +126,10 @@ test("messages stay unsent drafts with an email handoff and no support request",
   await input.fill(message);
   await expect(prepare).toBeEnabled();
   await prepare.click();
+  await expect(dialog.getByRole("alert")).toContainText("دوباره تلاش کنید");
+  await expect(input).toHaveValue(message);
+  await expect(dialog.getByRole("link", { name: "ادامه در ایمیل", exact: true })).toHaveCount(0);
+  await prepare.click();
   await expect(dialog.getByText(message, { exact: true })).toBeVisible();
   await expect(dialog.getByText("پیش‌نویس · ارسال نشده", { exact: true })).toBeVisible();
   const email = dialog.getByRole("link", { name: "ادامه در ایمیل", exact: true });
@@ -110,19 +137,27 @@ test("messages stay unsent drafts with an email handoff and no support request",
   expect(href).not.toBeNull();
   const destination = new URL(href!);
   expect(destination.protocol).toBe("mailto:");
-  expect(destination.pathname).toBe("ghestiroo@gmail.com");
+  expect(decodeURIComponent(destination.pathname)).toBe("ghestiroo@gmail.com");
   expect(destination.searchParams.get("body")).toContain(message);
-  expect(writeRequests).toEqual([]);
+  const identity = { fullName: "نام آزمایشی", phone: "09120000000" };
+  expect(dispatches).toEqual([
+    { action: "event", body: identity },
+    { action: "lead", body: { ...identity, token } },
+    { action: "lead", body: { ...identity, token } },
+  ]);
   const storedValues = await page.evaluate(() => [localStorage, sessionStorage].flatMap((storage) => Object.keys(storage).map((key) => storage.getItem(key))));
-  expect(storedValues.some((value) => value?.includes(message))).toBe(false);
+  expect(storedValues.some((value) => value?.includes(message) || value?.includes(identity.phone))).toBe(false);
 });
 
 test("drafts survive close and client navigation without reloading the page", async ({ page }) => {
+  await mockSupport(page);
   await page.goto("/guide", { waitUntil: "domcontentloaded" });
   const dialog = await openSupport(page);
+  await enterContact(dialog);
   const message = "پیگیری برنامهٔ سفر خانوادگی";
   await dialog.getByRole("textbox", { name: "پیام شما", exact: true }).fill(message);
   await dialog.getByRole("button", { name: "آماده‌کردن پیام", exact: true }).click();
+  await expect(dialog.getByText(message, { exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: closeName, exact: true }).click();
   await openSupport(page);
   await expect(dialog.getByText(message, { exact: true })).toBeVisible();
@@ -140,6 +175,7 @@ test("drafts survive close and client navigation without reloading the page", as
 });
 
 test("drafts clear across tabs after successful logout and login", async ({ page, context }) => {
+  await mockSupport(page);
   const email = `support-${randomUUID()}@example.test`;
   const password = "StrongPassword123";
   const auth = new AuthPage(page);
@@ -149,12 +185,15 @@ test("drafts clear across tabs after successful logout and login", async ({ page
   const dialog = await openSupport(page);
   const input = dialog.getByRole("textbox", { name: "پیام شما", exact: true });
   const fillDrafts = async () => {
+    await enterContact(dialog);
     await input.fill("پیش‌نویس آماده‌شدهٔ خصوصی");
     await dialog.getByRole("button", { name: "آماده‌کردن پیام", exact: true }).click();
     await input.fill("متن ناتمام خصوصی");
   };
   const expectCleared = async () => {
-    await expect(input).toHaveValue("");
+    await expect(input).toHaveCount(0);
+    await expect(dialog.getByRole("textbox", { name: "شماره همراه", exact: true })).toHaveValue("");
+    await expect(dialog.getByRole("textbox", { name: "نام و نام خانوادگی", exact: true })).toHaveValue("");
     await expect(dialog.getByText("پیش‌نویس آماده‌شدهٔ خصوصی", { exact: true })).toHaveCount(0);
   };
   await fillDrafts();
@@ -177,6 +216,7 @@ test("drafts clear across tabs after successful logout and login", async ({ page
 });
 
 test("support fits narrow screens with reachable touch controls", async ({ page }) => {
+  await mockSupport(page);
   for (const width of [360, 390]) {
     const height = 844;
     await page.setViewportSize({ width, height });
@@ -190,6 +230,8 @@ test("support fits narrow screens with reachable touch controls", async ({ page 
     const dialog = await openSupport(page);
     await expectInsideViewport(dialog, width, height);
     expect((await dialog.boundingBox())!.x + (await dialog.boundingBox())!.width).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientWidth));
+    await expectInsideViewport(dialog.getByRole("button", { name: "ادامه گفتگو", exact: true }), width, height);
+    await enterContact(dialog);
     for (const name of [closeName, "انتخاب تور", "خرید اقساطی", "رزرو و حساب کاربری", "آماده‌کردن پیام"]) {
       const control = dialog.getByRole("button", { name, exact: true });
       await expectInsideViewport(control, width, height);
@@ -210,8 +252,10 @@ test("support fits narrow screens with reachable touch controls", async ({ page 
 });
 
 test("support dialog passes a focused accessibility audit", async ({ page }) => {
+  await mockSupport(page);
   await page.goto("/home", { waitUntil: "domcontentloaded" });
   const dialog = await openSupport(page);
+  await enterContact(dialog);
   await dialog.getByRole("button", { name: "خرید اقساطی", exact: true }).click();
   await dialog.getByRole("textbox", { name: "پیام شما", exact: true }).fill("لطفاً برای شرایط سفر راهنمایی کنید.");
   await dialog.getByRole("button", { name: "آماده‌کردن پیام", exact: true }).click();
