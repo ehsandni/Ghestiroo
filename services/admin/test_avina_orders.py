@@ -39,8 +39,10 @@ class TestUpstream:
                 'coverage': 'one_way', 'currencyCode': 'IRR', 'totalAmount': self.amount,
                 'passengers': [{'category': 'ADT', 'amount': self.amount}],
             }}]
-        if path.startswith('buyers/'):
+        if path.startswith('buyer-profile/'):
+            assert method == 'PUT'
             assert payload['displayName']
+            assert 'nationalId' not in payload
             return {'id': 'buyer'}
         if path == 'people':
             assert payload['displayName']
@@ -103,6 +105,7 @@ def test_quote_confirmation_and_status_first_recovery(tmp_path, monkeypatch):
     upstream.lose_response = True
     assert client.post(f'{base}/confirm', json=request, headers=headers).status_code == 503
     assert len(upstream.orders) == 1
+    assert ('PUT', f"buyer-profile/{headers['x-customer-id']}") in upstream.calls
     class Clock(datetime):
         @classmethod
         def now(cls, tz=None):

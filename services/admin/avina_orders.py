@@ -249,13 +249,17 @@ def check_passengers(erp, passengers, *, require_available=False):
             raise HTTPException(422, f'اطلاعات هویتی مسافر {index + 1} را بررسی کنید.')
 
 
-def prepare(erp, external, buyer, flight, passengers, prices, totals):
+def buyer_profile(erp, account_id, buyer):
+    return erp.call('PUT', f'buyer-profile/{account_id}', {
+        'kind': 'person', 'firstName': buyer['firstName'], 'lastName': buyer['lastName'],
+        'displayName': f"{buyer['firstName']} {buyer['lastName']}"[:200], 'roles': ['customer'],
+    })
+
+
+def prepare(erp, account_id, buyer, flight, passengers, prices, totals):
     legs = [flight['outbound']] + ([flight['inbound']] if flight['inbound'] else [])
     keys = ['flight-outbound', 'flight-return'][:len(legs)]
-    payer = erp.call('POST', f'buyers/{external}-buyer', {
-        **buyer, 'kind': 'person', 'roles': ['customer'],
-        'displayName': f"{buyer['firstName']} {buyer['lastName']}"[:200],
-    })
+    payer = buyer_profile(erp, account_id, buyer)
     people = [erp.call('POST', 'people', person_payload(person)) for person in passengers]
     services, tickets = [], []
     for index, (leg, key, price) in enumerate(zip(legs, keys, prices, strict=True)):
@@ -285,6 +289,8 @@ def prepare(erp, external, buyer, flight, passengers, prices, totals):
             raise ValueError()
     except (TypeError, ValueError, KeyError, AttributeError) as error:
         raise HTTPException(502, 'شناسهٔ مسافر یا خریدار در پاسخ آوینا معتبر نبود.') from error
+    if len({row['customerId'] for row in rows}) != len(rows):
+        raise HTTPException(422, 'مسافر تکراری مجاز نیست.')
     outbound = legs[0]
     return {
         'customerId': payer_id, 'originId': outbound['originId'], 'destinationId': outbound['destinationId'],
@@ -383,7 +389,7 @@ def confirm(request: Request, selection: Confirmation = Depends(confirmation_bod
                 raise HTTPException(409, 'نرخ یا مشخصات پرواز تغییر کرده است. نرخ جدید را دوباره تأیید کن.')
             check_passengers(erp, passengers)
             external = external_id(customer, key)
-            prepared = prepare(erp, external, selection.buyer.model_dump(), flight, passengers, prices, result['totals'])
+            prepared = prepare(erp, customer, selection.buyer.model_dump(), flight, passengers, prices, result['totals'])
             route = f"{flight['outbound']['origin']} به {flight['outbound']['destination']}"
             with SessionLocal.begin() as db:
                 insert = sqlite_insert if db.get_bind().dialect.name == 'sqlite' else postgres_insert
