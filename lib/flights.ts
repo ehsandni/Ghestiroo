@@ -80,7 +80,7 @@ export function mapFlightOffers(catalog: PublishedCatalog, airlines: PublishedRe
     const legacy = plans.length === 1 && plans[0].months === 12 && !d.cash_price;
     if (!legacy && (plans.length !== FLIGHT_PERIODS.length || !FLIGHT_PERIODS.every(months => plans.some(plan => plan.months === months)) || plans.some(plan => plan.downPayment !== downPayment))) return [];
     if (!plans.some(plan => plan.months === baseMonths && plan.price === item.price && plan.downPayment === downPayment && plan.monthly === monthly)) return [];
-    if (!text(d.origin) || !text(d.destination_text) || !flightDate(text(d.departure)) || text(d.departure) < today) return [];
+    if (!text(d.origin) || !text(d.destination_text) || !flightDate(text(d.departure)) || (!text(d.origin_timezone) && text(d.departure) < today)) return [];
     if ([d.booking_deadline, d.price_valid_until].some(value => text(value) && text(value) < today)) return [];
     if (d.availability === "closed" || d.availability === "sold_out") return [];
     const leg = (returning: boolean): FlightLeg => {

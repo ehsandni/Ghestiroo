@@ -42,6 +42,7 @@ from .transport_companies import company_page, company_choices, register_compani
 from .avina_catalog import router as avina_catalog_router
 from .avina_profiles import router as avina_profiles_router
 from .avina_orders import router as avina_orders_router
+from .avina_tour_applications import router as avina_tour_applications_router
 
 HERE=Path(__file__).parent
 templates=Jinja2Templates(directory=HERE/"templates")
@@ -86,6 +87,7 @@ app=FastAPI(title="Ghestiroo administration",version="1.0.0",lifespan=lifespan,d
 app.include_router(avina_catalog_router)
 app.include_router(avina_profiles_router)
 app.include_router(avina_orders_router)
+app.include_router(avina_tour_applications_router)
 from .home_search import register_home_search
 register_home_search(app)
 app.mount("/admin/static",StaticFiles(directory=HERE/"static"),name="static")
@@ -1070,6 +1072,8 @@ def customer_file(request:Request,file_id:str,db=Depends(session,scope="function
 @app.get("/internal/published/{kind}")
 def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="function"),view:str="",record_id:str="",related_to:str=""):
     from .flight_rules import flight_is_publishable
+    from .tour_expiry import current_tour_details
+    clock = now()
     if kind not in CATALOG or kind=="suppliers": raise HTTPException(404)
     if view not in {"", "listing"}: raise HTTPException(400, "Invalid catalog view")
     query=select(Catalog).where(Catalog.kind==kind,Catalog.status=="published")
@@ -1094,11 +1098,15 @@ def published(kind:str,scope:str="",transport:str="",db=Depends(session,scope="f
     field_rows=definitions(db,kind)
     result=[]
     for i in items:
-        if kind=="tickets" and not flight_is_publishable(i): continue
+        if kind=="tickets" and not flight_is_publishable(i, clock): continue
         source_details = i.details
+        if kind == "tours":
+            source_details = current_tour_details(source_details, clock)
+            if i.details.get("departures") and not source_details.get("departures"):
+                continue
         if view == "listing":
             omitted = {"dated_rates", "hotel_options", "transport_options"} if kind == "tours" else {"rates", "room_offers"} if kind == "hotels" else set()
-            source_details = {key: value for key, value in i.details.items() if key not in omitted}
+            source_details = {key: value for key, value in source_details.items() if key not in omitted}
         details=public_details(db,kind,source_details,field_rows)
         if kind=="tickets" and i.details.get("transport")=="flight":
             from .flight_pricing import flight_plans
@@ -1136,12 +1144,14 @@ def public_catalog(kind:str,scope:str="",transport:str="",db=Depends(session,sco
 
 @app.get("/internal/catalog/{kind}")
 def public_catalog_response(kind:str,request:Request,scope:str="",transport:str="",view:str="",record_id:str="",related_to:str=""):
-    from .public_read_cache import public_json
-    if kind == "tickets":
-        # Flight publication can change with the departure clock even when no
-        # catalog row is edited. Keep that existing real-time read uncached.
+    from .public_read_cache import live_json, public_json
+    if kind in {"tickets", "tours"}:
+        # The departure clock can change these responses without a database write.
         with SessionLocal() as db:
-            return JSONResponse(public_catalog(kind,scope,transport,db,view,record_id,related_to))
+            catalog = public_catalog(kind,scope,transport,db,view,record_id,related_to)
+        if kind == "tours":
+            return live_json(catalog, request.headers.get("if-none-match"))
+        return JSONResponse(catalog, headers={"Cache-Control": "no-store"})
     return public_json(("catalog",kind,scope,transport,view,record_id,related_to),
         lambda db: public_catalog(kind,scope,transport,db,view,record_id,related_to), request.headers.get("if-none-match"))
 

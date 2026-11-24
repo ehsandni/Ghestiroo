@@ -5,11 +5,12 @@ import re
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 from fastapi import HTTPException
-from .models import Catalog
+from .models import Catalog, now
 from .finance import fail
 from .flight_pricing import FLIGHT_PERIODS, MAX_AMOUNT, flight_plans
 from .exchange import deposit, conversion, settlement
 from .catalog_reads import related_records
+from .tour_expiry import current_tour_details
 
 IDENTIFIER = re.compile(r"[A-Za-z0-9_-]{1,100}")
 STATES = {"available", "on_request", "sold_out", "closed"}
@@ -146,6 +147,7 @@ def configuration(db, tour):
     mode = "configurable" if details.get("price_mode") == "configurable" else "legacy"
     if mode == "configurable":
         validate_configuration(db, details, tour.currency)
+        details = current_tour_details(details, now())
     base = dict(id=tour.id, title=tour.title, version=tour.version, scope=details["scope"], mode=mode, currency=tour.currency,
                 default_months=int(details.get("default_months", 12)) if mode == "configurable" else 12,
                 months=list(FLIGHT_PERIODS) if mode == "configurable" else [12], price_basis=details.get("price_basis", ""),

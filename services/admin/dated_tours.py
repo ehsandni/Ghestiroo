@@ -3,12 +3,13 @@ from copy import deepcopy
 from datetime import date
 import re
 from fastapi import HTTPException
-from .models import Catalog
+from .models import Catalog, now
 from .finance import fail, INSTALLMENT_MONTHS
 from .exchange import deposit
 from .occupancy_pricing import money, parts, aggregate, GROUPS, MONEY_KEYS, basket
 from .combined_tours import stays_for, identity, hotel_ids
 from .catalog_reads import related_records
+from .tour_expiry import current_tour_details
 
 
 def fixed_transport(db, tour, departure):
@@ -82,7 +83,7 @@ def configuration(db, tour, *, selected_rate=None):
     from .catalog_fields import definitions, public_details
     _related = related_records(db, [tour.details])
     validate(db, tour.details)
-    details, departures, options = tour.details, [], []
+    details, departures, options = current_tour_details(tour.details, now()), [], []
     for row in details.get("departures", []):
         if row.get("departure", "") < today(): continue
         if row.get("booking_deadline") and row["booking_deadline"] < today(): continue

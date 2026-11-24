@@ -1,4 +1,5 @@
 import { isReadableRecordPath } from "./readable-record-path";
+import { tourApplicationPattern, tourPublicationPattern } from "./avina-tour-application";
 
 const travelPaths = /^\/(?:home|contact|hotels(?:\/[a-zA-Z0-9-]{1,80})?|tours(?:\/[a-zA-Z0-9_-]{1,100})?|flights(?:\/[a-zA-Z0-9-]{1,80}\/passengers)?|trains(?:\/passengers)?|buses|visas|services|destinations|installments|dashboard\/requests|checkout\/[a-f0-9]{32}(?:\/travelers)?)$/;
 const searchKeys = new Set([
@@ -17,7 +18,9 @@ export function safePurchaseReturn(value: unknown): string | null {
   if (typeof value !== "string" || value.length > 4000 || !value.startsWith("/") || value.startsWith("//") || /[\u0000-\u0020\\]/.test(value)) return null;
   try {
     const url = new URL(value, "https://local.invalid");
-    const allowed = travelPaths.test(url.pathname) || isReadableRecordPath(url.pathname, "hotels") || isReadableRecordPath(url.pathname, "tours");
+    const application = url.pathname.startsWith("/tours/application/") && tourPublicationPattern.test(url.pathname.slice("/tours/application/".length));
+    const applications = url.pathname === "/dashboard/avina-tours" || url.pathname.startsWith("/dashboard/avina-tours/") && tourApplicationPattern.test(url.pathname.slice("/dashboard/avina-tours/".length));
+    const allowed = travelPaths.test(url.pathname) || application || applications || isReadableRecordPath(url.pathname, "hotels") || isReadableRecordPath(url.pathname, "tours");
     if (url.origin !== "https://local.invalid" || !allowed || url.pathname !== value.split(/[?#]/)[0]) return null;
     const query = new URLSearchParams();
     for (const [key, val] of url.searchParams) if (searchKeys.has(key) && val.length <= 240) query.append(key, val);
