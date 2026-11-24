@@ -13,7 +13,23 @@ const topics = [
 ] as const;
 
 type IconName = "chat" | "close" | "arrow" | "chevron" | "phone" | "mail" | "draft";
-type Entry = { id: number; kind: "guide"; topic: (typeof topics)[number] } | { id: number; kind: "draft"; text: string };
+type Question = { kind: "guide"; topic: (typeof topics)[number] } | { kind: "draft"; text: string };
+type Entry = Question & { id: number };
+type Contact = { fullName: string; phone: string };
+
+function mobileNumber(value: string) {
+  return value.replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+    .replace(/[\s-]/g, "").replace(/^(?:\+98|0098|98)(?=9)/, "0");
+}
+
+async function postSupport(action: "event" | "lead", data: Contact & { token?: string }, signal: AbortSignal) {
+  const response = await fetch(`/api/support/${action}`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data), signal,
+  });
+  if (!response.ok) throw new Error(response.status === 429 ? "RATE_LIMITED" : "SUPPORT_UNAVAILABLE");
+  return response;
+}
 
 function SupportIcon({ name }: { name: IconName }) {
   const paths: Record<IconName, React.ReactNode> = {
@@ -36,14 +52,35 @@ export function SupportChat() {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const transcriptRef = useRef<HTMLDivElement>(null);
   const sequence = useRef(0);
+  const questionInputRef = useRef<HTMLTextAreaElement>(null);
+  const activeRequest = useRef<AbortController | null>(null);
+  const pending = useRef<{ key: string; token?: string } | null>(null);
   const [open, setOpen] = useState(false);
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [contact, setContact] = useState<Contact | null>(null);
+  const [contactError, setContactError] = useState("");
+  const [questionError, setQuestionError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
   const [entries, setEntries] = useState<Entry[]>([]);
   const raised = ["/login", "/register", "/forgot-password", "/reset-password"].includes(pathname);
 
   useEffect(() => {
-    // A different account must not inherit another person's in-memory draft.
-    const clear = () => { setMessage(""); setEntries([]); };
+    // Account switches clear both the transcript and its contact information.
+    const clear = () => {
+      activeRequest.current?.abort();
+      activeRequest.current = null;
+      pending.current = null;
+      setContact(null);
+      setFullName("");
+      setPhone("");
+      setContactError("");
+      setQuestionError("");
+      setSubmitting(false);
+      setMessage("");
+      setEntries([]);
+    };
     let channel: BroadcastChannel | undefined;
     try {
       channel = new BroadcastChannel("ghestiroo:auth-change");
@@ -62,12 +99,17 @@ export function SupportChat() {
       window.removeEventListener("ghestiroo:auth-change", clearAndNotify);
       document.removeEventListener("visibilitychange", clearWhenHidden);
       channel?.close();
+      activeRequest.current?.abort();
     };
   }, []);
 
   useEffect(() => {
     if (open && transcriptRef.current) transcriptRef.current.scrollTop = entries.length ? transcriptRef.current.scrollHeight : 0;
   }, [entries, open]);
+
+  useEffect(() => {
+    if (contact && open) questionInputRef.current?.focus({ preventScroll: true });
+  }, [contact, open]);
 
   function show() {
     dialogRef.current?.showModal();
@@ -77,17 +119,55 @@ export function SupportChat() {
 
   function close() { dialogRef.current?.close(); }
 
-  function addEntry(entry: Entry) {
-    // Nothing is sent or persisted to browser storage.
-    setEntries((current) => [...current, entry]);
+  function confirmContact(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name = fullName.trim();
+    const normalized = mobileNumber(phone);
+    if (!name || /[\x00-\x1f\x7f]/.test(name)) { setContactError("نام و نام خانوادگی را وارد کنید."); return; }
+    if (!/^09[0-9]{9}$/.test(normalized)) { setContactError("شماره موبایل معتبر وارد کنید."); return; }
+    setContactError("");
+    setContact({ fullName: name, phone: normalized });
+  }
+
+  async function ask(question: Question) {
+    if (!contact || activeRequest.current) return;
+    const controller = new AbortController();
+    const key = question.kind === "guide" ? `guide:${question.topic.id}` : `draft:${question.text}`;
+    const event = pending.current?.key === key ? pending.current : { key };
+    pending.current = event;
+    activeRequest.current = controller;
+    setSubmitting(true);
+    setQuestionError("");
+    try {
+      if (!event.token) {
+        const response = await postSupport("event", contact, controller.signal);
+        const body = await response.json();
+        if (typeof body.token !== "string") throw new Error("SUPPORT_UNAVAILABLE");
+        event.token = body.token;
+      }
+      await postSupport("lead", { ...contact, token: event.token }, controller.signal);
+      if (controller.signal.aborted) return;
+      const entry = { ...question, id: ++sequence.current };
+      setEntries(current => [...current, entry]);
+      if (question.kind === "draft") setMessage("");
+      pending.current = null;
+    } catch (error) {
+      if (!controller.signal.aborted) setQuestionError(error instanceof Error && error.message === "RATE_LIMITED"
+        ? "تعداد درخواست‌ها زیاد شد. کمی بعد دوباره تلاش کنید."
+        : "ثبت پیگیری انجام نشد. دوباره تلاش کنید.");
+    } finally {
+      if (activeRequest.current === controller) {
+        activeRequest.current = null;
+        setSubmitting(false);
+      }
+    }
   }
 
   function prepareMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const text = message.trim();
     if (!text) return;
-    addEntry({ id: ++sequence.current, kind: "draft", text });
-    setMessage("");
+    void ask({ kind: "draft", text });
   }
 
   return (
@@ -98,7 +178,7 @@ export function SupportChat() {
 
       <dialog ref={dialogRef} id="support-chat" className={styles.panel} aria-labelledby="support-title" aria-describedby="support-subtitle" onClose={() => { setOpen(false); launcherRef.current?.focus({ preventScroll: true }); }} onKeyDown={(event) => {
         if (event.key !== "Tab") return;
-        const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], textarea'));
+        const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), textarea:not(:disabled)'));
         const first = controls[0];
         const last = controls.at(-1);
         if (event.shiftKey && (document.activeElement === first || document.activeElement === headingRef.current)) {
@@ -124,13 +204,13 @@ export function SupportChat() {
           </div>
 
           <div className={styles.transcript} ref={transcriptRef}>
-            <div className={styles.welcome}>
+            {contact ? <><div className={styles.welcome}>
               <span className={styles.eyebrow}>راهنمای خودکار</span>
               <h3>سلام، از کجا شروع کنیم؟</h3>
               <p>برای سفر و پرداخت اقساطی، سریع راهنمایی‌تان می‌کنیم.</p>
             </div>
             <div className={styles.topics} aria-label="موضوع‌های راهنمای فوری">
-              {topics.map((topic) => <button type="button" key={topic.id} onClick={() => addEntry({ id: ++sequence.current, kind: "guide", topic })}>
+              {topics.map((topic) => <button type="button" key={topic.id} disabled={submitting} onClick={() => void ask({ kind: "guide", topic })}>
                 <span>{topic.title}</span><SupportIcon name="chevron" />
               </button>)}
             </div>
@@ -148,20 +228,33 @@ export function SupportChat() {
                 {contactDetails.email && <a href={`mailto:${encodeURIComponent(contactDetails.email)}?subject=${encodeURIComponent("درخواست راهنمایی از قسطی روو")}&body=${encodeURIComponent(entry.text)}`}><SupportIcon name="mail" />ادامه در ایمیل</a>}
                 <small>متن در برنامهٔ ایمیل شما باز می‌شود؛ ارسال را آنجا تأیید کنید.</small>
               </div>)}
-            </div>
+            </div></> : open && <form className={styles.intake} onSubmit={confirmContact}>
+              <div className={styles.welcome}>
+                <h3>شروع گفت‌وگو</h3>
+                <p>نام و شماره همراه را برای پیگیری درخواستتان وارد کنید.</p>
+              </div>
+              <label htmlFor="support-name">نام و نام خانوادگی</label>
+              <input id="support-name" name="name" autoComplete="name" maxLength={150} value={fullName} onChange={event => setFullName(event.target.value)} required />
+              <label htmlFor="support-phone">شماره همراه</label>
+              <input id="support-phone" name="phone" type="tel" dir="ltr" autoComplete="tel" maxLength={40} value={phone} onChange={event => setPhone(event.target.value)} required />
+              {contactError && <p className={styles.error} role="alert">{contactError}</p>}
+              <div className={styles.inputActions}><button type="submit">ادامه گفتگو<SupportIcon name="arrow" /></button></div>
+            </form>}
           </div>
 
-          <form className={styles.composer} onSubmit={prepareMessage}>
+          {contact && <form className={styles.composer} onSubmit={prepareMessage}>
             <div className={styles.composerHeading}><label htmlFor="support-message">پیام شما</label></div>
             <div className={styles.inputBox}>
-              <textarea id="support-message" value={message} onChange={(event) => setMessage(event.target.value)} rows={2} maxLength={1000} placeholder="برای چه چیزی راهنمایی می‌خواهید؟" aria-describedby="support-draft-note" />
+              <textarea ref={questionInputRef} id="support-message" value={message} onChange={(event) => setMessage(event.target.value)} rows={2} maxLength={1000} placeholder="برای چه چیزی راهنمایی می‌خواهید؟" aria-describedby="support-draft-note" disabled={submitting} />
               <div className={styles.inputActions}>
                 <span dir="ltr" aria-label={`${message.length} از ۱۰۰۰ نویسه`}>{message.length.toLocaleString("fa-IR")} / ۱۰۰۰</span>
-                <button type="submit" disabled={!message.trim()}>آماده‌کردن پیام<SupportIcon name="arrow" /></button>
+                <button type="submit" disabled={submitting || !message.trim()}>آماده‌کردن پیام<SupportIcon name="arrow" /></button>
               </div>
             </div>
             <p id="support-draft-note" className={styles.draftNote}>پیام در ایمیل باز می‌شود؛ ارسال با شماست.</p>
-          </form>
+            {submitting && <p className={styles.draftNote} role="status">در حال ثبت پیگیری…</p>}
+            {questionError && <p className={styles.error} role="alert">{questionError}</p>}
+          </form>}
           <div className={styles.contactBar}>
             <a href={contactDetails.phoneHref} aria-label="تماس با پشتیبانی"><SupportIcon name="phone" /><span dir="ltr">{contactDetails.phoneDisplay}</span></a>
             <Link href="/contact" onClick={close}>صفحه تماس با ما<SupportIcon name="arrow" /></Link>
