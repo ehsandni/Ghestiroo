@@ -1201,9 +1201,11 @@ register_home_flight_picks(app)
 from .booking_review import register_booking_review, review as capacity_review
 register_booking_review(app, redirect, render)
 from .avina_exchange_rates import router as avina_exchange_rates_router
+from .avina_support import router as avina_support_router
 from .exchange import rates as exchange_rates
 
 app.include_router(avina_exchange_rates_router)
+app.include_router(avina_support_router)
 
 @app.get("/api/public/exchange-rates")
 def public_exchange(db=Depends(session,scope="function")):

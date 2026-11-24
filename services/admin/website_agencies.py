@@ -49,3 +49,10 @@ def submit(request: Request, application: AgencyApplication):
     if not isinstance(result, dict) or result.get("status") not in ("LINKED", "REVIEW"):
         raise HTTPException(502, "پاسخ بررسی آوینا معتبر نبود.")
     return result
+
+
+@router.get("/terms")
+def terms(request: Request):
+    user_id = bridge_customer(request)
+    with Avina() as erp:
+        return erp.call("GET", f"agency-terms/{user_id}", missing_ok=True)

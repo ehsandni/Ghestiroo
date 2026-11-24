@@ -7,6 +7,26 @@ export const metadata = { title: "ثبت حساب آژانس" };
 
 const destination = "/agency-registration";
 
+type Terms = {
+  agreements: { code: string; title: string; startsAt: string; endsAt: string | null }[];
+  rates: { code: string; title: string; kind: string; value: string; currencyCode: string | null }[];
+};
+
+async function cooperation(userId: string): Promise<Terms | null> {
+  const origin = process.env.ADMIN_API_ORIGIN;
+  const secret = process.env.ADMIN_BRIDGE_SECRET;
+  if (!origin || !secret) return null;
+  try {
+    const response = await fetch(new URL("/internal/avina/website-agencies/terms", origin), {
+      headers: { Authorization: `Bearer ${secret}`, "X-Customer-Id": userId },
+      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5_000),
+    });
+    return response.ok ? await response.json() as Terms | null : null;
+  } catch {
+    return null;
+  }
+}
+
 async function apply(input: FormData) {
   "use server";
   const user = await getCurrentUser();
@@ -42,13 +62,20 @@ async function apply(input: FormData) {
 export default async function AgencyRegistration({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
   const user = await getCurrentUser();
   const { state } = await searchParams;
+  const terms = user ? await cooperation(user.id) : null;
   return <main className={styles.page} dir="rtl">
     <header className={styles.heading}><h1>ثبت حساب آژانس</h1></header>
     {!user ? <section className={styles.success}>
       <p>برای ثبت اطلاعات شرکت، ابتدا حساب کاربری و شماره موبایل را تأیید کنید.</p>
       <Link className={styles.primary} href={`/register?next=${encodeURIComponent(destination)}`}>ساخت حساب کاربری</Link>
       <Link className={styles.back} href={`/login?next=${encodeURIComponent(destination)}`}>ورود به حساب موجود</Link>
-    </section> : state === "linked" || state === "review" ? <section className={styles.success}>
+    </section> : terms ? <div className={styles.success}><section className="rounded-2xl border border-border bg-white p-5">
+      <h2 className="font-bold">شرایط همکاری آژانس</h2>
+      <ul className="mt-2 space-y-2">
+        {terms.agreements.map(item => <li key={item.code}>{item.title} · <bdi>{item.code}</bdi></li>)}
+        {terms.rates.map(item => <li key={item.code}>{item.title} · <bdi>{item.value} {item.currencyCode ?? (item.kind.endsWith("_PERCENT") ? "%" : "")}</bdi></li>)}
+      </ul>
+    </section></div> : state === "linked" || state === "review" ? <section className={styles.success}>
       <p role="status">{state === "linked" ? "حساب سایت به پروندهٔ آژانس متصل است." : "درخواست برای بررسی در آوینا ثبت شد."}</p>
       <Link className={styles.back} href="/dashboard">بازگشت به حساب کاربری</Link>
     </section> : <section className={styles.success}>
