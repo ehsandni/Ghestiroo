@@ -5,6 +5,8 @@ from .models import Catalog
 from .catalog_form_rules import field_fail
 
 KINDS = {"countries", "destinations"}
+AVINA_IMAGE = "avina_geography_image"
+AVINA_GALLERY = "avina_geography_gallery"
 
 
 def configure(catalog, f):
