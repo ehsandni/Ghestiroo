@@ -18,7 +18,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from .avina_catalog import decimal_text
 from .avina_expiry import TEHRAN, timestamp
-from .avina_orders import Avina, Buyer, KEY, fingerprint, parse, seal_order
+from .avina_orders import Avina, Buyer, KEY, check_passengers, fingerprint, parse, seal_order
 from .db import Base, SessionLocal
 from .flight_intake import calendar, validate_flight_passengers
 from .security import bridge_customer
@@ -159,6 +159,8 @@ def published_selection(publication_id):
         if not choices or len({room['id'] for room in choices}) != len(choices):
             raise unavailable()
         package = tour['package']
+        if package.get('publicationStatus') == 'DRAFT':
+            raise unavailable()
         title = (item.get('presentation') or {}).get('title') or tour.get('name') or package.get('name')
         if not isinstance(title, str) or not title.strip():
             raise unavailable()
@@ -235,7 +237,8 @@ def quote_selection(selection, buyer_id):
 
 
 def public_application(row):
-    return {'id': row.id, 'status': 'awaiting_avina', 'paymentAvailable': False,
+    state = 'expired' if timestamp(row.summary['departureAt']) <= datetime.now(timezone.utc) else 'awaiting_avina'
+    return {'id': row.id, 'status': state, 'paymentAvailable': False,
             'createdAt': row.created_at.isoformat(), 'quote': row.summary}
 
 
@@ -280,6 +283,8 @@ def confirm(request: Request, selection: Confirmation = Depends(confirmation_bod
     current, prepared, token = quote_selection(selection, customer)
     if not hmac.compare_digest(token, selection.quoteToken):
         raise HTTPException(409, 'مشخصات یا نرخ تور تغییر کرده است. اطلاعات جدید را دوباره بررسی کنید.')
+    with Avina() as erp:
+        check_passengers(erp, prepared['passengers'], require_available=True)
     if timestamp(current['departureAt']) <= datetime.now(timezone.utc):
         raise unavailable()
     seal = seal_order(prepared, f'ghestiroo-tour/{customer}/{selection.key}')

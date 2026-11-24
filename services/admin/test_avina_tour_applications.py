@@ -56,10 +56,17 @@ def customer_site(tmp_path, monkeypatch):
         def __exit__(self, *_):
             pass
 
-        def call(self, method, path):
+        def call(self, method, path, payload=None, *, missing_ok=False):
             calls.append((method, path))
-            assert (method, path) == ('GET', 'catalog')
-            return deepcopy(rows)
+            if (method, path) == ('GET', 'catalog'):
+                return deepcopy(rows)
+            assert (method, path) == ('POST', 'people/check') and missing_ok is True
+            assert [person['passportNumber'] for person in payload['passengers']] == ['SYNTHYOUNG', 'SYNTHADULT']
+            assert all('passportFirstName' in person and 'birthDate' in person for person in payload['passengers'])
+            if rows[0].get('preflightUnavailable'):
+                return None
+            return [{'index': index, 'valid': index != rows[0].get('invalidPassengerIndex')}
+                    for index in range(len(payload['passengers']))]
 
     monkeypatch.setattr(applications, 'Avina', LiveCatalog)
     app = FastAPI()
@@ -84,7 +91,7 @@ def selection(client, headers):
             'rooms': [{'roomId': room['id'], 'passengerIndexes': [0, 1]}]}
 
 
-def test_application_receipt_is_private_encrypted_idempotent_and_creates_no_erp_order(customer_site):
+def test_application_receipt_is_private_encrypted_idempotent_and_creates_no_erp_order(customer_site, monkeypatch):
     client, factory, owner, other, rows, calls = customer_site
     payload = selection(client, owner)
     review = client.post(f'{BASE}/review', headers=owner, json=payload)
@@ -108,7 +115,17 @@ def test_application_receipt_is_private_encrypted_idempotent_and_creates_no_erp_
         stored, = db.scalars(select(applications.TourApplication)).all()
         assert b'SYNTHADULT' not in stored.prepared and b'Synthetic test street' not in stored.prepared
         assert 'passengers' not in stored.summary and 'buyer' not in stored.summary
-    assert all(call == ('GET', 'catalog') for call in calls)
+    assert calls.count(('POST', 'people/check')) == 1
+    assert all(call in {('GET', 'catalog'), ('POST', 'people/check')} for call in calls)
+    from datetime import datetime
+
+    class AfterDeparture(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls.fromisoformat('2099-11-20T09:00:00+00:00').astimezone(tz)
+
+    monkeypatch.setattr(applications, 'datetime', AfterDeparture)
+    assert client.get(f'{BASE}/{receipt["id"]}', headers=owner).json() == {**receipt, 'status': 'expired'}
 
 
 @pytest.fixture(autouse=True)
@@ -153,3 +170,22 @@ def test_previously_approved_departed_variant_and_wrong_booking_scope_are_reject
     rows[0]['tour']['outbound']['departureAt'] = '2099-11-19T09:00:00Z'
     assert client.post(f'{BASE}/review', headers=owner, json=payload).status_code == 409
     assert client.get(f'{BASE}/catalog/{PUBLICATION}').status_code in {401, 403}
+
+
+def test_draft_packages_can_never_start_checkout(customer_site):
+    client, _, owner, _, rows, _ = customer_site
+    rows[0]['tour']['package']['publicationStatus'] = 'DRAFT'
+    assert client.get(f'{BASE}/catalog/{PUBLICATION}', headers=owner).status_code == 409
+
+
+@pytest.mark.parametrize('scenario,status', [('preflightUnavailable', 503), ('invalidPassengerIndex', 422)])
+def test_preflight_failure_cannot_create_local_success(customer_site, scenario, status):
+    client, factory, owner, _, rows, calls = customer_site
+    payload = selection(client, owner)
+    token = client.post(f'{BASE}/review', headers=owner, json=payload).json()['quoteToken']
+    assert ('POST', 'people/check') not in calls
+    rows[0][scenario] = True if scenario == 'preflightUnavailable' else 0
+    assert client.post(f'{BASE}/confirm', headers=owner,
+                       json={**payload, 'quoteToken': token, 'key': str(uuid4())}).status_code == status
+    with factory() as db:
+        assert db.scalar(select(applications.TourApplication)) is None

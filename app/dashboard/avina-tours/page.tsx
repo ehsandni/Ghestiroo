@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
-import { tourApplicationWaiting, type TourApplication } from "@/lib/avina-tour-application";
+import { tourApplicationStatus, type TourApplication } from "@/lib/avina-tour-application";
 import { tourApplicationRequest, tourApplicationsEnabled } from "@/lib/avina-tour-application-server";
 import styles from "../dashboard.module.css";
 
@@ -18,6 +18,6 @@ export default async function Page() {
     <Link href="/dashboard/requests">بازگشت به پرونده‌های خرید</Link><h1>درخواست‌های تور آوینا</h1>
     {items === null ? <p role="alert">فهرست درخواست‌ها در دسترس نیست.</p> : !items.length ? <p>درخواستی برای این حساب ثبت نشده است.</p> :
       <ul>{items.map(item => <li key={item.id}><h2><Link href={`/dashboard/avina-tours/${item.id}`}>{item.quote.title}</Link></h2>
-        <p>{tourApplicationWaiting}</p></li>)}</ul>}
+        <p>{tourApplicationStatus(item.status)}</p></li>)}</ul>}
   </div>;
 }

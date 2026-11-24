@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
-import { tourAmount, tourApplicationPattern, tourApplicationWaiting, tourApplicationPayment, type TourApplication } from "@/lib/avina-tour-application";
+import { tourAmount, tourApplicationPattern, tourApplicationStatus, tourApplicationPayment, type TourApplication } from "@/lib/avina-tour-application";
 import { tourApplicationRequest, tourApplicationsEnabled } from "@/lib/avina-tour-application-server";
 import { persianDate } from "@/app/tours/tour-model";
 import styles from "@/app/flights/[id]/passengers/passengers.module.css";
@@ -23,12 +23,15 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     <header className={styles.heading}><p>پیش‌فاکتور تور</p><h1>{item.quote.title}</h1>
       <p>{item.quote.origin} به {item.quote.destination} · {persianDate(item.quote.startsOn)} تا {persianDate(item.quote.endsOn)}</p></header>
     <section className={styles.success} aria-label="جزئیات درخواست">
-      <h2>{tourApplicationWaiting}</h2><p>{tourApplicationPayment}</p>
+      <h2>{tourApplicationStatus(item.status)}</h2>
       <p>شناسهٔ درخواست سایت <bdi>{item.id}</bdi></p>
       <p>{item.quote.passengerCount.toLocaleString("fa-IR")} مسافر · {item.quote.roomCount.toLocaleString("fa-IR")} اتاق</p>
       <ul>{item.quote.rooms.map((room, index) => <li key={`${room.id}-${index}`}>{room.hotel} · {room.room}</li>)}</ul>
       <p><strong>مبلغ برآوردشده</strong> {item.quote.totals.map(tourAmount).join(" + ")}</p>
-      <button className={styles.primary} type="button" disabled>درگاه پرداخت</button>
+      {item.status !== "expired" && <>
+        <h3>در انتظار اتصال درگاه پرداخت</h3><p>{tourApplicationPayment}</p>
+        <button className={styles.primary} type="button" disabled>درگاه پرداخت</button>
+      </>}
     </section>
   </div>;
 }

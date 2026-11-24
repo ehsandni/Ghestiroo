@@ -24,6 +24,6 @@ export async function tourApplicationRequest(userId: string, path: string, paylo
     method: payload === undefined ? "GET" : "POST",
     body: payload === undefined ? undefined : JSON.stringify(payload),
     headers: { Authorization: `Bearer ${secret}`, "X-Customer-Id": userId, "Content-Type": "application/json" },
-    cache: "no-store", redirect: "error", signal: AbortSignal.timeout(32_000),
+    cache: "no-store", redirect: "error", signal: AbortSignal.timeout(50_000),
   });
 }

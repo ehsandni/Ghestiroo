@@ -113,6 +113,7 @@ export function TourApplicationForm({ offer, buyer }: { offer: TourOffer; buyer:
           <h2>مرور درخواست تور</h2><p>{number(quote.passengerCount)} مسافر · {number(quote.roomCount)} اتاق</p>
           <ul>{quote.rooms.map((room, index) => <li key={`${room.id}-${index}`}>{room.hotel} · {room.room} · {room.prices.map(tourAmount).join(" + ")}</li>)}</ul>
           <p><strong>مبلغ برآوردشده</strong> {quote.totals.map(tourAmount).join(" + ")}</p>
+          <p>هنگام ثبت پیش‌فاکتور، هویت مسافران در آوینا بررسی می‌شود.</p>
         </section>}
         {error && <p role="alert">{error}</p>}
         <button className={styles.primary} disabled={busy}>{busy ? "در حال بررسی…" : quote ? "تأیید و ثبت درخواست" : "مرور اطلاعات و نرخ تور"}</button>
