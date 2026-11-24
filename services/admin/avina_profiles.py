@@ -3,14 +3,17 @@
 import asyncio
 import base64
 import hashlib
+import io
 import os
 import re
+import warnings
 from typing import Annotated, Literal
 from urllib.parse import urljoin, urlsplit
 from uuid import UUID
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
+from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
@@ -19,13 +22,15 @@ from starlette.concurrency import run_in_threadpool
 from .avina_catalog import signed_body
 from .avina_tours import country_key, media_url, normalize
 from .db import session
-from .geo_catalog import assign_priority, lock_editor
+from .geo_catalog import AVINA_GALLERY, AVINA_IMAGE, assign_priority, lock_editor
 from .models import Catalog, CatalogLink, ManagedFile
 from .readable_record_path import record_path
 from .storage import LIMIT, save_file
 
 router = APIRouter(prefix="/internal/avina")
 MAX_BODY = 600_000
+MAX_GEO_PHOTO = 500_000
+MAX_GEOGRAPHY_BODY = 4_100_000
 PHOTO_HOSTS = {"avinaofficial.ir", "niyayeshseir.com", "niyayeshseir.ir"}
 JAHAN_MEDIA = re.compile(r"/backend-gateway/media/[1-9][0-9]{0,19}")
 
@@ -43,6 +48,8 @@ class Geography(Profile):
     countryName: str | None = Field(default=None, max_length=100)
     englishName: str | None = Field(default=None, max_length=180)
     flag: str | None = Field(default=None, max_length=500_000)
+    mainImage: str | None = Field(default=None, min_length=1, max_length=MAX_GEO_PHOTO)
+    galleryImages: list[Annotated[str, Field(min_length=1, max_length=MAX_GEO_PHOTO)]] = Field(default_factory=list, max_length=6)
 
 
 class Hotel(Profile):
@@ -93,8 +100,8 @@ class ProfileWithdrawal(Profile):
     identificationCode: str | None = Field(default=None, max_length=64)
 
 
-async def parse(request, model):
-    body = await signed_body(request, MAX_BODY)
+async def parse(request, model, *, limit=MAX_BODY):
+    body = await signed_body(request, limit)
     try:
         return model.model_validate_json(body)
     except ValidationError as exc:
@@ -163,6 +170,19 @@ def persistent_image(db, name, raw):
             raise HTTPException(409, "شناسه تصویر با فایل دیگری تداخل دارد.")
         return record.id
     return save_file(db, f"{name}.webp", raw, private=False, file_id=file_id)
+
+
+def geography_photo(value):
+    try:
+        raw = base64.b64decode(value, validate=True)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            with Image.open(io.BytesIO(raw), formats=("WEBP",)) as photo:
+                if photo.is_animated or not (1 <= photo.width <= 1280 and 1 <= photo.height <= 960):
+                    raise ValueError("Invalid geography image geometry")
+        return raw
+    except (OSError, ValueError, Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
+        raise HTTPException(422, "برای مقصد یک تصویر ثابت WebP معتبر ارسال کنید.") from exc
 
 
 def one_match(rows, message):
@@ -237,6 +257,8 @@ def bind_geography(row, external_id, name):
 
 
 def store_geography(db, profile, flag):
+    main = geography_photo(profile.mainImage) if profile.mainImage else None
+    gallery = [geography_photo(value) for value in profile.galleryImages]
     lock_editor(db, None)
     external_id = "avina-" + profile.id.lower()
     if profile.kind == "countries":
@@ -246,8 +268,17 @@ def store_geography(db, profile, flag):
             raise HTTPException(422, "کشور شهر الزامی است.")
         country = publish_country(db, profile.countryName, profile.countryCode)
         row = publish_city(db, country, profile.name, external_id)
+    details = dict(row.details)
     if profile.englishName:
-        row.details = {**row.details, "english_name": profile.englishName}
+        details["english_name"] = profile.englishName
+    if "mainImage" in profile.model_fields_set:
+        if main is None:
+            details.pop(AVINA_IMAGE, None)
+        else:
+            details[AVINA_IMAGE] = persistent_image(db, row.title, main)
+    if "galleryImages" in profile.model_fields_set:
+        details[AVINA_GALLERY] = list(dict.fromkeys(persistent_image(db, row.title, raw) for raw in gallery))
+    row.details = details
     return {"slug": row.id, "urlPath": record_path(f"destinations/{profile.kind}", row.id, row.title, row.details.get("english_name"))}
 
 
@@ -347,7 +378,7 @@ def store_visa(db, profile, main, gallery):
 
 @router.post("/geography-profile")
 async def geography(request: Request, db: Session = Depends(session, scope="function")):
-    profile = await parse(request, Geography)
+    profile = await parse(request, Geography, limit=MAX_GEOGRAPHY_BODY)
     flag = None
     if profile.flag:
         if profile.kind != "countries":

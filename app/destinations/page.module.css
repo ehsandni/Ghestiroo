@@ -4,6 +4,7 @@
 .country{margin:32px 0 40px}
 .country>h2{display:flex;align-items:center;gap:10px;color:#173955;font-size:21px;margin-bottom:20px}
 .country>h2 img{width:34px;height:24px;object-fit:contain}
+.countryPhoto{display:block;margin-bottom:22px;border-radius:19px;overflow:hidden}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
 .card{min-width:0;border:1px solid #e0e7ed;background:#fff;border-radius:19px;overflow:hidden;box-shadow:0 6px 25px #18354f05}
 .photo{position:relative;height:198px;background:#f0f5f6}

@@ -58,7 +58,7 @@ export async function forwardDelivery(
 }
 
 export async function publishProfile(request: Request, endpoint: ProfileEndpoint) {
-  const result = await forwardDelivery(request, endpoint, 600_000, 45_000);
+  const result = await forwardDelivery(request, endpoint, endpoint === "geography-profile" ? 4_100_000 : 600_000, 45_000);
   const receipt = await result.json().catch(() => null);
   if (!result.ok) {
     if (typeof receipt?.detail === "string") {

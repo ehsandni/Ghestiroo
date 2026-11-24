@@ -14,6 +14,8 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
 from . import avina_profiles, storage
+from .catalog_fields import public_details
+from .geo_catalog import AVINA_GALLERY, AVINA_IMAGE
 from .hotel_routes import register_hotels
 from .models import Catalog, CatalogField, CatalogLink, ManagedFile, Setting
 from .public_media import published_image
@@ -81,6 +83,16 @@ def png(color="red"):
     image = io.BytesIO()
     Image.new("RGB", (10, 10), color).save(image, "PNG")
     return image.getvalue()
+
+
+def webp(color="red", size=(10, 10)):
+    return webp_bytes(Image.new("RGB", size, color))
+
+
+def webp_bytes(photo, **options):
+    output = io.BytesIO()
+    photo.save(output, "WEBP", **options)
+    return base64.b64encode(output.getvalue()).decode()
 
 
 def test_signed_withdrawal_blocks_dependents_and_preserves_archived_rows(profiles):
@@ -163,6 +175,86 @@ def test_geography_rename_keeps_bound_record_and_legacy_external_id(profiles):
         record = db.get(Catalog, first.json()["slug"])
         assert record.title == "Antalya"
         assert record.external_id == "legacy"
+
+
+def test_geography_public_media_keeps_native_images_and_flag_on_sync(profiles):
+    client, engine, _ = profiles
+    country = {**COUNTRY, "flag": base64.b64encode(png("cyan")).decode()}
+    result = send(client, "geography-profile", country)
+    assert result.status_code == 200, result.text
+    country_id = result.json()["slug"]
+    with Session(engine) as db, db.begin():
+        row = db.get(Catalog, country_id)
+        flag_id = row.details["flag_image"]
+        native = storage.save_file(db, "native.webp", png("magenta"), private=False)
+        row.details = {**row.details, "image": native, "alt": "Native cover", "gallery": [native]}
+
+    city = {**COUNTRY, "id": "be961690-3904-44d0-b29c-1f46f3fcb9fb", "kind": "cities",
+            "countryName": COUNTRY["name"], "name": "آنتالیا", "mainImage": webp("yellow"),
+            "galleryImages": [webp("black"), webp("green")]}
+    city_response = send(client, "geography-profile", city)
+    assert city_response.status_code == 200, city_response.text
+    city_id = city_response.json()["slug"]
+
+    profile = {**COUNTRY, "mainImage": webp("red"), "galleryImages": [webp("blue"), webp("blue")]}
+    assert send(client, "geography-profile", profile).json() == result.json()
+    assert send(client, "geography-profile", profile).json() == result.json()
+    assert send(client, "geography-profile", COUNTRY).json() == result.json()
+    with Session(engine) as db:
+        row = db.get(Catalog, country_id)
+        assert row.details["image"] == native and row.details["gallery"] == [native]
+        assert row.details["alt"] == "Native cover"
+        avina_cover = row.details[AVINA_IMAGE]
+        avina_gallery, = row.details[AVINA_GALLERY]
+        public = public_details(db, "countries", row.details)
+        assert public["image"] == avina_cover and public["gallery"] == [avina_gallery, native]
+        assert public["flag_image"] == flag_id and "alt" not in public
+        assert AVINA_IMAGE not in public and AVINA_GALLERY not in public
+        assert all(published_image(db, asset) for asset in (flag_id, native, avina_cover, avina_gallery))
+
+        public_city = public_details(db, "destinations", db.get(Catalog, city_id).details)
+        city_photos = [public_city["image"], *public_city["gallery"]]
+        assert len(city_photos) == 3 and all(published_image(db, asset) for asset in city_photos)
+
+    assert send(client, "geography-profile", {**COUNTRY, "mainImage": None, "galleryImages": []}).json() == result.json()
+    with Session(engine) as db, db.begin():
+        row = db.get(Catalog, country_id)
+        public = public_details(db, "countries", row.details)
+        assert public["image"] == native and public["alt"] == "Native cover" and public["gallery"] == [native]
+        assert published_image(db, native) and published_image(db, flag_id)
+        assert not published_image(db, avina_cover) and not published_image(db, avina_gallery)
+        row.status = "archived"
+    with Session(engine) as db:
+        assert not any(published_image(db, asset) for asset in city_photos)
+
+
+def test_geography_rejects_invalid_media_before_mutating_profile(profiles):
+    client, engine, uploads = profiles
+    animated = webp_bytes(Image.new("RGB", (10, 10), "red"), save_all=True,
+                          append_images=[Image.new("RGB", (10, 10), "blue")], duration=100)
+    for invalid in ("!!!!", "https://example.invalid/photo.webp", "data:image/webp;base64," + webp(),
+                    base64.b64encode(png()).decode(), webp(size=(1281, 1)), webp(size=(1, 961)), animated):
+        response = send(client, "geography-profile", {**COUNTRY, "mainImage": webp(), "galleryImages": [invalid]})
+        assert response.status_code == 422, response.text
+    assert send(client, "geography-profile", {**COUNTRY, "galleryImages": [webp()] * 7}).status_code == 422
+    assert send(client, "geography-profile", {**COUNTRY, "mainImage": "A" * 500_001}).status_code == 422
+    assert send(client, "geography-profile", {**COUNTRY, "mainImage": "A" * 4_100_001}).status_code == 413
+    with Session(engine) as db:
+        assert not db.scalars(select(Catalog)).all()
+        assert not db.scalars(select(ManagedFile)).all()
+    assert list(uploads.iterdir()) == []
+
+
+def test_signed_geography_supports_large_gallery_without_expanding_other_profile_limits(profiles):
+    client, _, _ = profiles
+    sample = webp_bytes(Image.effect_noise((600, 600), 32), quality=80)
+    assert 100_000 < len(sample) <= 500_000
+    profile = {**COUNTRY, "mainImage": sample, "galleryImages": [sample] * 6}
+    assert len(json.dumps(profile).encode()) > avina_profiles.MAX_BODY
+    assert send(client, "geography-profile", profile, key="wrong").status_code == 401
+    response = send(client, "geography-profile", profile)
+    assert response.status_code == 200, response.text
+    assert send(client, "hotel-profile", {**HOTEL, "description": sample * 6}).status_code == 413
 
 
 def test_country_flags_and_photos_are_public_files_reused_on_retry(profiles, monkeypatch):
