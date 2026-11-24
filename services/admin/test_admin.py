@@ -1900,7 +1900,7 @@ def test_configurable_tour_publication_and_live_quote_expire_each_departure_vari
 
     identifier, _ = configurable_tour_fixture()
     base = f"/api/public/tours/{identifier}"
-    app_module = import_module("services.admin.app")
+    app_module = import_module(".app", __package__)
     clock = datetime.fromisoformat("2030-03-01T04:29:59+00:00")
     monkeypatch.setattr(app_module, "now", lambda: clock)
     monkeypatch.setattr(tour_rules, "now", lambda: clock)
