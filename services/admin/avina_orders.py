@@ -114,6 +114,13 @@ class Avina:
             raise HTTPException(503, 'پاسخ آوینا کامل نشد. همین سفارش را دوباره پیگیری کن.') from error
         if missing_ok and response.status_code == 404:
             return None
+        if path == 'flight-quote' and response.status_code == 409:
+            try:
+                reason = response.json()['error']['message']
+            except (ValueError, KeyError, TypeError):
+                reason = None
+            if reason in ('ظرفیت بلیت کافی نیست.', 'ظرفیت نرخ پلکانی کافی نیست.'):
+                raise HTTPException(409, 'ظرفیت پرواز برای این تعداد مسافر کافی نیست. تعداد مسافران را کاهش دهید یا پرواز دیگری انتخاب کنید.')
         if response.status_code in {400, 403, 404, 409, 410, 422}:
             raise HTTPException(409, 'آوینا انتخاب یا نرخ را نپذیرفت. موجودی و اطلاعات مسافران را دوباره بررسی کن.')
         if not response.is_success:
@@ -161,7 +168,7 @@ def load_selection(selection):
     seats = counts['adults'] + counts['children']
     if seats > 9 or counts['infants'] > counts['adults']:
         raise HTTPException(422, 'ترکیب مسافران معتبر نیست.')
-    if not flight or not flight_is_current(flight, current) or seats > flight['capacity']:
+    if not flight or not flight_is_current(flight, current):
         raise HTTPException(409, 'این پرواز یا ظرفیت انتخابی دیگر در دسترس نیست.')
     departure = timestamp(flight['outbound']['departure']).astimezone(TEHRAN).date()
     arrival = timestamp((flight['inbound'] or flight['outbound'])['arrival']).astimezone(TEHRAN).date()
@@ -366,8 +373,8 @@ def review(request: Request, selection: Selection = Depends(selection_body)):
     customer = bridge_customer(request)
     flight, passengers = load_selection(selection)
     with Avina() as erp:
-        check_passengers(erp, passengers)
         _, result = quote(erp, flight, passengers)
+        check_passengers(erp, passengers)
     result['quoteToken'] = fingerprint([customer, flight, passengers, result])
     return result
 
