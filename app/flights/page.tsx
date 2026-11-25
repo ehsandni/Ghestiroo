@@ -1,3 +1,4 @@
+import { FlightPreview, FlightPreviewLink, currentFlightPreview } from "./flight-preview";
 import { loadSearchSettings } from "@/lib/search-box-settings";
 import { cleanSearchQuery } from "@/lib/search-box-filters";
 import { SearchSettingsPage } from "@/components/search-settings-page";
@@ -12,8 +13,9 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 export const dynamic = "force-dynamic";
 
 export default async function FlightsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [query, tickets, carriers, content, directory, avina] = await Promise.all([
-    searchParams,
+  const query = await searchParams;
+  if (query.preview === "AV9030" && currentFlightPreview()) return <FlightPreview />;
+  const [tickets, carriers, content, directory, avina] = await Promise.all([
     readPublicCatalog("tickets", "", "flight").then(data => ({ data, failed: false })).catch(() => ({ data: { items: [], fields: [] }, failed: true })),
     readPublicCatalog("airlines").catch(() => ({ items: [], fields: [] })),
     readPublicCatalog("flight-content").catch(() => ({ items: [], fields: [] })),
@@ -25,5 +27,5 @@ export default async function FlightsPage({ searchParams }: { searchParams: Prom
   const countries = new Map(directory.countries.map(country => [country.id, country.name]));
   const geography = tickets.data.items.map(item => ({ id: item.id, cardImage: discoveryImage(item.details.discovery_image), province: String(item.details.destination_province || ""), country: countries.get(String(item.details.destination_country)) || "", featured: item.details.featured === true }));
   const offers = [...mapFlightOffers(tickets.data, carriers.items, today), ...avina.offers];
-  return <SearchSettingsPage surface="flights"><FlightBrowser key={JSON.stringify(initial)} directory={directory} geography={geography} offers={offers} content={mapFlightContent(content.items)} unavailable={tickets.failed} avinaUnavailable={avina.failed} avinaOrders={process.env.AVINA_FLIGHT_ORDERS_ENABLED === "true"} initial={initial} today={today} defaultMonths={parseFlightMonths("flight_default_months" in tickets.data ? tickets.data.flight_default_months : undefined)} /></SearchSettingsPage>;
+  return <SearchSettingsPage surface="flights"><FlightBrowser key={JSON.stringify(initial)} directory={directory} geography={geography} offers={offers} content={mapFlightContent(content.items)} unavailable={tickets.failed} avinaUnavailable={avina.failed} avinaOrders={process.env.AVINA_FLIGHT_ORDERS_ENABLED === "true"} initial={initial} today={today} defaultMonths={parseFlightMonths("flight_default_months" in tickets.data ? tickets.data.flight_default_months : undefined)} />{Object.keys(query).length === 0 && <FlightPreviewLink />}</SearchSettingsPage>;
 }
