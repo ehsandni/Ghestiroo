@@ -497,7 +497,7 @@ def test_direct_booking_checkout_keeps_selection_without_manual_preapproval(clie
     sent = client.post(path, headers=headers, data={"revision":"0","passengers":json.dumps(people)}, files=files)
     assert sent.status_code == 200, sent.text
     row = client.get("/internal/customer/cases", headers=headers).json()["cases"][0]
-    assert row["can_pay_deposit"] and row["passenger_submission"]["status"] == "pending"
+    assert row["can_pay_deposit"] and row["passenger_submission"]["status"] == "saved"
 
 
 def test_missing_fx_still_shows_selected_hotel_and_rejected_capacity_still_blocks(client):
@@ -662,7 +662,7 @@ def test_cash_tour_fx_passengers_fulfillment_financial_approval_and_issuance(cli
     fulfilled=client.post(f"/admin/cases/{case_id}/fulfillment-review",data={"csrf":csrf,"version":version,"decision":"approved","note":"Supplier secured all rooms and flights"})
     assert fulfilled.status_code==303,fulfilled.text
     assert client.post(f"/admin/cases/{case_id}/approve",data={"csrf":csrf}).status_code==303
-    assert client.post(f"/admin/cases/{case_id}/passengers/review",data={"csrf":csrf,"revision":"1","decision":"approved","note":"Every document matched its passenger"}).status_code==303
+    assert case_id not in client.get("/admin/passengers").text
     missing_voucher=client.post(f"/admin/cases/{case_id}/issue",data={"csrf":csrf,"passenger_revision":"1","reference":"NO-VOUCHER","document_mode":"group"},files={"file":("tickets.pdf",pdf,"application/pdf")})
     assert missing_voucher.status_code == 400
     with SessionLocal() as db: assert db.get(Case,case_id).booking_state == "pending"
@@ -750,8 +750,7 @@ def test_booking_fx_capacity_custom_deposit_and_complete_issuance(client):
     assert fulfilled.status_code==303,fulfilled.text
     approved=client.post(review_url,data=form)
     assert approved.status_code==303,approved.text
-    result=client.post(f"/admin/cases/{case_id}/passengers/review",data={"csrf":csrf,"revision":"1","decision":"approved","note":"Identity documents matched each named traveler"})
-    assert result.status_code==303,result.text
+    assert case_id not in client.get("/admin/passengers").text
     issued=client.post(f"/admin/cases/{case_id}/issue",data={"csrf":csrf,"passenger_revision":"1","reference":"TEST-BOOKING-1","document_mode":"group","voucher_reference":"HOTEL-INSTALLMENTS-1"},files={"file":("tickets.pdf",pdf,"application/pdf"),"voucher_file":("voucher.pdf",pdf,"application/pdf")})
     assert issued.status_code==303,issued.text
     portal=client.get("/internal/customer/cases",headers=headers).json()["cases"][0]

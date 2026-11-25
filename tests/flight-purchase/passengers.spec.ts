@@ -62,7 +62,7 @@ test("account holder buys for two different travelers and both panels retain the
       await row.getByLabel("شماره بلیط / واچر این مسافر").fill(`TEST-TICKET-${i+1}`);
       await row.getByLabel("فایل صادرشده برای همین مسافر").setInputFiles(scan);
     }
-    await issue.getByRole("button", { name: "ثبت صدور برای مسافران تأییدشده" }).click();
+    await issue.getByRole("button", { name: "ثبت صدور برای مسافران این خرید" }).click();
     await expect(staff.page.getByRole("heading", { name: "اسناد صادرشدهٔ مسافران" })).toBeVisible();
     await staff.page.goto("/admin/users/11111111-1111-4111-8111-111111111111");
     await staff.page.getByText("مسافران و اسناد صادرشدهٔ همین خرید", { exact: true }).click();

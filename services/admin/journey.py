@@ -18,7 +18,7 @@ from .booking_review import review as capacity_review
 
 REQUEST_STATES = {"new":"جدید / نیازمند پاسخ", "contacted":"در حال پیگیری", "waiting_customer":"منتظر پاسخ مشتری", "quoted":"پیشنهاد اقساطی ارسال شد", "closed":"بسته‌شده"}
 SERVICES = {"tour":"تور", "hotel":"هتل", "flight":"هواپیما", "train":"قطار", "bus":"اتوبوس", "visa":"ویزا", "other":"سایر"}
-PASSENGER_STATES = {"pending":"در انتظار بررسی عملیات", "approved":"اطلاعات تأییدشده", "correction":"نیازمند اصلاح"}
+PASSENGER_STATES = {"saved":"ثبت‌شده در خرید", "pending":"در انتظار بررسی عملیات", "approved":"اطلاعات تأییدشده", "correction":"نیازمند اصلاح"}
 
 def text(data, key, limit=240, required=False):
     value = str(data.get(key, "")).strip()
@@ -157,8 +157,10 @@ async def submit_passengers(db, case, data, actor):
             old=db.get(ManagedFile,file_id)
             if not old or old.case_id!=case.id or not old.private: fail("مدرک متعلق به این پرونده نیست.")
         entry["file_id"]=file_id; output.append(entry)
-    item=PassengerSubmission(case_id=case.id,revision=(previous.revision+1 if previous else 1),passengers=output)
-    db.add(item); audit(db,actor,"passengers.submitted",case.id,f"revision={item.revision}; count={len(output)}")
+    status = "saved" if booking_flow(case) else "pending"
+    item = PassengerSubmission(case_id=case.id, revision=(previous.revision + 1 if previous else 1), passengers=output, status=status)
+    db.add(item)
+    audit(db, actor, "passengers.saved" if status == "saved" else "passengers.submitted", case.id, f"revision={item.revision}; count={len(output)}")
 
 def travel_selection(db, data, product):
     count=integer(data.get("traveler_count",1))
@@ -276,7 +278,7 @@ def register_journey(app, render, redirect):
         if (not case.financial_approved_by and not booking_flow(case)) or case.state=="cancelled" or case.booking_state!="pending": fail("پرونده در مرحله بررسی اطلاعات نیست.")
         if not item or integer(data.get("revision"))!=item.revision: raise HTTPException(409,"نسخه جدیدتر اطلاعات مسافران را بررسی کنید.")
         decision=data.get("decision"); note=text(data,"note",2000,True)
-        if decision not in {"approved","correction"} or (item.status!="pending" and not (item.status=="approved" and decision=="correction")): fail("این نسخه قبلاً بررسی شده است.")
+        if decision not in {"approved","correction"} or (item.status!="pending" and not (item.status in {"approved","saved"} and decision=="correction")): fail("این نسخه قبلاً بررسی شده است.")
         if decision=="approved" and len(item.passengers)!=case.traveler_count: fail("اطلاعات همه مسافران لازم است.")
         item.status=decision; item.note=note; item.reviewed_by=user.id; item.reviewed_at=now()
         audit(db,user.username,"passengers."+decision,case.id,f"revision={item.revision}")
