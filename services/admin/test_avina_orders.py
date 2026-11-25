@@ -1,6 +1,8 @@
 from datetime import date, datetime
 from uuid import uuid4
 
+import httpx
+import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -92,7 +94,7 @@ def test_quote_confirmation_and_status_first_recovery(tmp_path, monkeypatch):
     base = '/internal/avina/orders'
     quote = client.post(f'{base}/review', json=selection, headers=headers).json()
     assert quote['passengerFares'] == [{'category': 'ADT', 'currency': 'IRR', 'amount': '12500000'}]
-    assert upstream.calls == [('POST', 'people/check'), ('POST', 'flight-quote')]
+    assert upstream.calls == [('POST', 'flight-quote'), ('POST', 'people/check')]
     key = str(uuid4())
     request = {**selection, 'quoteToken': quote['quoteToken'], 'key': key, 'buyer': {
         'firstName': 'Synthetic', 'lastName': 'Buyer', 'birthDate': '1990-03-20', 'nationalId': '0000000000',
@@ -126,12 +128,60 @@ def test_quote_confirmation_and_status_first_recovery(tmp_path, monkeypatch):
         assert db.get(avina_orders.Draft, key).prepared is None
 
 
-def test_review_rejects_passenger_identity_before_quote(tmp_path, monkeypatch):
+def test_review_rejects_invalid_passenger_after_live_quote(tmp_path, monkeypatch):
     client, upstream, headers, _, selection, _ = setup(tmp_path, monkeypatch)
     upstream.valid_passenger = False
     response = client.post('/internal/avina/orders/review', json=selection, headers=headers)
     assert response.status_code == 422
-    assert upstream.calls == [('POST', 'people/check')]
+    assert upstream.calls == [('POST', 'flight-quote'), ('POST', 'people/check')]
+
+
+@pytest.mark.parametrize('stage', ['review', 'confirm'])
+@pytest.mark.parametrize('status', [409, 503])
+def test_live_round_trip_quote_failure_stops_passenger_registration(tmp_path, monkeypatch, stage, status):
+    real_client = avina_orders.Avina
+    client, _, headers, _, selection, factory = setup(tmp_path, monkeypatch)
+    outgoing = flight('out-product', 'out-offer')
+    returning = flight('return-product', 'return-offer', origin='MHD', destination='THR',
+                       departure='2099-11-21T20:45:00Z', arrival='2099-11-21T22:00:00Z')
+    outgoing['flight'].update(returnMinDays=1, returnMaxDays=1, roundTripSalePrices=[
+        {'returnOfferId': 'return-offer', 'amount': '21000000', 'currencyCode': 'IRR'},
+    ])
+    with factory.begin() as db:
+        accept(db, Catalog(site='ghestiroo', version=1, revision=2, data=[outgoing, returning]))
+        pair = next(f for f in db.get(avina_orders.Snapshot, 'ghestiroo').flights if f['inbound'])
+    selection['offerId'] = pair['id']
+    selection['passengers'].append({**selection['passengers'][0], 'document_number': 'XTEST1122'})
+    selection['counts']['adults'] = 2
+    if stage == 'confirm':
+        selection.update(key=str(uuid4()), quoteToken='0' * 64, buyer={
+            'firstName': 'Synthetic', 'lastName': 'Buyer', 'birthDate': '1990-03-20', 'nationalId': '0000000000',
+        })
+
+    paths = []
+    def respond(request):
+        import json
+        paths.append(request.url.path)
+        assert request.url.path.endswith('/flight-quote')
+        assert json.loads(request.content) == {
+            'productIds': ['out-product', 'return-product'],
+            'passengerCounts': {'adults': 2, 'children': 0, 'infants': 0},
+        }
+        return httpx.Response(status, json={'error': {'message': 'ظرفیت بلیت کافی نیست.'}})
+
+    class LiveQuote(real_client):
+        def __enter__(self):
+            self.http = httpx.Client(base_url='https://fixture.invalid/', transport=httpx.MockTransport(respond))
+            return self
+
+    monkeypatch.setattr(avina_orders, 'Avina', LiveQuote)
+    response = client.post(f'/internal/avina/orders/{stage}', json=selection, headers=headers)
+    assert response.status_code == status
+    if status == 409:
+        assert 'تعداد مسافران را کاهش دهید' in response.json()['detail']
+    assert len(paths) == 1
+    with factory() as db:
+        assert not db.query(avina_orders.Draft).count()
 
 
 def test_pending_draft_cannot_start_an_expired_sale_but_remains_in_history(tmp_path, monkeypatch):
