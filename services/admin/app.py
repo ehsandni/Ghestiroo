@@ -505,7 +505,7 @@ async def issue(request:Request,case_id:str,db=Depends(session,scope="function")
     from .booking_review import final_review_required
     final_review_required(case)
     passengers=latest_passengers(db,case)
-    if not passengers or passengers.status!="approved" or len(passengers.passengers)!=case.traveler_count: fail("اطلاعات و مدارک تمام مسافران باید توسط عملیات تأیید شود.")
+    if not passengers or passengers.status not in {"saved", "approved"} or len(passengers.passengers)!=case.traveler_count: fail("مشخصات و مدارک مسافران باید پیش از صدور تکمیل شود.")
     reference=await record_issuance(db,case,passengers,data)
     case.booking_state="issued"; case.supplier_reference=reference
     if case.state!="settled": case.state="active"

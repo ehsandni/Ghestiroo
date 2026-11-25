@@ -14,7 +14,7 @@ for(const cash of [false,true]){
       expect(route.request().postData()).toContain("1990-01-01");
       expect(route.request().postData()).toContain("2031-01-01");
       if (!failedUpload) { failedUpload=true; await route.fulfill({status:413,contentType:"text/html",body:"<html>413 Request Entity Too Large</html>"}); return; }
-      row={...row,can_pay_deposit:true,passenger_submission:{...row.passenger_submission,status:"pending",revision:1}};
+      row={...row,can_pay_deposit:true,passenger_submission:{...row.passenger_submission,status:"saved",revision:1}};
       await route.fulfill({json:{ok:true}});
     });
     await page.route(`**/api/finance/cases/${caseId}/guarantee`,async route=>{
@@ -53,11 +53,11 @@ for(const cash of [false,true]){
     await calendar.getByRole("button",{name:"۱ ژانویه ۲۰۳۱",exact:true}).click();
     await expect(form.locator('[name="expiry_0"]')).toHaveValue("2031-01-01");
     await form.locator('[name="document_0"]').setInputFiles({name:"identity.pdf",mimeType:"application/pdf",buffer:Buffer.from("%PDF-1.4 synthetic")});
-    await form.getByRole("button",{name:"ارسال اطلاعات مسافران برای بررسی",exact:true}).click();
+    await form.getByRole("button",{name:"ثبت مسافران و ادامه به پرداخت",exact:true}).click();
     await expect(page.getByRole("main").getByRole("alert")).toContainText("۱۰ مگابایت");
     await expect(form.locator('[name="latin_first_name_0"]')).toHaveValue("Guest");
     await expect(form.locator('[name="birth_date_0"]')).toHaveValue("1990-01-01");
-    await form.getByRole("button",{name:"ارسال اطلاعات مسافران برای بررسی",exact:true}).click();
+    await form.getByRole("button",{name:"ثبت مسافران و ادامه به پرداخت",exact:true}).click();
     await expect(page).toHaveURL(new RegExp(`/checkout/${id}/payment$`));
     await expect(page.getByRole("button",{name:"ورود به درگاه پرداخت"})).toBeDisabled();
     // Only a changed authoritative read model (verified by backend tests) advances.

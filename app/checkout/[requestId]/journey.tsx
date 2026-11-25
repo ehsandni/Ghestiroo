@@ -79,7 +79,7 @@ export function JourneyCheckout({ requestId, pageStep }: { requestId: string; pa
     {item&&<><PurchaseDetails snapshot={item.checkout_snapshot?.service||item.travel_snapshot} request={item.checkout_snapshot?.request} open/>
       {item.demo&&<p className={styles.error}>این خرید آزمایشی است؛ وجهی منتقل نشده و بلیط یا واچر واقعی صادر نمی‌شود.</p>}
       <div className={styles.layout}><section className={styles.card}>
-        {pageStep==="travelers"&&step==="travelers"&&item.passenger_submission&&<PassengerDetails id={item.id} state={item.state} bookingState={item.booking_state} data={item.passenger_submission} busy={busy} submit={submit}/>}
+        {pageStep==="travelers"&&step==="travelers"&&item.passenger_submission&&<PassengerDetails checkout id={item.id} state={item.state} bookingState={item.booking_state} data={item.passenger_submission} busy={busy} submit={submit}/>}
         {pageStep==="payment"&&step==="payment"&&<>
           <h2>{cash?"پرداخت کامل و بدون اقساط":"پرداخت پیش‌پرداخت سفر"}</h2><p>مبلغ قابل پرداخت: <strong>{money(item.down_payment)}</strong></p>
           <p>پرداخت فقط پس از استعلام معتبر درگاه ثبت می‌شود. بازگشت از درگاه یا کلیک روی دکمه، تأیید پرداخت نیست.</p>
