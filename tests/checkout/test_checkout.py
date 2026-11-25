@@ -608,6 +608,31 @@ def test_cash_gateway_server_verification_and_finance_gate(client, monkeypatch, 
         assert not overview["cases"][0]["installments"]
 
 
+def test_local_tour_cash_switch_ignores_installment_inputs_but_checks_live_price(client):
+    from services.admin.models import now
+    headers = account()
+    identifier, _ = booking_tour(client, headers)
+    with SessionLocal.begin() as db:
+        db.add(Setting(key="exchange", value={"EUR": 100_000, "updated_at": now().isoformat()}))
+    original = cash_checkout(client, headers, identifier)
+    retained = {"deposit_amount": 76_800_000, "deposit_percent": 30}
+    preview = client.get(f"/internal/customer/requests/{identifier}/checkout",
+                         params={"payment_mode": "cash", **retained}, headers=headers)
+    assert preview.status_code == 200
+    assert preview.json()["fingerprint"] == original["fingerprint"]
+    with SessionLocal.begin() as db:
+        db.get(Setting, "exchange").value = {"EUR": 110_000, "updated_at": now().isoformat()}
+    assert confirm(client, headers, identifier, original, months=0, payment_mode="cash", **retained).status_code == 409
+    fresh = cash_checkout(client, headers, identifier)
+    assert fresh["plans"][0]["total"] != original["plans"][0]["total"]
+    confirmed = confirm(client, headers, identifier, fresh, months=0, payment_mode="cash", **retained)
+    assert confirmed.status_code == 200, confirmed.text
+    with SessionLocal() as db:
+        case = db.get(Case, confirmed.json()["case_id"])
+        assert case.payment_mode == "cash"
+        assert case.down_payment == case.total == fresh["plans"][0]["total"]
+
+
 def test_cash_tour_fx_passengers_fulfillment_financial_approval_and_issuance(client,monkeypatch):
     from services.admin.models import now, Guarantee
     headers=account(); identifier,_=booking_tour(client,headers)
