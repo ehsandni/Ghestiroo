@@ -17,6 +17,7 @@ const money = (value: number) => `${value.toLocaleString("fa-IR")} تومان`;
 export function JourneyCheckout({ requestId, pageStep }: { requestId: string; pageStep: PageStep }) {
   const router = useRouter();
   const [item,setItem]=useState<FinanceCase|null>(null),[error,setError]=useState(""),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[sessionLost,setSessionLost]=useState(false);
+  const [passengerError, setPassengerError] = useState("");
   const inFlight=useRef(false), attempt=useRef(""), sequence=useRef(0), errorRef=useRef<HTMLDivElement>(null);
   const load=useCallback(async (quiet=false)=>{
     const current=++sequence.current;
@@ -51,10 +52,11 @@ export function JourneyCheckout({ requestId, pageStep }: { requestId: string; pa
     event.preventDefault();if(inFlight.current)return;
     const body=new FormData(event.currentTarget);
     if(action==="gateway"){attempt.current ||= createSubmissionKey();body.set("submission_key",attempt.current);}
-    inFlight.current=true;setBusy(true);setError("");sequence.current++;
+    inFlight.current=true;setBusy(true);setError("");setPassengerError("");sequence.current++;
     try{
       validateFinanceFiles(body);
-      const response=await fetch(`/api/finance/cases/${id}/${action}`,{method:"POST",body,signal:AbortSignal.timeout(30_000)});
+      const response=await fetch(`/api/finance/cases/${id}/${action}`,{method:"POST",body,signal:AbortSignal.timeout(action === "passengers" ? 10 * 60_000 : 30_000)});
+      if(action === "passengers" && response.status === 408) throw new Error("بارگذاری مدرک کامل نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.");
       const result=await readFinanceResponse<{detail?:string;redirect_url:string}>(response);
       if(response.status===401){setItem(null);setSessionLost(true);}
       if(!response.ok){if(action==="gateway"&&response.status===409)attempt.current="";throw Error(result.detail||"ثبت اطلاعات انجام نشد.");}
@@ -64,7 +66,18 @@ export function JourneyCheckout({ requestId, pageStep }: { requestId: string; pa
         window.location.assign(url.href);return;
       }
       await load();
-    }catch(reason){setError(reason instanceof Error?reason.message:"ارتباط کامل نشد؛ وضعیت خرید را دوباره بررسی کنید.");}
+    } catch (reason) {
+      if (action === "passengers") {
+        const disconnected = reason instanceof TypeError || (reason instanceof DOMException && ["TimeoutError", "AbortError"].includes(reason.name));
+        setPassengerError(disconnected || !(reason instanceof Error)
+          ? "پاسخ ثبت مدرک دریافت نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید."
+          : reason.message);
+        // A lost response can follow a successful save. Reconcile before offering another submission.
+        await load(true);
+      } else {
+        setError(reason instanceof Error ? reason.message : "ارتباط کامل نشد؛ وضعیت خرید را دوباره بررسی کنید.");
+      }
+    }
     finally{inFlight.current=false;setBusy(false);}
   }
   const cash=item?.payment_mode==="cash";
@@ -79,7 +92,7 @@ export function JourneyCheckout({ requestId, pageStep }: { requestId: string; pa
     {item&&<><PurchaseDetails snapshot={item.checkout_snapshot?.service||item.travel_snapshot} request={item.checkout_snapshot?.request} open/>
       {item.demo&&<p className={styles.error}>این خرید آزمایشی است؛ وجهی منتقل نشده و بلیط یا واچر واقعی صادر نمی‌شود.</p>}
       <div className={styles.layout}><section className={styles.card}>
-        {pageStep==="travelers"&&step==="travelers"&&item.passenger_submission&&<PassengerDetails checkout id={item.id} state={item.state} bookingState={item.booking_state} data={item.passenger_submission} busy={busy} submit={submit}/>}
+        {pageStep==="travelers"&&step==="travelers"&&item.passenger_submission&&<PassengerDetails checkout submissionError={passengerError} id={item.id} state={item.state} bookingState={item.booking_state} data={item.passenger_submission} busy={busy} submit={submit}/>}
         {pageStep==="payment"&&step==="payment"&&<>
           <h2>{cash?"پرداخت کامل و بدون اقساط":"پرداخت پیش‌پرداخت سفر"}</h2><p>مبلغ قابل پرداخت: <strong>{money(item.down_payment)}</strong></p>
           <p>پرداخت فقط پس از استعلام معتبر درگاه ثبت می‌شود. بازگشت از درگاه یا کلیک روی دکمه، تأیید پرداخت نیست.</p>
