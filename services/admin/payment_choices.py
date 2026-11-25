@@ -5,10 +5,10 @@ from .models import Catalog
 def upfront_cost(db, snapshot, service):
     if service == "train": return snapshot["train"]["quote"]["upfront_extras"]
     if service == "bus":
-        from .exchange import conversion
+        from .exchange import conversion, toman
         trip = snapshot["bus"]
         legs = [trip] + ([trip["return_leg"]] if trip.get("return_leg") else [])
-        return sum(leg["quote"]["money"]["upfront_extra"] * conversion(db, leg["offer"]["currency"], True)["rate"] for leg in legs)
+        return sum(toman(leg["quote"]["money"]["upfront_extra"], conversion(db, leg["offer"]["currency"], True)) for leg in legs)
     return 0
 
 def reprice(db, lead, plans, snapshots, percent, amount=None):
@@ -37,9 +37,9 @@ def reprice(db, lead, plans, snapshots, percent, amount=None):
             for leg in legs:
                 item = db.get(Catalog, leg["offer"]["id"])
                 money = leg["quote"]["money"]
-                from .exchange import conversion
-                rate = conversion(db, leg["offer"]["currency"], True)["rate"]
-                quotes.append(installment_quote(money["cash"] * rate, percent * 100, item.details["interest_bps"], money["upfront_extra"] * rate, months=plan["months"], use_rounded_balance=True))
+                from .exchange import conversion, toman
+                fx = conversion(db, leg["offer"]["currency"], True)
+                quotes.append(installment_quote(toman(money["cash"], fx), percent * 100, item.details["interest_bps"], toman(money["upfront_extra"], fx), months=plan["months"], use_rounded_balance=True))
             output.append({**plan, "down_payment": sum(q["down_payment"] + q["upfront_extra"] for q in quotes), "monthly_installment": sum(q["monthly_installment"] for q in quotes), "total": sum(q["total"] for q in quotes)})
             continue
         else: fail("تنظیم پیش‌پرداخت این خدمت نیازمند پیشنهاد کارشناس است.")
@@ -73,14 +73,14 @@ def exact_reprice(db, lead, plans, snapshots, amount):
         elif lead.service in {"tour", "hotel"}:
             interest = db.get(Catalog, snapshot.get(lead.service, {})["id" if lead.service == "hotel" else "tour_id"]).details.get("monthly_interest_percent", 6) * 100
         elif lead.service == "bus":
-            from .exchange import conversion
+            from .exchange import conversion, toman
             trip = snapshot["bus"]
             legs = [trip] + ([trip["return_leg"]] if trip.get("return_leg") else [])
             principals, extras, interests = [], [], []
             for leg in legs:
-                rate = conversion(db, leg["offer"]["currency"], True)["rate"]
-                principals.append(leg["quote"]["money"]["cash"] * rate)
-                extras.append(leg["quote"]["money"]["upfront_extra"] * rate)
+                fx = conversion(db, leg["offer"]["currency"], True)
+                principals.append(toman(leg["quote"]["money"]["cash"], fx))
+                extras.append(toman(leg["quote"]["money"]["upfront_extra"], fx))
                 interests.append(db.get(Catalog, leg["offer"]["id"]).details["interest_bps"])
             upfront = sum(extras)
             low, high = bounds(cash, upfront)

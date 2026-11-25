@@ -147,3 +147,22 @@ def test_rate_controls_require_finance_access_and_csrf(client):
         owner.role = "content"
     assert client.get("/admin/pricing").status_code == 403
     assert post(client).status_code == 403
+
+
+def test_avina_currency_card_controls_foreign_settlement(monkeypatch):
+    from types import SimpleNamespace
+    from services.admin import avina_exchange_rates as provider
+    from services.admin.exchange import toman
+
+    monkeypatch.setenv("GHESTIROO_AVINA_API_URL", "https://example.invalid")
+    data = provider.AvinaExchangeRates.model_validate({"data": [{
+        "currencyCode": "EUR", "quoteCurrencyCode": "IRR", "rateType": "SELL",
+        "rate": "1234.56", "validFrom": "2026-01-01T00:00:00Z", "validTo": None,
+    }]})
+    monkeypatch.setattr(provider, "fetch_avina_rates", lambda: data)
+    session = SimpleNamespace(info={})
+    assert rates(session)["rates"] == {"USD": 0, "EUR": 123.456, "TRY": 0}
+    assert toman(2, conversion(session, "EUR", required=True)) == 247
+    assert conversion(session, "USD") is None
+    with pytest.raises(HTTPException):
+        conversion(session, "USD", required=True)

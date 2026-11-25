@@ -1,6 +1,6 @@
 """Choose a real, eligible double-occupancy package for tour starting prices."""
 from decimal import Decimal
-from .exchange import rates
+from .exchange import conversion, exact_rate
 
 
 def dated_starting_price(db, config):
@@ -17,7 +17,8 @@ def dated_starting_price(db, config):
             return candidate
     # Compare different currencies using only the panel's active settlement rates.
     # Never invent a "cheapest" price if the missing exchange rates prevent comparison.
-    active = {"IRT": 1, **rates(db)["rates"]}
+    active = {currency: exact_rate(fx) for currency in currencies
+              if (fx := conversion(db, currency)) is not None}
     if any(not active.get(currency) for currency in currencies):
         return []
     index = min(range(len(candidates)), key=lambda i: sum(amount * active[currency] for currency, amount in totals[i].items()))
