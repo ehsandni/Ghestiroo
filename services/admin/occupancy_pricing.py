@@ -7,7 +7,7 @@ import re
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from .finance import fail, installment_quote
-from .exchange import conversion, deposit, MAX_MONEY
+from .exchange import exact_rate, conversion, deposit, MAX_MONEY
 
 GROUPS = {"double": "بزرگسال در اتاق دوتخته", "single": "بزرگسال در اتاق یک‌تخته",
           "extra": "بزرگسال با تخت اضافه", "child_bed": "کودک با تخت",
@@ -73,7 +73,7 @@ def toman_quote(db, components, percent, interest, months):
         if fx is None:
             missing.append(component["currency"]); continue
         rates[component["currency"]] = fx
-        total += Decimal(component["amount"]) * fx["rate"]
+        total += Decimal(component["amount"]) * exact_rate(fx)
     if missing: return {"settlement": None, "exchange_rates": rates, "missing_rates": missing}
     total = int(total.quantize(Decimal(1), rounding=ROUND_HALF_UP))
     if not 0 < total <= MAX_MONEY: fail("جمع تومانی پکیج باید مثبت و در محدوده مجاز باشد.")

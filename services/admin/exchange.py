@@ -2,6 +2,8 @@
 import hashlib
 import json
 import re
+import os
+from decimal import Decimal, ROUND_HALF_UP
 from copy import deepcopy
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -84,7 +86,38 @@ def save_currency(db, user, data):
     return current
 
 
+def avina_conversions(db):
+    if not os.getenv("GHESTIROO_AVINA_API_URL"):
+        return None
+    if "avina_conversions" not in db.info:
+        from .avina_exchange_rates import fetch_avina_rates
+        try:
+            rows = fetch_avina_rates().data
+        except HTTPException as error:
+            if error.status_code != 503:
+                raise
+            rows = []
+        snapshot = {}
+        for row in rows:
+            amount = row.rate / 10
+            exact = format(amount.normalize(), "f")
+            snapshot[row.currencyCode] = {
+                "currency": row.currencyCode,
+                "rate": int(amount) if amount == int(amount) else float(amount),
+                "updated_at": row.validFrom.isoformat(),
+                "revision": hashlib.sha256(f"{row.currencyCode}:{exact}".encode()).hexdigest(),
+            }
+            if Decimal(str(snapshot[row.currencyCode]["rate"])) != amount:
+                snapshot[row.currencyCode]["rate_decimal"] = exact
+        db.info["avina_conversions"] = snapshot
+    return db.info["avina_conversions"]
+
+
 def rates(db):
+    current = avina_conversions(db)
+    if current is not None:
+        return {"rates": {code: current[code]["rate"] if code in current else 0 for code in CURRENCIES},
+                "updated_at": max((row["updated_at"] for row in current.values()), default="")}
     setting = db.get(Setting, "exchange")
     value = setting.value if setting else {}
     return {"rates": {key: state["amount"] if state["enabled"] else 0
@@ -97,6 +130,11 @@ def conversion(db, currency, required=False):
     if currency not in CURRENCIES:
         if required: fail("ارز معتبر نیست.")
         return None
+    current = avina_conversions(db)
+    if current is not None:
+        if required and currency not in current:
+            fail("نرخ این ارز در آوینا در دسترس نیست.")
+        return current.get(currency)
     setting = db.get(Setting, "exchange")
     state = currency_state(setting.value if setting else {}, currency)
     if not state["enabled"]:
@@ -105,9 +143,16 @@ def conversion(db, currency, required=False):
     return {"currency": currency, "rate": state["amount"], "updated_at": state["saved_at"], "revision": state["revision"]}
 
 
+def exact_rate(fx):
+    return Decimal(str(fx.get("rate_decimal", fx["rate"])))
+
+
 def toman(amount, fx):
-    result = amount * fx["rate"]
-    if type(amount) is not int or not 0 < result <= MAX_MONEY: fail("معادل تومانی مبلغ خارج از محدوده مجاز است.")
+    if type(amount) is not int or amount < 0:
+        fail("معادل تومانی مبلغ خارج از محدوده مجاز است.")
+    result = int((amount * exact_rate(fx)).to_integral_value(rounding=ROUND_HALF_UP))
+    if result > MAX_MONEY or (amount > 0 and not result):
+        fail("معادل تومانی مبلغ خارج از محدوده مجاز است.")
     return result
 
 
