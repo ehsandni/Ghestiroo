@@ -227,7 +227,7 @@ export function FlightBrowser({ offers, content, unavailable, avinaUnavailable =
             </div>}
             {results.length === 0 && !unavailable && !avinaUnavailable && <div className={styles.empty}><FlightIcon /><h3>{scoped.length ? "برای این انتخاب پروازی پیدا نشد" : "پروازهای این بخش به‌زودی اینجا قرار می‌گیرند"}</h3><p>{scoped.length ? "تاریخ یا مسیر دیگری را انتخاب کن، یا فیلترها را بردار." : "برای بررسی مسیر و تاریخ دلخواهت، با کارشناس سفر در ارتباط باش."}</p>{scoped.length > 0 && <button className={styles.primary} onClick={() => changeScope(filters.scope)}>نمایش همه پروازهای این بخش</button>}<Link className={styles.textButton} href="/contact?product=flight">مشاوره برای انتخاب پرواز <FlightIcon kind="arrow" /></Link></div>}
             {results.map(offer => offer.source
-              ? <AvinaFlightCard key={offer.id} offer={offer} onDetails={() => setDetailOffer(offer)} />
+              ? <AvinaFlightCard key={offer.id} offer={offer} canOrder={avinaOrders} onDetails={() => setDetailOffer(offer)} />
               : <FlightCard key={offer.id} offer={offer} highlighted={offer.id === highlightedOffer} onSelect={() => selectFlight(offer)} onDetails={() => setDetailOffer(offer)} />)}
             {resultsCopy?.body && <p className={styles.muted}>{resultsCopy.body}</p>}
           </div>

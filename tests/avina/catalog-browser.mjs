@@ -46,7 +46,7 @@ try {
   console.log('Signed POST to main results visible, including navigation (ms):',Math.round(performance.now()-t));
   assert.match(await card.innerText(),/00:15/);
   for (let attempt=0; attempt<3 && !await page.getByRole('dialog').count(); attempt++) {
-    await card.getByRole('button',{ name:'جزئیات پرواز' }).click();
+    await card.getByRole('button',{ name:/^(مشاهده و خرید بلیت|جزئیات پرواز)$/ }).click();
     if (!await page.getByRole('dialog').count()) await page.waitForTimeout(1200);
   }
   await page.getByRole('dialog').getByText('ساعت‌ها به وقت تهران است.').waitFor();
@@ -65,7 +65,7 @@ try {
   const mobileCard = mobile.getByRole('article',{name:'تهران به مشهد',exact:true});
   await mobileCard.waitFor();
   assert.match(await mobileCard.innerText(),/۲ صندلی/);
-  await mobileCard.getByRole('button',{name:'جزئیات پرواز'}).click();
+  await mobileCard.getByRole('button',{name:/^(مشاهده و خرید بلیت|جزئیات پرواز)$/}).click();
   await mobile.getByRole('dialog').getByText('پرواز برگشت').waitFor();
   await mobile.keyboard.press('Escape');
   const rail = mobile.getByRole('group',{name:'روز پرواز'});
