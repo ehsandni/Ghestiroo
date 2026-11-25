@@ -272,6 +272,10 @@ def original_selection(db, lead):
 
 def build_checkout(db, lead, deposit_percent=None, mode="installments", deposit_amount=None):
     mode = payment_mode(mode)
+    # A buyer can switch to cash after choosing an installment deposit. Both
+    # the preview and confirmation must quote the same full-payment terms.
+    if mode == "cash":
+        deposit_amount = deposit_percent = None
     from .exchange import deposit
     if deposit_percent is not None: deposit(deposit_percent)
     response = {"request": request_info(lead), "status": "needs_quote", "plans": [], "default_months": 6, "currency": "IRT", "fingerprint": "", "payment_mode": mode,
