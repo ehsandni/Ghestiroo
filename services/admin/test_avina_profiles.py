@@ -329,7 +329,14 @@ def test_visa_receipt_and_country_relation_stay_current_without_resetting_price(
                         original(**options, transport=httpx.MockTransport(respond)))
     first = send(client, "visa-profile", VISA)
     assert first.status_code == 200, first.text
+    withdrawal = {key: VISA[key] for key in ("site", "id", "name")}
+    for action, linked in (("inspect", True), ("withdraw", True), ("withdraw", False)):
+        result = send(client, "profile-withdrawal", {**withdrawal, "kind": "visa-services", "action": action})
+        assert result.json() == {"linked": linked, "blocked": False}
     visa_id = first.json()["slug"]
+    with Session(engine) as db:
+        assert db.get(Catalog, visa_id).status == "archived"
+    assert send(client, "visa-profile", VISA).json() == first.json()
     assert first.json() == {"slug": visa_id, "code": VISA["code"], "urlPath": f"/visas/sample-visa--{visa_id}"}
     assert send(client, "visa-profile", VISA).json() == first.json()
 
