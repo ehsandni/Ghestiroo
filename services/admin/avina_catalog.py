@@ -23,6 +23,9 @@ from .avina_expiry import TEHRAN, flight_is_current, timestamp
 from .avina_tours import active_tours, match_hotel, photo_path, project_tours, published_hotels
 
 SITE = 'ghestiroo'
+LOCAL_TOUR_COVERS = {
+    'avina-7fd73c6b-d1d7-4feb-baf6-b7675cd3f7fd': '/concepts/destination-dubai.webp',
+}
 MAX_BODY = 4 * 1024 * 1024
 LOGO_URL = re.compile(r'https://ghestiroo\.ir/api/v1/erp/airline-logos/([0-9a-f]{64})')
 HASH = re.compile(r'[0-9a-f]{64}')
@@ -277,7 +280,8 @@ def public_tour(tour, records):
         profile_id, status = match_hotel(hotel, records, tour['publishProfiles'])
         hotels.append({**hotel, 'profileId': profile_id, 'profileStatus': status,
                        'images': [photo_path(url) for url in hotel['images']]})
-    return {**tour, 'hotels': hotels, 'image': photo_path(tour['image']) if tour['image'] else ''}
+    image = photo_path(tour['image']) if tour['image'] else LOCAL_TOUR_COVERS.get(tour['id'], '')
+    return {**tour, 'hotels': hotels, 'image': image}
 
 
 @router.get('/tours')
