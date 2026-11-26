@@ -309,6 +309,12 @@ def prepare(erp, account_id, buyer, flight, passengers, prices, totals):
     }
 
 
+def order_leg(leg):
+    fields = ('productId', 'offerId', 'origin', 'destination', 'originAirport', 'destinationAirport',
+              'carrier', 'logoHash', 'departure', 'arrival', 'number', 'cabin', 'baggage')
+    return {field: leg.get(field) for field in fields}
+
+
 def public_order(draft):
     return {'id': draft.id, 'route': draft.route, **(draft.result or {'status': 'pending', 'paymentStatus': 'unpaid'})}
 
@@ -343,11 +349,11 @@ def sync_order(erp, key, customer, *, send=False):
         if order is not None:
             if not isinstance(order, dict) or order.get('externalId') != external or not isinstance(order.get('contractNumber'), (int, str)) or not order.get('contractId'):
                 raise HTTPException(502, 'پاسخ پیگیری آوینا معتبر نبود.')
-            draft.result = {'contractNumber': str(order['contractNumber']), 'status': order.get('status'),
+            draft.result = {**(draft.result or {}), 'contractNumber': str(order['contractNumber']), 'status': order.get('status'),
                 'paymentStatus': 'paid' if order.get('paymentStatus') == 'paid' and order.get('hasConfirmedPayment') is True and order.get('fullySettled') is True else 'unpaid'}
             draft.prepared = None
-        elif rejected and not draft.result:
-            draft.result = {'status': 'rejected', 'paymentStatus': 'unpaid'}
+        elif rejected and (draft.result or {}).get('status', 'pending') == 'pending':
+            draft.result = {**(draft.result or {}), 'status': 'rejected', 'paymentStatus': 'unpaid'}
             draft.prepared = None
         return public_order(draft)
 
@@ -401,6 +407,8 @@ def confirm(request: Request, selection: Confirmation = Depends(confirmation_bod
             with SessionLocal.begin() as db:
                 insert = sqlite_insert if db.get_bind().dialect.name == 'sqlite' else postgres_insert
                 record = insert(Draft).values(id=key, buyer_id=customer, fingerprint=identity, route=route,
+                    result={'status': 'pending', 'paymentStatus': 'unpaid',
+                            'legs': [order_leg(leg) for leg in (flight['outbound'], flight['inbound']) if leg]},
                     created_at=datetime.now(timezone.utc), prepared=seal_order(prepared, external))
                 db.execute(record.on_conflict_do_nothing(index_elements=[Draft.id]))
                 previous = db.get(Draft, key)

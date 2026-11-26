@@ -7,7 +7,7 @@ import { FlightIcon } from "./flight-browser";
 import { avinaMoney } from "@/lib/avina-order-view";
 import styles from "./flights.module.css";
 
-function AvinaLeg({ leg, returning = false }: { leg: AvinaFlightLeg; returning?: boolean }) {
+export function AvinaLeg({ leg, returning = false }: { leg: AvinaFlightLeg; returning?: boolean }) {
   return <section className={styles.leg}>
     <div className={styles.legHeading}>
       <span>{returning ? "پرواز برگشت" : "پرواز رفت"}</span>
