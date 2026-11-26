@@ -20,7 +20,7 @@ const sections = [
   { id: "installments", label: "اقساط من", icon: "calendar" },
   { id: "cart", label: "سفارش من", icon: "bag" },
   { id: "unpaid", label: "پرداخت‌نشده‌ها", icon: "wallet" },
-  { id: "orders", label: "خریدهای قبلی", icon: "ticket" }
+  { id: "orders", label: "سفارش‌های من", icon: "ticket" }
 ] as const satisfies ReadonlyArray<{ id: string; label: string; icon: DashboardIconName }>;
 
 type Section = (typeof sections)[number]["id"];
@@ -110,7 +110,7 @@ export default async function DashboardPage({ searchParams }: {
           </aside>
           <div className={styles.content}>
             <header className={styles.heading}>
-              <div><span className={styles.eyebrow}>فضای شخصی سفر شما</span><h1>{activeSection === "installments" ? "اقساط من" : activeSection === "unpaid" ? "پرداخت‌نشده‌ها" : activeSection === "orders" ? "خریدهای قبلی" : "سفرهای من"}</h1><p>{activeSection === "installments" ? "سررسیدها، پرداخت ماهانه و رسیدهای شما؛ در یک نگاه." : activeSection === "unpaid" ? "پرداخت خرید نقدی یا اقساطی و پیگیری تأیید کارشناس؛ قدم‌به‌قدم." : "سفارش‌ها، خریدها و اقساط؛ همه در یک نگاه."}</p></div>
+              <div><span className={styles.eyebrow}>فضای شخصی سفر شما</span><h1>{activeSection === "installments" ? "اقساط من" : activeSection === "unpaid" ? "پرداخت‌نشده‌ها" : activeSection === "orders" ? "سفارش‌های من" : "سفرهای من"}</h1><p>{activeSection === "installments" ? "سررسیدها، پرداخت ماهانه و رسیدهای شما؛ در یک نگاه." : activeSection === "unpaid" ? "پرداخت خرید نقدی یا اقساطی و پیگیری تأیید کارشناس؛ قدم‌به‌قدم." : "سفارش‌ها، خریدها و اقساط؛ همه در یک نگاه."}</p></div>
               <Link className={styles.outlineButton} href="/tours"><DashboardIcon name="plus" />یک سفر تازه</Link>
             </header>
             {!financialSection && <section className={styles.hero} aria-labelledby="journey-heading">
@@ -125,7 +125,7 @@ export default async function DashboardPage({ searchParams }: {
                 <Link href="/destinations">الهام برای سفر بعدی <DashboardIcon name="arrow" /></Link>
               </div>
             </section>}
-            {financialSection ? <section id={activeSection === "installments" ? "installments-heading" : "purchases-heading"} aria-label={activeSection === "installments" ? "برنامه‌های فعال اقساط" : "پرونده‌های خرید"}><FinanceRequests view={activeSection} /></section> : emptyState && <section className={styles.purchases} aria-labelledby="purchases-heading">
+            {financialSection ? <section id={activeSection === "installments" ? "installments-heading" : "purchases-heading"} aria-label={activeSection === "installments" ? "برنامه‌های فعال اقساط" : "پرونده‌های خرید"}><FinanceRequests key={activeSection} view={activeSection} flights={activeSection !== "installments" && process.env.AVINA_FLIGHT_ORDERS_ENABLED === "true"} /></section> : emptyState && <section className={styles.purchases} aria-labelledby="purchases-heading">
               <div className={styles.sectionHeading}>
                 <div><span className={styles.smallLabel}>از انتخاب تا خاطره</span><h2 id="purchases-heading" tabIndex={-1}>خریدها و انتخاب‌های شما</h2></div>
                 <span className={styles.sectionStamp}><DashboardIcon name="compass" /><span>مسیر سفر شما</span></span>
