@@ -413,7 +413,7 @@ def confirm(request: Request, selection: Confirmation = Depends(confirmation_bod
 def recent(request: Request):
     customer = bridge_customer(request)
     with SessionLocal() as db:
-        rows = db.scalars(select(Draft).where(Draft.buyer_id == customer).order_by(Draft.created_at.desc()).limit(30))
+        rows = db.scalars(select(Draft).where(Draft.buyer_id == customer).order_by(Draft.created_at.desc(), Draft.id.desc()))
         return [public_order(row) for row in rows]
 
 

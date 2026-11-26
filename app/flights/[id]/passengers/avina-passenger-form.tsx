@@ -104,7 +104,7 @@ export function AvinaPassengerForm({ offer, group, back }: { offer: AvinaFlightO
       {order.status === "pending" && <button type="button" disabled={busy} className={styles.primary} onClick={() => void recover(true)}>ادامهٔ همین سفارش</button>}
       {order.status === "rejected" && <button type="button" className={styles.primary} onClick={resetRejected}>بررسی نرخ تازه</button>}
       {error && <p role="alert">{error}</p>}
-      <Link href="/dashboard/avina-flights">سفارش‌های پرواز آوینا</Link><Link href={back}>بازگشت به جست‌وجو</Link>
+      <Link href="/dashboard?section=orders">سفارش‌های من</Link><Link href={back}>بازگشت به جست‌وجو</Link>
     </section>
   </div>;
 
@@ -144,7 +144,7 @@ export function AvinaPassengerForm({ offer, group, back }: { offer: AvinaFlightO
       {error && <p className={styles.error} role="alert">{error}</p>}
       <div className={styles.submitRow}>
         {attempt && <button type="button" disabled={busy} className={styles.detailsButton} onClick={() => void recover(false)}>پیگیری همان سفارش</button>}
-        <button className={styles.primary} disabled={busy} aria-busy={busy}>{busy ? "در حال ارتباط با آوینا…" : quote ? "تأیید مبلغ و ثبت پیش‌نویس" : "بررسی مبلغ نهایی"}</button>
+        <button className={styles.primary} disabled={busy} aria-busy={busy}>{busy ? "درحال ارتباط" : quote ? "تأیید مبلغ و ثبت پیش‌نویس" : "بررسی مبلغ نهایی"}</button>
       </div>
     </form>
   </div>;

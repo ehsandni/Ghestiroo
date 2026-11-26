@@ -31,7 +31,7 @@ export default async function PassengerPage({ params, searchParams }: { params: 
     const offer = current?.find(item => item.id === id);
     if (!offer || offer.capacity < passengerSeats(group)) return <div className={styles.page}>
       <h1>{current ? "این پرواز یا ظرفیت انتخابی در دسترس نیست" : "ارتباط با کاتالوگ پرواز برقرار نشد"}</h1>
-      <Link href={back}>بازگشت به جست‌وجو</Link><Link href="/dashboard/avina-flights">پیگیری سفارش قبلی</Link>
+      <Link href={back}>بازگشت به جست‌وجو</Link><Link href="/dashboard?section=orders">پیگیری سفارش قبلی</Link>
     </div>;
     return <AvinaPassengerForm key={id + passengerQuery(group)} offer={offer} group={group} back={back} />;
   }
