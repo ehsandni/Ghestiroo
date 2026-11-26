@@ -18,7 +18,6 @@ export const metadata: Metadata = {
 const sections = [
   { id: "overview", label: "نمای کلی", icon: "overview" },
   { id: "installments", label: "اقساط من", icon: "calendar" },
-  { id: "cart", label: "سفارش من", icon: "bag" },
   { id: "unpaid", label: "پرداخت‌نشده‌ها", icon: "wallet" },
   { id: "orders", label: "سفارش‌های من", icon: "ticket" }
 ] as const satisfies ReadonlyArray<{ id: string; label: string; icon: DashboardIconName }>;
@@ -31,13 +30,6 @@ const emptyStates: Record<Exclude<Section, "installments">, { icon: DashboardIco
     title: "جای اولین سفر شما اینجاست",
     description: "از انتخاب یک مقصد تا مرور خاطرهٔ سفرهای قبلی؛ اینجا همهٔ مسیر را کنار هم می‌بینید.",
     action: "کشف تورها و شروع سفر",
-    href: "/tours"
-  },
-  cart: {
-    icon: "bag",
-    title: "سفارش شما، آغاز یک سفر تازه",
-    description: "انتخاب‌های سفر خود را پیش از نهایی‌کردن سفارش در این بخش مرور می‌کنید. فعلاً سفارشی برای نمایش در دسترس نیست.",
-    action: "پیدا کردن سفر بعدی",
     href: "/tours"
   },
   unpaid: {
@@ -67,6 +59,7 @@ export default async function DashboardPage({ searchParams }: {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const query = await searchParams;
+  if (query.section === "cart") redirect("/dashboard?section=orders");
   const activeSection = sections.find((section) => section.id === query.section)?.id ?? "overview";
   const financialSection = activeSection === "installments" || activeSection === "unpaid" || activeSection === "orders";
   const emptyState = activeSection === "installments" ? null : emptyStates[activeSection];
