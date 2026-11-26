@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { avinaOrderStatus, type AvinaOrder } from "@/lib/avina-order-view";
+import { AvinaLeg } from "../../flights/avina-flight-card";
+import { avinaOrderStatus, mapLeg, type AvinaOrder } from "@/lib/avina-order-view";
 
 import Link from "next/link";
 import styles from "../requests/requests.module.css";
@@ -50,6 +51,7 @@ export function AvinaOrders({ unpaid, onCount }: { unpaid: boolean; onCount: (co
 
     {visible?.map(order => <article className={styles.card} key={order.id}>
       <h2>{order.route}</h2>
+      {order.legs?.map((leg, index) => <AvinaLeg key={leg.offerId} leg={mapLeg(leg)} returning={index > 0} />)}
       <p>{avinaOrderStatus(order.status)} · {order.paymentStatus === "paid" ? "پرداخت تأیید شده" : "پرداخت تأیید نشده"}</p>
       {order.contractNumber && <p>شمارهٔ پیگیری آوینا <bdi>{order.contractNumber}</bdi></p>}
       <div className={styles.flightActions}>
