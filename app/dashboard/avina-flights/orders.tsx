@@ -27,9 +27,9 @@ export function AvinaOrders({ unpaid, onCount }: { unpaid: boolean; onCount: (co
     setBusy(order.id);
     setError("");
     try {
-      const resume = order.status === "pending";
-      const response = await fetch(`/api/flights/avina/${order.id}${resume ? "/resume" : ""}`, {
-        method: resume ? "POST" : "GET", cache: "no-store",
+
+      const response = await fetch(`/api/flights/avina/${order.id}`, {
+        method: "GET", cache: "no-store",
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail);
@@ -52,8 +52,10 @@ export function AvinaOrders({ unpaid, onCount }: { unpaid: boolean; onCount: (co
       <h2>{order.route}</h2>
       <p>{avinaOrderStatus(order.status)} · {order.paymentStatus === "paid" ? "پرداخت تأیید شده" : "پرداخت تأیید نشده"}</p>
       {order.contractNumber && <p>شمارهٔ پیگیری آوینا <bdi>{order.contractNumber}</bdi></p>}
-      <button type="button" disabled={Boolean(busy)} onClick={() => void refresh(order)}>{order.status === "pending" ? "ادامهٔ همین سفارش" : "به‌روزرسانی وضعیت"}</button>
-      {order.paymentStatus !== "paid" && !["CANCELLED", "rejected"].includes(order.status) && <Link href={`/dashboard/orders/flight/${order.id}`}>ادامهٔ خرید</Link>}
+      <div className={styles.flightActions}>
+        {order.paymentStatus !== "paid" && !["CANCELLED", "rejected"].includes(order.status) && <Link href={`/dashboard/orders/flight/${order.id}`}>ادامهٔ خرید</Link>}
+        <button type="button" disabled={Boolean(busy)} onClick={() => void refresh(order)}>به‌روزرسانی وضعیت</button>
+      </div>
     </article>)}
   </>;
 }
