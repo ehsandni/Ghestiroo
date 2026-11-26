@@ -27,7 +27,7 @@ export function AvinaOrders({ unpaid, onCount }: { unpaid: boolean; onCount: (co
     setBusy(order.id);
     setError("");
     try {
-      
+
       const response = await fetch(`/api/flights/avina/${order.id}`, {
         method: "GET", cache: "no-store",
       });
