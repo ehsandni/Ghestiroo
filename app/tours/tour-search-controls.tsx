@@ -62,7 +62,7 @@ export function ChoicePicker({ name, label, value, onChange, options, searchable
   const current = options.find(option => option.value === value)?.label || value || options[0]?.label || "انتخاب کنید";
   const filtered = options.filter(option => !option.value || normalizePersian(option.label).includes(normalizePersian(term)));
   function choose(next: string) { onChange(next); setOpen(false); }
-  if (name === "origin" || name === "destination") return <div className={s.field}>
+  if (enhanced && (name === "origin" || name === "destination")) return <div className={s.field}>
     <input type="hidden" name={name} value={value} />
     <TravelDropdown label={label} value={value} choices={options.filter(option => option.value)} clearLabel={options[0]?.label} onChange={onChange} freeText={freeText} />
   </div>;
