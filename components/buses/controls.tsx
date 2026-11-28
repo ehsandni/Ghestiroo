@@ -1,31 +1,19 @@
 "use client";
+import { TravelDropdown } from "@/components/travel-search-fields";
+import { TravelDateField } from "@/components/travel-date-field";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { RailDialog, RailIcon, TravelDatePicker } from "@/app/trains/train-controls";
+import { RailDialog, RailIcon } from "@/app/trains/train-controls";
 import rail from "@/app/trains/trains.module.css";
-import { MAX_PASSENGERS, normalize } from "@/app/buses/model";
+import { MAX_PASSENGERS } from "@/app/buses/model";
 import s from "./buses.module.css";
 
 export function BusIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="4" y="3" width="16" height="17" rx="4"/><path d="M4 12h16M8 3v9m8-9v9M7 20v2m10-2v2M2 7v5m20-5v5"/><circle cx="8" cy="16" r="1"/><circle cx="16" cy="16" r="1"/></svg>; }
 export function PlacePicker({ label, value, options, onChange }: { label: string; value: string; options: { id: string; label: string; hint: string }[]; onChange: (v: string) => void }) {
-  const [open, setOpen] = useState(false), [term, setTerm] = useState("");
-  const current = options.find(option => option.id === value);
-  const matches = options.filter(option => normalize(option.label + " " + option.hint).includes(normalize(term)));
-  return <>
-    <button type="button" className={s.fieldButton} aria-haspopup="dialog" aria-expanded={open} aria-label={`${label}: ${current?.label || "انتخاب شهر یا پایانه"}`} onClick={() => { setTerm(""); setOpen(true); }}>
-      <span><RailIcon kind="pin"/>{label}</span><strong>{current?.label || "انتخاب شهر"}</strong><small>{current?.hint || "شهر و پایانه"}</small>
-    </button>
-    {open && <RailDialog title={`انتخاب ${label}`} onClose={() => setOpen(false)}>
-      <label className={rail.inputLabel}>جست‌وجوی شهر یا پایانه<input autoFocus value={term} placeholder="نام شهر یا پایانه" onChange={e => setTerm(e.target.value)} onKeyDown={e => { if (e.key === "ArrowDown") { e.preventDefault(); e.currentTarget.closest("dialog")?.querySelector<HTMLButtonElement>("[data-place]")?.focus(); } }}/></label>
-        <div className={rail.stationList}>{matches.map((option, index) => <button type="button" data-place key={option.id} aria-pressed={value === option.id} onClick={() => { onChange(option.id); setOpen(false); }} onKeyDown={e => {
-          if (["ArrowDown", "ArrowUp"].includes(e.key)) { e.preventDefault(); const buttons=e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>("button"); buttons?.[(index + (e.key === "ArrowDown" ? 1 : -1) + matches.length) % matches.length]?.focus(); }
-        }}><BusIcon/><span><strong>{option.label}</strong><small>{option.hint}</small></span><span aria-hidden="true">←</span></button>)}{!matches.length && <p role="status" className={rail.note}>شهر یا پایانه‌ای برای این مسیر پیدا نشد.</p>}</div>
-        {value && <button type="button" className={rail.textButton} onClick={() => { onChange(""); setOpen(false); }}>پاک کردن انتخاب</button>}
-    </RailDialog>}
-  </>;
+  return <TravelDropdown label={label} value={value} choices={options.map(({ id, label, hint }) => ({ value: id, label, detail: hint }))} onChange={onChange} />;
 }
 
 export function TravelDate({ label = "تاریخ رفت", value, today, onChange }: { label?: string; value: string; today: string; onChange: (s: string) => void }) {
-  return <TravelDatePicker label={label} value={value} min={today} onChange={onChange}/>;
+  return <TravelDateField label={label} value={value} min={today} onChange={onChange} />;
 }
 
 export function BusPassengerPicker({ count, onChange }: { count: number; onChange: (value: number) => void }) {

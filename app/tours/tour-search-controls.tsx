@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { TravelDropdown } from "@/components/travel-search-fields";
 import { normalizePersian } from "./tour-model";
 import s from "./tour-search.module.css";
 import p from "./tour-search-popups.module.css";
@@ -61,6 +62,10 @@ export function ChoicePicker({ name, label, value, onChange, options, searchable
   const current = options.find(option => option.value === value)?.label || value || options[0]?.label || "انتخاب کنید";
   const filtered = options.filter(option => !option.value || normalizePersian(option.label).includes(normalizePersian(term)));
   function choose(next: string) { onChange(next); setOpen(false); }
+  if (name === "origin" || name === "destination") return <div className={s.field}>
+    <input type="hidden" name={name} value={value} />
+    <TravelDropdown label={label} value={value} choices={options.filter(option => option.value)} clearLabel={options[0]?.label} onChange={onChange} freeText={freeText} />
+  </div>;
   if (!enhanced) return <label className={s.field}><span className={s.caption}>{label}</span>{freeText
     ? <input name={name} value={value} onChange={event => onChange(event.target.value)} maxLength={160} placeholder="شهر، کشور یا نام تور" />
     : <select name={name} aria-label={label} value={value} onChange={event => onChange(event.target.value)}>{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>}

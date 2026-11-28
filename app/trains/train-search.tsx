@@ -25,6 +25,7 @@ export function TrainSearchForm({
   const headingId = useId();
   const management = useManagedSearch("train");
   const { editing } = management;
+  const showReturn = editing || (management.isShown("return_date") && management.isShown("trip.round"));
   const filters = cleanTrainValues(management, rawFilters);
   const { offers, today } = catalog;
   const stations = [
@@ -80,7 +81,7 @@ export function TrainSearchForm({
       <div className={s.settings}>
         <div className={s.segments} role="group" aria-label="نوع سفر">
           {[["one", "یک‌طرفه"], ["round", "رفت‌وبرگشت"]].map(([value, label]) => (
-            <SearchItem service="train" field={`trip.${value}`} key={value}><button type="button" aria-pressed={filters.trip === value} onClick={() => onChange({ trip: value })}>
+            <SearchItem service="train" field={`trip.${value}`} key={value}><button type="button" aria-pressed={filters.trip === value} onClick={() => onChange({ trip: value, return_date: value === "round" ? filters.return_date : "" })}>
               {label}
             </button></SearchItem>
           ))}
@@ -93,7 +94,7 @@ export function TrainSearchForm({
         )}
         <SearchItem service="train" field="payment_note"><span className={s.settingsNote}>پیش‌پرداخت + {fa(filters.months)} قسط</span></SearchItem>
       </div>
-      <div className={`${s.searchFields} ${filters.trip === "round" ? s.roundSearch : ""}`} data-managed-grid data-ticket-search-grid>
+      <div className={`${s.searchFields} ${showReturn ? s.roundSearch : ""}`} data-managed-grid data-ticket-search-grid>
         <SearchItem service="train" field="origin"><StationPicker label="مبدأ" value={filters.origin} options={origins} onChange={(origin) => onChange({ origin, destination: "" })} /></SearchItem>
         <SearchItem service="train" field="swap"><button
           type="button"
@@ -110,8 +111,8 @@ export function TrainSearchForm({
           min={today}
           onChange={(date) => onChange({ date, return_date: filters.return_date < date ? "" : filters.return_date })}
         /></SearchItem>
-        {(editing || filters.trip === "round") && (
-          <SearchItem service="train" field="return_date"><TravelDatePicker label="تاریخ برگشت" value={filters.return_date} min={filters.date || today} onChange={(return_date) => onChange({ return_date })} /></SearchItem>
+        {showReturn && (
+          <SearchItem service="train" field="return_date"><TravelDatePicker label="تاریخ برگشت" value={filters.return_date} min={filters.date > today ? filters.date : today} onChange={(return_date) => onChange({ return_date, trip: "round" })} /></SearchItem>
         )}
         <SearchItem service="train" field="passengers"><PassengerPicker value={filters.counts} onChange={(counts) => onChange({ counts })} policy={policy} seatSupported={policies.some((item) => item.infant_seat)} /></SearchItem>
         <SearchItem service="train" field="submit"><button className={s.primary} type="submit" disabled={disabled}>

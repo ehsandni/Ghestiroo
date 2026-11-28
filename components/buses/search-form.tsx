@@ -21,14 +21,16 @@ export function BusSearchForm({ catalog, filters: rawFilters, today, error, onCh
   const passengerLimitId = useId();
   const management = useManagedSearch("bus");
   const { editing } = management;
+  const showReturn = editing || (management.isShown("return_date") && management.isShown("trip.round"));
   const filters = cleanBusValues(management, rawFilters);
-  const scoped = catalog.offers.filter(offer => offer.scope === filters.scope);
-  const origins = placeOptions(scoped, "origin");
-  const destinations = placeOptions(scoped.filter(offer => matchesPlace(offer.origin, filters.origin)), "destination");
+  const origins = placeOptions(catalog.offers, "origin");
+  const destinations = placeOptions(catalog.offers.filter(offer => matchesPlace(offer.origin, filters.origin)), "destination");
   const months = installmentMonths(filters.months);
   function change(next: Filters) {
     onError("");
-    onChange(next);
+    const matches = catalog.offers.filter(offer => matchesPlace(offer.origin, next.origin) && matchesPlace(offer.destination, next.destination));
+    const scope = matches.some(offer => offer.scope === next.scope) ? next.scope : matches[0]?.scope ?? next.scope;
+    onChange({ ...next, scope });
   }
 
   return <ManagedSearchBox service="bus"><form aria-label={`جست‌وجوی اتوبوس ${filters.scope === "domestic" ? "داخلی" : "خارجی"}`} onSubmit={event => {
@@ -43,19 +45,19 @@ export function BusSearchForm({ catalog, filters: rawFilters, today, error, onCh
       </div>
       <SearchItem service="bus" field="payment_note"><span>پیش‌پرداخت + {months.toLocaleString("fa-IR")} قسط</span></SearchItem>
     </div>
-    <div className={`${flightSearch.searchFields} ${search.fields}`} data-round-trip={filters.trip === "round"} key={filters.scope} data-managed-grid data-ticket-search-grid>
-      <SearchItem service="bus" field="origin"><div className={`${search.field} ${search.origin}`}><span>مبدأ</span>
+    <div className={`${flightSearch.searchFields} ${search.fields}`} key={filters.scope} data-managed-grid data-ticket-search-grid>
+      <SearchItem service="bus" field="origin"><div className={`${search.field} ${search.origin}`}>
         <PlacePicker label="مبدأ" value={filters.origin} options={origins} onChange={origin => change({ ...filters, origin, destination: "", destinationText: "", terminalFrom: "", terminalTo: "" })}/>
       </div></SearchItem>
       <SearchItem service="bus" field="swap"><button type="button" className={`${flightSearch.swap} ${search.swap}`} aria-label="جابه‌جایی مبدأ و مقصد" onClick={() => change({ ...filters, origin: filters.destination, destination: filters.origin, destinationText: "", terminalFrom: "", terminalTo: "" })}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4"/></svg></button></SearchItem>
-      <SearchItem service="bus" field="destination"><div className={`${search.field} ${search.destination}`}><span>مقصد</span>
+      <SearchItem service="bus" field="destination"><div className={`${search.field} ${search.destination}`}>
         <PlacePicker label="مقصد" value={filters.destination} options={destinations} onChange={destination => change({ ...filters, destination, destinationText: "", terminalTo: "" })}/>
       </div></SearchItem>
       <SearchItem service="bus" field="departure"><div className={`${search.field} ${search.date} ${search.departure}`}>
         <TravelDate value={validDate(filters.date) ? filters.date : ""} today={today} onChange={date => change({ ...filters, date, return_date: filters.return_date && filters.return_date < date ? "" : filters.return_date })}/>
       </div></SearchItem>
-      {(editing || filters.trip === "round") && <SearchItem service="bus" field="return_date"><div className={`${search.field} ${search.date} ${search.returnDate}`}>
-        <TravelDate label="تاریخ برگشت" value={validDate(filters.return_date) ? filters.return_date : ""} today={filters.date > today ? filters.date : today} onChange={return_date => change({ ...filters, return_date })}/>
+      {showReturn && <SearchItem service="bus" field="return_date"><div className={`${search.field} ${search.date} ${search.returnDate}`}>
+        <TravelDate label="تاریخ برگشت" value={validDate(filters.return_date) ? filters.return_date : ""} today={filters.date > today ? filters.date : today} onChange={return_date => change({ ...filters, return_date, trip: "round", outbound: "" })}/>
       </div></SearchItem>}
       <SearchItem service="bus" field="passengers"><div className={`${flightSearch.travelerField} ${search.passengers}`}>
         <span>تعداد مسافر</span><BusPassengerPicker count={Number(filters.travelers)} onChange={count => change({ ...filters, travelers: String(count) })}/>
