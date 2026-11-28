@@ -220,7 +220,7 @@
   .searchFields > [data-field="departure"] { grid-column: 1 / 3; margin-inline-end: 10px; }
   .searchFields > [data-field="return"] { grid-column: 3; }
   .searchFields > .travelerField { grid-column: 3; }
-  .searchFields[data-has-return="true"] > .travelerField { grid-column: 1 / -1; }
+  .searchFields[data-round-trip="true"] > .travelerField { grid-column: 1 / -1; }
   .searchFields .swap { width: 34px; height: 44px; padding: 7px; align-self: start; }
   .searchFields > .primary { grid-column: 1 / -1; margin-top: 3px; }
   .page select, .page input:not([type="checkbox"]) { font-size: 12px; }

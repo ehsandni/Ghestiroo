@@ -30,7 +30,7 @@ export function FlightSearchForm({ value: rawValue, routes, today, onChange, onS
   const { editing } = management;
   const value = cleanFlightValues(management, rawValue);
   const roundTrip = value.tripType === "round-trip";
-  const showReturn = editing || (management.isShown("return_date") && management.isShown("trip.round"));
+  const showReturn = editing || roundTrip;
   const scoped = routes.filter(route => route.scope === value.scope);
   const unique = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, "fa"));
   const origins = unique(scoped.map(route => route.origin));
@@ -42,12 +42,12 @@ export function FlightSearchForm({ value: rawValue, routes, today, onChange, onS
       <SearchItem service="flight" field="trip.one"><button type="button" aria-pressed={value.tripType === "one-way"} onClick={() => change({ tripType: "one-way", returnDate: "" })}>یک‌طرفه</button></SearchItem>
       <SearchItem service="flight" field="trip.round"><button type="button" aria-pressed={value.tripType === "round-trip"} onClick={() => change({ tripType: "round-trip" })}>رفت‌وبرگشت</button></SearchItem>
     </div></div><SearchItem service="flight" field="payment_note"><span>پیش‌پرداخت + {value.months.toLocaleString("fa-IR")} قسط</span></SearchItem></div>
-    <div className={styles.searchFields} data-has-return={showReturn} data-managed-grid data-ticket-search-grid>
+    <div className={styles.searchFields} data-round-trip={roundTrip} data-managed-grid data-ticket-search-grid>
       <SearchItem service="flight" field="origin"><div className={styles.searchField} data-field="origin"><FlightCityPicker label="مبدأ" value={value.origin} options={origins.map(city => ({ city, codes: unique(scoped.filter(route => route.origin === city).map(route => route.originCode)) }))} onChange={origin => change({ origin, destination: "" })} /></div></SearchItem>
       <SearchItem service="flight" field="swap"><button className={styles.swap} type="button" aria-label="جابه‌جایی مبدأ و مقصد" onClick={() => change({ origin: value.destination, destination: value.origin })}><SearchIcon swap /></button></SearchItem>
       <SearchItem service="flight" field="destination"><div className={styles.searchField} data-field="destination"><FlightCityPicker label="مقصد" value={value.destination} options={destinations.map(city => ({ city, codes: unique(scoped.filter(route => route.destination === city && (!value.origin || route.origin === value.origin)).map(route => route.destinationCode)) }))} onChange={destination => change({ destination })} /></div></SearchItem>
       <SearchItem service="flight" field="departure"><div className={styles.searchField} data-field="departure"><FlightDatePicker label="تاریخ رفت" value={value.departure} min={today} onChange={departure => change({ departure, returnDate: value.returnDate && value.returnDate < departure ? "" : value.returnDate })} /></div></SearchItem>
-      {showReturn && <SearchItem service="flight" field="return_date"><div className={styles.searchField} data-field="return"><FlightDatePicker label="تاریخ برگشت" value={value.returnDate} min={value.departure > today ? value.departure : today} onChange={returnDate => change({ returnDate, tripType: "round-trip" })} /></div></SearchItem>}
+      {showReturn && <SearchItem service="flight" field="return_date"><div className={styles.searchField} data-field="return"><FlightDatePicker label="تاریخ برگشت" value={value.returnDate} min={value.departure > today ? value.departure : today} onChange={returnDate => change({ returnDate })} /></div></SearchItem>}
       <SearchItem service="flight" field="passengers"><div className={styles.travelerField}><span>تعداد مسافر</span><FlightPassengerPicker value={value.passengers} onChange={passengers => change({ passengers })} /></div></SearchItem>
       <SearchItem service="flight" field="submit"><button className={styles.primary} type="submit"><SearchIcon />مشاهده پروازها</button></SearchItem>
     </div>

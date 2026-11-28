@@ -58,11 +58,7 @@ export function HotelDestinationPicker({ value, regions, cities, international, 
   const id = useId();
   const options = [...regions, ...cities];
   const selected = options.find(option => option.value === value);
-  const groups = [
-    { label: "استان‌ها", options: regions.filter(option => option.value.startsWith("province:")) },
-    { label: "کشورها", options: regions.filter(option => option.value.startsWith("country:")) },
-    { label: "شهرها", options: cities },
-  ];
+  const groups = [{ label: international ? "کشورها" : "استان‌ها", options: regions }, { label: "شهرها", options: cities }];
   const matches = (option: Destination) => normalize(option.name).includes(normalize(term));
   function choose(next: string) { onChange(next); setOpen(false); }
   return <>

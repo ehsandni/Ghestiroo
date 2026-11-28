@@ -7,20 +7,8 @@ export type HomeTourSearchData = {
   today: string;
   unavailable: boolean;
 };
-export type HotelDestinationOption = { value: string; name: string; count: number; scope?: HotelScope };
+export type HotelDestinationOption = { value: string; name: string; count: number };
 export type HotelSearchOptions = { regions: HotelDestinationOption[]; cities: HotelDestinationOption[] };
-export function allHotelSearchOptions(options: Record<HotelScope, HotelSearchOptions>, preferred: HotelScope): HotelSearchOptions {
-  const scopes: HotelScope[] = [preferred, preferred === "domestic" ? "international" : "domestic"];
-  function combine(key: keyof HotelSearchOptions) {
-    const choices = scopes.flatMap(scope => options[scope][key].map(option => ({ ...option, scope })));
-    return choices.filter((choice, index) => choices.findIndex(option => option.value === choice.value) === index);
-  }
-  return { regions: combine("regions"), cities: combine("cities") };
-}
-
-export function hotelDestinationScope(options: HotelSearchOptions, destination: string): HotelScope | undefined {
-  return [...options.regions, ...options.cities].find(option => option.value === destination)?.scope;
-}
 export type HomeHotelSearchData = {
   optionsByScope: Record<HotelScope, HotelSearchOptions>;
   stay: HotelStay;

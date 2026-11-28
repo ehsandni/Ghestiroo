@@ -7,7 +7,6 @@ import { useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
 import { TravelDiscovery, DestinationResultsHeading, DestinationGuide } from "@/components/travel-discovery";
 import { discoveryImage, buildTravelRegions, emptyTravelDirectory, hasTravelSearch, type TravelDirectory } from "@/lib/travel-discovery";
-import { allHotelSearchOptions, hotelDestinationScope } from "@/lib/home-stay-search";
 import { useHotelFilters } from "./use-hotel-filters";
 import { HotelSearchForm } from "./hotel-search-form";
 import { currencyLabels, fa, filterHotels, hotelDestinations, hotelQuery, roomPlan, startingRoom, type Hotel, type HotelCatalog, type HotelContent, type HotelFilters, type HotelSearch, type HotelStay } from "./hotel-model";
@@ -28,10 +27,8 @@ export function HotelBrowser({ catalog, content, initial, directory = emptyTrave
   const destinationRegions = buildTravelRegions(discoveryOffers, directory);
   const activeRegion = destinationRegions.find(region => region.id === regionId && region.scope === filters.scope);
   const scoped = catalog.items.filter(hotel => hotel.scope === filters.scope);
-  const options = allHotelSearchOptions({
-    domestic: { regions: hotelDestinations(catalog.items, "domestic", "province"), cities: hotelDestinations(catalog.items, "domestic", "city") },
-    international: { regions: hotelDestinations(catalog.items, "international", "country"), cities: hotelDestinations(catalog.items, "international", "city") },
-  }, filters.scope);
+  const regions = hotelDestinations(catalog.items, filters.scope, filters.scope === "domestic" ? "province" : "country");
+  const cities = hotelDestinations(catalog.items, filters.scope, "city");
   const results = filterHotels(regionId ? catalog.items.filter(hotel => activeRegion?.offerIds.includes(hotel.id)) : catalog.items, filters);
   const visibleContent = content.filter(item => !item.scope || item.scope === filters.scope);
   const intro = visibleContent.find(item => item.placement === "intro" && item.scope === filters.scope) || visibleContent.find(item => item.placement === "intro");
@@ -45,8 +42,8 @@ export function HotelBrowser({ catalog, content, initial, directory = emptyTrave
       <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/home">خانه</Link><span aria-hidden="true">/</span><span>هتل‌ها</span></nav>
       <h1 className={styles.srOnly}>هتل‌های داخلی و خارجی</h1>
     </div></section>
-      <HotelSearchForm filters={filters} options={options} stay={catalog.stay} today={catalog.today} pending={pending}
-        onDestinationChange={destination => setFilters(current => ({ ...current, destination, scope: hotelDestinationScope(options, destination) ?? current.scope }))} onApply={apply} onScopeChange={scope} />
+      <HotelSearchForm filters={filters} options={{ regions, cities }} stay={catalog.stay} today={catalog.today} pending={pending}
+        onDestinationChange={destination => set("destination", destination)} onApply={apply} onScopeChange={scope} />
 
     <div className={styles.container}>
       {!showResults && <TravelDiscovery service="hotels" scope={filters.scope} regions={destinationRegions} offers={discoveryOffers} unavailable={catalog.unavailable} />}
