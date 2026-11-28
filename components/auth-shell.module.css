@@ -25,13 +25,3 @@
 @media (max-width: 900px) { .page { padding: 18px; }.layout { grid-template-columns: 1fr; }.visual { display: none; }.formSide { padding: clamp(28px, 6vw, 56px); } }
 @media (max-width: 480px) { .page { padding: 0; }.layout { min-height: calc(100vh - 125px); border: 0; border-radius: 0; box-shadow: none; }.formSide { align-items: flex-start; padding: 20px 22px 46px; }.heading { margin: 17px 0 23px; }.heading h1 { font-size: 30px; }.nav { margin-bottom: 20px; } }
 @media (prefers-reduced-motion: reduce) { .nav a { transition: none; } }
-
-.compactLogin {
-  grid-template-columns: minmax(0, 1fr);
-  max-width: 31rem;
-  min-height: 0;
-}
-
-.compactLogin .formSide { padding: clamp(1.25rem, 5vw, 2rem); }
-.compactLogin .nav { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); }
-.loginTitle { margin: .5rem 0 0; color: #162840; font-size: 1.35rem; }

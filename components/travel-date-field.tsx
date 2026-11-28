@@ -42,7 +42,7 @@ export function TravelDateField({ label, value, min, max, onChange, id }: {
   }
 
   return <>
-    <TravelField id={id} label={label} value={formatted} popupId={popupId} open={open} buttonRef={anchor} onOpen={toggle} />
+    <TravelField id={id} label={label} value={formatted} placeholder="انتخاب تاریخ" popupId={popupId} open={open} buttonRef={anchor} onOpen={toggle} />
     {open && <TravelPopover id={popupId} label={label} anchor={anchor} wide onClose={() => setOpen(false)}>
       <div className={styles.calendarHeader}>
         <div className={styles.calendarType} role="group" aria-label="نوع تقویم">
@@ -79,6 +79,10 @@ export function TravelDateField({ label, value, min, max, onChange, id }: {
           </section>;
         })}
       </div>
+      <label>ورود مستقیم تاریخ میلادی<input type="date" min={min} max={max} defaultValue={value} onChange={event => {
+        if (event.currentTarget.value && event.currentTarget.validity.valid)
+          select(event.currentTarget.value);
+      }} /></label>
       {value && <button className={styles.calendarClear} type="button" onClick={() => select("")}>پاک کردن تاریخ</button>}
     </TravelPopover>}
   </>;

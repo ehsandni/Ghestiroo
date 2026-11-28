@@ -4,14 +4,14 @@ import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } fr
 import { createPortal } from "react-dom";
 import styles from "./travel-search-fields.module.css";
 
-export function TravelField({ label, value, onOpen, open, popupId, buttonRef, id }: {
-  label: string; value: string; onOpen: () => void; open: boolean; popupId: string; buttonRef: RefObject<HTMLButtonElement | null>; id?: string;
+export function TravelField({ label, value, onOpen, open, popupId, buttonRef, id, placeholder = label }: {
+  label: string; value: string; onOpen: () => void; open: boolean; popupId: string; buttonRef: RefObject<HTMLButtonElement | null>; id?: string; placeholder?: string;
 }) {
   return <div className={styles.field}>
     <span className={styles.caption} aria-hidden="true" data-filled={Boolean(value)}>{label}</span>
     <button ref={buttonRef} id={id} type="button" className={styles.trigger} data-filled={Boolean(value)}
-      aria-label={value ? `${label}: ${value}` : label} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? popupId : undefined} onClick={onOpen}>
-      <span>{value || label}</span><span aria-hidden="true">⌄</span>
+      aria-label={`${label}: ${value || placeholder}`} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? popupId : undefined} onClick={onOpen}>
+      <span>{value || placeholder}</span><span aria-hidden="true">⌄</span>
     </button>
   </div>;
 }
@@ -82,7 +82,7 @@ export function TravelDropdown({ label, value, choices, onChange, freeText, clea
     groups.get(group)!.push(choice);
   }
   return <>
-    <TravelField label={label} value={selected?.label ?? value} popupId={id} open={open} buttonRef={button} onOpen={() => { setQuery(""); setOpen(!open); }} />
+    <TravelField label={label} value={selected?.label ?? value} placeholder={clearLabel} popupId={id} open={open} buttonRef={button} onOpen={() => { setQuery(""); setOpen(!open); }} />
     {open && <TravelPopover id={id} label={`انتخاب ${label}`} anchor={button} onClose={() => setOpen(false)}>
       <input data-picker-focus className={styles.searchInput} aria-label={`جست‌وجوی ${label}`} placeholder={`جست‌وجوی ${label}`} autoComplete="off" value={query} onChange={event => setQuery(event.target.value)} onKeyDown={event => {
         if (event.key === "Enter") {

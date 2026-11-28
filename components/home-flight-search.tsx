@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
 import { FlightSearchForm } from "@/app/flights/flight-search-form";
 import { validPassengers, type FlightPassengers } from "@/lib/flight-passengers";
 import type { FlightScope } from "@/lib/flights";
@@ -12,7 +12,7 @@ import { discoveryHref } from "@/lib/travel-discovery";
 import Link from "next/link";
 import Image from "next/image";
 
-export function HomeFlightSearch({ scope, data, draft, onChange, passengers, onPassengersChange, onStart, onSubmit, scopeControl }: {
+export function HomeFlightSearch({ scope, data, draft, onChange, passengers, onPassengersChange, onStart, onSubmit }: {
   scope: FlightScope;
   data: HomeFlightSearchData;
   draft: HomeFlightDraft;
@@ -21,7 +21,6 @@ export function HomeFlightSearch({ scope, data, draft, onChange, passengers, onP
   onPassengersChange: (passengers: FlightPassengers) => void;
   onStart: () => void;
   onSubmit: (href: string) => void;
-  scopeControl?: ReactNode;
 }) {
   const [error, setError] = useState("");
   const management = useManagedSearch("flight");
@@ -43,7 +42,7 @@ export function HomeFlightSearch({ scope, data, draft, onChange, passengers, onP
   }
 
   return <>
-    <FlightSearchForm value={{ ...effective, months: data.defaultMonths }} routes={data.routes} today={data.today} onStart={onStart} onSubmit={submit} scopeControl={scopeControl} onChange={next => {
+    <FlightSearchForm value={{ ...effective, months: data.defaultMonths }} routes={data.routes} today={data.today} onStart={onStart} onSubmit={submit} onChange={next => {
       setError("");
       onChange({ origin: next.origin, destination: next.destination, departure: next.departure, returnDate: next.returnDate, tripType: next.tripType });
       onPassengersChange(next.passengers);

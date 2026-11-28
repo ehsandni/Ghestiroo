@@ -12,22 +12,22 @@ const content: Record<Mode, { eyebrow: string; title: string; description: strin
   reset: { eyebrow: "آخرین قدم", title: "یک رمز تازه انتخاب کنید.", description: "رمزی امن انتخاب کنید که فقط خودتان آن را بدانید." }
 };
 
-export function AuthShell({ mode, next, passenger = false }: { mode: Mode; next?: string | string[]; passenger?: boolean }) {
+export function AuthShell({ mode, next }: { mode: Mode; next?: string | string[] }) {
   const copy = content[mode];
   const returnTo = safeAuthReturn(next);
   const suffix = returnTo ? `?next=${encodeURIComponent(returnTo)}` : "";
   return <section className={styles.page}>
-    <div className={mode === "login" ? `${styles.layout} ${styles.compactLogin}` : styles.layout}>
+    <div className={styles.layout}>
       <div className={styles.formSide}>
         <div className={styles.inner}>
           <Link className={styles.back} href="/home">← بازگشت به سایت</Link>
-          {mode === "login" ? <h1 className={styles.loginTitle}>ورود یا ثبت‌نام</h1> : mode === "register" ? <h1 className={styles.srOnly}>{copy.title}</h1> : <div className={styles.heading}><span className={styles.eyebrow}>{copy.eyebrow}</span><h1>{copy.title}</h1><p>{copy.description}</p></div>}
-          {returnTo === "/agency-registration" && (mode === "login" || mode === "register") ? <nav className={styles.nav} aria-label="حساب آژانس"><Link href={`/login${suffix}`} aria-current={mode === "login" ? "page" : undefined}>ورود آژانس</Link><Link href={`/register${suffix}`} aria-current={mode === "register" ? "page" : undefined}>ساخت حساب آژانس</Link></nav> : null}
-          <AuthForm mode={mode} passenger={passenger} agency={mode === "login" && returnTo === "/agency-registration"} />
+          {(mode === "login" || mode === "register") ? <h1 className={styles.srOnly}>{copy.title}</h1> : <div className={styles.heading}><span className={styles.eyebrow}>{copy.eyebrow}</span><h1>{copy.title}</h1><p>{copy.description}</p></div>}
+          {(mode === "login" || mode === "register") ? <nav className={styles.nav} aria-label="حساب کاربری"><Link href={`/login${suffix}`} aria-current={mode === "login" ? "page" : undefined}>ورود به حساب</Link><Link href={`/register${suffix}`} aria-current={mode === "register" ? "page" : undefined}>ساخت حساب</Link><Link href="/agency-registration">ثبت‌نام آژانس</Link></nav> : null}
+          <AuthForm mode={mode} />
           <p className={styles.assurance}>اطلاعات حساب شما فقط برای ورود و مدیریت سفر استفاده می‌شود.</p>
         </div>
       </div>
-      {mode !== "login" ? <AuthSlideshow /> : null}
+      <AuthSlideshow />
     </div>
   </section>;
 }

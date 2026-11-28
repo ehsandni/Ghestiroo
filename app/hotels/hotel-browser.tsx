@@ -46,7 +46,7 @@ export function HotelBrowser({ catalog, content, initial, directory = emptyTrave
       <h1 className={styles.srOnly}>هتل‌های داخلی و خارجی</h1>
     </div></section>
       <HotelSearchForm filters={filters} options={options} stay={catalog.stay} today={catalog.today} pending={pending}
-        onDestinationChange={destination => setFilters(current => ({ ...current, destination, scope: hotelDestinationScope(options, destination) ?? current.scope }))} onApply={apply} />
+        onDestinationChange={destination => setFilters(current => ({ ...current, destination, scope: hotelDestinationScope(options, destination) ?? current.scope }))} onApply={apply} onScopeChange={scope} />
 
     <div className={styles.container}>
       {!showResults && <TravelDiscovery service="hotels" scope={filters.scope} regions={destinationRegions} offers={discoveryOffers} unavailable={catalog.unavailable} />}
