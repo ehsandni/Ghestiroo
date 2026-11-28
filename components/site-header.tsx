@@ -13,6 +13,7 @@ import {
 } from "react";
 import logo from "../brand-logo-header-transparent.png";
 import { appConfig } from "@/lib/config";
+import { AccountDialog } from "./account-dialog";
 import styles from "./site-header.module.css";
 
 type MenuId = "tours" | "tickets" | "guide";
@@ -134,6 +135,9 @@ export function SiteHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const [accountUser, setAccountUser] = useState<{ name: string } | null | undefined>(undefined);
+  const [accountDialogOpen, setAccountDialogOpen] = useState(false);
+
+  useEffect(() => setAccountDialogOpen(false), [pathname]);
   const [navigationLocation, setNavigationLocation] = useState({ search: "", hash: "" });
   const [isScrolled, setIsScrolled] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<MenuId | null>(null);
@@ -295,7 +299,14 @@ export function SiteHeader() {
     return (
       <Link className={className} href={accountUser ? "/dashboard" : "/login"} title={label}
         aria-label={accountUser ? `داشبورد ${label}` : label}
-        onClick={mobile ? () => setIsMobileMenuOpen(false) : undefined}>
+        aria-haspopup={!accountUser ? "dialog" : undefined}
+        onNavigate={(event) => {
+          if (mobile) setIsMobileMenuOpen(false);
+          if (!accountUser) {
+            event.preventDefault();
+            setAccountDialogOpen(true);
+          }
+        }}>
         <UserIcon /><span className={styles.accountLabel} dir="auto">{label}</span>
       </Link>
     );
@@ -552,6 +563,7 @@ export function SiteHeader() {
           </aside>
         </>
       ) : null}
+      {accountDialogOpen ? <AccountDialog onClose={() => setAccountDialogOpen(false)} /> : null}
     </header>
   );
 }

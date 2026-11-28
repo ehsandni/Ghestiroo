@@ -4,11 +4,11 @@ import { expect } from "@playwright/test";
 
 const logPath = resolve("e2e-web-server.log");
 
-export async function smsCode(purpose: "register" | "login" | "reset", phone: string): Promise<string> {
+export async function smsCode(purpose: "register" | "login" | "reset" | "passenger", phone: string): Promise<string> {
   let latest = "";
   await expect.poll(async () => {
     const log = await readFile(logPath, "utf8").catch(() => "");
-    const matches = [...log.matchAll(/\[SMS_TEST\] purpose=(register|login|reset) phone=(\d{11}) code=(\d{6})/g)];
+    const matches = [...log.matchAll(/\[SMS_TEST\] purpose=(register|login|reset|passenger) phone=(\d{11}) code=(\d{6})/g)];
     latest = matches.filter((match) => match[1] === purpose && match[2] === phone).at(-1)?.[3] ?? "";
     return latest;
   }, { timeout: 10_000 }).toMatch(/^\d{6}$/);

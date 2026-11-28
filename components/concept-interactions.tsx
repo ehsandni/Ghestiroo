@@ -13,6 +13,8 @@ import { busSearchHref } from "@/app/buses/model";
 import { defaultPassengers } from "@/lib/flight-passengers";
 import { emptyHomeFlightDraft, type HomeFlightDraft } from "@/lib/home-flight-search";
 import type { HomeServiceSearchData } from "@/lib/home-service-search";
+import { flightToday } from "@/lib/flights";
+import { homeHotelSearchData, homeTourSearchData } from "@/lib/home-stay-search";
 import { emptyVisaSearch } from "@/lib/visa-search";
 import { HomeServiceResults } from "./home-service-results";
 import { HomeTransportPicks } from "./home-transport-picks";
@@ -80,7 +82,14 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
   const availableProducts = (showScopeSelector ? homeProductTypes.filter(item => scope === "international" || item.id !== "visa") : productTypes).filter(item => management.isShown(`tab.${item.id}`));
   const product: ProductType = management.activeService && (management.editing || management.isShown(`tab.${management.activeService}`)) ? management.activeService : availableProducts.some(item => item.id === selectedProduct) ? selectedProduct : availableProducts[0]?.id || "tour";
   const searchData = useHomeSearchData(product, lazySearch && showScopeSelector && management.enabled, serviceSearch);
-  const data = searchData.data;
+  const [fallback] = useState(() => {
+    const today = flightToday();
+    return {
+      tour: homeTourSearchData([], today, true),
+      hotel: homeHotelSearchData({ items: [], today, unavailable: true, stay: { checkin: "", checkout: "", rooms: 1, guests: 2, nights: 1 } }),
+    };
+  });
+  const data = showScopeSelector && lazySearch ? { ...fallback, ...searchData.data } : searchData.data;
   const [destinations, setDestinations] = useState<Record<TravelScope, string>>({ international: "ترکیه", domestic: "مشهد" });
   const [busDestinations, setBusDestinations] = useState<Record<TravelScope, string>>({ international: "", domestic: "" });
   const [date, setDate] = useState("مهر ۱۴۰۵");

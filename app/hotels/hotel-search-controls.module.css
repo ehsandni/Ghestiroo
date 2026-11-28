@@ -29,7 +29,7 @@
 .calendarGrid button { border: 0; color: #132d4b; background: #f8f9fb; border-radius: 8px; min-height: 40px; padding: 0; font-size: 13px; }
 .calendarGrid button:hover:not(:disabled) { background: #faedf1; }
 .calendarGrid button:disabled { color: #97a2b1; }
-.calendarGrid .otherMonth { color: #6b7b90; background: #fff; }
+.calendarGrid .otherMonth { color: #5d6d83; background: #fff; }
 .calendarGrid button[aria-pressed="true"] { background: #b5164d; color: #fff; }
 .calendarGrid button[aria-pressed="true"]:hover { background: #97103e; }
 .counterRow { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 17px 0; border-bottom: 1px solid #edf0f3; }

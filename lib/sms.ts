@@ -1,6 +1,6 @@
 import "server-only";
 
-export type SmsPurpose = "register" | "login" | "reset";
+export type SmsPurpose = "register" | "login" | "reset" | "passenger";
 
 const smsIrVerifyEndpoint = "https://api.sms.ir/v1/send/verify";
 const smsIrTimeoutMs = 10_000;
@@ -23,7 +23,7 @@ export async function sendVerificationSms(phone: string, code: string, purpose: 
   if (driver !== "smsir") throw new Error("SMS_NOT_CONFIGURED");
 
   const apiKey = process.env.SMSIR_API_KEY?.trim();
-  const purposeTemplate = purpose === "login"
+  const purposeTemplate = purpose === "login" || purpose === "passenger"
     ? process.env.SMSIR_LOGIN_TEMPLATE_ID
     : purpose === "reset"
       ? process.env.SMSIR_PASSWORD_RESET_TEMPLATE_ID
