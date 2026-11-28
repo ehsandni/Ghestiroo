@@ -60,35 +60,35 @@ test("professional tour search preserves travelers and advanced hotel choices", 
   await expect(page.getByRole("button", { name: /^تعداد مسافر:/ })).toContainText("۱ نفر");
 });
 
-test("departure fields validate the range, preserve dates, and restore focus", async ({ page }) => {
+test("departure range validates, commits, cancels and restores focus", async ({ page }) => {
   await page.goto("/tours?results=1");
-  const from = page.getByRole("button", { name: /^تاریخ رفت:/ });
-  const to = page.getByRole("button", { name: /^تاریخ برگشت:/ });
-  const fromDate = page.getByRole("dialog", { name: "تاریخ رفت" }).getByLabel("ورود مستقیم تاریخ میلادی");
-  const toDate = page.getByRole("dialog", { name: "تاریخ برگشت" }).getByLabel("ورود مستقیم تاریخ میلادی");
-
-  await from.focus();
-  await from.press("Enter");
-  await fromDate.fill("2030-04-01");
-  await expect(from).toBeFocused();
-  await to.click();
-  await expect(toDate).toHaveAttribute("min", "2030-04-01");
-  await toDate.fill("2030-04-15");
-  await from.click();
-  await fromDate.fill("2030-05-01");
-  await to.click();
-  await expect(toDate).toHaveValue("");
-  await expect(toDate).toHaveAttribute("min", "2030-05-01");
-  await page.keyboard.press("Escape");
-  await expect(to).toBeFocused();
+  const trigger = page.getByRole("button", { name: /^زمان حرکت:/ });
+  await trigger.focus(); await trigger.press("Enter");
+  await page.getByLabel("تاریخ حرکت از", { exact: true }).fill("2030-04-01");
+  await page.getByRole("button", { name: /^تا تاریخ/ }).click();
+  await page.getByLabel("تاریخ حرکت تا", { exact: true }).fill("2030-04-15");
+  await page.getByRole("button", { name: /^از تاریخ/ }).click();
+  await page.getByLabel("تاریخ حرکت از", { exact: true }).fill("2030-05-01");
+  await page.getByRole("button", { name: /^تا تاریخ/ }).click();
+  await expect(page.getByLabel("تاریخ حرکت تا", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("تاریخ حرکت تا", { exact: true })).toHaveAttribute("min", "2030-05-01");
+  await page.getByRole("button", { name: "تأیید بازه" }).click();
+  await expect(trigger).toBeFocused();
+  await expect(trigger).not.toContainText("هر زمان");
   await page.getByRole("button", { name: "جست‌وجوی تور", exact: true }).click();
   await expect(page).toHaveURL(/date=2030-05-01/);
-  expect(new URL(page.url()).searchParams.get("until") || "").toBe("");
   await page.reload();
-  await from.click();
-  await expect(fromDate).toHaveValue("2030-05-01");
-  await page.getByRole("button", { name: "پاک کردن تاریخ" }).click();
-  await expect(from).toContainText("انتخاب تاریخ");
+  await expect(trigger).not.toContainText("هر زمان");
+  await trigger.click();
+  await page.getByRole("button", { name: "همه زمان‌ها" }).click();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await expect(trigger).not.toContainText("هر زمان");
+  await trigger.click();
+  await expect(page.getByLabel("تاریخ حرکت از", { exact: true })).toHaveValue("2030-05-01");
+  await page.getByRole("button", { name: "همه زمان‌ها" }).click();
+  await page.getByRole("button", { name: "تأیید بازه" }).click();
+  await expect(trigger).toContainText("هر زمان");
 });
 
 test("search remains a usable GET form without JavaScript", async ({ browser, baseURL }) => {
@@ -121,7 +121,7 @@ for (const width of [1440, 1024, 768, 390, 360]) {
     expect(await page.evaluate(() => document.body.style.overflow)).not.toBe("hidden");
     if (width === 1440 || width === 360) expect((await new AxeBuilder({ page }).include("main").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);
     if (width === 1440 || width === 360) {
-      const dates = page.getByRole("button", { name: /^تاریخ رفت:/ });
+      const dates = page.getByRole("button", { name: /^زمان حرکت:/ });
       await dates.click();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       expect((await new AxeBuilder({ page }).include("dialog").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);

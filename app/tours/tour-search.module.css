@@ -5,7 +5,7 @@
 .scopes { display: flex; gap: 5px; padding: 5px; border-radius: 12px; background: var(--surface-soft); }
 .scopes a { display: grid; place-items: center; min-height: 44px; padding: 8px 24px; border-radius: 9px; color: var(--muted); font-size:14px; font-weight: 650; white-space: nowrap; }
 .scopes a[aria-current] { color: #fff; background: var(--navy); box-shadow: 0 3px 10px #071a3319; }
-.mainFields { display: grid; grid-template-columns: 1fr 1.15fr minmax(240px, 1.6fr) 1.05fr 1fr; align-items: start; gap: 10px; margin-top: 22px; }
+.mainFields { display: grid; grid-template-columns: 1fr 1.15fr 1fr 1.25fr 1fr; align-items: start; gap: 10px; margin-top: 22px; }
 .field, .dateField { min-width: 0; }
 .caption { display: block; min-height: 19px; margin-bottom: 6px; color: var(--muted); font-size:13px; }
 .field input, .field select, .dateValue { display: block; width: 100%; min-width: 0; min-height: 48px; padding: 10px; border: 1px solid #071a3324; border-radius: 9px; color: var(--navy); background-color: #fff; font-size:13px; }
@@ -76,12 +76,3 @@
 @media (prefers-reduced-motion: reduce) { .submit { transition: none; } }
 .panel.embedded { width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .embedded .mainFields { margin-top: 0; }
-
-.dateBounds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; min-width: 0; }
-.dateBounds button[data-filled="false"] > span:first-child { white-space: nowrap; }
-.mainFields > :global([data-search-item]):has(.dateBounds) { flex: 1.55 1 280px; }
-
-@media (max-width: 760px) {
-  .mainFields > .dateBounds { grid-column: 1 / -1; }
-  .mainFields > :global([data-search-item]):has(.dateBounds) { flex-basis: 100%; }
-}

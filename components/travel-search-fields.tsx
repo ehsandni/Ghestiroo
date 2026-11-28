@@ -4,20 +4,20 @@ import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } fr
 import { createPortal } from "react-dom";
 import styles from "./travel-search-fields.module.css";
 
-export function TravelField({ label, value, onOpen, open, popupId, buttonRef, id, placeholder = label }: {
-  label: string; value: string; onOpen: () => void; open: boolean; popupId: string; buttonRef: RefObject<HTMLButtonElement | null>; id?: string; placeholder?: string;
+export function TravelField({ label, value, onOpen, open, popupId, buttonRef, placeholder = label }: {
+  label: string; value: string; onOpen: () => void; open: boolean; popupId: string; buttonRef: RefObject<HTMLButtonElement | null>; placeholder?: string;
 }) {
   return <div className={styles.field}>
     <span className={styles.caption} aria-hidden="true" data-filled={Boolean(value)}>{label}</span>
-    <button ref={buttonRef} id={id} type="button" className={styles.trigger} data-filled={Boolean(value)}
+    <button ref={buttonRef} type="button" className={styles.trigger} data-filled={Boolean(value)}
       aria-label={`${label}: ${value || placeholder}`} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? popupId : undefined} onClick={onOpen}>
       <span>{value || placeholder}</span><span aria-hidden="true">⌄</span>
     </button>
   </div>;
 }
 
-export function TravelPopover({ id, label, anchor, onClose, wide = false, children }: {
-  id: string; label: string; anchor: RefObject<HTMLButtonElement | null>; onClose: () => void; wide?: boolean; children: ReactNode;
+export function TravelPopover({ id, label, anchor, onClose, children }: {
+  id: string; label: string; anchor: RefObject<HTMLButtonElement | null>; onClose: () => void; children: ReactNode;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
@@ -30,8 +30,8 @@ export function TravelPopover({ id, label, anchor, onClose, wide = false, childr
       if (!bounds.width || bounds.bottom < 0 || bounds.top > window.innerHeight) { close.current(); return; }
       const spaceBelow = window.innerHeight - bounds.bottom - 12;
       const spaceAbove = bounds.top - 12;
-      const above = spaceBelow < Math.min(wide ? 420 : 260, element!.scrollHeight) && spaceAbove > spaceBelow;
-      const width = Math.min(window.innerWidth - 24, wide ? 650 : Math.max(280, bounds.width));
+      const above = spaceBelow < Math.min(260, element!.scrollHeight) && spaceAbove > spaceBelow;
+      const width = Math.min(window.innerWidth - 24, Math.max(280, bounds.width));
       element!.style.width = `${width}px`;
       element!.style.left = `${Math.max(12, Math.min(bounds.right - width, window.innerWidth - width - 12))}px`;
       element!.style.maxHeight = `${Math.max(80, above ? spaceAbove : spaceBelow)}px`;
@@ -57,7 +57,7 @@ export function TravelPopover({ id, label, anchor, onClose, wide = false, childr
       document.removeEventListener("keydown", keyboard);
       if (element.contains(document.activeElement) || document.activeElement === document.body) button.focus({ preventScroll: true });
     };
-  }, [anchor, wide]);
+  }, [anchor]);
   return createPortal(<div ref={panel} id={id} role="dialog" aria-label={label} tabIndex={-1} dir="rtl" className={styles.popover}>
     {children}
   </div>, document.body);

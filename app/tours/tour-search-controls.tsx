@@ -52,8 +52,8 @@ export function SearchField({ label, value, icon = "⌄", onOpen, children }: {
   </div>;
 }
 
-export function ChoicePicker({ name, label, value, onChange, options, searchable = false, freeText = false }: {
-  name: string; label: string; value: string; onChange: (value: string) => void; options: SearchChoice[]; searchable?: boolean; freeText?: boolean;
+export function ChoicePicker({ name, label, value, onChange, options, searchable = false, freeText = false, compact = false }: {
+  name: string; label: string; value: string; onChange: (value: string) => void; options: SearchChoice[]; searchable?: boolean; freeText?: boolean; compact?: boolean;
 }) {
   const enhanced = useSearchPopups();
   const [open, setOpen] = useState(false);
@@ -62,7 +62,7 @@ export function ChoicePicker({ name, label, value, onChange, options, searchable
   const current = options.find(option => option.value === value)?.label || value || options[0]?.label || "انتخاب کنید";
   const filtered = options.filter(option => !option.value || normalizePersian(option.label).includes(normalizePersian(term)));
   function choose(next: string) { onChange(next); setOpen(false); }
-  if (enhanced && (name === "origin" || name === "destination")) return <div className={s.field}>
+  if (enhanced && compact) return <div className={s.field}>
     <input type="hidden" name={name} value={value} />
     <TravelDropdown label={label} value={value} choices={options.filter(option => option.value)} clearLabel={options[0]?.label} onChange={onChange} freeText={freeText} />
   </div>;
