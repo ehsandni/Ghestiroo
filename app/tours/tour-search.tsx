@@ -7,6 +7,7 @@ import { boards, filtersFrom, tourUrl, transports, type Filters } from "./tour-m
 import { SearchButton } from "./tour-interactions";
 import { ChoicePicker, TravelersPicker, type SearchChoice } from "./tour-search-controls";
 import { TourDatePicker } from "./tour-date-picker";
+import { TourTripDateFields } from "./tour-trip-date-fields";
 import styles from "./tour-search.module.css";
 import { ManagedSearchBox, SearchItem, useManagedSearch } from "@/components/managed-search";
 
@@ -50,7 +51,7 @@ export function TourSearch({ filters: sourceFilters, title, options, today, embe
       <div className={styles.mainFields} data-managed-grid>
         <SearchItem service="tour" field="origin"><ChoicePicker name="origin" label="مبدأ" value={fields.origin} onChange={change("origin")} options={all("همه مبدأها", choices(options.origins, fields.origin))} searchable /></SearchItem>
         <SearchItem service="tour" field="destination"><ChoicePicker name="destination" label="مقصد" value={fields.destination} onChange={change("destination")} options={all("همه مقصدها", choices(options.destinations, fields.destination))} searchable freeText /></SearchItem>
-        <SearchItem service="tour" field="dates"><TourDatePicker value={range} today={today} onChange={setRange} /></SearchItem>
+        <SearchItem service="tour" field="dates">{embedded ? <TourDatePicker value={range} today={today} onChange={setRange} /> : <TourTripDateFields value={range} today={today} onChange={setRange} />}</SearchItem>
         <SearchItem service="tour" field="passengers"><TravelersPicker value={travelers} onChange={setTravelers} /></SearchItem>
         <SearchItem service="tour" field="submit"><SearchButton className={styles.submit} /></SearchItem>
       </div>
