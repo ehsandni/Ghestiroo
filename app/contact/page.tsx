@@ -1,4 +1,3 @@
-import { RecruitmentForm } from "./recruitment/form";
 import { publicPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { loadContactDetails } from "@/lib/contact-details-data";
@@ -90,7 +89,7 @@ export default async function ContactPage() {
             </div>
           </div>
         </section>
-        <section id="recruitment"><h2>فرم درخواست همکاری</h2><RecruitmentForm plans={await recruitmentPlans()} /></section>
+        <a href="/contactus">فرم درخواست همکاری</a>
       </div></div>);
 }
 
@@ -104,12 +103,4 @@ function ContactChannel({ icon, title, href, value, action, empty }: { icon: "wh
   </>;
   return href ? <a className={styles.channelCard} href={href} target={icon === "mail" ? undefined : "_blank"} rel={icon === "mail" ? undefined : "noopener noreferrer"}>{content}</a>
     : <div className={`${styles.channelCard} ${styles.staticChannel}`} aria-disabled="true">{content}</div>;
-}
-
-async function recruitmentPlans(): Promise<{id:string;title:string}[]> {
-  try {
-    const response = await fetch(new URL("/internal/recruitment/plans",process.env.ADMIN_API_ORIGIN),{cache:"no-store",signal:AbortSignal.timeout(10000)});
-    if(response.ok) return (await response.json()).plans ?? [];
-  } catch {}
-  return [];
 }
