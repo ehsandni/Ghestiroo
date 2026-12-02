@@ -21,7 +21,7 @@
     {"id":"checkout","title":"رزرو و پرداخت","kind":"wallet","group":"booking","column":3,"row":3,"paths":["^/checkout/[^/]+(?:/(?:payment|guarantee|documents))?/?$"]},
     {"id":"requests","title":"پیگیری خرید و اقساط","kind":"orders","group":"booking","column":3,"row":5,"paths":["^/dashboard/(?:requests|avina-flights|avina-tours(?:/[^/]+)?|orders/flight/[^/]+)/?$"]},
     {"id":"account","title":"ورود و حساب من","kind":"login","group":"account","column":4,"row":0,"paths":["^/(?:account|login|register|agency-registration|forgot-password|reset-password)/?$","^/dashboard(?:/security|/support)?/?$"]},
-    {"id":"guide","title":"راهنما و مجله","kind":"guide","group":"information","column":4,"row":2,"paths":["^/(?:guide|installments|faq|articles)/?$"]},
+    {"id":"guide","title":"راهنما و مجله","kind":"guide","group":"information","column":4,"row":2,"paths":["^/(?:guide|installments|faq|articles)/?$","^/articles/[^/]+/?$"]},
     {"id":"contact","title":"تماس و پشتیبانی","kind":"support","group":"information","column":4,"row":3,"paths":["^/contact/?$"]},
     {"id":"about","title":"درباره و قوانین","kind":"info","group":"information","column":4,"row":4,"paths":["^/(?:about|terms|privacy)/?$"]},
     {"id":"other","title":"سایر صفحات","kind":"orders","group":"information","column":4,"row":5,"paths":[]}
