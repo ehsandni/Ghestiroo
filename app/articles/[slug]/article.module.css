@@ -1,0 +1,4 @@
+.body { width: min(72ch, calc(100% - 3rem)); margin: 0 auto; padding: 2rem 0 4rem; line-height: 2; }
+.body p { margin-block: 1.25rem; white-space: pre-line; }
+.body h2 { margin-block: 2rem .75rem; }
+.body a { text-decoration: underline; text-underline-offset: .2em; }

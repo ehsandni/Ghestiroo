@@ -3,6 +3,7 @@ import { publicPages, siteOrigin } from "@/lib/seo";
 import { loadTours } from "@/app/tours/tour-data";
 import { readPublicCatalog } from "@/lib/public-catalog";
 import { recordPath } from "@/lib/readable-record-path";
+import { publishedArticles } from "@/lib/magazine";
 
 // Do not freeze the catalogue at build time or publish preview fixtures.
 export const dynamic = "force-dynamic";
@@ -31,6 +32,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     paths.push(...countries.items.map(country => recordPath("destinations/countries", country.id, country.title, country.details.english_name)));
     paths.push(...cities.items.map(city => recordPath("destinations/cities", city.id, city.title, city.details.english_name)));
   }
-  // lastmod is omitted until a trustworthy content modification time is available.
-  return [...new Set(paths)].map(path => ({ url: `${origin}${path}` }));
+  const articles = await publishedArticles();
+  return [
+    ...[...new Set(paths)].map(path => ({ url: `${origin}${path}` })),
+    ...articles.map(article => ({ url: `${origin}/articles/${encodeURIComponent(article.slug)}`, lastModified: article.updatedAt })),
+  ];
 }

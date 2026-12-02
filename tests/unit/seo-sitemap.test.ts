@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ tours: vi.fn(), catalog: vi.fn() }));
+vi.mock("@/lib/magazine", () => ({ publishedArticles: async () => process.env.ADMIN_API_ORIGIN
+  ? [{ slug: "safar", title: "راهنمای سفر", summary: "", updatedAt: "2026-12-01T10:00:00Z" }] : [] }));
 vi.mock("@/app/tours/tour-data", () => ({ loadTours: mocks.tours }));
 vi.mock("@/lib/public-catalog", () => ({ readPublicCatalog: mocks.catalog }));
 import sitemap from "@/app/sitemap";
@@ -23,6 +25,7 @@ describe("published sitemap", () => {
       { id: "../private", details: { scope: "domestic" } },
     ] : [{ id: `${kind}-real`, title: "Example", details: {} }] }));
     const urls = (await sitemap()).map(item => item.url);
+    expect(urls).toContain("https://ghestiroo.ir/articles/safar");
     expect(urls.some(url => url.endsWith("/tours/antalya-tour--tour-real"))).toBe(true);
     expect(urls.some(url => url.endsWith("/hotels/sample-hotel--hotel-real"))).toBe(true);
     expect(urls.some(url => url.endsWith("/visas/example--visas-real"))).toBe(true);
