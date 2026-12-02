@@ -11,7 +11,11 @@ router = APIRouter(prefix="/internal/recruitment")
 @router.get("/plans")
 def plans():
     with Avina() as client:
-        return client.call("GET", "recruitment/plans")
+        response = client.http.get("sales/site-commerce/v1/ghestiroo/recruitment/plans")
+        if not response.is_success:
+            raise HTTPException(503)
+        result = response.json()
+        return result.get("data", result)
 
 
 @router.post("/applications")
@@ -45,7 +49,8 @@ async def submit(request: Request):
             )
             if not response.is_success:
                 raise HTTPException(response.status_code)
-            if response.json().get("data", {}).get("accepted") is not True:
+            receipt = response.json()
+            if receipt.get("data", receipt).get("accepted") is not True:
                 raise HTTPException(502)
 
     await run_in_threadpool(send)
