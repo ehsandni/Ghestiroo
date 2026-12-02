@@ -40,6 +40,7 @@ from .catalog_fields import catalog_config, definitions, public_details, save_fi
 from .catalog_editor import editor_sections, editor_relations, tour_rate_label
 from .transport_companies import company_page, company_choices, register_companies
 from .avina_catalog import router as avina_catalog_router
+from .seo_magazine import router as seo_magazine_router
 from .avina_profiles import router as avina_profiles_router
 from .avina_orders import router as avina_orders_router
 from .avina_tour_applications import router as avina_tour_applications_router
@@ -86,6 +87,7 @@ async def lifespan(app):
 
 app=FastAPI(title="Ghestiroo administration",version="1.0.0",lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
 app.include_router(avina_catalog_router)
+app.include_router(seo_magazine_router)
 app.include_router(avina_profiles_router)
 app.include_router(avina_orders_router)
 app.include_router(avina_tour_applications_router)

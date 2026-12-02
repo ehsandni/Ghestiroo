@@ -12,6 +12,7 @@ const hotels = Array.from({ length: 370 }, (_, index) => ({
 http.createServer((req, res) => {
   const url = new URL(req.url, "http://localhost");
   const send = (body, status = 200) => { res.writeHead(status, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); };
+  if (url.pathname === "/internal/public-magazine") return send({ items: [], nextCursor: null });
   if (url.pathname === "/internal/hotels") return send({ items: hotels, today: "2030-01-01", stay });
   if (url.pathname === "/internal/trains") return send({ offers: [], content: [], today: "2030-01-01", car_transport: false, default_months: 6 });
   if (url.pathname === "/internal/buses/catalog") return send({ offers: [], content: [] });
