@@ -1,4 +1,4 @@
-const operations = new Set(["inventory", "context", "read", "draft", "publish", "update", "rollback"]);
+const operations = new Set(["inventory", "context", "read", "receipt", "draft", "publish", "update", "rollback"]);
 const limit = 1024 * 1024;
 const headers = { "cache-control": "no-store" };
 

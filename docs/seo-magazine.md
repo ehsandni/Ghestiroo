@@ -20,7 +20,8 @@ together. After creation, use the returned `resourceId` and opaque
 | draft | `data.title`, `data.body`, optional slug, summary, metaTitle, metaDescription, author, links | A private draft with an immutable slug |
 | update | Resource and version, changed editorial fields in data | A new version with the previous publication state |
 | publish | Resource and reviewed version | A published page with that exact content |
-| rollback | Resource and current version | Reverts the last version, including publication status |
+| receipt | Original requestId | Exact response recorded for that mutation, or 404 |
+| rollback | Resource, current version and optional `data.changeId` | Reverts the last version, including publication status. A supplied change ID must match the change that produced that version. |
 
 Individual records contain `resourceId`, `version`, `url`, and `data`.
 The URL on a draft is its intended publication address. Authors can use

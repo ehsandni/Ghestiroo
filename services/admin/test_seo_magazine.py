@@ -54,6 +54,11 @@ def test_publish_verify_and_rollback(api):
     assert act("inventory").json()["items"] == [row]
     pub = act("publish", **ref, expectedVersion=row["version"], requestId="approval")
     assert pub.json()["data"]["state"] == "published"
+    assert act("receipt", requestId="approval").json() == pub.json()
+    assert act("receipt", requestId="order").json() == row
+    assert act("receipt", requestId="missing").status_code == 404
+    assert act("receipt", requestId="order", headers={}).status_code == 401
+    assert act("rollback", **ref, expectedVersion=pub.json()["version"], data={"changeId": "order"}).status_code == 409
     assert act("publish", **ref, expectedVersion=row["version"], requestId="approval").json() == pub.json()
     assert client.get(path).json()["body"] == draft["body"]
     assert client.get("/internal/public-magazine").json()["items"][0]["slug"] == "safar"
@@ -62,7 +67,7 @@ def test_publish_verify_and_rollback(api):
     assert act("update", **ref, expectedVersion=version, data={"price": 7}).status_code == 422
     assert act("update", **ref, expectedVersion=version, data={"slug": "other"}).status_code == 422
     assert act("update", **ref, expectedVersion=version, data={"links": [{"label": "x", "href": "//other.example/"}]}).status_code == 422
-    unpub = act("rollback", **ref, expectedVersion=version)
+    unpub = act("rollback", **ref, expectedVersion=version, data={"changeId": "approval"})
     assert unpub.json()["data"]["state"] == "draft"
     assert client.get(path).status_code == 404
     assert client.get("/internal/public-magazine").json()["items"] == []

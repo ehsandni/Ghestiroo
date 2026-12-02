@@ -195,11 +195,14 @@ def change(db, operation, cmd):
             if content["slug"] != row.slug:
                 raise HTTPException(422, "Article slug is immutable")
         else:
+            change_id = values.pop("changeId", None)
+            if change_id is not None and (not isinstance(change_id, str) or not change_id):
+                raise HTTPException(422, "Invalid changeId")
             if values or requested_state is not None:
                 raise HTTPException(422, "Rollback targets the current version")
             previous = db.scalar(select(Receipt).where(Receipt.resource_id == row.id,
                 Receipt.result["version"].as_string() == str(row.version)))
-            if previous is None or previous.before is None:
+            if previous is None or previous.before is None or (change_id and previous.request_id != change_id):
                 raise HTTPException(409, "No previous article version")
             content, state = previous.before["content"], previous.before["state"]
         receipt.before = before
@@ -217,12 +220,19 @@ def change(db, operation, cmd):
     return result
 
 @router.post("/internal/seo/{operation}", dependencies=[Depends(authorize)])
-def seo_operation(operation: Literal["inventory","context","read","draft","publish","update","rollback"],
+def seo_operation(operation: Literal["inventory","context","read","receipt","draft","publish","update","rollback"],
                   cmd: Command, db: Session = Depends(session, scope="function")):
     if operation == "inventory":
         return inventory(db, cmd.data.get("cursor") or "")
     if operation == "read":
         return article_record(require_article(db, cmd.resourceId))
+    if operation == "receipt":
+        if not cmd.requestId:
+            raise HTTPException(422, "requestId required")
+        receipt = db.get(Receipt, cmd.requestId)
+        if receipt is None or receipt.result is None:
+            raise HTTPException(404, "Change not recorded")
+        return receipt.result
     if operation == "context":
         return catalog_context(db, cmd)
     return change(db, operation, cmd)
