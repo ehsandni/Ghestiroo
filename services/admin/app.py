@@ -1216,3 +1216,6 @@ register_contact_settings(app, render, redirect)
 
 from .home_social import register as register_home_social
 register_home_social(app, render, redirect)
+
+from .recruitment import router as recruitment_router
+app.include_router(recruitment_router)
