@@ -3,7 +3,8 @@ import Link from "next/link";
 function internalHref(raw: string) {
   try {
     const url = new URL(raw, "https://ghestiroo.ir");
-    if (url.origin !== "https://ghestiroo.ir" || !raw.startsWith("/") || raw.startsWith("//")) return null;
+    if (url.origin !== "https://ghestiroo.ir" || url.username || url.password ||
+        (!raw.startsWith("/") && !raw.startsWith("https://ghestiroo.ir/")) || raw.startsWith("//")) return null;
     return url.pathname + url.search + url.hash;
   } catch {
     return null;

@@ -111,29 +111,32 @@ def catalog_context(db, cmd):
     snapshot = db.get(Snapshot, SITE)
     if not snapshot:
         raise HTTPException(503, "No local catalog revision received")
-    items = []
+    products = {}
     for tour in current_tours(snapshot):
         periods = [p for p in tour["periods"] if not p.get("preview")]
         if not periods:
             continue
+        if cmd.resourceId and cmd.resourceId != tour["id"] and not any(
+                p.get("resourceId") == cmd.resourceId or p.get("publicationId") == cmd.resourceId for p in periods):
+            continue
         path = record_path("tours", tour["id"], tour["title"], tour.get("englishName"))
-        record = {"resourceId": tour["id"], "version": str(snapshot.revision), "url": ORIGIN + path,
-                  "data": {"kind": "tour", "title": tour["title"], "summary": tour["summary"],
-                           "salesStopped": all(p.get("stopped") for p in periods),
-                           "receivedAt": snapshot.received_at.isoformat(),
-                           "revision": str(snapshot.revision)}}
-        if cmd.resourceId and (cmd.resourceId == tour["id"] or any(
-                p.get("resourceId") == cmd.resourceId for p in periods)):
-            return record
-        items.append(record)
-    if cmd.resourceId:
+        # One public package can contain several deliveries/departures.
+        product = products.setdefault(tour["id"], {"id": tour["id"], "kind": tour["kind"],
+            "url": ORIGIN + path, "title": tour["title"], "summary": tour["summary"], "salesStopped": True})
+        product["salesStopped"] &= all(bool(p.get("stopped")) for p in periods)
+    if cmd.resourceId and not products:
         raise HTTPException(404, "Published catalog entry not found")
-    cursor = cmd.data.get("cursor", "")
+    cursor = cmd.data.get("cursor") or ""
     if not isinstance(cursor, str):
         raise HTTPException(422, "Invalid cursor")
-    items = sorted((i for i in items if i["resourceId"] > cursor), key=lambda i: i["resourceId"])
-    return {"items": items[:100], "nextCursor": items[99]["resourceId"] if len(items) > 100 else None,
-            "version": str(snapshot.revision), "receivedAt": snapshot.received_at.isoformat()}
+    ids = sorted(key for key in products if key > cursor)
+    received_at = snapshot.received_at
+    if received_at.tzinfo is None:
+        received_at = received_at.replace(tzinfo=timezone.utc)
+    return {"resourceId": cmd.resourceId or "catalog", "url": ORIGIN + "/tours", "version": str(snapshot.revision),
+            "data": {"site": SITE, "revision": str(snapshot.revision), "receivedAt": received_at.isoformat(),
+                     "products": [products[key] for key in ids[:100]],
+                     "nextCursor": ids[99] if len(ids) > 100 else None}}
 
 def content_fields(values):
     try:
