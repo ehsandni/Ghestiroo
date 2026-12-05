@@ -34,10 +34,11 @@ export async function saveProfile(input: FormData, expectedUserId: string): Prom
   }
 }
 
-export async function checkPurchaseEligibility(): Promise<PurchaseEligibilityResult> {
+export async function checkPurchaseEligibility(sessionOnly = false): Promise<PurchaseEligibilityResult> {
   try {
     const user = await getCurrentUser();
     if (!user) return { status: "unauthenticated" };
+    if (sessionOnly) return { status: "ready" };
     // Re-read persisted fields on each attempt; browser state never grants access.
     const completion = getProfileCompletion(await getProfile(user.id));
     return completion.isComplete ? { status: "ready" } : { status: "incomplete", missing: completion.missing };
