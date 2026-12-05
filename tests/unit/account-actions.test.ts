@@ -81,6 +81,13 @@ describe("saveProfile authorization and validation", () => {
 });
 
 describe("purchase eligibility", () => {
+  it("checks the active session for sign-in-only steps without reading the full profile", async () => {
+    mocks.getCurrentUser.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: "account-a" });
+    expect(await checkPurchaseEligibility(true)).toEqual({ status: "unauthenticated" });
+    expect(await checkPurchaseEligibility(true)).toEqual({ status: "ready" });
+    expect(mocks.getProfile).not.toHaveBeenCalled();
+  });
+
   it("requires an authenticated session", async () => {
     mocks.getCurrentUser.mockResolvedValue(null);
     expect(await checkPurchaseEligibility()).toEqual({ status: "unauthenticated" });
