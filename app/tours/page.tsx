@@ -26,7 +26,8 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
   const [rawQuery, data, directory, settings] = await Promise.all([searchParams, loadTours(), loadTravelDirectory(), loadSearchSettings("tours")]);
   const query = cleanSearchQuery({ surface: "tours", settings }, "tour", rawQuery);
   const filters = filtersFrom(query);
-  const discoveryOffers = data.items.map(item => ({ id: item.id, title: item.title, city: item.destination, country: item.country, province: item.province, scope: item.scope, image: item.image, cardImage: item.discoveryImage, featured: item.featured, href: `${recordPath("tours", item.id, item.title, item.englishName)}?travelers=${filters.travelers}`, description: item.summary }));
+  const travelerQuery = filters.travelers === 1 ? "" : `?travelers=${filters.travelers}`;
+  const discoveryOffers = data.items.map(item => ({ id: item.id, title: item.title, city: item.destination, country: item.country, province: item.province, scope: item.scope, image: item.image, cardImage: item.discoveryImage, featured: item.featured, href: `${recordPath("tours", item.id, item.title, item.englishName)}${travelerQuery}`, description: item.summary }));
   const regions = buildTravelRegions(discoveryOffers, directory);
   const regionId = typeof query.region === "string" ? query.region : "";
   const activeRegion = regions.find(region => region.id === regionId && (filters.type === "all" || region.scope === filters.type));
