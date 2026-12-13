@@ -90,7 +90,7 @@ export function AccountProfile({ user, initialProfile, loadError, returnTo, exte
         if (response.status === "saved") {
           setSaved(response.profile); setDraft(response.profile); setErrors({});
           const progress = getProfileCompletion(response.profile);
-          if (progress.isComplete && returnTo) {
+          if (progress.isComplete && returnTo && window.matchMedia("(max-width: 639px)").matches) {
             router.replace(returnTo);
             return;
           }

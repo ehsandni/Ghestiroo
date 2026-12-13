@@ -72,7 +72,7 @@ export function BusSearchForm({ catalog, filters: rawFilters, today, error, onCh
       <SearchItem service="bus" field="passengers"><div className={`${flightSearch.travelerField} ${search.passengers}`}>
         <span>تعداد مسافر</span><BusPassengerPicker count={Number(filters.travelers)} onChange={count => change({ ...filters, travelers: String(count) })}/>
       </div></SearchItem>
-      <SearchItem service="bus" field="submit"><button className={`${flightSearch.primary} ${search.submit}`} type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span className="desktop-only">جستجو</span><span className="phone-only">جست‌وجوی اتوبوس</span></button></SearchItem>
+      <SearchItem service="bus" field="submit"><button className={`${flightSearch.primary} ${search.submit}`} type="submit" aria-label="جست‌وجوی اتوبوس"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span className="desktop-only">جستجو</span><span className="phone-only">جست‌وجوی اتوبوس</span></button></SearchItem>
     </div>
     {filters.destinationText && <p className={s.note}>مقصد جست‌وجوشده: <strong>{filters.destinationText}</strong> <button type="button" className={s.textButton} onClick={() => change({ ...filters, destinationText: "" })}>حذف مقصد جست‌وجوشده</button></p>}
     {error && <p role="alert" className={s.error}>{error}</p>}

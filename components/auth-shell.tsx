@@ -27,7 +27,7 @@ export function AuthShell({ mode, next, passenger = false }: { mode: Mode; next?
             </svg>
           </div>}
           {mode === "login" ? <h1 className={styles.loginTitle}>ورود یا ثبت‌نام</h1> : mode === "register" ? <h1 className={styles.srOnly}>{copy.title}</h1> : <div className={styles.heading}><span className={styles.eyebrow}>{copy.eyebrow}</span><h1>{copy.title}</h1><p>{copy.description}</p></div>}
-          {returnTo === "/agency-registration" && (mode === "login" || mode === "register") ? <nav className={styles.nav} aria-label="حساب آژانس"><Link href={`/login${suffix}`} aria-current={mode === "login" ? "page" : undefined}>ورود آژانس</Link><Link href={`/register${suffix}`} aria-current={mode === "register" ? "page" : undefined}>ساخت حساب آژانس</Link></nav> : null}
+          {(mode === "login" || mode === "register") ? <nav className={styles.nav} aria-label="حساب آژانس"><Link href={`/login${suffix}`} aria-current={mode === "login" ? "page" : undefined}>ورود آژانس</Link><Link href={`/register${suffix}`} aria-current={mode === "register" ? "page" : undefined}>ساخت حساب آژانس</Link></nav> : null}
           {mode === "login" && passenger && <p className={`phone-only ${styles.prompt}`}>شمارهٔ موبایل خود را وارد کنید تا کد تأیید برایتان پیامک شود.</p>}
           <AuthForm mode={mode} returnTo={returnTo} passenger={passenger} agency={mode === "login" && returnTo === "/agency-registration"} />
           <p className={styles.assurance}>اطلاعات حساب شما فقط برای ورود و مدیریت سفر استفاده می‌شود.</p>
