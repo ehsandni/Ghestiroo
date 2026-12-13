@@ -47,3 +47,47 @@
   .popup .dayGrid { grid-template-columns: repeat(7,minmax(0,1fr)); gap: 2px; }
   .popup .day { min-width: 0; width: 100%; min-height: 44px; font-size: 14px; border-radius: 10px; }
 }
+
+/* Retain the repository desktop presentation alongside the phone redesign. */
+@media screen and (min-width: 640px) {
+.trigger { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; padding: 14px 16px; border: 1px solid #dbe2eb; border-radius: 14px; background: #fafbfd; color: #64758b; font: inherit; font-size: 16px; text-align: right; cursor: pointer; box-shadow: 0 2px 3px #132d4b03; transition: border-color .18s, box-shadow .18s; }
+.trigger:hover { border-color: #a6b4c6; background: #fff; }
+.trigger:focus-visible, .trigger[aria-expanded="true"] { outline: 1px solid var(--focus-ring); outline-offset: 2px; border-color: var(--focus-ring); }
+.trigger[aria-invalid="true"] { border-color: #b4233d; }
+.trigger:disabled { background: #f6f7f9; color: #778394; cursor: not-allowed; }
+.trigger svg { flex-shrink: 0; width: 23px; height: 23px; color: #b5164d; }
+.filled { color: #132d4b; background: #fff; font-weight: 550; }
+.popup { position: fixed; inset: auto; width: min(360px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: 0; padding: 16px; overflow: auto; border: 1px solid #dce3ed; border-radius: 22px; background: #fff; color: #132d4b; box-shadow: 0 20px 80px #071a3330, 0 3px 12px #071a330d; font-family: var(--font-ui); }
+.popup::backdrop { background: #071a3320; }
+.topLine { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px; }
+.topLine h2 { margin: 0; font-size: 14px; font-weight: 650; }
+.close { width: 36px; height: 36px; border: 0; border-radius: 10px; color: #65758a; background: #f4f6f9; font-size: 25px; cursor: pointer; }
+.calendarTabs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 5px; margin-bottom: 12px; border-radius: 13px; background: #f1f4f9; }
+.calendarTabs button { min-height: 42px; border: 0; border-radius: 9px; font: inherit; font-size: 14px; color: #4e6480; background: transparent; cursor: pointer; }
+.calendarTabs button[aria-pressed="true"] { color: #fff; background: #132d4b; box-shadow: 0 3px 7px #132d4b22; font-weight: 650; }
+.navigation { display: flex; align-items: center; justify-content: space-between; gap: 5px; padding: 6px; border-radius: 13px; color: #fff; background: #132d4b; }
+.navigation > button { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; padding: 8px; }
+.navigation button { border: 0; border-radius: 9px; color: inherit; background: transparent; font: inherit; font-size: 14px; cursor: pointer; }
+.navigation button:hover:not(:disabled) { background: #ffffff1a; }
+.navigation svg { width: 20px; height: 20px; }
+.navigation > div { display: flex; justify-content: center; gap: 6px; }
+.navigation > div button { min-height: 40px; padding: 6px 12px; font-weight: 650; }
+.navigation strong { font-size: 14px; }
+.navigation button:disabled { opacity: .3; cursor: default; }
+.dayGrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; padding-top: 12px; }
+.weekday { display: grid; place-items: center; height: 30px; color: #61748c; font-size: 12px; font-weight: 650; }
+.day { display: grid; place-items: center; min-height: 42px; padding: 0; border: 1px solid transparent; border-radius: 11px; background: #fff; color: #132d4b; font: inherit; font-size: 14px; cursor: pointer; }
+.day:hover:not(:disabled) { color: #b5164d; border-color: #edc8d5; background: #fff5f8; }
+.day:disabled { color: #b7bfca; cursor: default; }
+.day.today { border-color: #c4cfdd; color: #294f7c; }
+.day.selected, .choiceGrid button[aria-pressed="true"] { border-color: #b5164d; color: #fff; background: #b5164d; font-weight: 650; box-shadow: 0 3px 7px #b5164d1c; }
+.choiceGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; min-height: 309px; align-content: start; padding: 12px 0; }
+.choiceGrid button { min-height: 62px; border: 1px solid #e1e6ee; border-radius: 12px; color: #132d4b; background: #fafbfd; font: inherit; font-size: 14px; cursor: pointer; }
+.choiceGrid button:hover:not(:disabled):not([aria-pressed="true"]) { border-color: #b5c2d3; background: #f1f5fa; }
+.choiceGrid button:disabled { color: #b7bfca; border-color: #f0f2f5; background: #fcfcfd; cursor: default; }
+.footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #edf0f5; font-size: 11px; color: #64758b; }
+.footer button { min-height: 36px; border: 0; border-radius: 8px; padding: 5px 8px; background: #fff; color: #b5164d; font: inherit; font-size: 12px; cursor: pointer; }
+.footer button:disabled { color: #a0aab7; cursor: default; }
+.popup button:focus-visible { outline: 1px solid var(--focus-ring); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .trigger { transition: none; } }
+}

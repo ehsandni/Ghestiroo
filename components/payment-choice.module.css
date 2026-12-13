@@ -78,3 +78,50 @@
   .adjustDeposit summary::after { content: "⌄"; margin-inline-start: 10px; }
   .adjustDeposit[open] summary::after { transform: rotate(180deg); }
 }
+
+/* Retain the repository desktop presentation alongside the phone redesign. */
+@media screen and (min-width: 640px) {
+.panel { margin: 0 0 20px; min-width: 0; padding: 20px 16px; border: 1px solid #ead9e0; border-radius: 18px; background: radial-gradient(circle at 0 0,#f9dae7 0,transparent 48%),linear-gradient(145deg,#fffafd,#f4f7fc); box-shadow: 0 6px 0 #e9e2ea,0 18px 32px -24px #60143f70,inset 0 1px 0 white; color: #0b2340; }
+.panel legend { padding: 0 6px; font-size: 15px; font-weight: 750; }
+.toggle { display: flex; gap: 6px; margin-bottom: 20px; }
+.panel .toggle button { font-size: 12px; font-weight: 650; white-space: nowrap; }
+.panel button { flex: 1; min-height: 44px; padding: 8px 4px; border: 1px solid #ded6dc; border-radius: 10px; background: #fff; color: #17314d; font: inherit; cursor: pointer; }
+.panel button[aria-pressed=true] { background: linear-gradient(135deg,#d32265,#a30c43); border-color: #ac1047; color: white; box-shadow: 0 3px 0 #800d37,0 8px 15px -9px #a30c4390; }
+.panel button:focus-visible,.panel input:focus-visible { outline: 3px solid #0b6688; outline-offset: 3px; }
+.panel button:disabled { cursor: wait; }
+.panel > span,.deposit { font-size: 12px; }
+.months { display: flex; gap: 5px; margin: 10px 0 20px; }
+.months button { display: grid; gap: 3px; }.months b { font-size: 18px; }.months small { font-size: 10px; }
+.deposit,.limits { display: flex; justify-content: space-between; gap: 8px; }
+.panel input[type=range] { width: 100%; margin: 16px 0 4px; accent-color: #ac1047; direction: ltr; }
+.limits { direction: ltr; font-size: 10px; color: #56677a; }.panel p { font-size: 11px; line-height: 2; margin: 14px 0 0; }
+.depositCard { box-sizing: border-box; min-width:0; padding:16px; border:1px solid #e5d8e3; border-radius:18px; color:#12304d; background:radial-gradient(circle at 100% 0,#fce5ef,transparent 65%),repeating-linear-gradient(135deg,transparent 0 14px,#ffffff65 14px 15px),#f8f4f8; box-shadow:0 4px 0 #e9e0e9,0 15px 28px -22px #4e244a80,inset 0 1px 0 #fff; }
+.depositHeading {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:12px;}.depositHeading label{font-size:13px;font-weight:750;}.depositHeading>span{font-size:10px;color:#8b1746;background:#fff2f7;border:1px solid #f0ccda;border-radius:20px;padding:3px 8px;}
+.amountInput {display:flex;align-items:center;gap:8px;padding:0 12px;background:white;border:1px solid #c5b3c4;border-radius:12px;box-shadow:inset 0 2px 4px #34273f0a;}.amountInput:focus-within{outline:3px solid #b51c5533;border-color:#a4154d;}.amountInput input {font:inherit!important;font-size:18px!important;font-weight:750!important;font-variant-numeric:tabular-nums;direction:ltr;width:100%;min-width:0;height:52px;border:0!important;box-shadow:none!important;background:transparent!important;color:#132f4c;outline:none!important;padding:0!important;}.amountInput input[aria-invalid=true]{color:#ae1649;}.amountInput>span {font-size:11px;color:#667184;}
+.boundCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;}.boundCards button,.panel .boundCards button {display:grid;gap:6px;align-content:center;min-height:66px;text-align:right;border:1px solid #cae0e3;border-radius:12px;padding:10px 8px;font:inherit;background:linear-gradient(145deg,#f6ffff,#e5f1f3);color:#215660;cursor:pointer;box-shadow:0 2px 0 #d4e5e7;}.boundCards button:last-child,.panel .boundCards button:last-child{background:linear-gradient(145deg,#fff9fc,#f8e7ef);border-color:#ead0dc;color:#8f234c;box-shadow:0 2px 0 #ead6e0;}.boundCards span{font-size:10px;}.boundCards strong,.estimate .boundCards strong {font-size:11px;line-height:1.8;overflow-wrap:anywhere;}.depositCard button:focus-visible{outline:3px solid #0b6688;outline-offset:3px;}.depositCard .note,.note{font-size:10px;line-height:1.9;color:#516078;margin:12px 0 0;}.depositCard .amountError{font-size:11px;line-height:1.9;color:#a30b3d;margin:12px 0 0;}.depositCard :disabled{opacity:.65;cursor:not-allowed;}
+@media(max-width:480px){.depositCard{padding:12px;}.boundCards{gap:6px;}.boundCards strong{font-size:10px;}}
+.estimate { display: grid; gap: 9px; padding: 12px 0; font-size: 12px; color: #16304b; }.estimate strong { font-size: 15px; }.estimate small { font-size: 10px; color: #59697a; }
+
+/* Ticket footers: amount, monetary bounds, summary and action share one row. */
+.estimateSummary {display:grid;gap:9px;min-width:0;}
+.ticketEstimate {grid-template-columns:minmax(0,2fr) minmax(150px,.85fr) minmax(128px,.65fr);align-items:center;gap:18px;padding:20px;border:1px solid #edd5e2;border-radius:20px;background:radial-gradient(ellipse at right top,#fff6fa,transparent 65%),repeating-linear-gradient(135deg,#fff6fa90 0 14px,#ffffff90 14px 15px),#fdf4f9;box-shadow:0 10px 24px -20px #8d275a70;}
+.ticketEstimate .depositCard {display:grid;grid-template-columns:minmax(145px,1.25fr) minmax(170px,1fr);gap:12px;background:none;border:0;box-shadow:none;padding:0;}
+.ticketEstimate .depositHeading {grid-column:1;grid-row:1;margin:0;}
+.ticketEstimate .depositHeading>span {display:none;}
+.ticketEstimate .amountInput {grid-column:1;grid-row:2;}
+.ticketEstimate .boundCards {grid-column:2;grid-row:1/3;margin:0;}
+.ticketEstimate .boundCards button {min-height:100px;padding:12px 8px;}
+.ticketEstimate .depositCard .note {display:none;}
+.ticketEstimate .amountError {grid-column:1/-1;}
+.ticketEstimate .estimateSummary {font-size:12px;line-height:1.9;}
+.ticketEstimate .estimateSummary>strong {font-size:12px;color:#53647a;font-weight:600;}
+.ticketEstimate .estimateSummary>span {font-size:14px;font-weight:750;}
+.ticketAction {min-width:0;}.ticketAction>button,.ticketAction>a {width:100%;min-height:48px!important;white-space:normal;font-size:13px!important;}
+.ticketEstimate[data-mode=cash] {grid-template-columns:minmax(0,1fr) minmax(160px,.4fr);}
+.ticketEstimate[data-mode=cash] .estimateSummary>strong {font-size:18px;color:#13304e;font-weight:750;}
+@media(max-width:1250px) and (min-width:681px){.ticketEstimate{grid-template-columns:minmax(0,1.6fr) minmax(150px,1fr);gap:14px;}.ticketEstimate .depositCard{grid-template-columns:minmax(0,1fr);}.ticketEstimate .boundCards{grid-column:1;grid-row:3;}.ticketEstimate .boundCards button{min-height:66px;}.ticketAction{grid-column:2;}.ticketEstimate>.depositCard{grid-row:1/3;}}
+@media(max-width:680px){.ticketEstimate,.ticketEstimate[data-mode=cash]{grid-template-columns:minmax(0,1fr);padding:16px;gap:16px;}.ticketEstimate .depositCard{grid-template-columns:minmax(0,1fr);}.ticketEstimate .boundCards{grid-column:1;grid-row:3;}.ticketEstimate .boundCards button{min-height:72px;}.ticketAction{grid-column:1;}.ticketEstimate .estimateSummary{border-top:1px solid #ecdde5;padding-top:12px;}.ticketEstimate .depositCard .amountError{grid-row:4;}}
+
+.ticketEstimate:not(:has(>.depositCard)) {grid-template-columns:minmax(0,1fr) minmax(150px,.5fr);}
+@media(max-width:680px){.ticketEstimate:not(:has(>.depositCard)){grid-template-columns:minmax(0,1fr);}}
+}

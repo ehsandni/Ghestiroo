@@ -26,3 +26,17 @@
   .panel .fields .floating input::placeholder { color: var(--muted); font-size: 14px; }
   .panel:not(.embedded) .fields { margin-top: 12px; }
 }
+
+/* Retain the repository desktop presentation alongside the phone redesign. */
+@media screen and (min-width: 640px) {
+.panel{padding:22px 24px;background:#fff;border:1px solid #dde6ef;border-radius:18px;margin:0 0 25px;direction:rtl;color:#14354e}
+.panel h2{margin:0 0 18px;font-size:19px;line-height:1.8}
+.embedded{margin:0;padding:0;border:0;background:transparent}
+.fields{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
+.fields label{display:flex;flex-direction:column;gap:8px;font-size:12px;line-height:1.8;color:#526981;width:100%}
+.fields :is(select,input){width:100%;min-width:0;border:1px solid #d6e1eb;background:#fff;border-radius:10px;min-height:46px;padding:9px 12px;font:inherit;color:#153650}
+.fields button{width:100%;min-height:46px;border:0;border-radius:10px;background:#173d5b;color:#fff;font:inherit;font-size:13px;font-weight:650;padding:10px 15px;cursor:pointer}
+.fields button:hover{background:#0e2e48}
+.fields :is(select,input,button):focus-visible{outline:2px solid #5097bf;outline-offset:3px}
+@media(max-width:600px){.panel{padding:17px 14px}.embedded{padding:0}.panel h2{font-size:17px}}
+}
