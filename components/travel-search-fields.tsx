@@ -9,10 +9,11 @@ import styles from "./travel-search-fields.module.css";
 export function TravelField({ label, value, onOpen, open, popupId, buttonRef, id }: {
   label: string; value: string; onOpen: () => void; open: boolean; popupId: string; buttonRef: RefObject<HTMLButtonElement | null>; id?: string;
 }) {
+  const phone = usePhoneLayout();
   return <div className={styles.field}>
     <span className={styles.caption} aria-hidden="true" data-filled={Boolean(value)}>{label}</span>
     <button ref={buttonRef} id={id} type="button" className={styles.trigger} data-filled={Boolean(value)}
-      aria-label={value ? `${label}: ${value}` : label} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? popupId : undefined} onClick={onOpen}>
+      aria-label={value || !phone ? `${label}: ${value || "انتخاب"}` : label} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? popupId : undefined} onClick={onOpen}>
       <span>{value || label}</span><span aria-hidden="true">⌄</span>
     </button>
   </div>;

@@ -1,4 +1,6 @@
 "use client";
+import { usePhoneLayout } from "@/components/use-phone-layout";
+import { DesktopDatedTourBuilder } from "./desktop-dated-tour-builder";
 import { useEffect, useRef, useState } from "react";
 import { HotelPaymentDialog } from "./hotel-payment-dialog";
 import layout from "./hotel-packages.module.css";
@@ -37,7 +39,7 @@ function hotelParty(party: Party, hotel: DatedConfiguration["hotels"][number]): 
   }
   return next;
 }
-export function DatedTourBuilder({configuration:c,initial}:{configuration:DatedConfiguration;initial:Query}) {
+function PhoneDatedTourBuilder({configuration:c,initial}:{configuration:DatedConfiguration;initial:Query}) {
   const [showPayment,setShowPayment]=useState(Boolean(initial.hotel));
   const router=useRouter();
   const pathname=usePathname();
@@ -124,7 +126,12 @@ export function DatedTourBuilder({configuration:c,initial}:{configuration:DatedC
       {current&&<><div className={datedStyles.finalPrice} data-tour-final-price aria-live="polite"><span>{current.settlement?(cash?"مبلغ نهایی خرید نقدی":"مبلغ نهایی خرید اقساطی"):"جمع قیمت سفر"}</span><strong><bdi>{current.settlement?money(cash?current.settlement.cash:current.settlement.total,"IRT"):formattedTourPrice(current.components, mixedMoney)}</bdi></strong><small>برای {travelers.toLocaleString("fa-IR")} مسافر{current.settlement&&!cash?` · ${months.toLocaleString("fa-IR")} قسط`:""}</small></div>{current.settlement&&<p className={datedStyles.sourceTotal}>قیمت پایه سفر: <bdi>{mixedMoney(current.components)}</bdi></p>}{current.lines.map(l=><p key={l.group}>{l.count.toLocaleString("fa-IR")} × {l.label}<br/><bdi>{mixedMoney(l.total)}</bdi></p>)}
         {current.settlement?<dl><div><dt>معادل پایه قابل پرداخت</dt><dd>{money(current.settlement.cash,"IRT")}</dd></div>{cash?<><div><dt>سود خرید نقدی</dt><dd>صفر</dd></div><div><dt>پرداخت کامل</dt><dd>{money(current.settlement.cash,"IRT")}</dd></div></>:<><div><dt>پیش‌پرداخت</dt><dd>{money(current.settlement.down_payment,"IRT")}</dd></div><div><dt>جمع کل اقساطی</dt><dd>{money(current.settlement.total,"IRT")}</dd></div></>}</dl>:<p className={datedStyles.pendingPrice}>شرایط پرداخت نیازمند بررسی کارشناس است.</p>}
         <label className={styles.accept}><input type="checkbox" checked={accepted===current.fingerprint} onChange={e=>setAccepted(e.target.checked?current.fingerprint:"")}/>قیمت و ترکیب مسافران را بررسی کردم.</label></>}
-      <PurchaseButton sessionOnly className={styles.primary} disabled={!current||accepted!==current.fingerprint||(!cash&&!amountValid)||sending||loading} returnTo={returnTo} onEligible={submit}>{sending?"ثبت درخواست…":"بررسی ظرفیت و ادامه خرید"}</PurchaseButton>
+      <PurchaseButton className={styles.primary} disabled={!current||accepted!==current.fingerprint||(!cash&&!amountValid)||sending||loading} returnTo={returnTo} onEligible={submit}>{sending?"ثبت درخواست…":"بررسی ظرفیت و ادامه خرید"}</PurchaseButton>
     </div></aside></HotelPaymentDialog>}
   </div>;
+}
+
+export function DatedTourBuilder(props: Parameters<typeof PhoneDatedTourBuilder>[0]) {
+  const phone = usePhoneLayout();
+  return phone ? <PhoneDatedTourBuilder {...props} /> : <DesktopDatedTourBuilder {...props} />;
 }

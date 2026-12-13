@@ -1,16 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { AccountDialog } from "./account-dialog";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { readPurchaseEligibility } from "@/lib/purchase-eligibility-client";
+import { checkPurchaseEligibility } from "@/app/account/actions";
 import { PROFILE_FIELDS, type PurchaseEligibilityResult } from "@/app/account/profile-model";
 import { purchaseAccountHref, safePurchaseReturn } from "@/lib/purchase-return";
 import styles from "@/app/account/purchase-button.module.css";
 
-type Options = { returnTo?: string; confirm?: boolean; sessionOnly?: boolean };
+type Options = { returnTo?: string; confirm?: boolean };
 type Action = () => void | Promise<void>;
 type Guard = { pending: boolean; run: (action: Action, options?: Options) => Promise<boolean>; show: (result: PurchaseEligibilityResult, returnTo?: string) => void };
 const Context = createContext<Guard | null>(null);
@@ -22,7 +21,6 @@ export function PurchaseGuardProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const previousPath = useRef(pathname);
   const [pending, setPending] = useState(false);
-  const [login, setLogin] = useState<{ returnTo: string; pathname: string; resume: () => void } | null>(null);
   const [message, setMessage] = useState<{ result: PurchaseEligibilityResult; returnTo: string; pathname: string; phase: "account" | "purchase" } | null>(null);
   const inFlight = useRef(false), version = useRef(0), retry = useRef<(() => void) | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null), previousFocus = useRef<HTMLElement | null>(null);
@@ -30,19 +28,13 @@ export function PurchaseGuardProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const show = useCallback((result: PurchaseEligibilityResult, returnTo?: string, phase: "account" | "purchase" = "account") => {
     retry.current = null;
-    if (result.status === "unauthenticated") {
-      setMessage(null);
-      setLogin({ returnTo: safePurchaseReturn(returnTo) || currentTravelUrl(), pathname: window.location.pathname, resume: () => router.refresh() });
-      return;
-    }
     if (!dialogRef.current?.open) previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setMessage({ result, returnTo: safePurchaseReturn(returnTo) || currentTravelUrl(), pathname: window.location.pathname, phase });
-  }, [router]);
+  }, []);
   const close = useCallback(() => { version.current++; setMessage(null); }, []);
   useEffect(() => {
     if (previousPath.current !== pathname) { version.current++; previousPath.current = pathname; }
     setMessage(current => current?.pathname === pathname ? current : null);
-    setLogin(current => current?.pathname === pathname ? current : null);
   }, [pathname]);
   useEffect(() => () => { version.current++; }, []);
 
@@ -56,20 +48,15 @@ export function PurchaseGuardProvider({ children }: { children: ReactNode }) {
     let phase: "account" | "purchase" = "account";
     try {
       // Recheck the saved profile and session on every attempt, including after a change in another tab.
-      const result = await readPurchaseEligibility(options.sessionOnly);
+      const result = await checkPurchaseEligibility();
       if (attempt !== version.current || startedAt !== window.location.href) return false;
-      if (result.status === "unauthenticated") {
-        setMessage(null);
-        setLogin({ returnTo, pathname: window.location.pathname, resume: () => { void run(action, options); } });
-        return false;
-      }
       if (result.status !== "ready" || options.confirm) { show(result, returnTo); previousFocus.current = focusOrigin; retry.current = () => { void run(action, options); }; return false; }
       setMessage(null); phase = "purchase"; await action(); return true;
     } catch {
       if (attempt === version.current && startedAt === window.location.href) { show(phase === "account" ? connectionError : operationError, returnTo, phase); previousFocus.current = focusOrigin; retry.current = () => { void run(action, options); }; }
       return false;
     } finally { inFlight.current = false; setPending(false); }
-  }, [show, router]);
+  }, [show]);
 
   const open = message !== null;
   useEffect(() => {
@@ -88,7 +75,6 @@ export function PurchaseGuardProvider({ children }: { children: ReactNode }) {
   const title = ready ? "آمادهٔ قدم بعدی هستید" : guest ? "برای ادامه وارد حساب شوید" : error ? message?.phase === "purchase" ? "ادامهٔ خرید انجام نشد" : "بررسی اطلاعات انجام نشد" : "اطلاعات حساب را تکمیل کنید";
   return <Context.Provider value={{ pending, run, show }}>
     {children}
-    {login && createPortal(<AccountDialog returnTo={login.returnTo} onClose={() => setLogin(null)} onSignedIn={login.resume} />, document.body)}
     {message ? createPortal(<dialog ref={dialogRef} className={styles.dialog} dir="rtl" aria-labelledby={titleId} aria-describedby={descriptionId}
       onCancel={event => { event.preventDefault(); close(); }} onClick={event => { if (event.target === event.currentTarget) close(); }}>
       <div className={styles.panel}>
@@ -124,12 +110,12 @@ export function usePurchaseGuard(): Guard {
 }
 
 /** Direct links to passenger pages must not reveal an unguarded form. */
-export function PurchaseAccess({ eligibility, returnTo, sessionOnly = false, back }: { eligibility: PurchaseEligibilityResult; returnTo: string; sessionOnly?: boolean; back?: string }) {
+export function PurchaseAccess({ eligibility, returnTo }: { eligibility: PurchaseEligibilityResult; returnTo: string }) {
   const { show, run, pending } = usePurchaseGuard();
   const router = useRouter();
   useEffect(() => { show(eligibility, returnTo); }, [show, eligibility, returnTo]);
-  return <section className="container page-section" dir="rtl"><h1>ادامهٔ انتخاب سفر</h1><p>{sessionOnly ? "برای ادامه وارد حساب کاربری شوید." : "برای ورود به این مرحله، حساب کاربری و اطلاعات پروفایل شما باید تکمیل باشد."}</p>
-    <button type="button" className="primary-button" disabled={pending} onClick={() => void run(() => router.refresh(), { returnTo, sessionOnly })}>{pending ? "در حال بررسی…" : "بررسی حساب و ادامه"}</button>
-    <p><Link href={safePurchaseReturn(back) || (safePurchaseReturn(returnTo)?.startsWith("/trains") ? "/trains" : "/flights")}>بازگشت به مشاهدهٔ سفرها</Link></p>
+  return <section className="container page-section" dir="rtl"><h1>ادامهٔ انتخاب سفر</h1><p>برای ورود به این مرحله، حساب کاربری و اطلاعات پروفایل شما باید تکمیل باشد.</p>
+    <button type="button" className="primary-button" disabled={pending} onClick={() => void run(() => router.refresh(), { returnTo })}>{pending ? "در حال بررسی…" : "بررسی حساب و ادامه"}</button>
+    <p><Link href={safePurchaseReturn(returnTo)?.startsWith("/trains") ? "/trains" : "/flights"}>بازگشت به مشاهدهٔ سفرها</Link></p>
   </section>;
 }

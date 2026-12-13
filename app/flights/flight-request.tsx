@@ -18,7 +18,7 @@ export function FlightRequest({ offer, passengers, onClose }: { offer: FlightOff
     <div className={styles.chooseCount}><strong>چند نفر همراهت هستند؟</strong><p>برای هر نفر، در قدم بعد فرم جداگانه‌ای می‌بینی.</p></div>
     <FlightPassengerCounters value={group} maxSeats={maximum} onChange={setGroup} />
     <PaymentEstimate fixed={{total:offer.price * count,down:offer.downPayment * count,monthly:offer.monthly * count}} cash={offer.cashPrice ? offer.cashPrice * count : undefined} interestBps={offer.interestBps} currency={offer.currency} months={offer.months} />
-    <PurchaseButton sessionOnly className={styles.primary} disabled={!validPassengers(group, maximum)}
+    <PurchaseButton className={styles.primary} disabled={!validPassengers(group, maximum)}
       href={`/flights/${encodeURIComponent(offer.id)}/passengers?${passengerQuery(group)}&months=${offer.months}`}>
       ادامه و تکمیل اطلاعات مسافران ←
     </PurchaseButton>

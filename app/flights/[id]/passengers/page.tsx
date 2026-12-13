@@ -6,6 +6,7 @@ import { flightToday, mapFlightOffers, flightWithPlan, parseFlightMonths } from 
 import { parsePassengers, passengerQuery, passengerSeats } from "@/lib/flight-passengers";
 import { PassengerForm } from "./passenger-form";
 import { readAvinaFlights } from "@/lib/avina-flights";
+import { checkPurchaseEligibility } from "@/app/account/actions";
 import { accountName } from "@/lib/account-name";
 import { getCurrentUser, normalizePhone } from "@/lib/auth";
 import { getProfile } from "@/app/account/profile-repository";
@@ -26,8 +27,9 @@ export default async function PassengerPage({ params, searchParams }: { params: 
   const periodQuery = typeof query.months === "string" ? `&months=${encodeURIComponent(query.months)}` : "";
   const back = typeof query.back === "string" && /^\/flights(?:[?#].*)?$/.test(query.back) ? query.back : "/flights";
   const backQuery = back !== "/flights" ? `&back=${encodeURIComponent(back)}` : "";
+  const eligibility = await checkPurchaseEligibility();
   const user = await getCurrentUser();
-  if (!user) return <PurchaseAccess eligibility={{ status: "unauthenticated" }} sessionOnly back={back} returnTo={`/flights/${id}/passengers?${passengerQuery(group)}${periodQuery}${backQuery}`} />;
+  if (eligibility.status !== "ready" || !user) return <PurchaseAccess eligibility={eligibility} returnTo={`/flights/${id}/passengers?${passengerQuery(group)}${periodQuery}${backQuery}`} />;
   if (/^avina-[a-f0-9]{32}$/.test(id)) {
     if (process.env.AVINA_FLIGHT_ORDERS_ENABLED !== "true") notFound();
     const current = await readAvinaFlights().catch(() => null);

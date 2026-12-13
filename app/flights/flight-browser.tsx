@@ -277,7 +277,7 @@ export function FlightBrowser({ offers, content, unavailable, avinaUnavailable =
       ? <AvinaFlightDetails pending={checkingAccount} offer={detailOffer} onClose={() => setDetailOffer(null)} onSelect={avinaOrders ? () => {
         const back = window.location.pathname + window.location.search + window.location.hash;
         const href = `/flights/${detailOffer.id}/passengers?${passengerQuery(filters.passengers)}&back=${encodeURIComponent(back)}`;
-        void run(() => router.push(href), { sessionOnly: true, returnTo: href });
+        void run(() => router.push(href), { returnTo: href });
       } : undefined} />
       : <FlightDetails offer={detailOffer} onClose={() => setDetailOffer(null)} onSelect={() => selectFlight(detailOffer)} />)}
     {selected && <FlightRequest offer={selected} passengers={filters.passengers} onClose={() => setSelected(null)} />}

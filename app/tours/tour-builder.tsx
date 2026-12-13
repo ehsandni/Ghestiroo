@@ -1,4 +1,5 @@
 "use client";
+import { DesktopTourBuilder } from "./desktop-tour-builder";
 import { RequestedTourRooms } from "./requested-tour-rooms";
 import { usePhoneLayout } from "@/components/use-phone-layout";
 import { MobileHotelPackage } from "./mobile-hotel-package";
@@ -27,7 +28,7 @@ function availability(option: { availability: string; capacity: number | null })
   return option.availability === "on_request" || option.capacity === null ? "ظرفیت با استعلام" : `${option.capacity.toLocaleString("fa-IR")} نفر ظرفیت`;
 }
 
-export function TourBuilder({ configuration: config, tour, initial }: { configuration: Extract<TourConfiguration, { mode: "configurable" }>; tour: TourItem; initial: Query }) {
+function PhoneTourBuilder({ configuration: config, tour, initial }: { configuration: Extract<TourConfiguration, { mode: "configurable" }>; tour: TourItem; initial: Query }) {
   const [showPayment,setShowPayment]=useState(Boolean(initial.hotel));
   const phone = usePhoneLayout();
   const router = useRouter();
@@ -178,11 +179,16 @@ export function TourBuilder({ configuration: config, tour, initial }: { configur
         {error && <div className={styles.error} role="alert"><p>{error}</p><button type="button" onClick={() => { change({deposit_amount:undefined}); setQuote(null); setAccepted(""); setRevision(n => n + 1); router.refresh(); }}>دریافت آخرین قیمت و گزینه‌ها</button></div>}
         {success ? <div className={styles.success} role="status"><strong>درخواست تور ثبت شد</strong><p>انتخاب‌ها برای بررسی به کارشناس ارسال شدند.</p><Link href={`/dashboard/requests#request-${encodeURIComponent(success)}`}>پیگیری درخواست ←</Link></div> : <>
           <label className={styles.accept}><input type="checkbox" disabled={!currentQuote || sending} checked={!!currentQuote && accepted === currentQuote.fingerprint} onChange={e => setAccepted(e.target.checked && currentQuote ? currentQuote.fingerprint : "")} />انتخاب‌های سفر و برآورد پرداخت را بررسی کردم.</label>
-          <PurchaseButton sessionOnly className={styles.primary} disabled={!currentQuote || accepted !== currentQuote.fingerprint || (!cash && !amountValid) || sending} returnTo={returnTo} onEligible={submit}>{sending ? "در حال ثبت درخواست…" : "بررسی ظرفیت و ادامه خرید"}</PurchaseButton>
+          <PurchaseButton className={styles.primary} disabled={!currentQuote || accepted !== currentQuote.fingerprint || (!cash && !amountValid) || sending} returnTo={returnTo} onEligible={submit}>{sending ? "در حال ثبت درخواست…" : "بررسی ظرفیت و ادامه خرید"}</PurchaseButton>
           <p className={styles.hint}>ابتدا ظرفیت توسط مجموعه تأیید می‌شود؛ سپس مشخصات مسافران و پیش‌پرداخت را تکمیل می‌کنی.</p>
         </>}
         <Link className={styles.support} href="/contact">برای انتخاب نیاز به راهنمایی داری؟</Link>
       </div>
     </aside></HotelPaymentDialog>}
   </div>;
+}
+
+export function TourBuilder(props: Parameters<typeof PhoneTourBuilder>[0]) {
+  const phone = usePhoneLayout();
+  return phone ? <PhoneTourBuilder {...props} /> : <DesktopTourBuilder {...props} />;
 }
