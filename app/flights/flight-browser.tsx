@@ -104,8 +104,7 @@ export function FlightBrowser({ offers, content, unavailable, avinaUnavailable =
   const router = useRouter();
   function selectFlight(offer: FlightOffer) {
     const selectedOffer = flightWithPlan(offer, filters.months);
-    setDetailOffer(null);
-    setSelected(selectedOffer);
+    void run(() => {setDetailOffer(null); setSelected(selectedOffer);});
   }
   const set = <K extends keyof FlightFilters>(key: K, value: FlightFilters[K]) => setFilters(current => ({ ...current, [key]: value }));
   const scoped = offers.filter(offer => offer.scope === filters.scope);

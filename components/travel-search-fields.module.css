@@ -54,3 +54,6 @@
   .phoneChoices small { color: var(--muted); margin-inline-start: auto; font-size: 12px; }
   .phoneChoices p { font-size: 14px; line-height: 2; padding: 14px 0; }
 }
+
+.calendarDirect {display:flex;align-items:center;gap:12px;padding:12px;font-size:13px;color:var(--navy);}
+.calendarDirect input {border:1px solid var(--border);border-radius:8px;min-height:44px;padding:6px;max-width:100%;font:inherit;}

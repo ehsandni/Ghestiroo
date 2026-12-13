@@ -340,3 +340,8 @@
   .paymentDialog::backdrop { background: rgb(8 29 53 / 43%); }
   .reviewActions { display: flex; flex-wrap: wrap; width: 100%; gap: 8px; }
 }
+
+@media screen and (max-width: 639px) {
+ .planSummary.planSummary p, .planSummary.planSummary small {color: #fff;}
+ .monthCard.monthCard header > span:not(.monthStatus), .monthCard.monthCard dt {color: var(--muted);}
+}

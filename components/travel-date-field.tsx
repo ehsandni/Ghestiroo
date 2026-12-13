@@ -89,6 +89,7 @@ export function TravelDateField({ label, value, min, max, departure, returnDate,
           </section>;
         })}
       </div>
+      <label className={styles.calendarDirect}>ورود مستقیم تاریخ میلادی<input type="date" aria-label="ورود مستقیم تاریخ میلادی" value={value} min={min} max={max} onChange={event => select(event.target.value)} /></label>
       {value && <button className={styles.calendarClear} type="button" onClick={() => select("")}>پاک کردن تاریخ</button>}
     </TravelPopover>}
   </>;
