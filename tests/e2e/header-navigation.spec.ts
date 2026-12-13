@@ -104,6 +104,7 @@ test("desktop ticket selection closes the menu when the service changes", async 
   await trigger.press("ArrowDown");
   await menu.getByRole("menuitem", { name: "اتوبوس", exact: true }).click();
   await expect(page).toHaveURL(/\/home\?service=bus/);
+  await expect(page.locator("header").getByRole("status", { includeHidden: true })).toHaveCount(0);
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
   await expect(menu).not.toBeVisible();
 
@@ -112,6 +113,7 @@ test("desktop ticket selection closes the menu when the service changes", async 
   await expect(menu.getByRole("menuitem", { name: "قطار", exact: true })).not.toHaveAttribute("aria-current", "page");
   await menu.getByRole("menuitem", { name: "قطار", exact: true }).click();
   await expect(page).toHaveURL(/\/home\?service=train/);
+  await expect(page.locator("header").getByRole("status", { includeHidden: true })).toHaveCount(0);
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
   await expect(menu).not.toBeVisible();
 });
@@ -166,6 +168,7 @@ for (const width of [360, 390, 1024]) {
     await expect(guideTrigger).toHaveAttribute("aria-expanded", "false");
     await ticketMenu.getByRole("link", { name: "اتوبوس", exact: true }).click();
     await expect(page).toHaveURL(/\/home\?service=bus/);
+  await expect(page.locator("header").getByRole("status", { includeHidden: true })).toHaveCount(0);
     await expect(drawer).not.toBeVisible();
 
     await openMenu.click();
@@ -175,6 +178,7 @@ for (const width of [360, 390, 1024]) {
     await expect(ticketMenu.getByRole("link", { name: "قطار", exact: true })).not.toHaveAttribute("aria-current", "page");
     await ticketMenu.getByRole("link", { name: "قطار", exact: true }).click();
     await expect(page).toHaveURL(/\/home\?service=train/);
+  await expect(page.locator("header").getByRole("status", { includeHidden: true })).toHaveCount(0);
     await expect(drawer).not.toBeVisible();
 
     await openMenu.click();

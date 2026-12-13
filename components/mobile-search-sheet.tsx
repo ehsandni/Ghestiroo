@@ -38,6 +38,12 @@ export function MobileSearchSheet({ id, title, kind, close, children, subtitle, 
     };
   }, []);
   return createPortal(<dialog className={s.sheet} data-kind={kind} ref={ref} id={id} dir="rtl"
+    onKeyDown={event=>{
+      if(event.key!=="Tab")return;
+      const controls=Array.from(event.currentTarget.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]')).filter(control=>control.getClientRects().length);
+      const index=controls.indexOf(document.activeElement as HTMLElement);
+      if(controls.length && ((event.shiftKey && index<=0)||(!event.shiftKey && index===controls.length-1))){event.preventDefault();controls[event.shiftKey?controls.length-1:0].focus();}
+    }}
     aria-labelledby={id + "-heading"} onCancel={event => {event.preventDefault(); close();}}
     onClick={event => {
       if (event.target !== event.currentTarget) return;

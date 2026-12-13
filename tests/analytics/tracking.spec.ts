@@ -4,13 +4,14 @@ test.beforeEach(async ({ page, baseURL }) => {
   // Synthetic production origin; every site request goes to the isolated local app.
   await page.route("https://ghestiroo.ir/**", async route => {
     const url = new URL(route.request().url());
-    const response = await page.request.fetch(`${baseURL}${url.pathname}${url.search}`, { method: route.request().method(), headers: route.request().headers(), maxRedirects: 0 });
+    const response = await route.fetch({url:`${baseURL}${url.pathname}${url.search}`,maxRedirects:0});
     // Responsive header replacement aborts its old auth request. Do not fulfill
     // an interception Chromium has already released after that cancellation.
     if (route.request().failure()) return;
     try { await route.fulfill({ response }); }
     catch(error) { if(!route.request().failure()) throw error; }
   });
+  await page.route("https://ghestiroo.ir/api/auth/me",route=>route.fulfill({json:{user:null}}));
   await page.route(/https:\/\/(www\.)?(googletagmanager|google-analytics)\.com\//, route => route.fulfill({ contentType: "application/javascript", body: "/* isolated GA test; no telemetry leaves this test */" }));
   await page.route("https://cdn.yektanet.com/**", route => route.fulfill({ contentType: "application/javascript", body: "" }));
 });
@@ -23,6 +24,7 @@ test.afterEach(async ({ page }) => {
 const commands = (page: import("@playwright/test").Page) => page.evaluate(() => ((window as unknown as { dataLayer: ArrayLike<unknown>[] }).dataLayer || []).map(entry => Array.from(entry)));
 
 test("public views are sanitized, one per navigation, contacts contain only method", async ({ page }) => {
+  await page.setViewportSize({width:390,height:844});
   await page.goto("https://ghestiroo.ir/contact?email=secret%40example.com#private");
   await expect.poll(async () => (await commands(page)).filter(c => c[0] === "event" && c[1] === "page_view").length).toBe(1);
   await page.evaluate(() => {
@@ -39,7 +41,6 @@ test("public views are sanitized, one per navigation, contacts contain only meth
   await expect.poll(async () => (await commands(page)).filter(c => c[1] === "page_view").length).toBe(2);
   expect((await commands(page)).filter(c => c[0] === "config")).toHaveLength(1);
   // Client navigation to a private entry disables an already-loaded tag.
-  await page.setViewportSize({width:390,height:844});
   await page.getByRole("navigation",{name:"دسترسی سریع موبایل",exact:true}).getByRole("link",{name:"حساب",exact:true}).click();
   await expect(page).toHaveURL(/\/account$/);
   await expect.poll(() => page.evaluate(() => (window as unknown as Record<string, boolean>)["ga-disable-G-RR64XKQB8X"])).toBe(true);
