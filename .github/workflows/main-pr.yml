@@ -124,7 +124,7 @@ jobs:
       - run: python -m pip install -r services/requirements.txt -r services/admin/requirements.txt
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm build
-      - run: pnpm test:e2e
+      - run: pnpm test:e2e --max-failures=1
       - run: pnpm exec playwright test --config playwright.seo.config.ts --output test-results/seo
       - run: pnpm exec playwright test --config playwright.analytics.config.ts --output test-results/analytics
       - run: pnpm exec playwright test --config playwright.trains.config.ts --output test-results/trains
