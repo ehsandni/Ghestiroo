@@ -58,20 +58,4 @@
 .calendarDirect {display:flex;align-items:center;gap:12px;padding:12px;font-size:13px;color:var(--navy);}
 .calendarDirect input {border:1px solid var(--border);border-radius:8px;min-height:44px;padding:6px;max-width:100%;font:inherit;}
 
-/* Retain the repository desktop presentation alongside the phone redesign. */
-@media screen and (min-width: 640px) {
-.field { display: grid; min-width: 0; gap: 4px; grid-template-rows: 16px auto; }
-.caption { visibility: hidden; color: #59667a; font-size: 11px; line-height: 16px; }
-.caption[data-filled="true"] { visibility: visible; }
-.trigger { width: 100%; min-width: 0; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 12px; border: 1px solid #071a3324; border-radius: 9px; background: white; color: #536076; font: inherit; font-size: 12px; text-align: start; cursor: pointer; }
-.trigger > span:first-child { min-width: 0; overflow-wrap: anywhere; }
-.trigger[data-filled="true"] { color: #142840; font-weight: 650; }
-.trigger[aria-expanded="true"] { border-color: #bb1b55; }
-.popover { position: fixed; z-index: 1400; box-sizing: border-box; max-width: calc(100vw - 24px); overflow: auto; overscroll-behavior: contain; padding: 12px; border: 1px solid #efcfdb; border-radius: 16px; background: #fff; color: #162840; box-shadow: 0 14px 36px #32203228; }
-.searchInput { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid #e8c7d5; border-radius: 9px; background: #fff8fb; color: #162840; font: inherit; font-size: 13px; }
-.choices { display: grid; margin-top: 7px; }
-.choices button { display: flex; width: 100%; min-height: 42px; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 9px; border: 0; border-radius: 8px; background: transparent; color: inherit; text-align: start; font: inherit; font-size: 13px; cursor: pointer; }
-.choices button:hover, .choices button:focus-visible, .choices button[aria-pressed="true"] { background: #fff0f5; color: #a41449; }
-.choices small, .groupLabel { color: #5e6575; font-size: 11px; }
-.groupLabel { margin: 10px 8px 4px; }
-}
+

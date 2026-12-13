@@ -79,13 +79,10 @@ test("calendar day/month/year views, calendar conversion, keyboard focus and pro
   await expect(page.locator('input[name="birthDate"]')).toHaveValue("1375/06/16");
   await expect(page.locator("#profile-postalCode")).toHaveValue("0123456789");
   await expect(page.getByRole("radio", { name: "زن", exact: true })).toBeChecked();
-  // This account-only harness has no live catalog. Check the shared guard on
-  // sample-tour consultation; configurable booking guards use disposable backends.
-  await page.goto("/tours?results=1");
-  await page.getByRole("button", { name: /^مشاهده تور / }).first().click();
-  await page.getByRole("button", { name: "درخواست سفر و مشاوره", exact: true }).click();
-  await expect(page).toHaveURL(/\/contact$/);
-  await expect(page.getByRole("dialog", { name: "اطلاعات حساب را تکمیل کنید" })).toHaveCount(0);
+  // Calendar persistence is independent of the retired tour-card popup.
+  const eligibility = await page.request.get("/api/account/purchase-eligibility");
+  expect(eligibility.ok()).toBe(true);
+  expect((await eligibility.json()).status).toBe("ready");
 });
 
 test("calendar disallows future birthdays and keyboard navigation is bounded by today", async ({ page }) => {

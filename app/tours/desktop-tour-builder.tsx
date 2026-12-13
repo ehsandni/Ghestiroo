@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { HotelPaymentDialog } from "./hotel-payment-dialog";
+import layout from "./hotel-packages.module.css";
 import { DepositAmount } from "@/components/deposit-amount";
 import { usePaymentChoice } from "@/components/payment-choice";
 import { TomanEquivalent } from "@/components/toman-equivalent";
@@ -22,9 +24,10 @@ function availability(option: { availability: string; capacity: number | null })
 }
 
 export function DesktopTourBuilder({ configuration: config, tour, initial }: { configuration: Extract<TourConfiguration, { mode: "configurable" }>; tour: TourItem; initial: Query }) {
+  const [showPayment,setShowPayment]=useState(Boolean(initial.hotel));
   const router = useRouter();
   const pathname = usePathname();
-  const [paymentMode,setPaymentMode] = useState<PaymentMode>("installments");
+  const [paymentMode,setPaymentMode] = useState<PaymentMode>(initial.payment_mode === "cash" ? "cash" : "installments");
   const cash = paymentMode === "cash";
   const [,remember] = usePaymentChoice();
   const [amountValid,setAmountValid] = useState(true);
@@ -41,7 +44,7 @@ export function DesktopTourBuilder({ configuration: config, tour, initial }: { c
   const submissionKey = useRef("");
   const query = selectionQuery(selection);
   const currentQuote = quote?.key === query ? quote.value : null;
-  const returnTo = `${pathname}?${query}`;
+  const returnTo = `${pathname}?${query}&payment_mode=${paymentMode}#choose-tour`;
   const availableFor = (option: { availability: string; capacity: number | null }) => option.capacity === null || option.capacity >= selection.travelers;
   const departures = config.departures.filter(availableFor);
   const travelOptions = config.transports.filter(t => t.departure_id === selection.departure && availableFor(t));
@@ -55,12 +58,15 @@ export function DesktopTourBuilder({ configuration: config, tour, initial }: { c
     const next = selectionFor(config, Object.fromEntries(Object.entries({ ...selection, ...values }).map(([key, value]) => [key, String(value)])));
     setSelection(next); setAccepted(""); setError(""); if(priceChanged) setQuote(null); setAmountValid(true); setLoading(false); submissionKey.current = "";
     if (values.departure || values.transport) { setHotelSearch(""); setStars(""); }
-    window.history.replaceState(null, "", `${pathname}?${selectionQuery(next)}#choose-tour`);
+
+    window.history.replaceState(null, "", `${pathname}?${selectionQuery(next)}&payment_mode=${paymentMode}#choose-tour`);
   }
 
   useEffect(() => {
     function restore() {
-      setSelection(selectionFor(config, Object.fromEntries(new URLSearchParams(window.location.search))));
+      const params = new URLSearchParams(window.location.search);
+      setPaymentMode(params.get("payment_mode") === "cash" ? "cash" : "installments");
+      setSelection(selectionFor(config, Object.fromEntries(params)));
       setQuote(null); setAccepted(""); setError(""); submissionKey.current = "";
     }
     window.addEventListener("popstate", restore);
@@ -105,11 +111,11 @@ export function DesktopTourBuilder({ configuration: config, tour, initial }: { c
     finally { setSending(false); }
   }
 
-  return <div className={styles.builder}>
+  return <div className={layout.builder}>
     <div className={styles.choices}>
       <ol className={styles.journeySteps} aria-label="مسیر خرید تور">{["انتخاب سفر", "تأیید ظرفیت", "مسافران و پرداخت", "تأیید و صدور"].map((label, i) => <li key={label} data-active={i === 0}><span>{(i + 1).toLocaleString("fa-IR")}</span>{label}</li>)}</ol>
       <div className={styles.chooseHeading}><div><span className={styles.eyebrow}>سفر، به انتخاب تو</span><h2>سفرت را انتخاب کن</h2><p>تاریخ، پرواز و هتل را انتخاب کن. پس از بررسی ظرفیت، خریدت را تکمیل می‌کنی.</p></div>
-        <label className={styles.travelers}>تعداد مسافران تور<select aria-label="تعداد مسافران تور" value={selection.travelers} disabled={sending || !!success} onChange={e => change({ travelers: Number(e.target.value) })}>{Array.from({ length: 9 }, (_, i) => <option key={i} value={i + 1}>{(i + 1).toLocaleString("fa-IR")} نفر</option>)}</select></label>
+
       </div>
       <fieldset className={styles.panel} disabled={sending || !!success}>
         <legend>۱. تاریخ حرکت</legend><p className={styles.hint}>هر نوبت، رفت‌وبرگشت و اقامت مخصوص خود را دارد.</p>
@@ -131,16 +137,18 @@ export function DesktopTourBuilder({ configuration: config, tour, initial }: { c
       </fieldset>
       <fieldset className={styles.panel} disabled={sending || !!success || !selection.transport}>
         <legend>۳. هتل و اتاق</legend><p className={styles.hint}>{selection.transport ? "مبلغ اقامت برای هر نفر و تمام شب‌های درج‌شده است." : "ابتدا گزینهٔ رفت‌وبرگشت را انتخاب کن."}</p>
-        {selection.transport && <><div className={styles.hotelFilters}><label>جست‌وجوی هتل<input type="search" value={hotelSearch} onChange={e => setHotelSearch(e.target.value)} placeholder="نام هتل یا اتاق" /></label><label>درجه هتل<select value={stars} onChange={e => setStars(e.target.value)}><option value="">همه هتل‌ها</option>{[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n.toLocaleString("fa-IR")} ستاره</option>)}</select></label></div>
-          <div className={styles.hotelList}>{visibleHotels.map(h => <label key={h.id} className={styles.hotelOption} data-selected={selection.hotel === h.id}>
-            <div className={styles.hotelPhoto}><TourPhoto src={media(h.image)} alt={h.title} /></div><div className={styles.hotelCopy}><div className={styles.optionHeading}><input type="radio" name="hotel" value={h.id} checked={selection.hotel === h.id} onChange={() => change({ hotel: h.id })} /><strong><bdi>{h.title}</bdi></strong></div>
+        {selection.transport && <div className={layout.columns}><aside className={layout.filters}><h3>فیلتر هتل‌ها</h3><label>جست‌وجوی هتل<input type="search" value={hotelSearch} onChange={e => setHotelSearch(e.target.value)} placeholder="نام هتل یا اتاق" /></label><label>درجه هتل<select value={stars} onChange={e => setStars(e.target.value)}><option value="">همه هتل‌ها</option>{[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n.toLocaleString("fa-IR")} ستاره</option>)}</select></label></aside><div>
+          <div data-tour-hotel-list className={styles.hotelList}>{visibleHotels.map(h => <article key={h.id} className={styles.hotelOption} data-selected={selection.hotel === h.id}>
+            <div className={styles.hotelPhoto}><TourPhoto src={media(h.image)} alt={h.title} /></div><div className={styles.hotelCopy}><div className={styles.optionHeading}><strong><bdi>{h.title}</bdi></strong></div>
               {h.stars > 0 && <span className={styles.hotelStars}>{h.stars.toLocaleString("fa-IR")} ستاره <span aria-hidden="true">✧</span></span>}<p>{h.room} · {boards[h.board] || h.board} · {h.nights.toLocaleString("fa-IR")} شب</p><div className={styles.optionFooter}><small>{availability(h)}</small><strong>{money(h.amount, config.currency)}<TomanEquivalent amount={h.amount} currency={config.currency} rate={currentQuote?.exchange?.rate} /></strong></div></div>
-          </label>)}</div>
+          <button className={layout.cta} type="button" onClick={()=>{change({hotel:h.id});setShowPayment(true);}}>خرید</button></article>)}</div>
           {!visibleHotels.length && <p className={styles.notice}>{hotelOptions.length ? "هتلی مطابق این فیلتر پیدا نشد." : "اقامت قابل انتخاب برای این رفت‌وبرگشت ثبت نشده است."}</p>}
-        </>}
+        </div></div>}
       </fieldset>
       <noscript>برای انتخاب گزینه‌ها و محاسبه قیمت، جاوااسکریپت مرورگر را فعال کن یا با پشتیبانی در ارتباط باش.</noscript>
     </div>
+    {showPayment && selection.hotel && <HotelPaymentDialog title={hotelOptions.find(h=>h.id===selection.hotel)?.title || "هتل تور"} onClose={()=>setShowPayment(false)} busy={sending}>
+      <div className={layout.counter}><span>تعداد مسافران</span><button type="button" aria-label="افزایش تعداد مسافران" disabled={sending || selection.travelers>=Math.min(9,departure?.capacity??9,travelOptions.find(t=>t.id===selection.transport)?.capacity??9,hotelOptions.find(h=>h.id===selection.hotel)?.capacity??9)} onClick={()=>change({travelers:selection.travelers+1})}>+</button><output>{selection.travelers.toLocaleString("fa-IR")}</output><button type="button" aria-label="کاهش تعداد مسافران" disabled={sending || selection.travelers<=1} onClick={()=>change({travelers:selection.travelers-1})}>−</button></div>
     <aside className={styles.summary} aria-label="خلاصه قیمت تور"><PaymentModeChoice value={paymentMode} onChange={mode=>{setPaymentMode(mode);setAccepted("");}} disabled={sending || !!success}/>
       {!cash&&<fieldset className={styles.installments} disabled={sending || !!success}><legend>۴. برنامه اقساط</legend><div className={styles.months}>{config.months.map(months => <label key={months} data-selected={selection.months === months}><input type="radio" name="months" value={months} checked={selection.months === months} onChange={() => change({ months })} /><b>{months.toLocaleString("fa-IR")}</b><span>ماه</span></label>)}</div>{quote?.value.settlement ? <DepositAmount cash={quote.value.settlement.cash} value={selection.deposit_amount ?? quote.value.settlement.down_payment} onValidityChange={setAmountValid} onChange={amount=>{remember({amount,cash:quote.value.settlement!.cash,months:selection.months});change({deposit_amount:amount});}}/> : <p>پس از انتخاب سفر و تعیین قیمت نقدی، مبلغ پیش‌پرداخت را وارد کنید.</p>}</fieldset>}
       <div className={styles.summaryBody}>
@@ -163,6 +171,6 @@ export function DesktopTourBuilder({ configuration: config, tour, initial }: { c
         </>}
         <Link className={styles.support} href="/contact">برای انتخاب نیاز به راهنمایی داری؟</Link>
       </div>
-    </aside>
+    </aside></HotelPaymentDialog>}
   </div>;
 }

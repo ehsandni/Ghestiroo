@@ -11,7 +11,7 @@ export class AuthPage {
 
   async openLogin() {
     await this.page.goto("/login");
-    await expect(this.page.getByRole("heading", { level: 1 })).toHaveText("ورود به حساب");
+    await expect(this.page.getByRole("heading", { level: 1 })).toHaveText("ورود یا ثبت‌نام");
   }
 
   async register(firstName: string, lastName: string, phone: string, email: string, password: string) {

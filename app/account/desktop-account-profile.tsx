@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { saveProfile } from "./actions";
 import { BirthDatePicker } from "./birth-date-picker";
+import { NameEditor } from "./name-editor";
 import { EmailEditor } from "./email-editor";
 import { purchaseAccountHref } from "@/lib/purchase-return";
 import { EMPTY_PROFILE, getProfileCompletion, getProfileFieldErrors, normalizeDigits, PROFILE_FIELDS, validateProfile, type Profile, type ProfileField } from "./profile-model";
@@ -28,10 +29,10 @@ function Icon({ name }: { name: IconName }) {
 }
 const fa = (value: number) => value.toLocaleString("fa-IR");
 
-export function DesktopAccountProfile({ user, initialProfile, loadError, returnTo, externalDashboard, today }: {
-  user: { id: string; name: string; email: string } | null;
+export function DesktopAccountProfile({ user, initialProfile, loadError, returnTo, externalDashboard, today, embedded = false }: {
+  user: { id: string; name: string; email: string; firstName?: string; lastName?: string } | null;
   initialProfile: Profile; loadError: boolean; returnTo: string | null; externalDashboard: string | null;
-  today: string;
+  today: string; embedded?: boolean;
 }) {
   const [draft, setDraft] = useState<Profile>(initialProfile);
   const [saved, setSaved] = useState<Profile>(initialProfile);
@@ -89,6 +90,10 @@ export function DesktopAccountProfile({ user, initialProfile, loadError, returnT
         if (response.status === "saved") {
           setSaved(response.profile); setDraft(response.profile); setErrors({});
           const progress = getProfileCompletion(response.profile);
+          if (progress.isComplete && returnTo && window.innerWidth < 640) {
+            router.replace(returnTo);
+            return;
+          }
           setNotice({ text: progress.isComplete ? "پروفایل شما تکمیل و ذخیره شد. حالا می‌توانید برای رزرو دوباره اقدام کنید." : `اطلاعات ذخیره شد. برای اقدام به رزرو، ${fa(progress.missing.length)} مورد دیگر را تکمیل کنید.`, error: false });
         } else if (response.status === "invalid") {
           setErrors(response.errors);
@@ -109,22 +114,12 @@ export function DesktopAccountProfile({ user, initialProfile, loadError, returnT
   const fieldProps = (field: ProfileField) => ({ id: `profile-${field}`, "aria-invalid": Boolean(errors[field]), "aria-describedby": `${field}-hint${errors[field] ? ` ${field}-error` : ""}` });
   function fieldError(field: ProfileField) { return <span className={styles.fieldError} id={`${field}-error`}>{errors[field] || ""}</span>; }
 
-  return (
-    <div className={styles.page}><div className={styles.container}>
-      <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/">خانه</Link><span aria-hidden="true">/</span><span aria-current="page">حساب کاربری</span></nav>
-      <header className={styles.heading}><div><span className={styles.eyebrow}>همه‌چیز برای سفر بعدی شما</span><h1>حساب شما، <span>آمادهٔ سفر.</span></h1><p>اطلاعاتتان را یک‌بار کامل کنید؛ با خیال آسوده سفر بعدی را انتخاب کنید.</p></div><Link className={styles.explore} href="/tours"><Icon name="compass" />کشف سفرها<Icon name="arrow" /></Link></header>
-      <div className={styles.layout}>
-        <aside className={styles.sidebar} aria-label="حساب و وضعیت پروفایل">
-          <div className={styles.identityCard}><div className={styles.avatar}>{user ? user.name.trim().slice(0, 1) : <Icon name="user" />}</div><strong>{user ? user.name : "به قسطی روو خوش آمدید"}</strong><span>{user ? "همراه سفرهای شما" : "شروع یک سفر به‌یادماندنی"}</span><div className={styles.memberDetail}><Icon name="shield" /><span>{user ? "حساب شخصی شما" : "برای تکمیل پروفایل وارد شوید"}</span></div></div>
-          <nav className={styles.accountNav} aria-label="بخش‌های حساب"><a href="#profile" aria-current="page"><Icon name="user" />پروفایل کاربری<span className={styles.navDot} /></a><Link href="/dashboard"><Icon name="bag" />سفرها و درخواست‌ها<Icon name="arrow" /></Link><Link href="/dashboard/security"><Icon name="lock" />امنیت حساب<Icon name="arrow" /></Link></nav>
-          <section className={styles.checklist} aria-labelledby="completion-title"><div className={styles.checklistTitle}><h2 id="completion-title">وضعیت پروفایل</h2><span>{fa(completion.completed)} از {fa(completion.total)}</span></div><progress className={styles.progress} value={completion.completed} max={completion.total} aria-label="اطلاعات معتبر ذخیره‌شده" /><ul>{PROFILE_FIELDS.map(({ key, label }) => { const complete = !completion.missing.includes(key); return <li key={key}><span className={complete ? styles.doneMarker : styles.emptyMarker}>{complete ? <Icon name="check" /> : null}</span><span>{label}</span><span className={complete ? styles.doneLabel : styles.pendingLabel}>{complete ? "تکمیل" : "باقی مانده"}</span></li>; })}</ul><p>این وضعیت بر اساس اطلاعات ذخیره‌شدهٔ شماست.</p></section>
-          {externalDashboard ? <a className={styles.externalLink} href={externalDashboard} target="_blank" rel="noreferrer">ورود به پنل متصل <span aria-hidden="true">↗</span></a> : null}
-        </aside>
-        <div className={styles.mainColumn}>
+  const profileContent = (
+    <div className={styles.mainColumn}>
           <section className={`${styles.readiness} ${completion.isComplete ? styles.ready : ""}`} aria-label="آمادگی برای رزرو"><span className={styles.readinessIcon}><Icon name={completion.isComplete ? "check" : "bag"} /></span><div><strong>{completion.isComplete ? "یک قدم نزدیک‌تر به سفر بعدی" : "پیش از رزرو، کمی بیشتر از شما بدانیم"}</strong><p>{completion.isComplete ? "اطلاعات لازم ذخیره شده است. به انتخابتان برگردید و دوباره اقدام کنید." : "مشاهدهٔ سفرها و قیمت‌ها آزاد است؛ برای اقدام به رزرو، این ۵ مورد را تکمیل کنید."}</p></div><span className={styles.readinessCount}>{fa(completion.completed)}<span> / {fa(completion.total)}</span></span></section>
           <section className={styles.formCard} id="profile" aria-labelledby="profile-title">
             <div className={styles.formHeading}><div><span className={styles.eyebrow}>اطلاعات حساب</span><h2 id="profile-title">پروفایل کاربری</h2><p>اطلاعات هویتی را مطابق مدارک خود وارد کنید.</p></div><span className={`${styles.statusPill} ${completion.isComplete ? styles.completePill : ""}`}><span />{completion.isComplete ? "پروفایل تکمیل است" : "نیازمند تکمیل"}</span></div>
-            {user ? <><div className={styles.ownerSummary}><div><span>نام و نام خانوادگی</span><strong>{user.name}</strong></div><span className={styles.ownerBadge}><Icon name="shield" />حساب شخصی</span></div><EmailEditor user={user} disabled={blocked || pending} hasUnsavedProfile={dirty} onPendingChange={setEmailPending} onSignedOut={() => { leavingForLogin.current = true; setSessionExpired(true); setDraft({ ...EMPTY_PROFILE }); setSaved({ ...EMPTY_PROFILE }); setErrors({}); setNotice(null); }} /></> : <div className={styles.signInNotice}><Icon name="lock" /><p>برای ذخیرهٔ اطلاعات در پروفایل شخصی، ابتدا <Link href={`/login${authSuffix}`}>وارد حساب شوید</Link> یا <Link href={`/register${authSuffix}`}>ثبت‌نام کنید</Link>.</p></div>}
+            {user ? <><NameEditor key={user.id} user={user} disabled={blocked || pending || emailPending} /><EmailEditor user={user} disabled={blocked || pending} hasUnsavedProfile={dirty} onPendingChange={setEmailPending} onSignedOut={() => { leavingForLogin.current = true; setSessionExpired(true); setDraft({ ...EMPTY_PROFILE }); setSaved({ ...EMPTY_PROFILE }); setErrors({}); setNotice(null); }} /></> : <div className={styles.signInNotice}><Icon name="lock" /><p>برای ذخیرهٔ اطلاعات در پروفایل شخصی، ابتدا <Link href={`/login${authSuffix}`}>وارد حساب شوید</Link> یا <Link href={`/register${authSuffix}`}>ثبت‌نام کنید</Link>.</p></div>}
             {loadError ? <div className={styles.loadError} role="alert">دریافت اطلاعات ممکن نشد. برای جلوگیری از جایگزینی اطلاعات قبلی، فرم موقتاً غیرفعال است. <a href="/account">بارگذاری دوباره</a></div> : null}
             <form ref={formRef} onSubmit={submit} noValidate aria-busy={pending || emailPending}>
               <fieldset className={styles.formFields} disabled={blocked || pending || emailPending}><legend className={styles.srOnly}>اطلاعات لازم برای رزرو</legend>
@@ -141,13 +136,27 @@ export function DesktopAccountProfile({ user, initialProfile, loadError, returnT
                   <div className={styles.addressNote}><Icon name="pin" /><p>ثبت نشانی دقیق به تکمیل مشخصات حساب و هماهنگی درخواست‌های شما کمک می‌کند.</p></div>
                 </div>
               </fieldset>
-              <div className={notice ? (notice.error ? styles.errorNotice : styles.successNotice) : styles.srOnly} role={notice?.error ? "alert" : "status"} aria-live="polite">{notice ? <><Icon name={notice.error ? "help" : "check"} /><span>{notice.text}{sessionExpired ? <> <Link href="/login">ورود دوباره به حساب</Link></> : null}</span></> : null}</div>
-              <div className={styles.formFooter}><div><Icon name="lock" /><span>{dirty ? "تغییرات شما هنوز ذخیره نشده است." : "همهٔ ۵ مورد برای اقدام به رزرو الزامی‌اند."}</span></div>{user && !sessionExpired ? <button className={styles.saveButton} type="submit" disabled={pending || emailPending || blocked || !dirty}>{pending ? "در حال ذخیره…" : "ذخیرهٔ اطلاعات"}<Icon name="check" /></button> : <Link className={styles.saveButton} href="/login">ورود و تکمیل پروفایل<Icon name="arrow" /></Link>}</div>
+              <div className={notice ? (notice.error ? styles.errorNotice : styles.successNotice) : styles.srOnly} role={notice?.error ? "alert" : "status"} aria-live="polite">{notice ? <><Icon name={notice.error ? "help" : "check"} /><span>{notice.text}{sessionExpired ? <> <Link href={`/login${authSuffix}`}>ورود دوباره به حساب</Link></> : null}</span></> : null}</div>
+              <div className={styles.formFooter}><div><Icon name="lock" /><span>{dirty ? "تغییرات شما هنوز ذخیره نشده است." : "همهٔ ۵ مورد برای اقدام به رزرو الزامی‌اند."}</span></div>{user && !sessionExpired ? <button className={styles.saveButton} type="submit" disabled={pending || emailPending || blocked || !dirty}>{pending ? "در حال ذخیره…" : "ذخیرهٔ اطلاعات"}<Icon name="check" /></button> : <Link className={styles.saveButton} href={`/login${authSuffix}`}>ورود و تکمیل پروفایل<Icon name="arrow" /></Link>}</div>
             </form>
           </section>
           <div className={styles.privacyNote}><Icon name="shield" /><p>اطلاعات پروفایل برای تکمیل مشخصات حساب و درخواست رزرو استفاده می‌شود. <Link href="/privacy">حریم خصوصی</Link></p></div>
           {returnTo ? <Link className={styles.returnLink} href={returnTo}><Icon name="arrow" />{completion.isComplete ? "بازگشت به انتخاب سفر و اقدام دوباره" : "بازگشت به انتخاب سفر"}</Link> : null}
         </div>
+  );
+  if (embedded) return profileContent;
+  return (
+    <div className={styles.page}><div className={styles.container}>
+      <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/">خانه</Link><span aria-hidden="true">/</span><span aria-current="page">حساب کاربری</span></nav>
+      <header className={styles.heading}><div><span className={styles.eyebrow}>همه‌چیز برای سفر بعدی شما</span><h1>حساب شما، <span>آمادهٔ سفر.</span></h1><p>اطلاعاتتان را یک‌بار کامل کنید؛ با خیال آسوده سفر بعدی را انتخاب کنید.</p></div><Link className={styles.explore} href="/tours"><Icon name="compass" />کشف سفرها<Icon name="arrow" /></Link></header>
+      <div className={styles.layout}>
+        <aside className={styles.sidebar} aria-label="حساب و وضعیت پروفایل">
+          <div className={styles.identityCard}><div className={styles.avatar}>{user ? user.name.trim().slice(0, 1) : <Icon name="user" />}</div><strong>{user ? user.name : "به قسطی روو خوش آمدید"}</strong><span>{user ? "همراه سفرهای شما" : "شروع یک سفر به‌یادماندنی"}</span><div className={styles.memberDetail}><Icon name="shield" /><span>{user ? "حساب شخصی شما" : "برای تکمیل پروفایل وارد شوید"}</span></div></div>
+          <nav className={styles.accountNav} aria-label="بخش‌های حساب"><a href="#profile" aria-current="page"><Icon name="user" />پروفایل کاربری<span className={styles.navDot} /></a><Link href="/dashboard"><Icon name="bag" />سفرها و درخواست‌ها<Icon name="arrow" /></Link><Link href="/dashboard/security"><Icon name="lock" />امنیت حساب<Icon name="arrow" /></Link></nav>
+          <section className={styles.checklist} aria-labelledby="completion-title"><div className={styles.checklistTitle}><h2 id="completion-title">وضعیت پروفایل</h2><span>{fa(completion.completed)} از {fa(completion.total)}</span></div><progress className={styles.progress} value={completion.completed} max={completion.total} aria-label="اطلاعات معتبر ذخیره‌شده" /><ul>{PROFILE_FIELDS.map(({ key, label }) => { const complete = !completion.missing.includes(key); return <li key={key}><span className={complete ? styles.doneMarker : styles.emptyMarker}>{complete ? <Icon name="check" /> : null}</span><span>{label}</span><span className={complete ? styles.doneLabel : styles.pendingLabel}>{complete ? "تکمیل" : "باقی مانده"}</span></li>; })}</ul><p>این وضعیت بر اساس اطلاعات ذخیره‌شدهٔ شماست.</p></section>
+          {externalDashboard ? <a className={styles.externalLink} href={externalDashboard} target="_blank" rel="noreferrer">ورود به پنل متصل <span aria-hidden="true">↗</span></a> : null}
+        </aside>
+        {profileContent}
       </div>
     </div></div>
   );

@@ -36,41 +36,39 @@ const dropdownMenus: Record<MenuId, DropdownMenu> = {
     label: "تور ها",
     activePaths: ["/tours"],
     items: [
-      { href: "/tours?type=international", label: "تورهای خارجی" },
-      { href: "/tours?type=domestic", label: "تورهای داخلی" }
+      { href: "/home?service=tour&scope=international", label: "تورهای خارجی" },
+      { href: "/home?service=tour&scope=domestic", label: "تورهای داخلی" }
     ]
   },
   tickets: {
     id: "tickets",
     label: "نوع بلیط",
-    activePaths: ["/flights"],
+    activePaths: ["/flights", "/trains", "/buses"],
     items: [
-      { href: "/flights", label: "هواپیما" },
-      { href: "/trains", label: "قطار" },
-      { href: "/buses", label: "اتوبوس" }
+      { href: "/home?service=flight", label: "هواپیما" },
+      { href: "/home?service=train", label: "قطار" },
+      { href: "/home?service=bus", label: "اتوبوس" }
     ]
   },
   guide: {
     id: "guide",
     label: "راهنمای سفر و خرید اقساطی",
-    activePaths: ["/guide", "/installments", "/faq", "/articles", "/terms", "/about"],
+    activePaths: ["/guide", "/installments", "/faq", "/about"],
     items: [
       { href: "/guide", label: "راهنمای انتخاب تور" },
       { href: "/installments", label: "شرایط خرید اقساطی" },
       { href: "/installments#installment-calculator", label: "محاسبه‌گر اقساط" },
       { href: "/faq", label: "پرسش‌های متداول" },
-      { href: "/articles", label: "مجله گردشگری" },
-      { href: "/terms", label: "قوانین رزرو و پرداخت" },
       { href: "/about", label: "درباره ما" }
     ]
   }
 };
 
 const directNavigation: NavigationItem[] = [
-  { href: "/home", label: "خانه" },
   { href: "/destinations", label: "مقصد ها" },
-  { href: "/home#home-service-results", label: "پیشنهادهای ویژه" }
 ];
+
+const [destinationsLink] = directNavigation;
 
 function NavigationLocation({ onChange }: { onChange: (location: { search: string; hash: string }) => void }) {
   const pathname = usePathname();
@@ -387,6 +385,7 @@ export function DesktopSiteHeader() {
 
   function renderDesktopDropdown(menu: DropdownMenu) {
     const isOpen = openDropdown === menu.id;
+    const MenuLink = menu.id === "guide" ? Link : "a";
 
     return (
       <div
@@ -421,9 +420,9 @@ export function DesktopSiteHeader() {
             role="menu"
           >
             {menu.items.map((item) => (
-              <Link aria-current={isNavigationItemActive(item) ? "page" : undefined} className={getNavigationLinkClassName(item)} href={item.href} key={item.label} onClick={() => setOpenDropdown(null)} onKeyDown={(event) => handleDesktopMenuKeyDown(event, menu.id)} role="menuitem">
+              <MenuLink aria-current={isNavigationItemActive(item) ? "page" : undefined} className={getNavigationLinkClassName(item)} href={item.href} key={item.label} onClick={() => setOpenDropdown(null)} onKeyDown={(event) => handleDesktopMenuKeyDown(event, menu.id)} role="menuitem">
                 {item.label}
-              </Link>
+              </MenuLink>
             ))}
           </div>
         ) : null}
@@ -433,6 +432,7 @@ export function DesktopSiteHeader() {
 
   function renderMobileDropdown(menu: DropdownMenu) {
     const isOpen = mobileExpanded === menu.id;
+    const MenuLink = menu.id === "guide" ? Link : "a";
 
     return (
       <div className={styles.mobileGroup} key={menu.id}>
@@ -450,9 +450,9 @@ export function DesktopSiteHeader() {
         {isOpen ? (
           <div className={`${styles.mobileSubmenu} ${styles.mobileSubmenuOpen}`} id={`mobile-${menu.id}-menu`}>
             {menu.items.map((item) => (
-              <Link aria-current={isNavigationItemActive(item) ? "page" : undefined} className={getNavigationLinkClassName(item)} href={item.href} key={item.label} onClick={() => setIsMobileMenuOpen(false)}>
+              <MenuLink aria-current={isNavigationItemActive(item) ? "page" : undefined} className={getNavigationLinkClassName(item)} href={item.href} key={item.label} onClick={() => setIsMobileMenuOpen(false)}>
                 {item.label}
-              </Link>
+              </MenuLink>
             ))}
           </div>
         ) : null}
@@ -497,17 +497,15 @@ export function DesktopSiteHeader() {
     }}>
       <Suspense fallback={null}><NavigationLocation onChange={setNavigationLocation} /></Suspense>
       <div className={styles.inner}>
-        <Link className={styles.brand} href="/home" aria-label="قسطی روو، صفحه خانه">
-          <Image loading="lazy" alt="قسطی روو" sizes="(max-width: 420px) 146px, (max-width: 1280px) 160px, 176px" src={logo} />
+        <Link className={styles.brand} href="/home" aria-label="قسطی رو، صفحه خانه">
+          <Image loading="lazy" alt="قسطی رو" sizes="(max-width: 420px) 146px, (max-width: 1280px) 160px, 176px" src={logo} />
         </Link>
 
         <nav className={styles.desktopNav} aria-label="ناوبری اصلی" ref={desktopNavigationRef}>
-          <Link className={getNavigationLinkClassName(directNavigation[0])} href={directNavigation[0].href}>{directNavigation[0].label}</Link>
           {renderDesktopDropdown(dropdownMenus.tours)}
           {renderDesktopDropdown(dropdownMenus.tickets)}
-          <Link className={isActive("/hotels") ? styles.active : undefined} href="/hotels">هتل</Link>
-          <Link className={getNavigationLinkClassName(directNavigation[1])} href={directNavigation[1].href}>{directNavigation[1].label}</Link>
-          <Link className={getNavigationLinkClassName(directNavigation[2])} href={directNavigation[2].href}>{directNavigation[2].label}</Link>
+          <a className={isActive("/hotels") || isNavigationItemActive({ href: "/home?service=hotel", label: "هتل" }) ? styles.active : undefined} href="/home?service=hotel">هتل</a>
+          <Link className={getNavigationLinkClassName(destinationsLink)} href={destinationsLink.href}>{destinationsLink.label}</Link>
           {renderDesktopDropdown(dropdownMenus.guide)}
         </nav>
 
@@ -554,9 +552,8 @@ export function DesktopSiteHeader() {
               </Link>
               {renderMobileDropdown(dropdownMenus.tours)}
               {renderMobileDropdown(dropdownMenus.tickets)}
-              <Link className={isActive("/hotels") ? styles.active : undefined} href="/hotels" onClick={() => setIsMobileMenuOpen(false)}>هتل</Link>
-              <Link className={getNavigationLinkClassName(directNavigation[1])} href={directNavigation[1].href} onClick={() => setIsMobileMenuOpen(false)}>{directNavigation[1].label}</Link>
-              <Link className={getNavigationLinkClassName(directNavigation[2])} href={directNavigation[2].href} onClick={() => setIsMobileMenuOpen(false)}>{directNavigation[2].label}</Link>
+              <a className={isActive("/hotels") || isNavigationItemActive({ href: "/home?service=hotel", label: "هتل" }) ? styles.active : undefined} href="/home?service=hotel" onClick={() => setIsMobileMenuOpen(false)}>هتل</a>
+              <Link className={getNavigationLinkClassName(destinationsLink)} href={destinationsLink.href} onClick={() => setIsMobileMenuOpen(false)}>{destinationsLink.label}</Link>
               {renderMobileDropdown(dropdownMenus.guide)}
               {renderAccountAction(true)}
             </nav>

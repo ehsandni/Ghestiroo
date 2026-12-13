@@ -23,7 +23,7 @@ for (const path of ["/buses", "/home"]) {
     await expect(form.getByRole("button", { name: /^مبدأ:/ })).toBeFocused();
     await departure.click();
     const dateDialog = page.getByRole("dialog", { name: "تاریخ رفت", exact: true });
-    await dateDialog.getByRole("spinbutton", { name: "سال شمسی" }).press("Enter");
+    await dateDialog.getByLabel("ورود مستقیم تاریخ میلادی", { exact: true }).press("Enter");
     await expect(dateDialog).toBeVisible();
     await expect(form).not.toHaveAttribute("data-observed-submit", "true");
     await page.keyboard.press("Escape");
@@ -55,7 +55,7 @@ for (const path of ["/buses", "/home"]) {
       await expect(form.getByText("تاریخ رفت", { exact: true })).toHaveCount(1);
       // Measure in one frame: the page may still be scrolling to the clicked trip switch.
       const [origin, destination, date] = await form.getByRole("button").evaluateAll(buttons =>
-        ["مبدأ:", "مقصد:", "تاریخ رفت:"].map(label => {
+        ["مبدأ", "مقصد", "تاریخ رفت"].map(label => {
           const button = buttons.find(element => element.getAttribute("aria-label")?.startsWith(label))!;
           const box = button.getBoundingClientRect();
           return { y: box.y, height: box.height, width: box.width };
