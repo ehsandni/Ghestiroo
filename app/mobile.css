@@ -376,3 +376,12 @@
   [data-managed-search]:not([data-phone-ready],[data-search-editing]) [data-phone-fields] > [data-search-item]:not([data-layout=action]) > * { visibility: hidden; }
   [data-managed-search]:not([data-phone-ready],[data-search-editing]) [data-phone-fields] > [data-layout=action] { opacity: .7; pointer-events: none; }
 }
+
+@media (max-width:639px) {
+#main-content [data-home-hero] img[data-hero-image="flight"] { object-position:50% 25%; }
+#main-content [data-home-hero] img[data-hero-image="hotel"] { object-position:50% 90%; }
+#main-content [data-home-hero] img[data-hero-image="train"] { object-position:50% 60%; }
+#main-content [data-home-hero] img[data-hero-image="bus"] { object-position:50% 65%; }
+#main-content [data-home-hero] img[data-hero-image="visa"] { object-position:50% 62%; }
+#main-content [data-home-hero] img[data-hero-image="smart"] { object-position:50% 70%; }
+}

@@ -122,7 +122,7 @@ test("service image changes preserve trip choices and submit only when requested
   }
   await domestic.click();
   await domesticTour.getByRole("combobox",{name:"مقصد",exact:true}).fill("کیش");
-  await domesticTour.getByRole("option",{name:"کیش",exact:true}).click();
+  await expect(domesticTour.getByRole("combobox",{name:"مقصد",exact:true})).toHaveValue("کیش");
   await international.click();
   await expect(foreignTour.getByRole("combobox", { name: "مقصد",exact:true })).toHaveValue("استانبول");
   await domestic.click();

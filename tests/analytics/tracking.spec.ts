@@ -5,7 +5,11 @@ test.beforeEach(async ({ page, baseURL }) => {
   await page.route("https://ghestiroo.ir/**", async route => {
     const url = new URL(route.request().url());
     const response = await page.request.fetch(`${baseURL}${url.pathname}${url.search}`, { method: route.request().method(), headers: route.request().headers(), maxRedirects: 0 });
-    await route.fulfill({ response });
+    // Responsive header replacement aborts its old auth request. Do not fulfill
+    // an interception Chromium has already released after that cancellation.
+    if (route.request().failure()) return;
+    try { await route.fulfill({ response }); }
+    catch(error) { if(!route.request().failure()) throw error; }
   });
   await page.route(/https:\/\/(www\.)?(googletagmanager|google-analytics)\.com\//, route => route.fulfill({ contentType: "application/javascript", body: "/* isolated GA test; no telemetry leaves this test */" }));
   await page.route("https://cdn.yektanet.com/**", route => route.fulfill({ contentType: "application/javascript", body: "" }));

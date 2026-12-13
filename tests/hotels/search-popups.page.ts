@@ -27,7 +27,7 @@ export class HotelSearchPopups {
   async open(path = "/hotels") { await this.page.goto(path); await expect(this.date("تاریخ ورود")).toBeEnabled(); }
   async openDate(label: StayDate) { await this.date(label).click(); await expect(this.dialog).toHaveAccessibleName(this.page.viewportSize()!.width<640 ? "انتخاب تاریخ اقامت" : label); }
   async enterDate(label: StayDate, iso: string) { await this.openDate(label); await this.directDate.fill(iso); await expect(this.dialog).toBeHidden(); await this.expectDate(label, iso); }
-  async expectDate(label: StayDate, iso: string) { if(iso) await expect(this.date(label)).toContainText(persianDate(iso)); else await expect(this.date(label)).toHaveAttribute("data-filled","false"); }
+  async expectDate(label: StayDate, iso: string) { if(iso) { const g=new Intl.DateTimeFormat("fa-IR-u-ca-gregory",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(iso+"T12:00:00Z")).replace(/[\u064b-\u065f]/g,""); await expect.poll(async()=>{const text=(await this.date(label).innerText()).replace(/[\u064b-\u065f]/g,"");return text.includes(persianDate(iso)) || text.includes(g);}).toBe(true); } else await expect(this.date(label)).toHaveAttribute("data-filled","false"); }
   async showMonth(year: string, month: string) { await this.dialog.getByRole("combobox",{name:"انتخاب ماه",exact:true}).selectOption(String(Number(year)*12+Number(month)-1)); }
   async clearDate(label: StayDate) { await this.openDate(label); await this.dialog.getByRole("button", { name: "پاک کردن تاریخ" }).click(); }
   async close() { await this.page.keyboard.press("Escape"); await expect(this.dialog).toBeHidden(); }

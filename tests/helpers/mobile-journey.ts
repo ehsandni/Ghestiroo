@@ -11,5 +11,8 @@ export async function chooseMobileJourney(page:Page,start:string,end?:string){
   }
   await dialog.getByRole("button",{name:/^تأیید /}).click();
   await expect(dialog).toHaveCount(0);
-  if(await page.getByRole("dialog").count()) await page.keyboard.press("Escape");
+  const party=page.getByRole("dialog",{name:"تعداد مسافران",exact:true});
+  await expect(party).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(party).toHaveCount(0);
 }

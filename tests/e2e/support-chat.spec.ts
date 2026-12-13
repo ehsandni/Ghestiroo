@@ -9,6 +9,10 @@ const closeName = "بستن گفت‌وگوی پشتیبانی";
 
 // All support writes stay inside this disposable browser fixture.
 test.beforeEach(async({page})=>{
+  await page.route("**/admin/integration/presence/heartbeat",route=>{
+    expect(JSON.stringify(route.request().postDataJSON())).not.toMatch(/پیام|بودجه|راهنمایی|message/);
+    return route.fulfill({json:{ok:true}});
+  });
   await page.route("**/api/support/event",route=>route.fulfill({json:{token:"isolated-support-token"}}));
   await page.route("**/api/support/lead",route=>{
     expect(Object.keys(route.request().postDataJSON()).sort()).toEqual(["fullName","phone","token"]);
@@ -107,7 +111,7 @@ test("messages stay unsent drafts with an email handoff and no support request",
   await page.goto("/home", { waitUntil: "domcontentloaded" });
   const writeRequests: string[] = [];
   page.on("request", (request) => {
-    if (!["GET", "HEAD", "OPTIONS"].includes(request.method()) && !new URL(request.url()).pathname.startsWith("/api/support/")) writeRequests.push(`${request.method()} ${request.url()}`);
+    if (!["GET", "HEAD", "OPTIONS"].includes(request.method()) && !new URL(request.url()).pathname.startsWith("/api/support/") && new URL(request.url()).pathname!=="/admin/integration/presence/heartbeat") writeRequests.push(`${request.method()} ${request.url()}`);
   });
   const dialog = await openSupport(page);
   const input = dialog.getByRole("textbox", { name: "پیام شما", exact: true });

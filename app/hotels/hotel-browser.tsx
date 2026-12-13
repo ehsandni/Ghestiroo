@@ -30,7 +30,7 @@ export function HotelBrowser({ catalog, content, initial, directory = emptyTrave
   const phone = usePhoneLayout();
   const [editing, setEditing] = useState(false);
   const regionId = management.isShown("destination") ? searchParams.get("region") || "" : "";
-  const showResults = submitted || hasTravelSearch(Object.fromEntries(searchParams.entries()));
+  const showResults = submitted || hasTravelSearch(initial);
   const discoveryOffers = catalog.items.map(hotel => ({ id: hotel.id, title: hotel.title, cardImage: discoveryImage(hotel.discovery_image), featured: hotel.featured, city: hotel.city, country: hotel.country, province: hotel.province, scope: hotel.scope, image: hotel.image ? (/^https?:\/\//i.test(hotel.image) ? hotel.image : `/api/catalog/media/${encodeURIComponent(hotel.image)}`) : "", href: `${recordPath("hotels", hotel.id, hotel.title, hotel.latin_title)}?${hotelQuery(filters, catalog.stay)}`, description: hotel.summary }));
   const destinationRegions = buildTravelRegions(discoveryOffers, directory);
   const activeRegion = destinationRegions.find(region => region.id === regionId && region.scope === filters.scope);

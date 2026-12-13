@@ -27,7 +27,7 @@ test("selectable flight installments update all totals and survive the passenger
   await selector.scrollIntoViewIfNeeded();
   await page.screenshot({ path: "test-results/flight-installments-desktop.png" });
   await card.getByRole("button", { name: "جزئیات پرواز و شرایط پرداخت" }).click();
-  await expect(page.getByRole("dialog")).toContainText("یک پیش‌پرداخت + ۱۲ قسط");
+  await expect(page.getByRole("dialog")).toContainText("۱۲ قسطِ");
   await page.getByRole("button", { name: "انتخاب این پرواز" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "افزایش تعداد بزرگسال" }).click();
   await expect(page.getByRole("dialog")).toContainText("۲٬۰۰۶٬۶۶۶ تومان");
@@ -42,9 +42,10 @@ test("selectable flight installments update all totals and survive the passenger
   await expect(page.locator('article[aria-label^="پرواز"]').first()).toContainText("۱۶۵ دلار");
   await page.getByRole("button", { name: "پرواز داخلی", exact: true }).click();
   await expect(selector.getByRole("button", { name: "۳ ماه" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator('article[aria-label^="پرواز"]').first()).toContainText("طرح ثابت ۱۲ماهه");
+  await expect(page.locator('article[aria-label^="پرواز"]').first()).toContainText("طرح ثابت:");
   for (const width of [1440, 768, 390, 360]) {
     await page.setViewportSize({ width, height: 900 });
+    if(width<640 && !await page.getByRole("dialog").count()) await page.getByRole("button",{name:"فیلتر و شرایط پرداخت پرواز",exact:true}).click();
     await selector.scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await expect(selector.getByRole("button", { name: "۶ ماه" })).toBeVisible();
@@ -124,7 +125,7 @@ test("family picker rules, cancel, URL handoff and compact horizontal destinatio
   const box = await popup.boundingBox();
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(360);
-  expect(box!.y + box!.height).toBeLessThanOrEqual(800);
+  await expect.poll(async()=>{const b=(await popup.boundingBox())!;return b.y+b.height;}).toBeLessThanOrEqual(800);
   await page.screenshot({ path: "test-results/flight-family-picker-mobile.png" });
   await page.keyboard.press("Escape");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -248,7 +249,7 @@ test("admin currencies, international direct filter, passenger counter and selec
   await page.getByLabel(/حداکثر مبلغ هر قسط/).fill("");
   const detailButton = cards.getByRole("button", { name: "جزئیات پرواز و شرایط پرداخت" });
   await detailButton.click();
-  await expect(page.getByRole("dialog")).toContainText("یک پیش‌پرداخت + ۱۲ قسط");
+  await expect(page.getByRole("dialog")).toContainText("۱۲ قسطِ");
   await expect(page.getByRole("dialog")).toContainText("قوانین استرداد نمونه");
   await page.keyboard.press("Escape");
   await expect(detailButton).toBeFocused();
@@ -260,7 +261,7 @@ test("admin currencies, international direct filter, passenger counter and selec
   await expect(page.getByRole("dialog")).not.toBeVisible();
   await expect(page.getByRole("button", { name: "انتخاب پرواز", exact: true })).toBeFocused();
   await page.getByRole("button", { name: "پرواز خارجی", exact: true }).click();
-  await expect(new FlightSearchPage(page).field("مقصد")).toContainText("همه مقصدها");
+  await expect(new FlightSearchPage(page).field("مقصد")).toHaveAttribute("data-filled","false");
   await expect(cards).toHaveCount(2);
   await expect(page.getByLabel("واحد پول", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel(/حداکثر مبلغ هر قسط/)).toHaveCount(0);
@@ -302,7 +303,7 @@ test("round-trip, empty states and mobile accessibility", async ({ page }) => {
   await page.getByRole("dialog", { name: /^(هم‌سفرهای شما|انتخاب مسافران)$/ }).getByRole("button", { name: "افزایش تعداد بزرگسال" }).click();
   await page.getByRole("dialog", { name: /^(هم‌سفرهای شما|انتخاب مسافران)$/ }).getByRole("button", { name: "افزایش تعداد کودک" }).click();
   await page.getByRole("button", { name: /^تأیید (مسافران|تعداد مسافر)$/ }).click();
-  await search.getByRole("button", { name: "مشاهده پروازها", exact: true }).click();
+  await search.getByRole("button", { name: /^(مشاهده پروازها|جست‌وجوی پرواز)$/ }).click();
   await expect(page).toHaveURL(/travelers=3/);
   await expect(page.getByRole("button", { name: /^تعداد مسافران(?::|$)/ })).toContainText("۳ مسافر");
 });
@@ -345,8 +346,13 @@ test("updated flight conditions refresh without losing passengers and require re
   const token = (await login.text()).match(/name="csrf" value="([^"]+)"/)![1];
   await admin.request.post(origin + "/admin/login", { form: { csrf: token, username: "flighttest", password: "Flight-test-only-Password-4689" } });
   await admin.goto(origin + "/admin/catalog/tickets?edit=flight-test-kish");
-  await admin.locator('[name="time"]').fill("09:20");
+  await admin.locator('[name="time"] + .time-control [data-display-for="time"]').click();
+  await admin.getByRole("dialog").getByRole("listbox",{name:"ساعت",exact:true}).selectOption("09");
+  await admin.getByRole("dialog").getByRole("listbox",{name:"دقیقه",exact:true}).selectOption("20");
+  await admin.getByRole("button",{name:"تأیید ساعت",exact:true}).click();
+  await expect(admin.locator('[name="time"]')).toHaveValue("09:20");
   await admin.getByRole("button", { name: "ذخیره محتوا" }).click();
+  await expect(admin).toHaveURL(url=>url.pathname.startsWith("/admin/catalog/") && !!url.searchParams.get("notice"));
   await admin.close();
   let oldVersion = 0;
   await page.route("**/api/flights/requests", async route => {

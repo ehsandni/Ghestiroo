@@ -420,11 +420,4 @@
 }
 @media screen and (max-width:639px) {
 .page[data-public-home] .trustRail article:nth-child(n) { background:transparent; color:var(--navy); }
-}@media screen and (max-width:639px) {
-  .page[data-public-home] .hero[data-home-hero] img[data-hero-image="flight"] {object-position:center 25%;}
-  .page[data-public-home] .hero[data-home-hero] img[data-hero-image="hotel"] {object-position:center 90%;}
-  .page[data-public-home] .hero[data-home-hero] img[data-hero-image="train"] {object-position:center 60%;}
-  .page[data-public-home] .hero[data-home-hero] img[data-hero-image="bus"] {object-position:center 65%;}
-  .page[data-public-home] .hero[data-home-hero] img[data-hero-image="visa"] {object-position:center 60%;}
-  .page[data-public-home] .hero[data-home-hero] img[data-hero-image="smart"] {object-position:center 70%;}
 }

@@ -120,7 +120,7 @@ for (const width of [1440, 1024, 768, 390, 360]) test(`hotel listing and rooms f
       expect(actionBox.y + actionBox.height).toBeLessThanOrEqual(cardBox.y + cardBox.height + 1);
       if (width === 1440 || width === 390) {
         await card.scrollIntoViewIfNeeded();
-        await expect.poll(() => card.getByRole("img").evaluate(image => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0)).toBe(true);
+        await expect.poll(() => card.locator("img").evaluate(image => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0)).toBe(true);
         await card.screenshot({ path: testInfo.outputPath("hotel-card.png") });
       }
     }

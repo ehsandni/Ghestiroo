@@ -34,7 +34,7 @@ export function TourGuests({value, onChange, resultsMode = false}: {
   const fresh = !resultsMode && !query.has("travelers") && !query.has("tour_rooms") && value === 1;
   const rooms = confirmed ?? (phone && fresh ? [{adults:2, ages:[], infants:0}] : restored);
   const party = tourGuests(rooms);
-  if(!enhanced) return <label className={s.trigger}>تعداد مسافر<select name="travelers" value={value} onChange={event=>onChange(Number(event.target.value))}>{Array.from({length:9},(_,i)=><option key={i+1} value={i+1}>{fa(i+1)} نفر</option>)}</select></label>;
+  if(!enhanced) return <label className={s.trigger}>تعداد مسافر<select aria-label="تعداد مسافر" name="travelers" value={value} onChange={event=>onChange(Number(event.target.value))}>{Array.from({length:9},(_,i)=><option key={i+1} value={i+1}>{fa(i+1)} نفر</option>)}</select></label>;
   return <>
     <input type="hidden" name="travelers" value={party.total}/>
     <input type="hidden" name="child_ages" value={JSON.stringify(party.ages)}/>
