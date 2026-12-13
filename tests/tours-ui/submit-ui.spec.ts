@@ -9,14 +9,7 @@ test.describe.configure({ timeout: 120_000 });
 const selection = "departure=D1&transport=T1&hotel=H1&months=12&travelers=1";
 
 async function mockReadyEligibility(page: Page) {
-  await page.route("**/tours/tour-10**", async route => {
-    if (!route.request().headers()["next-action"]) return route.continue();
-    // Retain Next's actual server-action protocol instead of constructing a synthetic RSC envelope.
-    const response = await route.fetch();
-    const body = await response.text();
-    expect(body).toContain('"status":"unauthenticated"');
-    await route.fulfill({ response, body: body.replace('"status":"unauthenticated"', '"status":"ready"') });
-  });
+  await page.route("**/api/account/purchase-eligibility",route=>route.fulfill({json:{status:"ready"}}));
 }
 
 test("UI-only mocked submission retries reuse the same key and open shared checkout", async ({ page }) => {

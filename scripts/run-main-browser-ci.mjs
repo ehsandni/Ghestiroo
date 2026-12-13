@@ -6,7 +6,7 @@ const selected=suites[process.argv[2]];
 if(!selected) throw new Error("Unknown browser CI group");
 let failed=false;
 for(const name of selected){
-  const args=[require.resolve("@playwright/test/cli"),"test",...(name==="public"?[]:["--config",`playwright.${name}.config.ts`]),"--output",`test-results/${name}`];
+  const args=[require.resolve("@playwright/test/cli"),"test",...(name==="public"?[]:["--config",`playwright.${name}.config.ts`]),"--retries=0","--output",`test-results/${name}`];
   const result=spawnSync(process.execPath,args,{stdio:"inherit"});
   if(result.error||result.status!==0) failed=true;
 }
