@@ -1,4 +1,6 @@
 "use client";
+import { DesktopAccountProfile } from "./desktop-account-profile";
+import { usePhoneLayout } from "@/components/use-phone-layout";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -29,7 +31,7 @@ function Icon({ name }: { name: IconName }) {
 }
 const fa = (value: number) => value.toLocaleString("fa-IR");
 
-export function AccountProfile({ user, initialProfile, loadError, returnTo, externalDashboard, today, embedded = false }: {
+function PhoneAccountProfile({ user, initialProfile, loadError, returnTo, externalDashboard, today, embedded = false }: {
   user: { id: string; name: string; email: string; firstName?: string; lastName?: string } | null;
   initialProfile: Profile; loadError: boolean; returnTo: string | null; externalDashboard: string | null;
   today: string; embedded?: boolean;
@@ -173,3 +175,5 @@ export function AccountProfile({ user, initialProfile, loadError, returnTo, exte
     </div></div>
   );
 }
+
+export function AccountProfile(props: Parameters<typeof PhoneAccountProfile>[0]) {return usePhoneLayout() ? <PhoneAccountProfile {...props} /> : <DesktopAccountProfile {...props} />;}

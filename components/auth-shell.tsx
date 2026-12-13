@@ -1,4 +1,5 @@
 "use client";
+import { DesktopAuthShell } from "./desktop-auth-shell";
 import { usePhoneLayout } from "./use-phone-layout";
 import Link from "next/link";
 import { AuthForm } from "@/components/auth-form";
@@ -14,7 +15,7 @@ const content: Record<Mode, { eyebrow: string; title: string; description: strin
   reset: { eyebrow: "آخرین قدم", title: "یک رمز تازه انتخاب کنید.", description: "رمزی امن انتخاب کنید که فقط خودتان آن را بدانید." }
 };
 
-export function AuthShell({ mode, next, passenger = false }: { mode: Mode; next?: string | string[]; passenger?: boolean }) {
+function PhoneAuthShell({ mode, next, passenger = false }: { mode: Mode; next?: string | string[]; passenger?: boolean }) {
   const copy = content[mode];
   const phone = usePhoneLayout();
   const returnTo = safeAuthReturn(next);
@@ -40,3 +41,5 @@ export function AuthShell({ mode, next, passenger = false }: { mode: Mode; next?
     </div>
   </section>;
 }
+
+export function AuthShell(props: Parameters<typeof PhoneAuthShell>[0]) {return usePhoneLayout() ? <PhoneAuthShell {...props} /> : <DesktopAuthShell {...props} />;}

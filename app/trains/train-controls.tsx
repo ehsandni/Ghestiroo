@@ -1,4 +1,5 @@
 "use client";
+import { DesktopTravelDatePicker } from "./desktop-train-controls";
 
 import { usePhoneLayout } from "@/components/use-phone-layout";
 import { MobileSearchSheet } from "@/components/mobile-search-sheet";
@@ -138,7 +139,8 @@ export function StationPicker({ label, value, options, onChange }: { label: stri
 }
 
 export function TravelDatePicker(props: ComponentProps<typeof TravelDateField>) {
-  return <div className={s.searchField}><TravelDateField {...props} /></div>;
+  const phone = usePhoneLayout();
+  return phone ? <div className={s.searchField}><TravelDateField {...props} /></div> : <DesktopTravelDatePicker {...props} />;
 }
 
 export function PassengerPicker({

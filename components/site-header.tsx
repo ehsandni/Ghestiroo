@@ -1,4 +1,6 @@
 "use client";
+import { DesktopSiteHeader } from "./desktop-site-header";
+import { usePhoneLayout } from "./use-phone-layout";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -129,7 +131,7 @@ function CloseIcon() {
   );
 }
 
-export function SiteHeader() {
+function PhoneSiteHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const [accountUser, setAccountUser] = useState<{ name: string } | null | undefined>(undefined);
@@ -576,3 +578,5 @@ export function SiteHeader() {
     </header>
   );
 }
+
+export function SiteHeader() {return usePhoneLayout() ? <PhoneSiteHeader /> : <DesktopSiteHeader />;}
