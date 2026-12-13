@@ -165,7 +165,7 @@ for (const width of [360, 390, 1024]) {
     await ticketTrigger.click();
     await expect(guideTrigger).toHaveAttribute("aria-expanded", "false");
     await ticketMenu.getByRole("link", { name: "اتوبوس", exact: true }).click();
-    await expect(page).toHaveURL(/\/buses$/);
+    await expect(page).toHaveURL(/\/home\?service=bus/);
     await expect(drawer).not.toBeVisible();
 
     await openMenu.click();
@@ -174,7 +174,7 @@ for (const width of [360, 390, 1024]) {
     await expect(ticketMenu.getByRole("link", { name: "اتوبوس", exact: true })).toHaveAttribute("aria-current", "page");
     await expect(ticketMenu.getByRole("link", { name: "قطار", exact: true })).not.toHaveAttribute("aria-current", "page");
     await ticketMenu.getByRole("link", { name: "قطار", exact: true }).click();
-    await expect(page).toHaveURL(/\/trains$/);
+    await expect(page).toHaveURL(/\/home\?service=train/);
     await expect(drawer).not.toBeVisible();
 
     await openMenu.click();

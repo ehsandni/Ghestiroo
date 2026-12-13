@@ -95,7 +95,7 @@ function HotelCard({ hotel, filters, stay }: { hotel: Hotel; filters: HotelFilte
   const href = `${recordPath("hotels", hotel.id, hotel.title, hotel.latin_title)}?${hotelQuery(filters, stay)}`;
   const rating = hotel.extra_fields?.find(field => /^(rating|review_score|guest_rating)$/.test(field.key));
   const reviewCount = hotel.extra_fields?.find(field => /^(review_count|reviews_count)$/.test(field.key));
-  return <article className={cityStyles.hotel}>
+  return <article className={cityStyles.hotel} aria-label={hotel.title}>
     <Link href={href} className={cityStyles.photo} aria-label={`مشاهده ${hotel.title}`}><HotelImage id={hotel.image} alt={hotel.alt || hotel.title}/>{hotel.featured && <span className={cityStyles.featured}>منتخب</span>}</Link>
     <div className={cityStyles.hotelInfo}><h3><Link href={href}>{hotel.title}</Link></h3>
       {hotel.latin_title && hotel.latin_title !== hotel.title && <p className={cityStyles.latin} dir="ltr">{hotel.latin_title}</p>}

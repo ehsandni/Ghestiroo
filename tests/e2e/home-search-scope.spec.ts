@@ -2,6 +2,7 @@ import { observeHomeSearch, homeSearchQuery } from "../home-inline-search";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { HotelSearchPopups } from "../hotels/search-popups.page";
+import {chooseMobileJourney} from "../helpers/mobile-journey";
 
 test.beforeEach(({ page }) => observeHomeSearch(page));
 
@@ -249,6 +250,7 @@ for (const width of [1440, 390]) {
     await search.getByRole("button",{name:/^مقصد(?::|$)/}).click();
     await expect(page.getByRole("dialog",{name:"انتخاب مقصد",exact:true})).toBeVisible();
     await page.keyboard.press("Escape");
+    if(width<640) await chooseMobileJourney(page,"2030-01-10","2030-01-12"); else {
     await search.getByRole("button",{name:/^تاریخ رفت(?::|$)/}).click();
     const dates=page.getByRole("dialog",{name:"تاریخ رفت",exact:true});
     await expect(dates).toBeVisible();
@@ -258,6 +260,7 @@ for (const width of [1440, 390]) {
     const back=page.getByRole("dialog",{name:"تاریخ برگشت",exact:true});
     await expect(back.getByLabel("ورود مستقیم تاریخ میلادی")).toHaveAttribute("min","2030-01-10");
     await back.getByLabel("ورود مستقیم تاریخ میلادی").fill("2030-01-12");
+    }
     await search.getByRole("button",{name:"اتوبوس خارجی",exact:true}).click();
     expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({trip:"round",date:"2030-01-10",return_date:"2030-01-12",travelers:"19",scope:"international"});
     await page.reload();

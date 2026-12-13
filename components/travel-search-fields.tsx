@@ -46,6 +46,13 @@ export function TravelPopover({ id, label, anchor, onClose, wide = false, childr
     }
     function keyboard(event: KeyboardEvent) {
       if (event.key === "Escape") { event.preventDefault(); close.current(); }
+      if (event.key === "Tab") {
+        const controls = Array.from(element!.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), [tabindex="0"]')).filter(control => control.getClientRects().length);
+        const index = controls.indexOf(document.activeElement as HTMLElement);
+        if (controls.length && ((event.shiftKey && index <= 0) || (!event.shiftKey && index === controls.length - 1))) {
+          event.preventDefault(); controls[event.shiftKey ? controls.length - 1 : 0].focus();
+        }
+      }
     }
     position();
     (element.querySelector<HTMLElement>("[data-picker-focus]") ?? element).focus({ preventScroll: true });
@@ -104,6 +111,7 @@ export function TravelDropdown({ label, value, choices, onChange, freeText, flig
   }
   if (phone) return <>
     <button type="button" className={styles.phoneLocation} ref={button} aria-haspopup="dialog"
+      aria-label={`${label}${value ? `: ${selected?.label || value}` : ""}`}
       aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => {setQuery(""); setOpen(true);}}>
       {flight ? <FlightRouteIcon /> : label === "نوع ویزا" ? <VisaIcon/> : <Pin />}
       <span>{value ? <><small>{label}</small><bdi>{selected?.label || value}{selected?.detail && /^[A-Z]{3}$/.test(selected.detail) ? ` (${selected.detail})` : ""}</bdi></> : label}</span>

@@ -226,7 +226,6 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
       {data.train && <div hidden={product !== "train"} data-service-search="train"><HomeTrainSearch scope="domestic" {...data.train} /></div>}
       {data.bus && <div hidden={product !== "bus"} data-service-search="bus"><HomeBusSearch scope="domestic" {...data.bus} /></div>}
       {data.flight && <div hidden={product !== "flight"} data-service-search="flight"><HomeFlightSearch
-        key={scope}
         scope={scope}
         scopeControl={scopeControl}
         data={data.flight}

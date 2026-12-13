@@ -46,7 +46,7 @@ test("smart search ranks a matching international tour and opens its real detail
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("استانبول؛ شهر و خرید");
 });
 
-test("smart search resets on scope change and matches domestic requests from the catalogue", async ({ page }) => {
+test("smart search resets its draft and ranks international beach requests from the catalogue", async ({ page }) => {
   await page.goto("/home");
   const { tabs, domestic, international, prompt, submit, results, cards } = smartSearch(page);
   await tabs.getByRole("tab", { name: /^(پیشنهاد هوشمند|هوشمند)$/ }).click();
@@ -62,10 +62,10 @@ test("smart search resets on scope change and matches domestic requests from the
   await expect(prompt).toHaveValue("");
   await prompt.fill("یک سفر آرام کنار ساحل و دریا می‌خواهم");
   await submit.click();
-  await expect(cards).toHaveCount(1);
-  await expect(cards.getByRole("heading", { level: 3 })).toHaveText("آنتالیا؛ ساحل و اقامت");
-  await expect(cards.getByRole("list").first()).toContainText("حال‌وهوای تور با ساحل و دریا هماهنگ است.");
-  await expect(cards.getByRole("link", { name: "جزئیات تور", exact: true })).toHaveAttribute("href", "/tours/antalya-beach-stay");
+  await expect(cards).toHaveCount(2);
+  await expect(cards.first().getByRole("heading", { level: 3 })).toHaveText("آنتالیا؛ ساحل و اقامت");
+  await expect(cards.first().getByRole("list").first()).toContainText("حال‌وهوای تور با ساحل و دریا هماهنگ است.");
+  await expect(cards.first().getByRole("link", { name: "جزئیات تور", exact: true })).toHaveAttribute("href", "/tours/antalya-beach-stay");
   await expect(page).toHaveURL(/\/home$/);
 
   await tabs.getByRole("tab",{name:"تور",exact:true}).click();

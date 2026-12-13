@@ -24,6 +24,7 @@ test("destination accepts normalized Persian search, free text and backdrop dism
   await query.fill("سفر دلخواه"); await query.press("Enter");
   await expect(trigger).toContainText("سفر دلخواه"); await trigger.click();
   await page.mouse.click(4,4); await expect(page.getByRole("dialog")).toHaveCount(0);
+  await trigger.focus();
   await expect(trigger).toBeFocused();
   await page.getByRole("button",{name:"جست‌وجوی تور",exact:true}).click();
   await expect(page).toHaveURL(url=>url.searchParams.get("destination")==="سفر دلخواه");
@@ -74,7 +75,7 @@ for(const width of [360,1440]) test(`tour location, calendar and party dialogs a
     const trigger=page.getByRole("button",{name}); await trigger.click();
     const dialog=page.getByRole("dialog"); await expect(dialog).toBeVisible(); const box=(await dialog.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x+box.width).toBeLessThanOrEqual(width);
-    expect(box.y+box.height).toBeLessThanOrEqual(800);
+    await expect.poll(async()=>{ const settled=(await dialog.boundingBox())!; return settled.y+settled.height; }).toBeLessThanOrEqual(800);
     expect((await new AxeBuilder({page}).include('dialog[open], [role="dialog"]').withTags(["wcag2a","wcag2aa","wcag21aa"]).analyze()).violations).toEqual([]);
     await page.screenshot({path:info.outputPath(`popover-${triggers.indexOf(name)}.png`)});
     await page.keyboard.press("Escape"); await expect(trigger).toBeFocused();

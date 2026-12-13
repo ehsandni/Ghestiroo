@@ -15,7 +15,7 @@ export class FlightSearchPage {
   get tripType() { return this.page.getByRole("button", { name: "رفت‌وبرگشت", exact: true }); }
   get international() { return this.page.getByRole("button", { name: "پرواز خارجی", exact: true }); }
   city(name: string) { return this.dialog.getByRole("button", { name: new RegExp(name) }); }
-  day(name: string) { return this.dialog.getByRole("button", { name, exact: true }); }
+  day(name: string) { return this.dialog.getByRole("button", { name: new RegExp("^"+name+"(?:،|$)") }); }
   async goto(query = "") { const params=new URLSearchParams(query); params.set("results","1"); await this.page.goto(`/flights?${params}`); }
   async open(label: string) { const editor=this.page.locator('.search-overview[aria-expanded="false"]'); if(this.page.viewportSize()!.width<640 && await editor.count()) await editor.click(); await this.field(label).click(); }
   async selectCity(label: string, city: string) { await this.open(label); await this.city(city).click(); }

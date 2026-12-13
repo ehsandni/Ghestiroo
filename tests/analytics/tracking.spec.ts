@@ -4,7 +4,7 @@ test.beforeEach(async ({ page, baseURL }) => {
   // Synthetic production origin; every site request goes to the isolated local app.
   await page.route("https://ghestiroo.ir/**", async route => {
     const url = new URL(route.request().url());
-    const response = await route.fetch({ url: `${baseURL}${url.pathname}${url.search}` });
+    const response = await page.request.fetch(`${baseURL}${url.pathname}${url.search}`, { method: route.request().method(), headers: route.request().headers(), maxRedirects: 0 });
     await route.fulfill({ response });
   });
   await page.route(/https:\/\/(www\.)?(googletagmanager|google-analytics)\.com\//, route => route.fulfill({ contentType: "application/javascript", body: "/* isolated GA test; no telemetry leaves this test */" }));

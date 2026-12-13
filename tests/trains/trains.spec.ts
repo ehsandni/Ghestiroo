@@ -310,6 +310,7 @@ test("admin rail defaults, conditional fields and published fares reach the webs
     await page.locator(`[name="${fare}"] + [data-display-for="amount"]`).fill("");
   }
   await page.getByRole("button", { name: "ذخیره محتوا", exact: true }).click();
+  await expect(page).toHaveURL(url=>url.pathname.startsWith("/admin/catalog/") && !!url.searchParams.get("notice"));
   await expect(page).not.toHaveURL(/save$/);
   await page.goto(route);
   const card = page

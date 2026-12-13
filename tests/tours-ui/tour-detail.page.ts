@@ -90,6 +90,6 @@ export class TourAdminPage {
   async saveServices(amount: string) {
     await this.page.locator('[name="service_amount"] + [data-display-for="amount"]').fill(amount, { timeout: 10_000 });
     await this.page.getByRole("button", { name: "ذخیره محتوا", exact: true }).click({ timeout: 10_000 });
-    await expect(this.page).toHaveURL(/\/admin\/catalog\/tours\?notice=/);
+    await expect(this.page).toHaveURL(url => url.pathname === "/admin/catalog/tours" && !!url.searchParams.get("notice"));
   }
 }

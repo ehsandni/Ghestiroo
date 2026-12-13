@@ -2,7 +2,7 @@ name: Performance regressions
 
 on:
   pull_request:
-    branches: [develop]
+    branches: [develop, main]
     types: [opened, reopened, synchronize, ready_for_review]
 
 permissions:

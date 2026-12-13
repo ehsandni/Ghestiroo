@@ -33,7 +33,7 @@ test("city dialogs search admin routes, support keyboard selection and restore f
   await expect(search.field("مقصد")).toBeFocused();
   await expect(search.field("مقصد")).toContainText("کیش");
   await search.selectCity("مبدأ", "همه مبدأها");
-  await expect(search.field("مقصد")).toContainText("همه مقصدها");
+  await expect(search.field("مقصد")).toHaveAttribute("data-filled","false");
   await search.international.click();
   await search.open("مقصد");
   await expect(search.city("استانبول")).toBeVisible();
@@ -53,7 +53,7 @@ test("Persian calendar validates dates and clears a return before the new depart
   await expect(month).toHaveValue(String(1408*12+9));
   await search.nextMonth(); await expect(month).toHaveValue(String(1408*12+10));
   await search.previousMonth();
-  await search.day("۲۱ دی ۱۴۰۸").click();
+  await search.dialog.getByRole("button",{name:/^۲۱ دی ۱۴۰۸/}).click();
   await expect(search.field("تاریخ رفت")).toBeFocused();
   await search.setDate("تاریخ رفت","2030-01-16");
   await expect(page).not.toHaveURL(/return_date=/);

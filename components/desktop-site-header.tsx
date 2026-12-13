@@ -324,6 +324,8 @@ export function DesktopSiteHeader() {
   }
 
   function isNavigationItemActive(item: NavigationItem) {
+    const service = new URL(item.href, "https://ghestiroo.local").searchParams.get("service");
+    if (service && ({ flight: "/flights", train: "/trains", bus: "/buses", hotel: "/hotels", tour: "/tours" } as Record<string,string>)[service] === pathname) return true;
     if (!isActive(item.href)) return false;
     const target = new URL(item.href, "https://ghestiroo.local");
     const currentSearch = new URLSearchParams(navigationLocation.search);

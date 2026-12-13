@@ -37,3 +37,12 @@
 @media (prefers-reduced-motion: reduce) {
   .image[data-layer="current"] { transition: none; }
 }
+
+@media (max-width:639px) {
+.image[data-hero-image="flight"] { object-position:50% 25%; }
+.image[data-hero-image="hotel"] { object-position:50% 90%; }
+.image[data-hero-image="train"] { object-position:50% 60%; }
+.image[data-hero-image="bus"] { object-position:50% 65%; }
+.image[data-hero-image="visa"] { object-position:50% 62%; }
+.image[data-hero-image="smart"] { object-position:50% 70%; }
+}

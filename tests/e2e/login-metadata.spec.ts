@@ -42,6 +42,7 @@ test("only completed sign-ins record the last login and preserve exact registrat
   const smsLogin = await account();
   expect(await history()).toHaveLength(3);
   expect(Date.parse(smsLogin.lastLoginAt)).toBeGreaterThan(Date.parse(passwordLogin.lastLoginAt));
+  await elapseOtpCooldown(phone);
   const reset = await request.post("/api/auth/otp/request", { data: { phone, purpose: "reset" } });
   expect(reset.ok()).toBeTruthy();
   expect((await request.post("/api/auth/otp/verify", { data: { challengeId: (await reset.json()).challengeId, purpose: "reset", code: await smsCode("reset", phone) } })).ok()).toBeTruthy();

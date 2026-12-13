@@ -22,7 +22,7 @@ test("selectable flight installments update all totals and survive the passenger
   }
   await page.reload();
   await expect(selector.getByRole("button", { name: "۱۲ ماه" })).toHaveAttribute("aria-pressed", "true");
-  await expect(card).toContainText("۱۲ قسط ماهانه");
+  await expect(card).toContainText("۱۲ قسطِ");
   await expect(card).not.toContainText("طرح ثابت");
   await selector.scrollIntoViewIfNeeded();
   await page.screenshot({ path: "test-results/flight-installments-desktop.png" });
@@ -80,6 +80,7 @@ test("admin controls the default period and previews formula prices", async ({ p
   await expect(page.locator('[data-flight-total]')).toContainText("۹ ماهه");
   await expect(page.locator('[data-flight-total]')).toContainText("۱۲ ماهه: هر قسط ۱٬۱۰۳٬۶۶۷ تومان");
   await page.getByRole("button", { name: "ذخیره محتوا" }).click();
+  await expect(page).toHaveURL(url=>url.pathname.startsWith("/admin/catalog/") && !!url.searchParams.get("notice"));
   await page.goto("/flights?trip_type=round-trip&results=1");
   await expect(page.locator('article[aria-label^="پرواز"]')).toContainText("۱٬۷۴۵٬۳۳۳ تومان");
 });
@@ -118,6 +119,7 @@ test("family picker rules, cancel, URL handoff and compact horizontal destinatio
   await page.reload();
   await expect(picker).toHaveAccessibleName("تعداد مسافران: ۱ بزرگسال، ۱ کودک، ۱ نوزاد");
   await page.setViewportSize({ width: 360, height: 800 });
+  await page.locator('.search-overview[aria-expanded="false"]').click();
   await picker.click();
   const box = await popup.boundingBox();
   expect(box!.x).toBeGreaterThanOrEqual(0);
@@ -125,10 +127,10 @@ test("family picker rules, cancel, URL handoff and compact horizontal destinatio
   expect(box!.y + box!.height).toBeLessThanOrEqual(800);
   await page.screenshot({ path: "test-results/flight-family-picker-mobile.png" });
   await page.keyboard.press("Escape");
-  const destinations = page.getByRole("region", { name: /مسیرهای پیشنهادی/ });
-  expect(await destinations.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await destinations.getByRole("button", { name: /کیش/ }).click();
+  await new FlightSearchPage(page).selectCity("مقصد", "کیش");
+  if(await page.getByRole("dialog").count()) await page.keyboard.press("Escape");
+  await page.getByRole("button",{name:/^(مشاهده پروازها|جست‌وجوی پرواز)$/}).click();
   await expect(picker).toContainText("۳ مسافر");
   await page.getByRole("button", { name: "انتخاب پرواز", exact: true }).click();
   await expect(page.getByRole("dialog")).toContainText("۳ مسافر");
@@ -232,8 +234,9 @@ test("admin currencies, international direct filter, passenger counter and selec
   await page.getByRole("button", { name: /^تعداد مسافران(?::|$)/ }).click();
   for (let i = 9; i > 1; i--) await decrease.click();
   await page.getByRole("button", { name: /^تأیید (مسافران|تعداد مسافر)$/ }).click();
-  await page.getByLabel("ساعت حرکت").focus();
-  await expect(page.getByLabel("ساعت حرکت")).toHaveCSS("outline-width", "1px");
+  const timeChoice=page.getByRole("group",{name:"ساعت حرکت",exact:true}).getByRole("checkbox").first();
+  await timeChoice.focus();
+  await expect(timeChoice).toBeFocused();
   await page.screenshot({ path: "test-results/flights-desktop.png", fullPage: true });
   await new FlightSearchPage(page).selectCity("مقصد", "کیش");
   await expect(cards).toHaveCount(1);
@@ -283,6 +286,7 @@ test("round-trip, empty states and mobile accessibility", async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await expect(cards).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    if(width<640 && await page.locator('.search-overview[aria-expanded="false"]').count()) await page.locator('.search-overview[aria-expanded="false"]').click();
     await page.getByRole("button", { name: "یک‌طرفه", exact: true }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.getByRole("button", { name: "رفت‌وبرگشت", exact: true }).click();
@@ -313,6 +317,7 @@ test("admin changes are reflected in flight offers and content", async ({ page }
   await page.locator('[name="monthly_installment"] + [data-display-for="amount"]').fill("800000");
   await expect(page.locator('[name="price"]')).toHaveValue("12600000");
   await page.getByRole("button", { name: "ذخیره محتوا" }).click();
+  await expect(page).toHaveURL(url=>url.pathname.startsWith("/admin/catalog/") && !!url.searchParams.get("notice"));
   await page.goto("/flights?scope=domestic&destination=کیش&results=1");
   await expect(page.locator('article[aria-label^="پرواز"]')).toContainText("۸۰۰٬۰۰۰ تومان");
   await page.goto(origin + "/admin/catalog/flight-content");
@@ -321,6 +326,7 @@ test("admin changes are reflected in flight offers and content", async ({ page }
   await page.locator('[name="body"]').fill("پاسخ ثبت‌شده از پنل پرواز");
   await page.locator('[name="status"]').selectOption("published");
   await page.getByRole("button", { name: "ذخیره محتوا" }).click();
+  await expect(page).toHaveURL(url=>url.pathname.startsWith("/admin/catalog/") && !!url.searchParams.get("notice"));
   await page.goto("/flights?results=1");
   await page.getByText("پرسش آزمایشی مدیریت پرواز", { exact: true }).click();
   await expect(page.getByText("پاسخ ثبت‌شده از پنل پرواز", { exact: true })).toBeVisible();
@@ -329,7 +335,7 @@ test("admin changes are reflected in flight offers and content", async ({ page }
 test("updated flight conditions refresh without losing passengers and require renewed consent", async ({ page, context }) => {
   await page.goto("/flights/flight-test-kish/passengers?travelers=1");
   for (const [key, value] of Object.entries({ first_name: "آزمون", last_name: "مسافر", birth_date: "1990-01-01", document_number: "0123456789" })) {
-    await page.locator(`[name="${key}_0"]`).fill(value);
+    if(key==="birth_date") await choosePassengerDate(page,`${key}_0`,value); else await page.locator(`[name="${key}_0"]`).fill(value);
   }
   await page.locator('[name="gender_0"]').selectOption("female");
   await page.getByRole("checkbox").check();

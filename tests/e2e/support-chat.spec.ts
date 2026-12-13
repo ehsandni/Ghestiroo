@@ -128,7 +128,7 @@ test("messages stay unsent drafts with an email handoff and no support request",
   expect(href).not.toBeNull();
   const destination = new URL(href!);
   expect(destination.protocol).toBe("mailto:");
-  expect(destination.pathname).toBe("ghestiroo@gmail.com");
+  expect(decodeURIComponent(destination.pathname)).toBe("ghestiroo@gmail.com");
   expect(destination.searchParams.get("body")).toContain(message);
   expect(writeRequests).toEqual([]);
   const storedValues = await page.evaluate(() => [localStorage, sessionStorage].flatMap((storage) => Object.keys(storage).map((key) => storage.getItem(key))));

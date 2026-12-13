@@ -107,7 +107,7 @@ test("service image changes preserve trip choices and submit only when requested
   const foreignTour = search.getByRole("form", { name: "جست‌وجوی تور خارجی", exact: true });
   const domesticTour = search.getByRole("form", { name: "جست‌وجوی تور داخلی", exact: true });
   await foreignTour.getByRole("combobox",{name:"مقصد",exact:true}).fill("استانبول");
-  await foreignTour.getByRole("option",{name:"استانبول",exact:true}).click();
+  await expect(foreignTour.getByRole("combobox",{name:"مقصد",exact:true})).toHaveValue("استانبول");
   await foreignTour.getByRole("button",{name:/^تاریخ رفت:/}).click();
   await page.getByRole("dialog").getByLabel("ورود مستقیم تاریخ میلادی",{exact:true}).fill("2030-01-10");
   await foreignTour.getByRole("button", { name: /^تعداد مسافر(?::|$)/ }).click();
