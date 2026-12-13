@@ -1,3 +1,4 @@
+import { recordPath } from "../../lib/readable-record-path";
 import { test, expect } from "@playwright/test";
 
 test("serves a crawlable robots file and a sitemap of real canonical pages", async ({ request }) => {
@@ -10,7 +11,7 @@ test("serves a crawlable robots file and a sitemap of real canonical pages", asy
   expect(sitemap.status()).toBe(200);
   expect(sitemap.headers()["content-type"]).toContain("xml");
   const xml = await sitemap.text();
-  expect(xml).toContain("<loc>https://ghestiroo.ir/hotels/hotel-369</loc>");
+  expect(xml).toContain(`<loc>https://ghestiroo.ir${recordPath("hotels","hotel-369","هتل آزمون 369")}</loc>`);
   expect(xml).toContain("<loc>https://ghestiroo.ir/home</loc>");
   expect(xml).not.toMatch(/localhost|www\.ghestiroo|\/login|\/concept|\/privacy|<lastmod>/);
 });
@@ -50,7 +51,7 @@ test("preserves the selected hotel's full details and generates its own metadata
   expect(html).toContain("توضیحات کامل هتل");
   expect(html).not.toContain('data-dgst=');
   expect(html).not.toContain("هتل آزمون 369");
-  expect(html).toContain('rel="canonical" href="https://ghestiroo.ir/hotels/hotel-0"');
+  expect(html).toContain(`rel="canonical" href="https://ghestiroo.ir${recordPath("hotels","hotel-0","هتل آزمون 0")}"`);
   const filtered = await request.get("/hotels?months=6&rooms=1&travelers=2");
   expect(await filtered.text()).toContain('name="robots" content="noindex, follow"');
 });
@@ -58,11 +59,11 @@ test("preserves the selected hotel's full details and generates its own metadata
 test("hotel discovery remains usable after hydration and scope changes", async ({ page }) => {
   await page.goto("/hotels");
   await expect(page.getByRole("heading", { level: 1, name: "هتل‌های داخلی و خارجی" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "چند پیشنهاد برای انتخاب هتل" })).toBeVisible();
-  await page.getByRole("button", { name: "هتل خارجی", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "هتل‌های کدام شهر را ببینیم؟" })).toBeVisible();
+  await page.goto("/hotels?scope=international");
   await expect(page).toHaveURL(/scope=international/);
-  await expect(page.getByRole("heading", { name: "کدام کشور مقصد توست؟" })).toBeVisible();
-  await page.getByRole("button", { name: "هتل داخلی", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "هتل‌های کدام شهر را ببینیم؟" })).toBeVisible();
+  await page.goto("/hotels?scope=domestic");
   await expect(page).toHaveURL(/scope=domestic/);
-  await expect(page.getByRole("heading", { name: "ایران، استان به استان" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "هتل‌های کدام شهر را ببینیم؟" })).toBeVisible();
 });

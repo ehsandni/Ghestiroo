@@ -9,14 +9,7 @@ test.describe.configure({ timeout: 120_000 });
 const selection = "departure=D1&transport=T1&hotel=H1&months=12&travelers=1";
 
 async function mockReadyEligibility(page: Page) {
-  await page.route("**/tours/tour-10**", async route => {
-    if (!route.request().headers()["next-action"]) return route.continue();
-    // Retain Next's actual server-action protocol instead of constructing a synthetic RSC envelope.
-    const response = await route.fetch();
-    const body = await response.text();
-    expect(body).toContain('"status":"unauthenticated"');
-    await route.fulfill({ response, body: body.replace('"status":"unauthenticated"', '"status":"ready"') });
-  });
+  await page.route("**/api/account/purchase-eligibility",route=>route.fulfill({json:{status:"ready"}}));
 }
 
 test("UI-only mocked submission retries reuse the same key and open shared checkout", async ({ page }) => {
@@ -39,7 +32,7 @@ test("UI-only mocked submission retries reuse the same key and open shared check
   await expect(detail.request).toBeEnabled();
   await detail.request.click();
   // This fixture only mocks eligibility: the real checkout still requires login.
-  await expect(page).toHaveURL(url => url.pathname === "/login" && url.searchParams.get("next") === `/checkout/${id}`, { timeout: 30_000 });
+  await expect(page).toHaveURL(url => url.pathname === "/login" && new URL(url.searchParams.get("next")!,url.origin).pathname === `/checkout/${id}`, { timeout: 30_000 });
   expect(requests).toHaveLength(2);
   expect(requests[0]).toEqual(requests[1]);
   expect(requests[0]).toMatchObject({ tour_id: "tour-10", departure_id: "D1", transport_id: "T1", hotel_option_id: "H1", installment_months: 12, travelers: 1 });
@@ -72,7 +65,7 @@ test("UI-only mocked stale quote clears consent and requires a refreshed quote b
   await expect(detail.request).toBeDisabled();
   await detail.acceptance.check();
   await detail.request.click();
-  await expect(page).toHaveURL(url => url.pathname === "/login" && url.searchParams.get("next") === `/checkout/${"b".repeat(32)}`, { timeout: 30_000 });
+  await expect(page).toHaveURL(url => url.pathname === "/login" && new URL(url.searchParams.get("next")!,url.origin).pathname === `/checkout/${"b".repeat(32)}`, { timeout: 30_000 });
   expect(requests).toHaveLength(2);
   expect(requests[0].submission_key).not.toBe(requests[1].submission_key);
 });

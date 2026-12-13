@@ -90,9 +90,9 @@ test('flight sections, live route, company logo and conditional return keep the 
   await form.locator('[name="scope"]').selectOption('domestic');
   await expect(form.locator('[name="origin_country"]')).toBeDisabled();
   await setField(page, form.locator('[name="price_valid_until"]'), '');
-  await expect(form.locator('#editor-pricing [data-preview-total]')).toHaveText('۱۲٬۰۰۰٬۰۰۰ تومان');
+  await expect(form.locator('#editor-identity [data-preview-total]')).toHaveText('۱۲٬۰۰۰٬۰۰۰ تومان');
   await setField(page, form.locator('[name="price_valid_until"]'), '2000-01-01');
-  await expect(form.locator('#editor-pricing [data-preview-total]')).toHaveText('استعلام قیمت و اقساط');
+  await expect(form.locator('#editor-identity [data-preview-total]')).toHaveText('استعلام قیمت و اقساط');
   await setField(page, form.locator('[name="price_valid_until"]'), '2030-01-09');
   await expect(form.locator('[name="title"]')).toHaveAttribute('readonly', '');
   await expect(form.locator('[name="title"]')).toHaveValue(/شیراز/);
@@ -122,15 +122,15 @@ test('tour image and repeated rows preview instantly without saving or showing p
   await form.locator('[name="transport"]').selectOption('bus');
   await form.locator('[data-field="departures"] [data-add-row]').click();
   await setField(page, form.locator('[data-key="departure"]'), '2030-01-20');
-  await expect(form.locator('#editor-schedule [data-preview-detail-fields]')).toContainText(new Intl.DateTimeFormat('fa-IR', {dateStyle:'medium',timeZone:'UTC'}).format(new Date('2030-01-20T12:00:00Z')));
+  await expect(form.locator('#editor-identity [data-preview-facts]')).toContainText(new Intl.DateTimeFormat('fa-IR', {dateStyle:'medium',timeZone:'UTC'}).format(new Date('2030-01-20T12:00:00Z')));
   await expect(form.locator('[data-key="flight_number"]')).toBeHidden();
   await form.locator('[data-field="departures"] .danger').click();
-  await expect(form.locator('#editor-schedule [data-preview-detail-fields]')).not.toContainText('تاریخ رفت');
+  await expect(form.locator('#editor-identity [data-preview-facts]')).not.toContainText('حرکت از');
   await form.locator('[name="image"]').setInputFiles({name:'sample.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')});
-  await expect(form.locator('#editor-media [data-preview-photo]')).toHaveAttribute('src', /^data:image\/png/);
-  await expect.poll(() => form.locator('#editor-media [data-preview-photo]').evaluate((i:HTMLImageElement)=>i.naturalWidth)).toBeGreaterThan(0);
+  await expect(form.locator('#editor-identity [data-preview-photo]')).toHaveAttribute('src', /^data:image\/png/);
+  await expect.poll(() => form.locator('#editor-identity [data-preview-photo]').evaluate((i:HTMLImageElement)=>i.naturalWidth)).toBeGreaterThan(0);
   await form.locator('[name="internal_note"]').fill('PRIVATE-EDITOR-NOTE');
-  await expect(form.locator('#editor-publish [data-preview-card]')).not.toContainText('PRIVATE-EDITOR-NOTE');
+  await expect(form.locator('#editor-identity [data-preview-card]')).not.toContainText('PRIVATE-EDITOR-NOTE');
   await page.reload();
   await expect(page.locator('[name="title"]')).toHaveValue('');
 });
@@ -165,9 +165,9 @@ test('destination form keeps geo content and tour preview hides an incompatible 
   for (const [key, entry] of Object.entries({price_basis:'هر نفر',price_source:'TEST ONLY',price_valid_until:'2030-01-01',down_payment:'3000000',monthly_payment:'1000000'})) {
     await setField(page, page.locator(`[name="${key}"]`), entry);
   }
-  await expect(page.locator('#editor-pricing [data-preview-total]')).toHaveText('۱۵٬۰۰۰٬۰۰۰ تومان');
+  await expect(page.locator('#editor-identity [data-preview-total]')).toHaveText('۱۵٬۰۰۰٬۰۰۰ تومان');
   await page.locator('[data-travel-editor] [name="scope"]').selectOption('international');
-  await expect(page.locator('#editor-pricing [data-preview-total]')).toHaveText('استعلام قیمت و اقساط');
+  await expect(page.locator('#editor-identity [data-preview-total]')).toHaveText('استعلام قیمت و اقساط');
 });
 
 test('rail quote comes from current server rules and never persists preview edits', async ({page}) => {

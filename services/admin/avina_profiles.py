@@ -93,7 +93,7 @@ class Visa(Profile):
 
 
 class ProfileWithdrawal(Profile):
-    kind: Literal["hotels", "countries", "cities"]
+    kind: Literal["hotels", "countries", "cities", "visa-services"]
     action: Literal["inspect", "withdraw"]
     id: str = Field(pattern=r"^[A-Fa-f0-9]{8}(?:-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}$")
     countryName: str | None = Field(default=None, max_length=180)
@@ -409,6 +409,15 @@ async def visa(request: Request, db: Session = Depends(session, scope="function"
 def remove_publication(db, profile):
     if profile.action == "withdraw":
         lock_editor(db, None)
+    if profile.kind == "visa-services":
+        row = db.scalar(select(Catalog).where(
+            Catalog.kind == "visas", Catalog.external_id == f"avina-visa-{profile.id}",
+        ))
+        linked = row is not None and row.status == "published"
+        if linked and profile.action == "withdraw":
+            row.status = "archived"
+            db.flush()
+        return {"linked": linked, "blocked": False}
     rows = db.scalars(select(Catalog).where(
         Catalog.kind.in_(("hotels", "countries", "destinations", "tours"))
     )).all()

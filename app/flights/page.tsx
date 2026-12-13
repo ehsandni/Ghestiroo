@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { loadSearchSettings } from "@/lib/search-box-settings";
 import { cleanSearchQuery } from "@/lib/search-box-filters";
 import { SearchSettingsPage } from "@/components/search-settings-page";
@@ -12,8 +13,9 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 export const dynamic = "force-dynamic";
 
 export default async function FlightsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [query, tickets, carriers, content, directory, avina] = await Promise.all([
-    searchParams,
+  const query = await searchParams;
+  if (query.preview === "AV9030") redirect(encodeURI("/flights?scope=international&results=1&origin=تهران&destination=دبی&departure=2026-11-30"));
+  const [tickets, carriers, content, directory, avina] = await Promise.all([
     readPublicCatalog("tickets", "", "flight").then(data => ({ data, failed: false })).catch(() => ({ data: { items: [], fields: [] }, failed: true })),
     readPublicCatalog("airlines").catch(() => ({ items: [], fields: [] })),
     readPublicCatalog("flight-content").catch(() => ({ items: [], fields: [] })),

@@ -1,0 +1,43 @@
+.page { background:#f7f8fa; min-height:76vh; padding:44px 20px 72px; color:var(--navy); }
+.layout { max-width:1240px; margin:auto; display:grid; grid-template-columns:17rem minmax(0,1fr); align-items:start; gap:24px; }
+.sidebar { position:sticky; top:104px; overflow:hidden; background:white; border:1px solid #e1e5ec; border-radius:22px; box-shadow:0 5px 18px #11264008; }
+.identity { display:grid; justify-items:start; gap:4px; padding:24px; background:linear-gradient(125deg,#203f60,#0c213b); color:white; }
+.avatar { width:48px; height:48px; border-radius:15px; background:#ffffff1a; display:grid; place-items:center; margin-bottom:9px; }
+.avatar svg { width:24px; height:24px; }
+.identity small { color:#ffd1e0; font-size:12px; }
+.identity strong { font-size:21px; }
+.contact { color:#dce4ef; font-size:13px; overflow-wrap:anywhere; }
+.nav { display:grid; gap:4px; padding:12px; }
+.nav a { display:flex; align-items:center; gap:10px; padding:10px 14px; min-height:44px; border-radius:12px; color:#344861; font-size:14px; }
+.nav a:hover { background:#f5f6f9; }
+.nav a[aria-current] { background:#fbeef3; color:#9e1645; font-weight:700; }
+.nav svg { width:18px; height:18px; }
+.logout { padding:0 12px 12px; }
+.main { min-width:0; background:white; border:1px solid #e0e5ed; border-radius:22px; padding:clamp(16px,2.5vw,32px); }
+.heading { display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid #e7eaf0; margin-bottom:18px; padding:3px 0 16px; }
+.heading small { color:#a9184c; font-size:12px; }
+.heading h1 { font-size:clamp(22px,3vw,30px); margin:4px 0 0; line-height:1.6; }
+.heading a { color:#9c1b49; font-size:13px; padding:8px 12px; border-radius:12px; background:white; border:1px solid #eadbe1; }
+.records { scroll-margin-top:110px; }
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr);gap:20px}.sidebar{position:static}.page{padding:20px 14px 40px}.identity{padding:16px 18px;grid-template-columns:auto 1fr;column-gap:12px}.avatar{grid-row:1/4;align-self:center;margin:0}.nav{display:flex;overflow-x:auto}.nav a{flex:none}.logout{padding:0 12px 8px}}
+
+@media screen and (max-width: 639px) {
+  .page { background: var(--canvas); padding: 14px var(--phone-gutter) 32px; min-height: calc(100svh - var(--phone-header) - var(--phone-bottom)); }
+  .page .layout { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; gap: 12px; }
+  .page .sidebar { display: contents; }
+  .page .identity { display: grid; grid-template-columns: 44px minmax(0,1fr); gap: 2px 12px; align-items: center; padding: 16px; background: var(--navy); color: white; border-radius: 16px; }
+  .page .identity .avatar { grid-row: 1/4; width: 44px; height: 44px; margin: 0; border-radius: 50%; }
+  .page .identity small { color: #e1eaf6; font-size: 12px; }
+  .page .identity strong { color: white; font-size: 16px; margin: 0; }
+  .page .contact { color: white; font-size: 13px; overflow-wrap: anywhere; }
+  .page .nav { position: sticky; top: var(--phone-header); z-index: 8; display: flex; margin-inline: calc(-1 * var(--phone-gutter)); padding: 4px var(--phone-gutter); gap: 8px; background: white; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--navy-100); }
+  .page .nav a { flex: none; gap: 7px; padding: 8px 11px; min-height: 44px; border: none; border-radius: 12px; font-size: 13px; white-space: nowrap; color: var(--muted); }
+  .page .nav a[aria-current] { color: white; background: var(--navy); }
+  .page .logout { order: 2; padding: 0; }
+  .page .main { background: transparent; padding: 0; min-width: 0; border: none; box-shadow: none; }
+  .page .heading { padding: 4px 0 12px; gap: 10px; margin: 0; border: 0; align-items: center; flex-wrap: wrap; }
+  .page .heading h1 { font-size: 19px; line-height: 1.8; margin: 0; }
+  .page .heading small { color: var(--pink); font-size: 12px; }
+  .page .heading a { color: var(--navy); font-size: 13px; display: inline-flex; min-height: 44px; align-items: center; border: 1px solid var(--border); border-radius: 12px; }
+  .page .records { min-width: 0; padding: 0; }
+}

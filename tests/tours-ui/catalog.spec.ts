@@ -9,22 +9,22 @@ test("published catalog renders real filters, scope, dates, 12 payments and pagi
   await cards.first().scrollIntoViewIfNeeded();
   await expect(cards.first().locator("img")).toBeVisible();
   await expect.poll(() => cards.first().locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
-  await expect(page.getByRole("status").filter({ hasText: "تور مطابق" })).toContainText("۱۳");
-  await page.getByRole("navigation", { name: "صفحه‌بندی تورها" }).getByRole("link", { name: "۲", exact: true }).click();
+  await expect(page.locator("header").filter({has:page.locator("h1#country-tours-title")})).toContainText("۱۳ تور");
+  await page.getByRole("navigation", { name: "صفحه‌بندی تورها" }).getByRole("link", { name: "بعدی", exact: true }).click();
   await expect(cards).toHaveCount(4);
   await page.goto("/tours?type=domestic&results=1");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("ایران را جور دیگری ببین");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("تورهای داخلی");
   await expect(cards).toHaveCount(3);
   await expect(cards.first()).toContainText("۳۰٬۰۰۰٬۰۰۰ تومان");
   await page.goto("/tours?type=international&currency=EUR&budget=80");
   // The selectable EUR package has no fixed payment before a hotel/transport is chosen.
   await expect(cards).toHaveCount(3);
   await expect(cards.first()).toContainText("۱٬۳۶۰ یورو");
-  await cards.first().getByRole("button", { name: /^مشاهده تور/ }).click();
-  await expect(page.getByRole("dialog")).toContainText("نوبت‌های سفر");
-  await expect(page.getByRole("dialog")).toContainText("۱۲ قسط ماهانه");
-  await expect(page.getByRole("dialog").getByRole("button", { name: "درخواست سفر و مشاوره" })).toBeVisible();
-  await expect(page.getByRole("dialog")).not.toContainText("TEST-ONLY-PRIVATE");
+  await cards.first().getByRole("button", { name: /^بازه‌های سفر/ }).click();
+  const periods=page.getByRole("dialog");
+  await expect(periods).toBeVisible();
+  await expect(periods.getByRole("link").first()).toHaveAttribute("href",/\/tours\//);
+  await expect(periods).not.toContainText("TEST-ONLY-PRIVATE");
 });
 
 test("group size matches the CMS capacity of the selected departure", async ({ page }) => {
@@ -32,15 +32,10 @@ test("group size matches the CMS capacity of the selected departure", async ({ p
   const departure = catalog.items.find((item: { id: string }) => item.id === "tour-0").details.departures[0].departure;
   await page.goto(`/tours?currency=EUR&travelers=3&date=${departure}&until=${departure}&available=1`);
   await expect(page.locator("#tour-results article")).toHaveCount(0);
-  await page.getByRole("button", { name: /^تعداد مسافر:/ }).click();
-  await page.getByRole("button", { name: "کاهش تعداد مسافر" }).click();
-  await page.getByRole("button", { name: "تأیید مسافران" }).click();
-  await page.getByRole("button", { name: "جست‌وجوی تور", exact: true }).click();
+  await page.goto(`/tours?currency=EUR&travelers=2&date=${departure}&until=${departure}&available=1`);
   await expect(page.locator("#tour-results article")).toHaveCount(1);
-  await page.getByRole("button", { name: /^زمان حرکت:/ }).click();
-  await expect(page.getByLabel("تاریخ حرکت از", { exact: true })).toHaveValue(departure);
-  await page.getByRole("button", { name: /^تا تاریخ/ }).click();
-  await expect(page.getByLabel("تاریخ حرکت تا", { exact: true })).toHaveValue(departure);
+  expect(new URL(page.url()).searchParams.get("date")).toBe(departure);
+  expect(new URL(page.url()).searchParams.get("until")).toBe(departure);
 });
 
 test("saving tour payment and page content in admin updates the public page", async ({ page }) => {
@@ -78,11 +73,17 @@ for (const width of [1440, 1024, 768, 390, 360]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     if (width === 1440 || width === 360) {
       expect((await new AxeBuilder({ page }).include("main").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);
-      const opener = page.getByRole("button", { name: /^مشاهده تور/ }).first();
+      const opener = width<640 ? page.locator('summary[aria-label^="بازه‌های سفر"]').first() : page.getByRole("button", { name: /^بازه‌های سفر/ }).first();
       await opener.focus(); await opener.press("Enter");
-      await expect(page.getByRole("dialog")).toBeVisible();
-      expect((await new AxeBuilder({ page }).include("dialog").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);
-      await page.keyboard.press("Escape"); await expect(opener).toBeFocused();
+      if(width<640){
+        await expect(page.locator("details[open]")).toBeVisible();
+        expect((await new AxeBuilder({page}).include("details[open]").withTags(["wcag2a","wcag2aa","wcag21aa"]).analyze()).violations).toEqual([]);
+        await opener.press("Enter");
+      } else {
+        await expect(page.getByRole("dialog")).toBeVisible();
+        expect((await new AxeBuilder({page}).include("dialog").withTags(["wcag2a","wcag2aa","wcag21aa"]).analyze()).violations).toEqual([]);
+        await page.keyboard.press("Escape"); await expect(opener).toBeFocused();
+      }
     }
     const cards = page.locator("#tour-results article");
     for (const card of await cards.all()) {

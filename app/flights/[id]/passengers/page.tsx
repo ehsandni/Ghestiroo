@@ -5,10 +5,14 @@ import { readPublicCatalog } from "@/lib/public-catalog";
 import { flightToday, mapFlightOffers, flightWithPlan, parseFlightMonths } from "@/lib/flights";
 import { parsePassengers, passengerQuery, passengerSeats } from "@/lib/flight-passengers";
 import { PassengerForm } from "./passenger-form";
-import { checkPurchaseEligibility } from "@/app/account/actions";
-import { PurchaseAccess } from "@/components/purchase-guard";
 import { readAvinaFlights } from "@/lib/avina-flights";
+import { checkPurchaseEligibility } from "@/app/account/actions";
+import { accountName } from "@/lib/account-name";
+import { getCurrentUser, normalizePhone } from "@/lib/auth";
+import { getProfile } from "@/app/account/profile-repository";
 import { AvinaPassengerForm } from "./avina-passenger-form";
+import { PurchaseAccess } from "@/components/purchase-guard";
+import { nationalityOptions } from "@/lib/nationalities";
 import styles from "./passengers.module.css";
 
 export const metadata: Metadata = { title: "تکمیل اطلاعات مسافران پرواز", robots: { index: false, follow: false } };
@@ -21,19 +25,21 @@ export default async function PassengerPage({ params, searchParams }: { params: 
   if (!group) return <div className={styles.page}><h1>ترکیب مسافران معتبر نیست</h1><p>حداقل یک بزرگسال، حداکثر ۹ بزرگسال و کودک و یک نوزاد به‌ازای هر بزرگسال انتخاب کن.</p><Link href="/flights">بازگشت و اصلاح مسافران ←</Link></div>;
   let offers, defaultMonths = 6;
   const periodQuery = typeof query.months === "string" ? `&months=${encodeURIComponent(query.months)}` : "";
-  const eligibility = await checkPurchaseEligibility();
   const back = typeof query.back === "string" && /^\/flights(?:[?#].*)?$/.test(query.back) ? query.back : "/flights";
   const backQuery = back !== "/flights" ? `&back=${encodeURIComponent(back)}` : "";
-  if (eligibility.status !== "ready") return <PurchaseAccess eligibility={eligibility} returnTo={`/flights/${id}/passengers?${passengerQuery(group)}${periodQuery}${backQuery}`} />;
+  const eligibility = await checkPurchaseEligibility();
+  const user = await getCurrentUser();
+  if (eligibility.status !== "ready" || !user) return <PurchaseAccess eligibility={eligibility} returnTo={`/flights/${id}/passengers?${passengerQuery(group)}${periodQuery}${backQuery}`} />;
   if (/^avina-[a-f0-9]{32}$/.test(id)) {
     if (process.env.AVINA_FLIGHT_ORDERS_ENABLED !== "true") notFound();
     const current = await readAvinaFlights().catch(() => null);
     const offer = current?.find(item => item.id === id);
     if (!offer || offer.capacity < passengerSeats(group)) return <div className={styles.page}>
       <h1>{current ? "این پرواز یا ظرفیت انتخابی در دسترس نیست" : "ارتباط با کاتالوگ پرواز برقرار نشد"}</h1>
-      <Link href={back}>بازگشت به جست‌وجو</Link><Link href="/dashboard/avina-flights">پیگیری سفارش قبلی</Link>
+      <Link href={back}>بازگشت به جست‌وجو</Link><Link href="/dashboard?section=orders">پیگیری سفارش قبلی</Link>
     </div>;
-    return <AvinaPassengerForm key={id + passengerQuery(group)} offer={offer} group={group} back={back} />;
+    const profile = await getProfile(user.id).catch(() => null);
+    return <AvinaPassengerForm buyer={{ name: accountName([user.firstName, user.lastName].filter(Boolean).join(" ").trim() || user.name.trim()), phone: normalizePhone(user.phone ?? ""), address: profile?.address || "" }} nationalities={nationalityOptions} key={id + passengerQuery(group)} offer={offer} group={group} back={back} />;
   }
   try {
     const [tickets, carriers] = await Promise.all([readPublicCatalog("tickets", "", "flight"), readPublicCatalog("airlines")]);

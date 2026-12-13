@@ -3,6 +3,7 @@ import Link from "next/link";
 import { loadContactDetails } from "@/lib/contact-details-data";
 import { ContactIcon } from "./contact-icon";
 import { CopyPhone } from "./copy-phone";
+import { TrackedPhoneLink } from "@/components/tracked-phone-link";
 import styles from "./contact.module.css";
 
 export const metadata = publicPageMetadata("contact");
@@ -22,7 +23,7 @@ export default async function ContactPage() {
         <section className={styles.hero} aria-labelledby="contact-title">
           <div className={styles.intro}>
             <span className={styles.eyebrow}><span aria-hidden="true" />تماس با ما</span>
-            <h1 id="contact-title">هر سفر،<br />با یک <span>گفت‌وگو</span><br className={styles.mobileBreak} /> شروع می‌شود.</h1>
+            <h1 id="contact-title">هر سفر، <br />با یک <span>گفت‌وگو</span><br className={styles.mobileBreak} /> شروع می‌شود.</h1>
             <p>یک تماس، یک پیام یا دیداری از نزدیک.<br />راه‌های ارتباط با دفتر قسطی روو را اینجا پیدا کنید.</p>
             <Link className={styles.officeJump} href="/dashboard/requests#new-request"><span>ثبت درخواست سفر و پیگیری آنلاین</span><ContactIcon name="arrow-down" /></Link>
             <a className={styles.officeJump} href="#office">
@@ -39,16 +40,17 @@ export default async function ContactPage() {
               <span className={styles.cardLabel}>یک خط ارتباط، برای شروع سفر</span>
             </div>
             <h2>با ما تماس بگیرید</h2>
-            <a className={styles.phoneNumber} href={contactDetails.phoneHref} dir="ltr" aria-label={`تماس با ${contactDetails.phoneDisplay}`}>
+            <TrackedPhoneLink className={styles.phoneNumber} href={contactDetails.phoneHref} dir="ltr" aria-label={`تماس با ${contactDetails.phoneDisplay}`}>
               {contactDetails.phoneDisplay}
-            </a>
+            </TrackedPhoneLink>
             <div className={styles.phoneHours}><ContactIcon name="clock" /><span>{contactDetails.hours}</span></div>
             <div className={styles.phoneActions}>
-              <a className={styles.callButton} href={contactDetails.phoneHref}>
-                <ContactIcon name="phone" />تماس با دفتر<ContactIcon name="arrow" />
-              </a>
+              <TrackedPhoneLink className={styles.callButton} href={contactDetails.phoneHref}>
+                <ContactIcon name="phone" />تماس تلفنی با دفتر<ContactIcon name="arrow" />
+              </TrackedPhoneLink>
               <CopyPhone value={contactDetails.phone} />
             </div>
+            <p className={styles.callHint}>برای بازکردن شماره‌گیر، «تماس تلفنی با دفتر» را بزنید. کپی شماره، تماس را شروع نمی‌کند.</p>
             <span className={styles.phoneFootnote}>{contactDetails.officeName}</span>
           </div>
         </section>
@@ -89,9 +91,8 @@ export default async function ContactPage() {
             </div>
           </div>
         </section>
-      </div>
-    </div>
-  );
+        <a href="/contactus">فرم درخواست همکاری</a>
+      </div></div>);
 }
 
 function ContactChannel({ icon, title, href, value, action, empty }: { icon: "whatsapp" | "mail" | "instagram"; title: string; href: string; value: string; action: string; empty: string }) {

@@ -46,3 +46,22 @@
 .error { color: #a01947; font-size: 12px; }
 @media (max-width: 380px) { .dialog { padding: 18px; } .calendarHead { gap: 6px; } .counterRow { gap: 10px; } .counter { gap: 8px; } }
 @media (forced-colors: active) { .dialog :focus-visible { outline-color: Highlight; } .calendarGrid button[aria-pressed="true"] { outline: 2px solid Highlight; } }
+
+.roomGuests { padding-inline: 14px; }
+.roomGuests section + section { border-top:1px solid #dce3eb; margin-top:12px; padding-top:8px; }
+.roomGuests header { display:flex; justify-content:space-between; align-items:center; }
+.roomGuests h3 { margin:8px 0; font-size:14px; }
+.roomGuests header button,.addRoom { border:0; background:transparent; color:var(--pink-dark); padding:8px 0; cursor:pointer; }
+.childAges { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.childAges label { display:grid; gap:5px; font-size:12px; }
+.childAges select { width:100%; min-height:38px; border:1px solid #cbd5e1; border-radius:8px; background:white; color:var(--navy); font:inherit; }
+.addRoom { margin-block:8px; }
+
+@media screen and (max-width: 639px) {
+  dialog[data-kind=rooms] .roomGuests { padding: 0; }
+  dialog[data-kind=rooms] .roomGuests section + section { padding-top: 0; margin-top: 0; border: 0; }
+  dialog[data-kind=rooms] .childAges:not(:empty) { padding: 8px 0 16px; }
+  dialog[data-kind=rooms] .childAges select { min-height: 46px; font-size: 15px; border-radius: 10px; }
+}
+
+

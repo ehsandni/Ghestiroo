@@ -114,6 +114,13 @@ class Avina:
             raise HTTPException(503, 'پاسخ آوینا کامل نشد. همین سفارش را دوباره پیگیری کن.') from error
         if missing_ok and response.status_code == 404:
             return None
+        if path == 'flight-quote' and response.status_code == 409:
+            try:
+                reason = response.json()['error']['message']
+            except (ValueError, KeyError, TypeError):
+                reason = None
+            if reason in ('ظرفیت بلیت کافی نیست.', 'ظرفیت نرخ پلکانی کافی نیست.'):
+                raise HTTPException(409, 'ظرفیت پرواز برای این تعداد مسافر کافی نیست. تعداد مسافران را کاهش دهید یا پرواز دیگری انتخاب کنید.')
         if response.status_code in {400, 403, 404, 409, 410, 422}:
             raise HTTPException(409, 'آوینا انتخاب یا نرخ را نپذیرفت. موجودی و اطلاعات مسافران را دوباره بررسی کن.')
         if not response.is_success:
@@ -161,7 +168,7 @@ def load_selection(selection):
     seats = counts['adults'] + counts['children']
     if seats > 9 or counts['infants'] > counts['adults']:
         raise HTTPException(422, 'ترکیب مسافران معتبر نیست.')
-    if not flight or not flight_is_current(flight, current) or seats > flight['capacity']:
+    if not flight or not flight_is_current(flight, current):
         raise HTTPException(409, 'این پرواز یا ظرفیت انتخابی دیگر در دسترس نیست.')
     departure = timestamp(flight['outbound']['departure']).astimezone(TEHRAN).date()
     arrival = timestamp((flight['inbound'] or flight['outbound'])['arrival']).astimezone(TEHRAN).date()
@@ -302,6 +309,12 @@ def prepare(erp, account_id, buyer, flight, passengers, prices, totals):
     }
 
 
+def order_leg(leg):
+    fields = ('productId', 'offerId', 'origin', 'destination', 'originAirport', 'destinationAirport',
+              'carrier', 'logoHash', 'departure', 'arrival', 'number', 'cabin', 'baggage')
+    return {field: leg.get(field) for field in fields}
+
+
 def public_order(draft):
     return {'id': draft.id, 'route': draft.route, **(draft.result or {'status': 'pending', 'paymentStatus': 'unpaid'})}
 
@@ -336,11 +349,11 @@ def sync_order(erp, key, customer, *, send=False):
         if order is not None:
             if not isinstance(order, dict) or order.get('externalId') != external or not isinstance(order.get('contractNumber'), (int, str)) or not order.get('contractId'):
                 raise HTTPException(502, 'پاسخ پیگیری آوینا معتبر نبود.')
-            draft.result = {'contractNumber': str(order['contractNumber']), 'status': order.get('status'),
+            draft.result = {**(draft.result or {}), 'contractNumber': str(order['contractNumber']), 'status': order.get('status'),
                 'paymentStatus': 'paid' if order.get('paymentStatus') == 'paid' and order.get('hasConfirmedPayment') is True and order.get('fullySettled') is True else 'unpaid'}
             draft.prepared = None
-        elif rejected and not draft.result:
-            draft.result = {'status': 'rejected', 'paymentStatus': 'unpaid'}
+        elif rejected and (draft.result or {}).get('status', 'pending') == 'pending':
+            draft.result = {**(draft.result or {}), 'status': 'rejected', 'paymentStatus': 'unpaid'}
             draft.prepared = None
         return public_order(draft)
 
@@ -366,8 +379,8 @@ def review(request: Request, selection: Selection = Depends(selection_body)):
     customer = bridge_customer(request)
     flight, passengers = load_selection(selection)
     with Avina() as erp:
-        check_passengers(erp, passengers)
         _, result = quote(erp, flight, passengers)
+        check_passengers(erp, passengers)
     result['quoteToken'] = fingerprint([customer, flight, passengers, result])
     return result
 
@@ -394,6 +407,8 @@ def confirm(request: Request, selection: Confirmation = Depends(confirmation_bod
             with SessionLocal.begin() as db:
                 insert = sqlite_insert if db.get_bind().dialect.name == 'sqlite' else postgres_insert
                 record = insert(Draft).values(id=key, buyer_id=customer, fingerprint=identity, route=route,
+                    result={'status': 'pending', 'paymentStatus': 'unpaid',
+                            'legs': [order_leg(leg) for leg in (flight['outbound'], flight['inbound']) if leg]},
                     created_at=datetime.now(timezone.utc), prepared=seal_order(prepared, external))
                 db.execute(record.on_conflict_do_nothing(index_elements=[Draft.id]))
                 previous = db.get(Draft, key)
@@ -406,7 +421,7 @@ def confirm(request: Request, selection: Confirmation = Depends(confirmation_bod
 def recent(request: Request):
     customer = bridge_customer(request)
     with SessionLocal() as db:
-        rows = db.scalars(select(Draft).where(Draft.buyer_id == customer).order_by(Draft.created_at.desc()).limit(30))
+        rows = db.scalars(select(Draft).where(Draft.buyer_id == customer).order_by(Draft.created_at.desc(), Draft.id.desc()))
         return [public_order(row) for row in rows]
 
 

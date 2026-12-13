@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { siteOrigin } from "@/lib/seo";
 import localFont from "next/font/local";
 import "./globals.css";
+import "./mobile.css";
+import { MobileTravelNav } from "@/components/mobile-travel-nav";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { ContactDetailsProvider } from "@/components/contact-details-provider";
@@ -24,7 +26,7 @@ const yektanetBootstrap = String.raw`(function () {
             c = e.getElementsByTagName("script")[0], s = e.createElement("script");
         s.id = "ua-script-LJ90SJYo"; s.dataset.analyticsobject = n;
         s.async = 1; s.type = "text/javascript";
-        s.src = "https://cdn.yektanet.com/rg_woebegone/scripts_v3/LJ90SJYo/rg.complete.js?v=" + r, c.parentNode.insertBefore(s, c)
+        s.src = "https://cdn.yektanet.com/rg_woebegone/scripts_v3/LJ90SJYo/rg.complete.js?v=" + r + "&ghestiroo_rev=20261103-manual-tags", c.parentNode.insertBefore(s, c)
     }(window, document, "yektanet");
 })();`;
 
@@ -81,6 +83,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <SiteHeader />
         <PurchaseGuardProvider><main id="main-content">{children}</main></PurchaseGuardProvider>
         <SiteFooter />
+        <MobileTravelNav />
         <SupportChat />
         </ContactDetailsProvider>
       </body>

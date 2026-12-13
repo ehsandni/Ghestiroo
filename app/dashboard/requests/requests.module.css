@@ -4,3 +4,63 @@
 .finance{min-width:0}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:15px}.toolbar p{font-size:12px;color:var(--muted);line-height:1.9}.toolbar button{border:1px solid var(--border);border-radius:9px;background:white;padding:10px 13px;font:inherit;font-size:11px;color:var(--pink);cursor:pointer;flex-shrink:0}.purchaseStages{display:grid;grid-template-columns:repeat(4,1fr);list-style:none;padding:0;margin:25px 0;background:#f7f8fb;border-radius:13px}.purchaseStages li{display:flex;gap:8px;align-items:center;padding:13px 10px;font-size:11px;color:var(--muted)}.purchaseStages li>span{display:grid;place-items:center;flex-shrink:0;width:25px;height:25px;border-radius:50%;background:white;font-weight:800}.purchaseStages li[aria-current]{color:var(--pink);font-weight:750}.purchaseStages li[aria-current]>span{background:var(--pink);color:white}.purchaseStages li[data-complete=true]{color:#08734c}.depositBox,.waiting{margin-top:24px;padding:24px;border:1px solid #ead6df;border-radius:16px;background:linear-gradient(135deg,#fff,#fff8fb)}.depositBox>strong{display:block;margin:18px 0 8px;color:var(--pink);font-size:26px}.depositBox h3,.waiting h3{display:inline;margin:0 10px;font-size:18px}.stepBadge{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:10px;color:var(--pink);background:var(--pink-soft);font-weight:800}.waiting{background:#f7f9fc;border-color:var(--border)}.form small{display:block;margin-top:6px;color:var(--muted);font-size:10px;line-height:1.8}.links{display:flex;flex-wrap:wrap;gap:20px;font-size:12px;margin-top:18px}.finance .card button:disabled{cursor:not-allowed}.card{scroll-margin-top:25px;overflow-wrap:anywhere}.table table{min-width:490px}@media(max-width:680px){.purchaseStages{grid-template-columns:1fr 1fr}.depositBox,.waiting{padding:18px}.depositBox h3,.waiting h3{font-size:16px}.toolbar{align-items:flex-start}.toolbar button{padding:9px;font-size:10px}}
 .demoNotice{border:1px solid #e6cc86;border-radius:12px;background:#fff9e9;padding:16px 18px;color:#684c12;font-size:13px;line-height:1.9;margin:16px 0}.demoNotice strong{display:block}.demoNotice p{margin:5px 0 0;color:inherit}
 .passengerFacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;font-size:12px}.passengerFacts div{min-width:0}.passengerFacts dt{color:var(--muted);margin-bottom:5px}.passengerFacts dd{margin:0;overflow-wrap:anywhere}.passenger h4{font-size:14px;margin:0 0 14px}
+
+.flightActions { display: flex; flex-wrap: wrap; gap: 12px; margin-block-start: 16px; }
+.flightActions > a, .flightActions > button { display: inline-flex; justify-content: center; align-items: center; min-height: 44px; padding: 8px 16px; border: 1px solid #bac6d3; border-radius: 10px; font: inherit; }
+.flightActions > a { background: #a91450; color: white; text-decoration: none; }
+.flightActions > button { background: white; color: #142e49; cursor: pointer; }
+@media (max-width: 480px) { .flightActions { flex-direction: column; } }
+
+@media screen and (max-width: 639px) {
+  .page { max-width: 100%; margin: 0 auto; padding: 18px var(--phone-gutter) 32px; }
+  .page > h1 { font-size: 21px; line-height: 1.75; margin-block: 10px; }
+  .page > a { display: inline-flex; min-height: 44px; align-items: center; }
+  .card,.identity,.passenger { min-width: 0; margin: 12px 0; padding: 14px; border: 1px solid var(--navy-100); border-radius: 16px; background: white; box-shadow: var(--shadow-sm); }
+  .card .card { padding: 12px; background: var(--canvas); border-radius: 12px; box-shadow: none; }
+  .card h2,.finance h2 { font-size: 17px; color: var(--navy); line-height: 1.85; margin: 0 0 10px; }
+  .card h3 { font-size: 15px; line-height: 1.8; }
+  .card p,.finance p,.page > p,.terms { color: var(--muted); font-size: 13px; line-height: 1.95; overflow-wrap: anywhere; }
+  .heading { flex-wrap: wrap; gap: 6px; align-items: center; }
+  .heading > span,.stepBadge { color: var(--pink-dark); background: var(--pink-soft); font-size: 12px; padding: 4px 8px; border-radius: 9px; }
+  .card .facts,.finance .facts,.passengerFacts { display: grid; grid-template-columns: repeat(auto-fit,minmax(120px,1fr)); gap: 8px; margin: 12px 0; }
+  .facts p { padding: 10px; border-radius: 12px; background: var(--navy-50); font-size: 12px; color: var(--muted); }
+  .facts strong { font-size: 14px; color: var(--navy); overflow-wrap: anywhere; }
+  .card summary,.identity summary { display: flex; justify-content: space-between; gap: 8px; align-items: center; min-height: 46px; font-size: 14px; font-weight: 650; color: var(--navy); }
+  .card summary::after,.identity summary::after { content: ""; flex: none; width: 8px; height: 8px; border: solid var(--navy); border-width: 0 0 1.5px 1.5px; transform: rotate(-45deg); }
+  .card details[open] > summary::after,.identity[open] summary::after { transform: rotate(135deg); }
+  .step { padding-top: 14px; margin-top: 14px; border-top: 1px solid var(--surface-soft); }
+   .form { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; min-width: 0; }
+  :is(.form) label { min-width: 0; color: var(--navy); font-size: 13px; font-weight: 560; line-height: 1.85; }
+  :is(.form) :is(input:not([type=hidden],[type=checkbox],[type=radio],[type=range]),select,textarea) { box-sizing: border-box; display: block; min-width: 0; width: 100%; max-width: 100%; min-height: 50px; margin-top: 6px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; background: white; color: var(--navy); }
+  :is(.form) :is(input,textarea,select):focus { border-color: var(--focus-ring); outline: 2px solid var(--focus-halo); }
+  :is(.form) :is(input,textarea,select)[aria-invalid=true] { border-color: var(--danger); }
+  :is(.form) input:is([type=checkbox],[type=radio]) { flex: none; width: 20px; height: 20px; accent-color: var(--navy); }
+  :is(.form) label:has(input[type=checkbox],input[type=radio]) { min-height: 44px; }
+  :is(.form) textarea { min-height: 108px; resize: vertical; }
+  :is(.form) input[type=file] { min-width: 0; padding: 8px; overflow: hidden; font-size: 13px; }
+  :is(.form) input[type=file]::file-selector-button { padding: 8px 10px; font: inherit; background: var(--navy-50); color: var(--navy); border-radius: 9px; border: 0; margin-inline-end: 8px; }
+  .form .checkbox { display: flex; align-items: flex-start; gap: 10px; }
+  .form button[type=submit],.card > button,.links a,.flightActions :is(a,button) { min-height: 48px; border-radius: 12px; font-size: 14px; padding: 10px 14px; box-shadow: none; }
+  .form button[type=submit] { background: var(--navy); color: white; width: 100%; }
+  .toolbar,.flightActions,.links { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; gap: 8px; }
+  .toolbar :is(button,select,a) { min-height: 44px; font-size: 13px; border: 1px solid var(--border); color: var(--navy); border-radius: 12px; background: white; padding: 6px 12px; }
+  .toolbar button[aria-pressed=true] { background: var(--navy); color: white; border-color: var(--navy); }
+  .purchaseStages { display: flex; overflow: auto; gap: 8px; flex-wrap: nowrap; scrollbar-width: none; padding: 6px 0; }
+  .purchaseStages li { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 7px 10px; flex: none; border-radius: 12px; background: var(--canvas); color: var(--muted); font-size: 12px; }
+  .purchaseStages li[aria-current] { color: white; background: var(--navy); }
+  .purchaseStages li[data-complete=true] { color: var(--success); background: var(--mint); }
+  .conversation { padding: 10px; gap: 12px; background: var(--canvas); border-radius: 14px; }
+  .conversation article { max-width: 92%; width: fit-content; padding: 12px; font-size: 14px; border-radius: 14px; overflow-wrap: anywhere; }
+  .conversation .customerMessage { background: var(--navy-50); color: var(--navy); margin-inline-end: auto; }
+  .conversation .staffMessage { background: white; border: 1px solid var(--navy-100); margin-inline-start: auto; }
+  .card .notice,.card .waiting,.depositBox,.demoNotice { padding: 12px; background: var(--navy-50); border-radius: 12px; color: var(--navy-700); font-size: 13px; line-height: 1.9; }
+  .card .error,.error { color: var(--danger); font-size: 13px; border-radius: 12px; background: var(--red-soft); }
+  .card .success,.success { color: var(--success); background: var(--mint); border-radius: 12px; }
+  .table table:has(td[data-label]) { display: block; width: 100%; min-width: 0; border: 0; background: white; }
+  .table table:has(td[data-label]) thead { position: absolute; clip-path: inset(50%); height: 1px; width: 1px; overflow: hidden; }
+  .table table:has(td[data-label]) tbody { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .table table tbody tr:has(td[data-label]) { display: grid; width: 100%; min-width: 0; border: 1px solid var(--navy-100); background: white; border-radius: 14px; padding: 4px 12px; }
+  .table table tbody tr td[data-label] { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px; padding: 9px 0; border: 0; min-width: 0; width: 100%; font-size: 13px; color: var(--navy); font-weight: 600; white-space: normal; line-height: 1.85; overflow-wrap: anywhere; }
+  .table table tbody tr td[data-label] + td { border-top: 1px solid var(--surface-soft); }
+  .table table td[data-label]::before { content: attr(data-label); color: var(--muted); font-weight: 450; margin-inline-end: auto; font-size: 12px; }
+}

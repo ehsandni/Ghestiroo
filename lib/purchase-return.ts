@@ -35,7 +35,7 @@ export function purchaseAccountHref(returnTo: unknown) {
 
 export function safeAuthReturn(value: unknown): string | null {
   if (typeof value !== "string" || value.length > 8000 || /[\u0000-\u0020\\]/.test(value)) return null;
-  if (["/dashboard", "/dashboard/security", "/account"].includes(value)) return value;
+  if (["/dashboard", "/dashboard/security", "/account", "/agency-registration"].includes(value)) return value;
   if (value.startsWith("/account?")) {
     const url = new URL(value, "https://local.invalid");
     const returnTo = safePurchaseReturn(url.searchParams.get("returnTo"));

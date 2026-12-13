@@ -497,7 +497,7 @@ def test_direct_booking_checkout_keeps_selection_without_manual_preapproval(clie
     sent = client.post(path, headers=headers, data={"revision":"0","passengers":json.dumps(people)}, files=files)
     assert sent.status_code == 200, sent.text
     row = client.get("/internal/customer/cases", headers=headers).json()["cases"][0]
-    assert row["can_pay_deposit"] and row["passenger_submission"]["status"] == "pending"
+    assert row["can_pay_deposit"] and row["passenger_submission"]["status"] == "saved"
 
 
 def test_missing_fx_still_shows_selected_hotel_and_rejected_capacity_still_blocks(client):
@@ -608,6 +608,31 @@ def test_cash_gateway_server_verification_and_finance_gate(client, monkeypatch, 
         assert not overview["cases"][0]["installments"]
 
 
+def test_local_tour_cash_switch_ignores_installment_inputs_but_checks_live_price(client):
+    from services.admin.models import now
+    headers = account()
+    identifier, _ = booking_tour(client, headers)
+    with SessionLocal.begin() as db:
+        db.add(Setting(key="exchange", value={"EUR": 100_000, "updated_at": now().isoformat()}))
+    original = cash_checkout(client, headers, identifier)
+    retained = {"deposit_amount": 76_800_000, "deposit_percent": 30}
+    preview = client.get(f"/internal/customer/requests/{identifier}/checkout",
+                         params={"payment_mode": "cash", **retained}, headers=headers)
+    assert preview.status_code == 200
+    assert preview.json()["fingerprint"] == original["fingerprint"]
+    with SessionLocal.begin() as db:
+        db.get(Setting, "exchange").value = {"EUR": 110_000, "updated_at": now().isoformat()}
+    assert confirm(client, headers, identifier, original, months=0, payment_mode="cash", **retained).status_code == 409
+    fresh = cash_checkout(client, headers, identifier)
+    assert fresh["plans"][0]["total"] != original["plans"][0]["total"]
+    confirmed = confirm(client, headers, identifier, fresh, months=0, payment_mode="cash", **retained)
+    assert confirmed.status_code == 200, confirmed.text
+    with SessionLocal() as db:
+        case = db.get(Case, confirmed.json()["case_id"])
+        assert case.payment_mode == "cash"
+        assert case.down_payment == case.total == fresh["plans"][0]["total"]
+
+
 def test_cash_tour_fx_passengers_fulfillment_financial_approval_and_issuance(client,monkeypatch):
     from services.admin.models import now, Guarantee
     headers=account(); identifier,_=booking_tour(client,headers)
@@ -637,7 +662,7 @@ def test_cash_tour_fx_passengers_fulfillment_financial_approval_and_issuance(cli
     fulfilled=client.post(f"/admin/cases/{case_id}/fulfillment-review",data={"csrf":csrf,"version":version,"decision":"approved","note":"Supplier secured all rooms and flights"})
     assert fulfilled.status_code==303,fulfilled.text
     assert client.post(f"/admin/cases/{case_id}/approve",data={"csrf":csrf}).status_code==303
-    assert client.post(f"/admin/cases/{case_id}/passengers/review",data={"csrf":csrf,"revision":"1","decision":"approved","note":"Every document matched its passenger"}).status_code==303
+    assert case_id not in client.get("/admin/passengers").text
     missing_voucher=client.post(f"/admin/cases/{case_id}/issue",data={"csrf":csrf,"passenger_revision":"1","reference":"NO-VOUCHER","document_mode":"group"},files={"file":("tickets.pdf",pdf,"application/pdf")})
     assert missing_voucher.status_code == 400
     with SessionLocal() as db: assert db.get(Case,case_id).booking_state == "pending"
@@ -725,8 +750,7 @@ def test_booking_fx_capacity_custom_deposit_and_complete_issuance(client):
     assert fulfilled.status_code==303,fulfilled.text
     approved=client.post(review_url,data=form)
     assert approved.status_code==303,approved.text
-    result=client.post(f"/admin/cases/{case_id}/passengers/review",data={"csrf":csrf,"revision":"1","decision":"approved","note":"Identity documents matched each named traveler"})
-    assert result.status_code==303,result.text
+    assert case_id not in client.get("/admin/passengers").text
     issued=client.post(f"/admin/cases/{case_id}/issue",data={"csrf":csrf,"passenger_revision":"1","reference":"TEST-BOOKING-1","document_mode":"group","voucher_reference":"HOTEL-INSTALLMENTS-1"},files={"file":("tickets.pdf",pdf,"application/pdf"),"voucher_file":("voucher.pdf",pdf,"application/pdf")})
     assert issued.status_code==303,issued.text
     portal=client.get("/internal/customer/cases",headers=headers).json()["cases"][0]

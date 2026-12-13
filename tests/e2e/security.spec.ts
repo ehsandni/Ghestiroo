@@ -64,7 +64,7 @@ test("changing a password logs out the user and invalidates the old password and
   const changed = await acceptedChange;
   expect(changed.status()).toBe(200);
   await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole("heading", { level: 1, name: "ورود به حساب" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "ورود یا ثبت‌نام" })).toBeVisible();
   expect((await page.context().cookies()).filter((cookie) => ["ghestiroo_session", "ghestiroo_reset"].includes(cookie.name))).toEqual([]);
   expect(await (await page.request.get("/api/auth/me")).json()).toEqual({ user: null });
 

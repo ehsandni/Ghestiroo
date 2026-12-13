@@ -302,3 +302,46 @@
 @media (prefers-reduced-motion: reduce) {
   .page a, .page button { transition: none; }
 }
+
+@media screen and (max-width: 639px) {
+  .page { width: 100%; min-height: calc(100svh - var(--phone-header)); padding: 16px var(--phone-gutter) 30px; background: var(--canvas); color: var(--navy); }
+  .page .container { width: 100%; padding: 0; margin-inline: auto; }
+  .page :is(h1,.heading h1) { font-size: 21px; line-height: 1.75; margin-block: 4px 12px; }
+  .page > a { display: inline-flex; min-height: 44px; align-items: center; color: var(--pink-dark); font-size: 13px; }
+  .page > ul { display: grid; grid-template-columns: minmax(0,1fr); list-style: none; padding: 0; gap: 12px; }
+  .page > ul li { background: white; border: 1px solid var(--navy-100); padding: 14px; border-radius: 16px; }
+  .page > ul li h2 { font-size: 16px; margin: 0; }
+  .page > ul li p,.page > p { font-size: 13px; color: var(--muted); line-height: 1.9; }
+  .logoutButton { display: flex; width: 100%; min-height: 48px; align-items: center; justify-content: center; border-radius: 12px; color: var(--danger); background: white; border: 1px solid var(--border); font-size: 14px; }
+  .installments { min-width: 0; margin: 0; padding: 0; }
+  .installments .installmentIntro,.installmentRecords { padding: 14px; background: white; border: 1px solid var(--navy-100); border-radius: 16px; box-shadow: var(--shadow-sm); }
+  .installmentIntro h2,.recordsHeading h2 { margin: 0 0 8px; font-size: 17px; line-height: 1.85; }
+  .installmentRecords .filters { display: flex; gap: 16px; overflow-x: auto; scrollbar-width: none; }
+  .filters a { padding-block: 8px; min-height: 46px; font-size: 13px; white-space: nowrap; color: var(--navy-700); }
+  .filters a[aria-current] { border-bottom-color: var(--pink); color: var(--navy); font-weight: 680; }
+  .installmentNote,.recordsEmpty p,.monthHint { color: var(--muted); font-size: 12px; line-height: 1.95; }
+  .recordsEmpty { padding: 20px 14px; border: 1px dashed var(--border); border-radius: 14px; background: var(--canvas); }
+  .monthlySchedule { width: 100%; min-width: 0; gap: 14px; }
+  .monthlySchedule .monthGrid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(150px,100%),1fr)); gap: 10px; }
+  .monthGrid .monthCard { padding: 12px; border-radius: 14px; background: white; color: var(--navy); border: 1px solid var(--border); box-shadow: none; }
+  .monthCard:has(:checked) { border-color: var(--navy); background: var(--navy-50); box-shadow: inset 0 0 0 1px var(--navy); }
+  .monthGrid .monthAmount { font-size: 15px; color: var(--navy); font-weight: 700; }
+  .monthGrid .monthDates > div { flex-wrap: wrap; font-size: 12px; color: var(--muted); gap: 4px; }
+  .monthSelect,.selectionControls button { min-height: 44px; font-size: 13px; }
+  .selectionPanel { min-width: 0; padding: 0; }
+  .planSummary,.checkoutSummary,.reviewTotal { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; background: var(--navy-50); padding: 14px; border-radius: 14px; }
+  .planSummary { background: var(--navy); color: white; }
+  .planSummary .paymentLabel,.planSummary p,.planSummary dt,.planSummary small { color: var(--navy-100); font-size: 12px; }
+  .planSummary dl { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; padding-top: 12px; }
+  .planSummary dl > div:last-child { grid-column: 1 / -1; padding: 12px 0 0; border-inline-start: 0; border-top: 1px solid rgb(255 255 255 / 22%); }
+  .planSummary dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px; font-size: 19px; margin-top: 3px; }
+  .checkoutAction button,.reviewActions button,.previewButton { min-height: 48px; padding: 10px 12px; border-radius: 12px; font-size: 14px; }
+  .paymentDialog[open] { inset: auto 0 var(--phone-keyboard,0px); width: 100%; max-width: 100%; max-height: min(94dvh,var(--phone-visible-height,100dvh)); padding: 18px var(--phone-gutter) max(16px,env(safe-area-inset-bottom)); margin: 0; border-radius: 22px 22px 0 0; border: 0; background: white; }
+  .paymentDialog::backdrop { background: rgb(8 29 53 / 43%); }
+  .reviewActions { display: flex; flex-wrap: wrap; width: 100%; gap: 8px; }
+}
+
+@media screen and (max-width: 639px) {
+ .planSummary.planSummary p, .planSummary.planSummary small {color: #fff;}
+ .monthCard.monthCard header > span:not(.monthStatus), .monthCard.monthCard dt {color: var(--muted);}
+}

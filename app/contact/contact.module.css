@@ -177,3 +177,79 @@
 }
 
 .officeHours strong,.phoneHours>span { white-space:pre-line; }
+
+/* Distinguish the actual telephone link from copying its number. */
+.copyButton { display: flex; width: auto; min-width: 120px; min-height: 50px; align-items: center; justify-content: center; gap: 8px; padding: 10px; font-size: 10px; }
+.callHint { margin: 0 0 14px; color: #d2d9e1; font-size: 11px; line-height: 1.9; }
+@media (max-width: 620px) { .phoneActions { flex-direction: column; } .copyButton { width: 100%; } }
+
+@media screen and (max-width: 639px) {
+  .page { background: white; padding: 0 0 28px; color: var(--navy); font-variation-settings: normal; }
+  .page .container { width: calc(100% - 2 * var(--phone-gutter)); padding: 0; margin-inline: auto; }
+  .page .breadcrumb { display: none; }
+  .page .hero { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; min-height: 0; margin: 0; padding: 20px 0 16px; text-align: start; background: white; }
+  .page .hero .eyebrow,.page .eyebrow { color: var(--pink); font-size: 12px; font-weight: 650; margin: 0; letter-spacing: 0; }
+  .page .hero h1 { font-size: clamp(21px,5.7vw,25px); margin-block: 4px; color: var(--navy); font-weight: 770; letter-spacing: 0; line-height: 1.65; text-wrap: balance; }
+  .page .hero h1 span { color: var(--navy); font-weight: 770; }
+  .page .hero h1 br { display: none; }
+  .page .hero :is(p,.lead) { font-size: 13px; font-weight: 450; color: var(--muted); line-height: 1.95; margin: 4px 0 0; }
+  .page h2 { font-size: 18px; font-weight: 720; line-height: 1.75; letter-spacing: 0; }
+  .page h3 { font-size: 16px; font-weight: 680; line-height: 1.8; }
+  .page p { font-size: 14px; color: var(--muted); line-height: 2; font-weight: 450; }
+  .page .hero { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .page .intro { display: contents; }
+  .page .intro h1 { font-size: 21px; margin: 0; }
+  .page .intro > p { display: none; }
+  .page .eyebrow { width: fit-content; padding: 0; background: none; border: 0; }
+  .page .officeJump { display: flex; align-items: center; justify-content: flex-start; gap: 10px; order: 2; margin: 0; width: 100%; padding: 10px 12px; min-height: 52px; border: 1px solid var(--navy-100); background: white; border-radius: 12px; font-size: 14px; color: var(--navy); font-weight: 580; }
+  .page .officeJump > svg { margin-inline-start: auto; width: 18px; height: 18px; }
+  .page .jumpCaption { margin: 0; font-size: 12px; color: var(--muted); }
+  .page .phoneCard { position: relative; margin: 0; width: 100%; min-width: 0; order: 1; padding: 16px; border-radius: 18px; text-align: start; box-shadow: none; border: none; background: var(--navy); color: white; }
+  .page .phoneCard .orbit,.page .phoneCard .cardLabel,.page .phoneCard .phoneFootnote { display: none; }
+  .page .phoneHeader { display: block; position: absolute; inset: 14px auto auto 14px; }
+  .page .phoneIcon { width: 42px; height: 42px; border: 0; background: rgb(255 255 255 / 12%); color: white; border-radius: 14px; }
+  .page .phoneIcon svg { width: 21px; height: 21px; }
+  .page .phoneCard h2 { margin: 0; padding: 0; line-height: 1.8; font-size: 14px; font-weight: 540; color: white; }
+  .page .phoneCard .phoneNumber { display: flex; justify-content: flex-end; width: 100%; min-height: 44px; margin: 6px 0; color: white; font-size: clamp(24px,7vw,32px); line-height: 1.65; font-weight: 750; letter-spacing: 1px; }
+  .page .phoneHours { display: flex; gap: 8px; align-items: center; justify-content: flex-start; margin: 0; padding: 0; color: #e1eaf6; font-size: 12px; line-height: 1.95; }
+  .page .phoneHours svg { color: white; width: 17px; height: 17px; flex: none; }
+  .page .phoneActions { display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px; align-items: start; margin: 16px 0 0; }
+  .page .callButton,.page .copyButton { display: flex; justify-content: center; gap: 6px; align-items: center; min-width: 0; width: 100%; min-height: 48px; margin: 0; padding: 8px 6px; border: 1px solid transparent; border-radius: 12px; font-size: 13px; font-weight: 650; box-shadow: none; white-space: normal; line-height: 1.65; }
+  .page .callButton { background: white; color: var(--navy); }
+  .page .copyControl { position: static; min-width: 0; }
+  .page .copyButton { color: white; border-color: rgb(255 255 255 / 55%); background: transparent; }
+  .page .phoneActions svg { width: 17px; height: 17px; flex: none; }
+  .page .callButton svg:last-child { display: none; }
+  .page .copyStatus { position: static; display: block; color: white; font-size: 12px; margin-block: 4px; white-space: normal; }
+  .page .copyStatus:empty { display: none; }
+  .page .phoneCard .callHint { margin: 10px 0 0; font-size: 11px; color: #d7e4f6; line-height: 1.95; }
+  .page .channels,.page .officeSection { margin: 12px 0 24px; padding: 0; border-top: 0; }
+  .page .sectionHeading { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0; margin-bottom: 12px; }
+  .page .sectionHeading h2 { font-size: 18px; margin: 4px 0 0; }
+  .page .kicker { color: var(--pink); font-size: 12px; font-weight: 620; }
+  .page .channelGrid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .page .channelCard { width: 100%; min-height: 0; display: grid; grid-template-columns: 44px minmax(0,1fr) auto; gap: 3px 10px; align-items: center; border: 1px solid var(--navy-100); border-radius: 14px; box-shadow: var(--shadow-sm); background: white; padding: 14px 12px; }
+  .page .channelTop { grid-row: 1/3; margin: 0; }
+  .page .channelTop > svg { display: none; }
+  .page .channelIcon { width: 42px; height: 42px; border-radius: 13px; background: var(--navy-50); color: var(--navy); }
+  .page .channelCard h3 { font-size: 14px; color: var(--navy); margin: 0; }
+  .page .channelCard p { grid-column: 2/-1; grid-row: 2; font-size: 12px; text-align: right; color: var(--muted); margin: 0; overflow-wrap: anywhere; min-height: auto; }
+  .page .channelAction { grid-column: 3; grid-row: 1; margin: 0; padding: 0; font-size: 12px; color: var(--pink); border: none; }
+  .page .staticChannel .channelAction { color: var(--muted); }
+  .page .officePanel { display: grid; grid-template-columns: 1fr; border-radius: 16px; border: 1px solid var(--navy-100); box-shadow: var(--shadow-sm); overflow: hidden; }
+  .page .officeDetails { padding: 16px; }
+  .page .officeIcon { display: none; }
+  .page .officeDetails h3 { font-size: 16px; margin: 0; }
+  .page .officeDetails address { font-size: 14px; margin: 6px 0; color: var(--navy-700); line-height: 2; }
+  .page .officeHours { margin: 12px 0; padding-block: 10px; font-size: 13px; }
+  .page .directions { display: flex; min-height: 48px; justify-content: center; align-items: center; gap: 8px; background: var(--navy); color: white; border-radius: 12px; width: 100%; font-size: 13px; }
+  .page .mapPanel,.page .map { min-height: 216px; max-height: 280px; width: 100%; border: 0; }
+  .page .mapCaption { color: var(--muted); font-size: 12px; line-height: 1.95; }
+}
+
+@media screen and (max-width: 639px) {
+  .phoneCard .phoneActions + p.callHint { padding: 0; margin: 10px 0 0; }
+  .phoneCard .phoneActions { padding-bottom: 0; min-height: 0; margin-bottom: 0; }
+}
+
+

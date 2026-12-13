@@ -1,4 +1,5 @@
 "use client";
+import { SectionNavigation } from "@/components/section-navigation";
 import { PaymentModeChoice, type PaymentMode } from "@/components/payment-mode-choice";
 import { checkoutPath } from "@/lib/checkout-path";
 import { createSubmissionKey } from "@/lib/submission-key";
@@ -14,9 +15,9 @@ import { currencyLabels, fa, hotelDate, hotelQuery, roomPlan, type Hotel, type H
 import { CatalogError, HotelDialog, HotelIcon, HotelImage, HotelStars, InstallmentPicker, PaymentSummary, StaySearch } from "./hotel-ui";
 import styles from "./hotels.module.css";
 
-export function HotelDetail({ hotel, catalog, initial, publishedTours }: { hotel?: Hotel; catalog: HotelCatalog; initial: HotelSearch; publishedTours?: {id: string; title: string; englishName?: string}[] }) {
+export function HotelDetail({ hotel, catalog, initial, publishedTours, resumeRoom = null }: { resumeRoom?: HotelRoom | null; hotel?: Hotel; catalog: HotelCatalog; initial: HotelSearch; publishedTours?: {id: string; title: string; englishName?: string}[] }) {
   const [filters, setFilters] = useHotelFilters(initial, catalog.stay, hotel?.scope);
-  const [selected, setSelected] = useState<HotelRoom | null>(null), [notice, setNotice] = useState("");
+  const [selected, setSelected] = useState<HotelRoom | null>(resumeRoom), [notice, setNotice] = useState("");
   const [pending, startTransition] = useTransition();
   const router = useRouter(), pathname = usePathname(), { run, pending: checking } = usePurchaseGuard();
   const query = hotelQuery(filters, catalog.stay, selected?.external_id || initial.room);
@@ -35,7 +36,12 @@ export function HotelDetail({ hotel, catalog, initial, publishedTours }: { hotel
     <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/home">خانه</Link><span aria-hidden="true">/</span><Link href={`/hotels?${hotelQuery(filters, catalog.stay)}`}>هتل‌ها</Link><span aria-hidden="true">/</span><span><bdi>{hotel.title}</bdi></span></nav>
     <header className={styles.detailHeader}><div><HotelStars stars={hotel.stars} /><h1><bdi>{hotel.title}</bdi></h1>{hotel.latin_title && <p dir="ltr" className={styles.latin}>{hotel.latin_title}</p>}<p className={styles.location}><HotelIcon kind="pin" />{[hotel.country, hotel.province, hotel.city, hotel.address].filter(Boolean).join("، ")}</p></div><a className={styles.primary} href={publishedTours ? "#linked-tours" : "#rooms"}>{publishedTours ? "تورهای این هتل" : "مشاهده اتاق‌ها"} <HotelIcon kind="arrow" /></a></header>
     <div className={styles.gallery} data-multiple={gallery.length > 1}>{gallery.length ? gallery.slice(0, 3).map((id, index) => <HotelImage key={id} id={id} alt={index === 0 ? hotel.alt || hotel.title : `تصویر ${fa(index + 1)} از ${hotel.title}`} />) : <HotelImage />}</div>
-    <nav className={styles.detailNav} aria-label="بخش‌های هتل"><a href={publishedTours ? "#linked-tours" : "#rooms"}>{publishedTours ? "تورهای این هتل" : "اتاق‌ها و قیمت"}</a><a href="#hotel-about">دربارهٔ هتل</a><a href="#hotel-amenities">امکانات</a><a href="#hotel-rules">قوانین و شرایط</a></nav>
+    <SectionNavigation className={styles.detailNav} label="بخش‌های هتل" sections={[
+      publishedTours ? { id: "linked-tours", label: "تورهای این هتل" } : { id: "rooms", label: "اتاق‌ها و قیمت" },
+      { id: "hotel-about", label: "دربارهٔ هتل" },
+      { id: "hotel-amenities", label: "امکانات" },
+      { id: "hotel-rules", label: "قوانین و شرایط" }
+    ]} />
     {publishedTours ? <section className={styles.infoSection} id="linked-tours"><h2>تورهای این هتل</h2><ul>{publishedTours.map(tour => <li key={tour.id}><Link href={recordPath("tours", tour.id, tour.title, tour.englishName) + "#choose-tour"}>{tour.title}</Link></li>)}</ul><p>اتاق‌ها و نرخ‌های مربوط به این هتل را در نوبت موردنظر تور ببین.</p></section> : <><section className={styles.stayPanel} aria-label="تاریخ و مهمانان اقامت"><div className={styles.sectionHeading}><div><span className={styles.eyebrow}>اقامت را به انتخابت نزدیک کن</span><h2>چه زمانی مهمان این هتل هستی؟</h2></div></div><StaySearch stay={catalog.stay} today={catalog.today} pending={pending} onApply={stay => startTransition(() => router.push(`${pathname}?${hotelQuery(filters, stay)}#rooms`))} /><p className={styles.muted}>با جست‌وجو، قیمت کل برای تعداد شب‌ها، اتاق‌ها و مهمانان انتخاب‌شده به‌روز می‌شود.</p>{notice && <p className={styles.error} role="alert">{notice}</p>}</section>
     <section className={styles.resultsSection} aria-labelledby="rooms"><div className={styles.sectionHeading}><div><span className={styles.eyebrow}>اتاقی متناسب با سفر تو</span><h2 id="rooms" tabIndex={-1}>اتاق‌ها و شرایط اقامت</h2><p>{catalog.stay.checkin ? `${hotelDate(catalog.stay.checkin)} تا ${hotelDate(catalog.stay.checkout)} · ${fa(catalog.stay.nights)} شب` : "برای دیدن قیمت کل اقامت، تاریخ ورود و خروج را انتخاب کن."}</p></div></div>
       <div className={styles.resultsLayout}><aside className={styles.sidebar}><InstallmentPicker months={filters.months} onChange={months => setFilters(current => ({ ...current, months }))} /><div className={styles.sidebarNote}><HotelIcon kind="bed" /><h3>{fa(catalog.stay.rooms)} اتاق برای {fa(catalog.stay.guests)} مهمان</h3><p>ظرفیت و خدمات هر گزینه را ببین؛ مبلغ نمایش‌داده‌شده برای کل اتاق است.</p></div></aside>
@@ -65,7 +71,7 @@ function HotelRequest({ hotel, room, months, stay, returnTo, onClose }: { hotel:
     inFlight.current = true; setSending(true); setError("");
     try {
       key.current ||= createSubmissionKey();
-      const response = await fetch("/hotels/request", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ submission_key: key.current, hotel_id: hotel.id, version: hotel.version, room_id: room.external_id, checkin: stay.checkin, checkout: stay.checkout, rooms: stay.rooms, guests: stay.guests, months, quote: plan || null }) });
+      const response = await fetch("/hotels/request", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ submission_key: key.current, hotel_id: hotel.id, version: hotel.version, room_id: room.external_id, checkin: stay.checkin, checkout: stay.checkout, rooms: stay.rooms, guests: stay.guests, ...(stay.roomGuests ? {room_guests:stay.roomGuests} : {}), months, quote: plan || null }) });
       const body = await response.json();
       if (!response.ok) { setStale(response.status === 409 || response.status === 410); throw new Error(typeof body.detail === "string" ? body.detail : "ثبت درخواست انجام نشد."); }
       if (!body.ok || typeof body.id !== "string") throw new Error("تأیید ثبت دریافت نشد؛ دوباره تلاش کن.");

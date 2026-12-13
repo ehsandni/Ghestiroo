@@ -37,9 +37,19 @@ export function passengerTypes(value: FlightPassengers): PassengerType[] {
   return [...Array<PassengerType>(value.adults).fill("adult"), ...Array<PassengerType>(value.children).fill("child"), ...Array<PassengerType>(value.infants).fill("infant")];
 }
 
+const validDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+const adultMinimumAge = 12;
+
+export function latestAdultBirthDate(departure: string): string | undefined {
+  if (!validDate(departure)) return undefined;
+  const year = String(Number(departure.slice(0, 4)) - adultMinimumAge).padStart(4, "0");
+  const cutoff = `${year}${departure.slice(4)}`;
+  // A leap-day departure can fall in a non-leap birth year at a century boundary.
+  return validDate(cutoff) ? cutoff : `${year}-02-28`;
+}
+
 export function passengerTypeAt(birth: string, departure: string): PassengerType | null {
-  const validDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
   if (!validDate(birth) || !validDate(departure) || birth > departure) return null;
   const age = Number(departure.slice(0, 4)) - Number(birth.slice(0, 4)) - (departure.slice(5) < birth.slice(5) ? 1 : 0);
-  return age < 2 ? "infant" : age < 12 ? "child" : "adult";
+  return age < 2 ? "infant" : age < adultMinimumAge ? "child" : "adult";
 }

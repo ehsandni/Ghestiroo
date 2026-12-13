@@ -30,6 +30,7 @@ export interface UserRepository {
   create(user: NewUser): Promise<User>;
   update(user: User): Promise<User>;
   updatePasswordIfVersion(userId: string, version: number, passwordHash: string): Promise<User | null>;
+  updateName(userId: string, version: number, firstName: string, lastName: string): Promise<boolean>;
   updateEmailIfVersion(userId: string, version: number, email: string): Promise<User | null>;
   recordLogin(userId: string, version: number): Promise<User | null>;
 }
@@ -109,6 +110,16 @@ const jsonUserRepository: UserRepository = {
       (store.loginEvents ??= []).push({ id: randomUUID(), userId, occurredAt: user.lastLoginAt });
       await writeStore(store);
       return user;
+    });
+  },
+  updateName(userId, version, firstName, lastName) {
+    return enqueueWrite(async () => {
+      const store = await readStore();
+      const user = store.users.find(item => item.id === userId);
+      if (!user || (user.sessionVersion ?? 0) !== version) return false;
+      Object.assign(user, registrationNames({ firstName, lastName }));
+      await writeStore(store);
+      return true;
     });
   },
   updateEmailIfVersion(userId, version, email) {

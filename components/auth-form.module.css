@@ -37,7 +37,15 @@
 .submit:hover { background: #94123f; transform: translateY(-1px); }
 .submit:disabled { cursor: wait; opacity: .7; transform: none; }
 .switch { margin: 2px 0 0; color: #536477; font-size: 12px; text-align: center; }
-.codeInput { min-height: 62px; direction: ltr; font-family: var(--font-inter), sans-serif; font-size: 25px; font-weight: 750; letter-spacing: .5em; text-align: center; }
+.codeEntry { position: relative; }
+.codeEntry .codeInput { position: absolute; inset: 0; height: 100%; padding: 0; opacity: 0; z-index: 1; cursor: text; }
+.codeSlots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(4px, 2vw, 10px); pointer-events: none; }
+.codeSlot { display: grid; place-items: center; min-height: 54px; border: 1px solid #cbd2d7; border-radius: 12px; background: #fff; color: #071a33; font: 750 24px var(--font-inter), sans-serif; }
+.codeEntry:focus-within .codeSlot[data-current="true"] { border-color: var(--focus-ring); box-shadow: 0 0 0 2px var(--focus-halo); }
+.codeInput[aria-invalid="true"] + .codeSlots .codeSlot { border-color: #bd3047; }
+.codeDigit { animation: code-digit-in 170ms ease-out both; }
+@keyframes code-digit-in { from { opacity: 0; transform: translateY(3px) scale(.8); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .codeDigit { animation: none; } }
 .codeActions { display: flex; justify-content: space-between; gap: 8px; color: #536477; font-size: 11px; }
 .codeActions button, .textButton { min-height: 44px; border: 0; background: transparent; font-size: 11px; font-weight: 800; }
 .codeActions button:disabled { color: #8b96a1; cursor: not-allowed; }
@@ -49,3 +57,40 @@
 @media (max-width: 390px) { .nameGrid { grid-template-columns: 1fr; }.auxRow { align-items: flex-start; flex-direction: column; }.methodTabs button { font-size: 11px; } }
 @media (max-width: 480px) { .submit { position: sticky; z-index: 2; bottom: 10px; } }
 @media (prefers-reduced-motion: reduce) { .field input, .codeInput, .submit { transition: none; } }
+
+.form.nameCard { margin: 0 auto; gap: 1.25rem; width: 100%; }
+.nameLogo { display: block; width: 9rem; height: auto; margin: 0 auto; }
+.nameCard h2 { color: #102642; text-align: center; font-size: clamp(1.55rem, 4vw, 2.1rem); margin: .4rem 0; }
+.nameCard .nameGrid { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.nameCard .field input { background: white; min-height: 46px; }
+.nameCard .submit { width: 100%; background: #b41450; color: white; }
+
+@media screen and (max-width: 639px) {
+  .form { min-width: 0; width: 100%; display: grid; grid-template-columns: minmax(0,1fr); gap: 15px; color: var(--navy); }
+  .form .intro { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.95; }
+  .form .step h2,.form h1,.form h2 { font-size: 21px; line-height: 1.8; margin: 0; color: var(--navy); }
+  .form .nameGrid { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; }
+  .form .field { font-size: 14px; color: var(--navy); line-height: 1.75; gap: 6px; font-weight: 580; }
+  .form .field input:not([type=checkbox]) { min-height: 54px; padding: 0 14px; border: 1px solid var(--border); border-radius: 12px; color: var(--navy); font-size: 16px; background: white; }
+  .form .field input:focus { border-color: var(--focus-ring); box-shadow: 0 0 0 3px var(--focus-halo); }
+  .form .field input[aria-invalid=true] { border-color: var(--danger); }
+  .form .passwordWrap input:not([type=checkbox]) { padding-inline-end: 60px; }
+  .form .passwordWrap button { min-width: 44px; min-height: 44px; color: var(--navy); }
+  .form .methodTabs { padding: 4px; border-radius: 14px; background: var(--navy-50); gap: 4px; }
+  .form .methodTabs button { min-height: 46px; color: var(--muted); font-size: 13px; font-weight: 600; border-radius: 10px; }
+  .form .methodTabs .active { background: var(--navy); color: white; box-shadow: none; }
+  .form .submit,.success .submit { min-height: 52px; width: 100%; font-size: 15px; border-radius: 12px; color: white; background: var(--navy); font-weight: 700; border: 0; box-shadow: none; transform: none; }
+  .form .submit:active { background: var(--navy-2); }
+  .form .submit:disabled { background: var(--surface-soft); color: var(--muted); opacity: 1; }
+  .form :is(.hint,.switch,.terms) { color: var(--muted); font-size: 13px; line-height: 1.95; margin: 0; }
+  .form :is(.switch,.terms) a,.form .textButton { color: var(--pink-dark); font-size: 13px; display: inline-flex; align-items: center; min-height: 44px; }
+  .form .codeActions { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+  .form .codeActions button { min-height: 44px; color: var(--navy); }
+  .form .codeSlots { direction: ltr; grid-template-columns: repeat(6,minmax(0,1fr)); gap: clamp(4px,1.8vw,9px); }
+  .form .codeSlot { min-height: 54px; border: 1px solid var(--border); border-radius: 12px; color: var(--navy); background: var(--canvas); font-size: 21px; }
+  .form .codeEntry:focus-within .codeSlot[data-current=true] { border-color: var(--navy); box-shadow: inset 0 0 0 1px var(--navy); }
+  .form .error,.form .fieldError { font-size: 12px; line-height: 1.9; color: var(--danger); }
+  .form .error { border-radius: 12px; background: var(--red-soft); padding: 10px; }
+}
+
+

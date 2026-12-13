@@ -1,1 +1,12 @@
-.choice{border:0;margin:16px 0;padding:0;min-width:0;color:#193856}.choice legend{font-size:13px;font-weight:700;padding:0 0 10px}.choice>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.choice label{position:relative;display:grid;align-content:center;gap:5px;padding:12px 10px;border:1px solid #dce5ec;border-radius:11px;background:#fff;cursor:pointer;text-align:center;min-height:65px}.choice input{position:absolute;opacity:0;inset-inline-start:8px;width:1px;height:1px}.choice strong{font-size:13px}.choice small{font-size:12px;color:#6c8296;line-height:1.8}.choice label[data-selected=true]{border-color:#387e75;background:#f0faf7;color:#185c51}.choice label:has(:focus-visible){outline:1px solid #27665c;outline-offset:3px}.choice p{font-size:12px!important;color:#6c8296!important;line-height:1.9!important;margin:9px 0 0!important}.choice:disabled label{cursor:default;opacity:.65}
+.choice{border:0;margin:16px 0;padding:0;min-width:0;color:#193856}.choice legend{font-size:13px;font-weight:700;padding:0 0 10px}.choice>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.choice label{position:relative;display:grid;align-content:center;gap:5px;padding:12px 10px;border:1px solid #dce5ec;border-radius:11px;background:#fff;cursor:pointer;text-align:center;min-height:65px}.choice input{position:absolute;opacity:0;inset-inline-start:8px;width:1px;height:1px}.choice strong{font-size:13px}.choice small{font-size:12px;color:#52667d;line-height:1.8}.choice label[data-selected=true]{border-color:#387e75;background:#f0faf7;color:#185c51}.choice label:has(:focus-visible){outline:1px solid #27665c;outline-offset:3px}.choice p{font-size:12px!important;color:#52667d!important;line-height:1.9!important;margin:9px 0 0!important}.choice:disabled label{cursor:default;opacity:.65}
+
+@media screen and (max-width: 639px) {
+  .choice { padding: 0; border: 0; box-shadow: none; min-inline-size: 0; }
+  .choice > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .choice label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 72px; min-width: 0; padding: 10px; background: white; border: 1px solid var(--border); border-radius: 12px; }
+  .choice label[data-selected=true] { border-color: var(--navy); box-shadow: inset 0 0 0 1px var(--navy); background: var(--navy-50); color: var(--navy); }
+  .choice label input { accent-color: var(--navy); margin: 0; }
+  .choice label strong { font-size: 13px; }
+  .choice label small { flex: 1 0 100%; font-size: 11px; color: var(--muted); line-height: 1.7; }
+  .choice p { font-weight: 450; font-size: 12px; line-height: 1.85; color: var(--muted); }
+}

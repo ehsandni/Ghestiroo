@@ -1,9 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { avinaOrderStatus, type AvinaOrder } from "@/lib/avina-order-view";
+import { AvinaLeg } from "../../flights/avina-flight-card";
+import { avinaOrderStatus, mapLeg, type AvinaOrder } from "@/lib/avina-order-view";
 
-export function AvinaOrders() {
+import Link from "next/link";
+import styles from "../requests/requests.module.css";
+
+export function AvinaOrders({ unpaid, onCount }: { unpaid: boolean; onCount: (count: number) => void }) {
   const [orders, setOrders] = useState<AvinaOrder[] | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -24,9 +28,9 @@ export function AvinaOrders() {
     setBusy(order.id);
     setError("");
     try {
-      const resume = order.status === "pending";
-      const response = await fetch(`/api/flights/avina/${order.id}${resume ? "/resume" : ""}`, {
-        method: resume ? "POST" : "GET", cache: "no-store",
+
+      const response = await fetch(`/api/flights/avina/${order.id}`, {
+        method: "GET", cache: "no-store",
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail);
@@ -38,15 +42,22 @@ export function AvinaOrders() {
     }
   }
 
+  const visible = orders?.filter(order => !unpaid || (order.paymentStatus !== "paid" && !["rejected", "CANCELLED"].includes(order.status)));
+  const count = visible?.length;
+  useEffect(() => { if (count !== undefined) onCount(count); }, [count, onCount]);
   return <>
     {error && <p role="alert">{error}</p>}
     {!error && !orders && <p role="status">در حال دریافت سفارش‌ها…</p>}
-    {orders?.length === 0 && <p>سفارش پرواز آوینا برای این حساب ثبت نشده است.</p>}
-    {!!orders?.length && <ul>{orders.map(order => <li key={order.id}>
+
+    {visible?.map(order => <article className={styles.card} key={order.id}>
       <h2>{order.route}</h2>
+      {order.legs?.map((leg, index) => <AvinaLeg key={leg.offerId} leg={mapLeg(leg)} returning={index > 0} />)}
       <p>{avinaOrderStatus(order.status)} · {order.paymentStatus === "paid" ? "پرداخت تأیید شده" : "پرداخت تأیید نشده"}</p>
       {order.contractNumber && <p>شمارهٔ پیگیری آوینا <bdi>{order.contractNumber}</bdi></p>}
-      <button type="button" disabled={Boolean(busy)} onClick={() => void refresh(order)}>{order.status === "pending" ? "ادامهٔ همین سفارش" : "به‌روزرسانی وضعیت"}</button>
-    </li>)}</ul>}
+      <div className={styles.flightActions}>
+        {order.paymentStatus !== "paid" && !["CANCELLED", "rejected"].includes(order.status) && <Link href={`/dashboard/orders/flight/${order.id}`}>ادامهٔ خرید</Link>}
+        <button type="button" disabled={Boolean(busy)} onClick={() => void refresh(order)}>به‌روزرسانی وضعیت</button>
+      </div>
+    </article>)}
   </>;
 }

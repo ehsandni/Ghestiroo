@@ -1,20 +1,16 @@
-import { expect, type Page } from "@playwright/test";
-
+import {expect,type Page} from "@playwright/test";
 export class ToursPage {
-  constructor(private readonly page: Page) {}
-
-  async openFirstTour() {
+  constructor(private readonly page:Page){}
+  async openFirstTour(){
     await this.page.goto("/tours?results=1");
-    await expect(this.page.getByRole("heading", { level: 1 })).toHaveText("تورهای داخلی و خارجی");
-    await this.page.getByRole("button", { name: /^مشاهده تور / }).first().click();
+    await this.page.getByRole("button",{name:/^بازه‌های سفر /}).first().click();
   }
-
-  async expectDetail() {
-    const dialog = this.page.getByRole("dialog", { name: "آنتالیا؛ ساحل و اقامت" });
+  async expectDetail(){
+    const dialog=this.page.getByRole("dialog");
     await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText("۱۲ قسط ماهانه");
-    await dialog.getByRole("button", { name: "درخواست سفر و مشاوره" }).click();
-    await expect(this.page.getByRole("dialog", { name: "برای ادامه وارد حساب شوید" })).toBeVisible();
-    await expect(this.page).toHaveURL(/\/tours\?results=1$/);
+    await dialog.getByRole("link",{name:"مشاهدهٔ جزئیات تور ←"}).click();
+    await expect(this.page).toHaveURL(/\/tours\/[^?]+/);
+    await expect(this.page.getByRole("heading",{level:1})).toContainText("آنتالیا");
+    await expect(this.page.getByRole("link",{name:"مشاوره درباره این تور"})).toHaveAttribute("href","/contact");
   }
 }

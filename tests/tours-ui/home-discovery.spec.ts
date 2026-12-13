@@ -6,10 +6,11 @@ test("destination mosaic precedes service countries and selections open their se
   await page.goto("/home");
   const results = page.locator("#home-service-results");
   const mosaic = page.locator("[data-home-destination-mosaic]");
-  await expect(results.getByRole("button", { name: /ترکیه.*تور منتشرشده/ })).toBeVisible();
-  expect(await mosaic.evaluate(el => el.getBoundingClientRect().top)).toBeLessThan(await results.evaluate(el => el.getBoundingClientRect().top));
+  await expect(results.getByRole("button", { name: /ترکیه.*تور/ })).toBeVisible();
+  // The published home uses live destination cards instead of the retired sample mosaic.
+  await expect(mosaic).toHaveCount(0);
   expect((await new AxeBuilder({ page }).include("#home-service-results").withTags(["wcag2a", "wcag2aa"]).analyze()).violations).toEqual([]);
-  await results.getByRole("button", { name: /ترکیه.*تور منتشرشده/ }).click();
+  await results.getByRole("button", { name: /ترکیه.*تور/ }).click();
   await expect(page).toHaveURL(url => url.pathname === "/tours" && !!url.searchParams.get("region"));
   await page.goto("/home");
   await page.getByRole("tab", { name: "هتل", exact: true }).click();
@@ -35,7 +36,7 @@ test("rapid service changes discard stale responses; empty, retry and mobile key
   await page.waitForTimeout(1100);
   await expect(results).toContainText("مقصد آزمایشی هتل");
   await page.getByRole("tab", { name: "اتوبوس", exact: true }).click();
-  await expect(results).toContainText("هنوز گزینه‌ای در این بخش ثبت نشده است");
+  await expect(results).toContainText("هنوز مسیر منتخبی در این بخش تعریف نشده است");
   await page.getByRole("tab", { name: "پرواز", exact: true }).click();
   await expect(results.getByRole("alert")).toContainText("پروازها موقتاً در دسترس نیستند");
   flightFails = false;

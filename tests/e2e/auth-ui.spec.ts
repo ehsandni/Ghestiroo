@@ -30,7 +30,7 @@ test("password strength remains sequential regardless of the first character", a
 });
 
 test("WebP slideshow advances while hovered, supports selection and explicit pause", async ({ page }) => {
-  await page.goto("/login");
+  await page.goto("/register");
   const slideshow = page.locator('aside[aria-label="تصاویر سفر"]');
   await expect(slideshow).toBeVisible();
   for (const img of await slideshow.locator("img").all()) {

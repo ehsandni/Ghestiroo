@@ -13,8 +13,8 @@ function controls(page: Page) {
     tabs: search.getByRole("tablist", { name: "نوع خدمت سفر", exact: true }),
     domestic: scopes.getByRole("button", { name: "داخلی", exact: true }),
     international: scopes.getByRole("button", { name: "خارجی", exact: true }),
-    picker: search.getByRole("button", { name: /^تعداد مسافران:/ }),
-    submit: search.getByRole("button", { name: "مشاهده پروازها", exact: true }),
+    picker: search.getByRole("button", { name: /^تعداد مسافران(?::|$)/ }),
+    submit: search.getByRole("button", { name: /^(مشاهده پروازها|جست‌وجوی پرواز)$/ }),
     flight: new FlightSearchPage(page)
   };
 }
@@ -24,6 +24,7 @@ async function openFlights(page: Page) {
   const c = controls(page);
   await expect(c.tabs.getByRole("tab", { selected: true })).toHaveText("تور");
   await c.tabs.getByRole("tab", { name: "پرواز", exact: true }).click();
+  await expect(c.search.getByRole("form",{name:"جست‌وجوی پرواز خارجی",exact:true})).toBeVisible();
   return c;
 }
 
@@ -43,9 +44,9 @@ test("home uses the same published flight city dialogs without replacing the exi
   await expect(c.flight.city("دبی")).toBeVisible();
   await expect(c.flight.city("شیراز")).toHaveCount(0);
   await c.flight.close();
-  await expect(c.flight.field("تاریخ برگشت")).toHaveCount(0);
+  await expect(c.flight.field("تاریخ برگشت")).toBeVisible();
   await c.domestic.click();
-  await expect(c.tabs.getByRole("tab")).toHaveText(["پرواز", "تور", "قطار", "اتوبوس", "هتل", "پیشنهاد هوشمند"]);
+  await expect(c.tabs.getByRole("tab")).toHaveText(["پرواز", "تور", "قطار", "اتوبوس", "هتل", "ویزا", "پیشنهاد هوشمند"]);
   await expect(c.search.getByRole("form", { name: "جست‌وجوی پرواز داخلی" })).toBeVisible();
   await c.flight.open("مقصد");
   for (const city of ["شیراز", "کیش", "مشهد"]) await expect(c.flight.city(city)).toBeVisible();
@@ -68,8 +69,8 @@ test("domestic round trip survives scope and service changes and reaches real fl
   await c.flight.setDate("تاریخ رفت", "2030-01-10");
   await c.flight.setDate("تاریخ برگشت", "2030-01-15");
   await c.international.click();
-  await expect(c.flight.field("مبدأ")).toHaveAccessibleName("مبدأ: همه مبدأها");
-  await expect(c.flight.field("تاریخ برگشت")).toHaveCount(0);
+  await expect(c.flight.field("مبدأ")).toHaveAccessibleName("مبدأ: انتخاب");
+  await expect(c.flight.field("تاریخ برگشت")).toBeVisible();
   await c.flight.selectCity("مقصد", "استانبول");
   await c.domestic.click();
   await c.tabs.getByRole("tab", { name: "تور", exact: true }).click();
@@ -100,9 +101,9 @@ test("international handoff includes passengers and omits a cleared return date"
   await c.flight.setDate("تاریخ برگشت", "2030-01-15");
   await c.search.getByRole("button", { name: "یک‌طرفه", exact: true }).click();
   await c.picker.click();
-  const popup = page.getByRole("dialog", { name: "هم‌سفرهای شما" });
+  const popup = page.getByRole("dialog", { name: /^(هم‌سفرهای شما|انتخاب مسافران)$/ });
   for (const group of ["بزرگسال", "کودک", "نوزاد"]) await popup.getByRole("button", { name: `افزایش تعداد ${group}` }).click();
-  await popup.getByRole("button", { name: "تأیید مسافران" }).click();
+  await popup.getByRole("button", { name: /^تأیید (مسافران|تعداد مسافر)$/ }).click();
   await c.tabs.getByRole("tab", { name: "هتل", exact: true }).click();
   await c.tabs.getByRole("tab", { name: "پرواز", exact: true }).click();
   await expect(c.picker).toHaveAccessibleName(/۲ بزرگسال.*۱ کودک.*۱ نوزاد/);
@@ -114,7 +115,7 @@ test("international handoff includes passengers and omits a cleared return date"
     trip_type: "one-way", adults: "2", children: "1", infants: "1", travelers: "4", months: "6"
   });
   expect(query.has("return_date")).toBe(false);
-  await expect(page.getByRole("button", { name: /^تعداد مسافران:/ })).toHaveAccessibleName(/۲ بزرگسال.*۱ کودک.*۱ نوزاد/);
+  await expect(page.getByRole("button", { name: /^تعداد مسافران(?::|$)/ })).toHaveAccessibleName(/۲ بزرگسال.*۱ کودک.*۱ نوزاد/);
   await expect(c.flight.cards).toHaveCount(2);
 });
 
@@ -126,7 +127,7 @@ test("swap and calendar updates preserve route and date constraints", async ({ p
   await expect(c.flight.field("مبدأ")).toHaveAccessibleName("مبدأ: استانبول");
   await expect(c.flight.field("مقصد")).toHaveAccessibleName("مقصد: تهران");
   await c.flight.selectCity("مبدأ", "تهران");
-  await expect(c.flight.field("مقصد")).toHaveAccessibleName("مقصد: همه مقصدها");
+  await expect(c.flight.field("مقصد")).toHaveAccessibleName("مقصد: انتخاب");
   await c.flight.tripType.click();
   await c.flight.setDate("تاریخ رفت", "2030-01-10");
   await c.flight.setDate("تاریخ برگشت", "2030-01-15");
@@ -160,10 +161,10 @@ for (const width of [1440, 1024, 390, 360]) {
     await c.search.screenshot({ path: testInfo.outputPath(`home-flight-${width}.png`), style: "body > header, .skip-link { visibility: hidden !important; }" });
     await c.picker.focus();
     await c.picker.press("Enter");
-    const popup = page.getByRole("dialog", { name: "هم‌سفرهای شما" });
+    const popup = page.getByRole("dialog", { name: /^(هم‌سفرهای شما|انتخاب مسافران)$/ });
     expect(await c.flight.focusIsInside()).toBe(true);
     expect(await c.flight.fitsViewport()).toBe(true);
-    const axe = await new AxeBuilder({ page }).include('dialog[open]')
+    const axe = await new AxeBuilder({ page }).include('dialog[open], [role="dialog"]')
       .withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
     expect(axe.violations).toEqual([]);
     await page.keyboard.press("Escape");

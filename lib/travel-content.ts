@@ -12,12 +12,6 @@ export const travelServices = [
   { icon: "⌁", title: "ترانسفر و بیمه", description: "خدمات تکمیلی سفر در یک خلاصهٔ روشن.", href: "/services?type=travel" }
 ] as const;
 
-export const travelArticles = [
-  { category: "راهنمای انتخاب", title: "چطور یک پکیج سفر کامل را مقایسه کنیم؟", readTime: "۶ دقیقه", href: "/guide" },
-  { category: "مدیریت هزینه", title: "بودجهٔ واقعی سفر فقط قیمت تور نیست", readTime: "۵ دقیقه", href: "/installments" },
-  { category: "پیش از سفر", title: "چک‌لیست مدارک و کارهای ضروری", readTime: "۸ دقیقه", href: "/guide" }
-] as const;
-
 export const flightSamples = [
   { from: "تهران", to: "استانبول", code: "IKA → IST", duration: "۳ ساعت و ۲۰ دقیقه", baggage: "۳۰ کیلوگرم", price: "از ۲۴٬۸۰۰٬۰۰۰ تومان" },
   { from: "تهران", to: "دبی", code: "IKA → DXB", duration: "۲ ساعت و ۱۰ دقیقه", baggage: "۲۵ کیلوگرم", price: "از ۱۸٬۹۰۰٬۰۰۰ تومان" },

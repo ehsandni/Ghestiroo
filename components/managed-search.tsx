@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
+import { usePhoneLayout } from "./use-phone-layout";
 import { defaultSearchSettings, searchControlKey, searchControls, searchFieldVisible, type SearchService, type SearchSettings, type SearchSurface } from "@/lib/search-boxes";
 import s from "./managed-search.module.css";
 import { shown, cleanSearchQuery, cleanSearchHref } from "@/lib/search-box-filters";
@@ -17,9 +18,10 @@ export function useManagedSearch(service: SearchService | "home") {
 }
 export function ManagedSearchBox({ service, children, className = "" }: { service: SearchService | "home"; children: ReactNode; className?: string }) {
   const config = useManagedSearch(service);
+  const phone = usePhoneLayout();
   if (!config.managed) return <>{children}</>;
   if (!config.enabled) return null;
-  return <div className={`${s.box} ${className}`} data-managed-search={service} data-search-surface={config.surface} data-search-editing={config.editing || undefined}>{children}</div>;
+  return <div className={`${s.box} ${className}`} data-managed-search={service} data-search-surface={config.surface} data-phone-ready={phone || undefined} data-search-editing={config.editing || undefined}>{children}</div>;
 }
 export function SearchItem({ service, field, children }: { service: SearchService | "home"; field: string; children: ReactNode }) {
   const config = useManagedSearch(service);
@@ -27,7 +29,7 @@ export function SearchItem({ service, field, children }: { service: SearchServic
   if (!config.visible(field)) return null;
   const key = config.key(field), control = searchControls(config.surface).find(control => control.id === key);
   if (!control) return <>{children}</>;
-  return <div className={s.item} data-search-item={key} data-layout={control.kind} data-edit={config.editing || undefined} data-visible={config.isShown(field)}>
+  return <div className={s.item} data-search-item={key} data-field-key={field} data-layout={control.kind} data-edit={config.editing || undefined} data-visible={config.isShown(field)}>
     {config.editing ? <><div className={s.editContent} inert={control.kind !== "group"}>{children}</div><button className={s.toggle} data-group={control.kind === "group" || undefined} type="button" aria-label={`${config.isShown(field) ? "عدم نمایش" : "نمایش"} ${control.label}`} aria-pressed={config.isShown(field)} onClick={event => { event.preventDefault(); event.stopPropagation(); config.toggle?.(key); }}><span aria-hidden="true">{config.isShown(field) ? "−" : "+"}</span><small>{config.isShown(field) ? "عدم نمایش" : "نمایش"}</small></button></> : children}
   </div>;
 }

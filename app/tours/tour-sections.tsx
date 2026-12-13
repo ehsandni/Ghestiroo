@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { recordPath } from "@/lib/readable-record-path";
 import { TourRating } from "./tour-rating";
+import { formattedTourPrice } from "./tour-price";
 import { mixedMoney } from "@/lib/dated-tour";
 import { TomanEquivalent } from "@/components/toman-equivalent";
 import { PurchaseButton } from "@/app/account/purchase-button";
@@ -9,7 +10,7 @@ import { TourPhoto, TourPreview } from "./tour-interactions";
 import styles from "./tours.module.css";
 
 function Payment({ item, compact = false }: { item: TourItem; compact?: boolean }) {
-  if(item.nativePrice?.length) return <div className={`${styles.payment} ${compact ? styles.compactPayment : ""}`}><div className={styles.total}><span>{item.avina?.preview ? "شروع نرخ نمایشی از" : "شروع نرخ از"}</span><strong><bdi>{mixedMoney(item.nativePrice)}</bdi></strong></div>{!compact && <p className={styles.priceBasis}>هر نفر در اتاق دوتخته؛ شامل کل اقامت و پرواز. مبلغ نهایی پس از انتخاب تاریخ و مسافران مشخص می‌شود.</p>}</div>;
+  if(item.nativePrice?.length) return <div className={`${styles.payment} ${compact ? styles.compactPayment : ""}`}><div className={styles.total}><span>{item.samplePrice ? "نمونه نرخ" : item.avina?.preview ? "شروع نرخ نمایشی از" : "شروع نرخ از"}</span><strong><bdi>{formattedTourPrice(item.nativePrice, mixedMoney)}</bdi></strong></div>{!compact && <p className={styles.priceBasis}>هر نفر در اتاق دوتخته؛ شامل کل اقامت و پرواز. مبلغ نهایی پس از انتخاب تاریخ و مسافران مشخص می‌شود.</p>}</div>;
   const p = item.payment;
   const starting = p?.cashPrice ?? p?.total ?? 0;
   return p ? <div className={`${styles.payment} ${compact ? styles.compactPayment : ""}`}>
@@ -26,7 +27,7 @@ export function TourCard({ item, travelers = 1 }: { item: TourItem; travelers?: 
       <TourRating value={item.tourRating} />
       <h3><Link href={detailUrl}>{item.title}</Link></h3>
       <div className={styles.facts}><span><i aria-hidden="true">◷</i>{item.nights ? `${item.nights.toLocaleString("fa-IR")} شب و ` : ""}{item.days ? `${item.days.toLocaleString("fa-IR")} روز` : "مدت با هماهنگی"}</span><span><i aria-hidden="true">↗</i>{item.origin ? `از ${item.origin}` : "مبدأ با هماهنگی"}</span></div>
-      <p className={styles.departure}>{item.departures[0] ? `حرکت از ${persianDate(item.departures[0].date)}` : "زمان سفر با هماهنگی"}{item.carrier && ` · ${item.carrier}`}</p>
+      <p className={styles.departure}>{item.carrierLogo && <img src={item.carrierLogo} width={40} height={32} loading="lazy" alt="" style={{objectFit: "contain", verticalAlign: "middle"}} />} {item.departures[0] ? `حرکت از ${persianDate(item.departures[0].date)}` : "زمان سفر با هماهنگی"}{item.carrier && ` · ${item.carrier}`}</p>
       {item.showCardSummary && item.summary && <p className={styles.summary}>{item.summary}</p>}
       {(item.board || item.direct || item.services.length > 0) && <div className={styles.tags}>{[item.board && (boards[item.board] || item.board), item.direct && "پرواز مستقیم", ...item.services].filter(Boolean).slice(0, 2).map((service, index) => <span key={index} title={String(service)}>{service}</span>)}</div>}
       <Payment item={item} compact />

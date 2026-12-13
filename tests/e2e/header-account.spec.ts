@@ -1,7 +1,25 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { AuthPage } from "./pages/auth.page";
-import { smsCode } from "./helpers/sms";
+import { smsCode,elapseOtpCooldown } from "./helpers/sms";
+
+test("a new traveler can sign in with an SMS from the account dialog", async ({ page }) => {
+  const phone = `09${randomInt(100_000_000, 1_000_000_000)}`;
+  await page.goto("/guide");
+  await page.locator("header").getByRole("link", { name: "ورود / ثبت‌نام", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "ورود یا ثبت‌نام" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel("شماره موبایل").fill(phone);
+  await dialog.getByRole("button", { name: "دریافت کد تأیید" }).click();
+  await dialog.getByLabel("کد پیامک").fill(await smsCode("passenger", phone));
+  await dialog.getByRole("button", { name: "تأیید و ادامه" }).click();
+  await dialog.getByLabel("نام", {exact:true}).fill("Travel");
+  await dialog.getByLabel("نام خانوادگی", {exact:true}).fill("User");
+  await dialog.getByRole("button", {name:"ذخیره و ادامه",exact:true}).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator("header").getByRole("link", { name: "داشبورد Travel User" })).toHaveAttribute("href", "/dashboard");
+  await expect(page).toHaveURL(/\/guide$/);
+});
 
 test("account endpoint never caches or exposes private user fields", async ({ page }) => {
   const guest = await page.request.get("/api/auth/me");
@@ -34,6 +52,7 @@ test("header updates after password and SMS login without a full reload", async 
   await expect(page.locator("header").getByRole("link", { name: "داشبورد Login User", exact: true })).toHaveAttribute("href", "/dashboard");
   await page.request.post("/api/auth/logout");
   await auth.openLogin();
+  await elapseOtpCooldown(phone);
   await page.getByLabel("شماره موبایل").fill(phone);
   await page.getByRole("button", { name: "دریافت کد ورود" }).click();
   await page.getByLabel("کد پیامک").fill(await smsCode("login", phone));

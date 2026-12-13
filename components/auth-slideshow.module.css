@@ -18,3 +18,7 @@
 .controls .playback::after { display: none; }
 @media (max-width: 900px) { .visual { display: none; } }
 @media (prefers-reduced-motion: reduce) { .slide, .controls button::after { transition: none; } }
+
+@media screen and (max-width: 639px) {
+  .visual { display: none; }
+}

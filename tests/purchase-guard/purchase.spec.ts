@@ -21,6 +21,7 @@ async function openPurchase(page: Page, path: string, button: string) {
   await openServicePage(page, path);
   if (path === "/tours/tour-one") {
     await expect(page.getByRole("heading", { name: "تور داخلی آزمایشی", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "خرید", exact: true }).first().click();
     await expect(page.getByTestId("tour-quote")).toContainText("۱۵٬۰۳۹٬۹۹۶ تومان");
     await page.getByRole("checkbox", { name: "انتخاب‌های سفر و برآورد پرداخت را بررسی کردم.", exact: true }).check();
   }
@@ -115,10 +116,10 @@ test("session expiration is rechecked instead of trusting an earlier visit", asy
 });
 test("network failure fails closed and retry recovers without duplicate actions", async ({ page }) => {
   await openServicePage(page, "/flights");
-  await page.route("**/flights**", route => route.request().headers()["next-action"] ? route.abort() : route.continue());
+  await page.route("**/api/account/purchase-eligibility", route => route.abort());
   await page.getByRole("button", { name: "انتخاب پرواز", exact: true }).click();
   const error = page.getByRole("dialog", { name: "بررسی اطلاعات انجام نشد" }); await expect(error).toBeVisible();
-  await page.unroute("**/flights**"); await error.getByRole("button", { name: "تلاش دوباره" }).click();
+  await page.unroute("**/api/account/purchase-eligibility"); await error.getByRole("button", { name: "تلاش دوباره" }).click();
   await expect(page.getByRole("dialog", { name: "برای ادامه وارد حساب شوید" })).toBeVisible();
 });
 test("profile read error does not allow selection and dialogs fit mobile with accessible controls", async ({ page }) => {
@@ -128,7 +129,7 @@ test("profile read error does not allow selection and dialogs fit mobile with ac
   await page.getByRole("button", { name: "انتخاب پرواز", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "برای ادامه وارد حساب شوید" }); await expect(dialog).toBeVisible();
   const box = await dialog.boundingBox(); expect(box!.x).toBeGreaterThanOrEqual(0); expect(box!.x + box!.width).toBeLessThanOrEqual(360);
-  const axe = await new AxeBuilder({ page }).include("dialog[open]").analyze(); expect(axe.violations.filter(v => ["critical", "serious"].includes(v.impact || ""))).toEqual([]);
+  const axe = await new AxeBuilder({ page }).include('dialog[open], [role="dialog"]').analyze(); expect(axe.violations.filter(v => ["critical", "serious"].includes(v.impact || ""))).toEqual([]);
 });
 
 test("selection inside a details modal is gated without closing public details", async ({ page }) => {
@@ -142,8 +143,8 @@ test("selection inside a details modal is gated without closing public details",
 test("duplicate selection clicks use a single eligibility request", async ({ page }) => {
   await account(page, "complete"); await openServicePage(page, "/flights");
   let checks = 0;
-  await page.route("**/flights**", route => {
-    if (route.request().headers()["next-action"]) checks++;
+  await page.route("**/api/account/purchase-eligibility", route => {
+    checks++;
     return route.continue();
   });
   await page.getByRole("button", { name: "انتخاب پرواز", exact: true }).evaluate(button => { (button as HTMLButtonElement).click(); (button as HTMLButtonElement).click(); });

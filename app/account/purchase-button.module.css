@@ -305,3 +305,26 @@
     transition: none;
   }
 }
+
+@media screen and (max-width: 639px) {
+  .dialog {
+    width: 100%; max-width: 100%; max-height: calc(var(--phone-visible-height, 100dvh) - 12px);
+    margin: auto 0 0; border: 0; border-radius: 22px 22px 0 0;
+    background: var(--surface); color: var(--navy);
+  }
+  .dialog::backdrop { background: rgb(8 29 53 / 42%); backdrop-filter: none; }
+  .panel { padding: 18px var(--phone-gutter) calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--surface); }
+  .close, .close:hover { inset-block-start: 14px; inset-inline-end: var(--phone-gutter); background: var(--navy-50); color: var(--navy); border: 0; }
+  .symbol { width: 46px; height: 46px; padding: 10px; margin-bottom: 14px; background: var(--pink-soft); color: var(--pink); border: none; transform: none; border-radius: 14px; }
+  .readySymbol { background: var(--mint); color: var(--success); }
+  .eyebrow, .description, .requirementsTitle, .loginHint { color: var(--muted); font-size: 13px; }
+  .title { margin: 4px 0 10px; color: var(--navy); font-size: 19px; line-height: 1.7; }
+  .requirements { border: 0; margin-top: 15px; background: var(--navy-50); border-radius: 12px; padding: 12px; }
+  .fieldList li { color: var(--navy); background: var(--surface); font-size: 12px; }
+  .fieldList li span, .loginHint a { color: var(--pink-dark); }
+  .actions { grid-template-columns: minmax(0,1fr); gap: 8px; margin-top: 18px; }
+  .primary, .secondary, .cardTrigger { font-size: 14px; border-radius: 12px; min-height: 50px; box-shadow: none; }
+  .primary, .primary:hover, .cardTrigger, .cardTrigger:hover { background: var(--navy); color: var(--surface); border-color: var(--navy); }
+  .secondary, .secondary:hover { background: var(--surface); color: var(--navy); border-color: var(--border); }
+  .dialog .primary:active, .cardTrigger:active { background: var(--navy-2); }
+}

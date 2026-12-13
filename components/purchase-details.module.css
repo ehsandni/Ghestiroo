@@ -10,3 +10,11 @@
 .details dt { font-size: 11px; color: var(--muted); margin-bottom: 5px; }
 .details dd { margin: 0; font-size: 13px; font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--navy); }
 @media (max-width: 560px) { .details dl { grid-template-columns: 1fr; } .details summary { padding-inline: 16px; } }
+
+@media screen and (max-width: 639px) {
+  .details { margin-block: 12px; background: white; border: 1px solid var(--navy-100); border-radius: 14px; padding: 0 12px; box-shadow: none; }
+  .details summary { display: flex; align-items: center; gap: 8px; min-height: 50px; font-size: 14px; color: var(--navy); }
+  .details dl > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; justify-content: space-between; padding-block: 10px; border-bottom: 1px solid var(--surface-soft); }
+  .details dt { font-size: 12px; line-height: 1.9; color: var(--muted); }
+  .details dd { font-size: 13px; font-weight: 620; color: var(--navy); overflow-wrap: anywhere; margin: 0; }
+}

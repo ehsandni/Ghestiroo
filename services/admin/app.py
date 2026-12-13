@@ -40,6 +40,7 @@ from .catalog_fields import catalog_config, definitions, public_details, save_fi
 from .catalog_editor import editor_sections, editor_relations, tour_rate_label
 from .transport_companies import company_page, company_choices, register_companies
 from .avina_catalog import router as avina_catalog_router
+from .seo_magazine import router as seo_magazine_router
 from .avina_profiles import router as avina_profiles_router
 from .avina_orders import router as avina_orders_router
 from .avina_tour_applications import router as avina_tour_applications_router
@@ -86,6 +87,7 @@ async def lifespan(app):
 
 app=FastAPI(title="Ghestiroo administration",version="1.0.0",lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
 app.include_router(avina_catalog_router)
+app.include_router(seo_magazine_router)
 app.include_router(avina_profiles_router)
 app.include_router(avina_orders_router)
 app.include_router(avina_tour_applications_router)
@@ -505,7 +507,7 @@ async def issue(request:Request,case_id:str,db=Depends(session,scope="function")
     from .booking_review import final_review_required
     final_review_required(case)
     passengers=latest_passengers(db,case)
-    if not passengers or passengers.status!="approved" or len(passengers.passengers)!=case.traveler_count: fail("اطلاعات و مدارک تمام مسافران باید توسط عملیات تأیید شود.")
+    if not passengers or passengers.status not in {"saved", "approved"} or len(passengers.passengers)!=case.traveler_count: fail("مشخصات و مدارک مسافران باید پیش از صدور تکمیل شود.")
     reference=await record_issuance(db,case,passengers,data)
     case.booking_state="issued"; case.supplier_reference=reference
     if case.state!="settled": case.state="active"
@@ -1216,3 +1218,6 @@ register_contact_settings(app, render, redirect)
 
 from .home_social import register as register_home_social
 register_home_social(app, render, redirect)
+
+from .recruitment import router as recruitment_router
+app.include_router(recruitment_router)

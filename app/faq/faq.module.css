@@ -190,3 +190,67 @@ details[open] > summary .plus::after { transform: rotate(0deg); }
 @media (prefers-reduced-motion: reduce) {
   .page *, .page *::after { transition: none; }
 }
+
+@media screen and (max-width: 639px) {
+  .page { background: white; padding: 0 0 28px; color: var(--navy); font-variation-settings: normal; }
+  .page .container { width: calc(100% - 2 * var(--phone-gutter)); padding: 0; margin-inline: auto; }
+  .page .breadcrumb { display: none; }
+  .page .hero { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; min-height: 0; margin: 0; padding: 20px 0 16px; text-align: start; background: white; }
+  .page .hero .eyebrow,.page .eyebrow { color: var(--pink); font-size: 12px; font-weight: 650; margin: 0; letter-spacing: 0; }
+  .page .hero h1 { font-size: clamp(21px,5.7vw,25px); margin-block: 4px; color: var(--navy); font-weight: 770; letter-spacing: 0; line-height: 1.65; text-wrap: balance; }
+  .page .hero h1 span { color: var(--navy); font-weight: 770; }
+  .page .hero h1 br { display: none; }
+  .page .hero :is(p,.lead) { font-size: 13px; font-weight: 450; color: var(--muted); line-height: 1.95; margin: 4px 0 0; }
+  .page h2 { font-size: 18px; font-weight: 720; line-height: 1.75; letter-spacing: 0; }
+  .page h3 { font-size: 16px; font-weight: 680; line-height: 1.8; }
+  .page p { font-size: 14px; color: var(--muted); line-height: 2; font-weight: 450; }
+  .page .hero { gap: 0; }
+  .hero p br { display: none; }
+  .page .searchArea { margin: 0 0 14px; }
+  .page .searchField { padding: 4px 10px 4px 4px; gap: 6px; min-height: 54px; border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-sm); }
+  .page .searchField:focus-within { outline: 2px solid var(--focus-ring); }
+  .searchField > svg { color: var(--muted); width: 18px; }
+  .searchField input { flex: 1; min-width: 0; font-size: 16px; }
+  .searchField input::placeholder { font-size: 13px; }
+  .page .searchButton { min-height: 44px; padding: 6px 12px; border-radius: 10px; background: var(--navy); color: white; font-size: 13px; }
+  .page .clearButton { width: 44px; height: 44px; min-width: 44px; }
+  .page .suggestions { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; justify-content: flex-start; align-items: center; scrollbar-width: none; margin-top: 6px; }
+  .page .suggestions > * { white-space: nowrap; flex: none; }
+  .page .suggestions button { font-size: 12px; min-height: 44px; color: var(--pink-dark); }
+  .page .readingLayout { display: block; margin-top: 0; }
+  .page .sidebar { display: block; margin-bottom: 14px; min-width: 0; }
+  .page .sidebarInner { position: static; background: none; padding: 0; box-shadow: none; border: none; }
+  .page .topicTitle { font-size: 15px; color: var(--navy); margin: 0 0 8px; }
+  .page .categories { display: flex; gap: 8px; align-items: stretch; overflow-x: auto; scroll-snap-type: x proximity; flex-wrap: nowrap; margin: 0 calc(-1 * var(--phone-gutter)); padding: 0 var(--phone-gutter); scrollbar-width: none; }
+  .page .categories button { display: flex; align-items: center; justify-content: center; gap: 7px; flex: none; border-radius: 12px; padding: 8px 12px; background: white; border: 1px solid var(--border); color: var(--navy); min-height: 46px; width: auto; font-size: 13px; white-space: nowrap; scroll-snap-align: center; }
+  .page .categories button :is(svg,span,small) { color: inherit; margin: 0; }
+  .page .categories button[aria-pressed=true] { border-color: var(--navy); background: var(--navy); color: white; box-shadow: none; }
+  .page .categories button small { display: inline-flex; height: auto; min-width: 0; background: transparent; font-size: 12px; }
+  .sidebarInner .guideCard,.sidebarInner .sidebarContact { display: none; }
+  .page .resultsHeading { margin-block: 16px 10px; align-items: center; }
+  .resultsHeading h2 { margin: 0; }
+  .page .resetButton { min-height: 44px; color: var(--pink); font-size: 13px; }
+  .page .notice { border-radius: 12px; background: var(--navy-50); color: var(--muted); border: none; padding: 12px; font-size: 12px; line-height: 2; margin-block: 10px; }
+  .page .notice p { font-size: 12px; margin: 0; }
+  .page .questionGroup { margin-top: 20px; padding: 0; background: transparent; border: none; box-shadow: none; }
+  .page .groupHeading { gap: 9px; margin-bottom: 10px; align-items: center; }
+  .page .groupHeading h3 { font-size: 16px; margin: 0; }
+  .page .groupHeading p { font-size: 12px; margin: 0; }
+  .page .groupIcon { color: var(--navy); background: var(--navy-50); border-radius: 11px; height: 38px; width: 38px; }
+  .page .groupCount { color: var(--muted); font-size: 11px; }
+  .page .accordion { display: grid; gap: 8px; border: none; background: transparent; }
+  .page .accordion details { background: white; border-radius: 13px; border: 1px solid var(--navy-100); overflow: hidden; box-shadow: none; }
+  .page .accordion details[open] { background: var(--canvas); border-color: var(--border); }
+  .page .accordion summary { display: flex; justify-content: space-between; align-items: center; padding: 12px; gap: 10px; min-height: 54px; font-size: 14px; font-weight: 620; line-height: 1.85; color: var(--navy); }
+  .page .accordion details[open] summary { color: var(--navy); font-weight: 730; }
+  .page .plus { color: var(--pink); }
+  .page .answer { padding: 0 12px 12px; }
+  .page .answer p { font-size: 13px; margin: 0 0 6px; color: var(--navy-700); }
+  .page .answerLink { display: inline-flex; align-items: center; min-height: 44px; color: var(--pink-dark); font-size: 13px; }
+  .page .support { display: grid; grid-template-columns: 1fr; gap: 10px; padding: 16px; margin-top: 24px; border-radius: 16px; background: var(--navy-50); border: 1px solid var(--navy-100); box-shadow: none; }
+  .page .supportIcon { display: none; }
+  .page .supportCopy :is(h2,span) { margin: 0; color: var(--navy); }
+  .page .supportCopy p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  .page .primaryLink { display: flex; align-items: center; justify-content: center; min-height: 48px; background: var(--navy); color: white; border-radius: 12px; font-size: 14px; }
+  .page .endNote { margin-top: 16px; }
+}

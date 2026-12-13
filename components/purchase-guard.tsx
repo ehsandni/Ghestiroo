@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { checkPurchaseEligibility } from "@/app/account/actions";
+import { readPurchaseEligibility } from "@/lib/purchase-eligibility-client";
 import { PROFILE_FIELDS, type PurchaseEligibilityResult } from "@/app/account/profile-model";
 import { purchaseAccountHref, safePurchaseReturn } from "@/lib/purchase-return";
 import styles from "@/app/account/purchase-button.module.css";
@@ -48,7 +48,7 @@ export function PurchaseGuardProvider({ children }: { children: ReactNode }) {
     let phase: "account" | "purchase" = "account";
     try {
       // Recheck the saved profile and session on every attempt, including after a change in another tab.
-      const result = await checkPurchaseEligibility();
+      const result = await readPurchaseEligibility();
       if (attempt !== version.current || startedAt !== window.location.href) return false;
       if (result.status !== "ready" || options.confirm) { show(result, returnTo); previousFocus.current = focusOrigin; retry.current = () => { void run(action, options); }; return false; }
       setMessage(null); phase = "purchase"; await action(); return true;

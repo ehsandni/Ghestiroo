@@ -2,11 +2,11 @@ import { searchFieldVisible, type SearchService, type SearchSettings, type Searc
 
 // Only search inputs are removed. Chosen services and checkout data have their own validation.
 const fields: Partial<Record<SearchService, Record<string, string[]>>> = {
-  tour: { origin: ["origin"], destination: ["destination", "region"], dates: ["date", "until"], passengers: ["travelers"], stars: ["stars"], board: ["board"], duration: ["duration"], transport: ["transport"], available: ["available"], priced: ["priced"], featured: ["featured"], direct: ["direct"] },
+  tour: { origin: ["origin"], destination: ["destination", "region"], dates: ["date", "until"], passengers: ["travelers", "tour_rooms", "child_ages", "children_under_six", "children_six_to_eleven", "infants"], stars: ["stars"], board: ["board"], duration: ["duration"], transport: ["transport"], available: ["available"], priced: ["priced"], featured: ["featured"], direct: ["direct"] },
   flight: { origin: ["origin"], destination: ["destination", "region"], departure: ["departure", "date"], return_date: ["return_date"], passengers: ["adults", "children", "infants", "travelers"] },
   train: { origin: ["origin"], destination: ["destination", "region"], departure: ["date"], return_date: ["return_date"], passengers: ["adults", "children", "infants", "infant_seats"], quota: ["quota"], private: ["private"] },
   bus: { origin: ["origin"], destination: ["destination", "destinationText", "region"], departure: ["date"], return_date: ["return_date"], passengers: ["travelers"] },
-  hotel: { destination: ["destination", "region"], checkin: ["date", "checkin"], checkout: ["until", "checkout"], guests: ["rooms", "travelers", "guests"] },
+  hotel: { destination: ["destination", "region"], checkin: ["date", "checkin"], checkout: ["until", "checkout"], guests: ["room_guests", "rooms", "travelers", "guests"] },
   visa: { country: ["country", "destination"], visa_type: ["visa_type"], query: ["query"] },
 };
 const advanced = ["stars", "board", "duration", "transport", "available", "priced", "featured", "direct"];

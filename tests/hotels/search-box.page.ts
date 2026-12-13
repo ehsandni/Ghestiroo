@@ -8,9 +8,9 @@ export class SearchBoxPage {
   constructor(readonly page: Page, readonly product: "flights" | "hotels") {
     const hotel = product === "hotels";
     this.panel = page.getByRole("region", { name: hotel ? "انتخاب مقصد و اقامت" : "مشاهده پروازها", exact: true });
-    this.scope = this.panel.getByRole("button", { name: hotel ? "هتل داخلی" : "پرواز داخلی", exact: true });
-    this.date = this.panel.getByRole("button", { name: hotel ? /^تاریخ ورود:/ : /^تاریخ رفت:/ });
-    this.submit = this.panel.getByRole("button", { name: hotel ? "جست‌وجوی اقامت" : "مشاهده پروازها", exact: true });
+    this.scope = this.panel.getByRole("button", {name:hotel?/^مقصد اقامت(?::|$)/:"پرواز داخلی"});
+    this.date = this.panel.getByRole("button", { name: hotel ? page.viewportSize()!.width<640 ? /^تاریخ ورود و خروج/ : /^تاریخ ورود(?::|$)/ : /^تاریخ رفت/ });
+    this.submit = this.panel.getByRole("button", { name: hotel ? /^جست‌وجوی (اقامت|هتل)$/ : /^(مشاهده پروازها|جست‌وجوی پرواز)$/ });
   }
   async open() {
     await this.page.goto(`/${this.product}`);
@@ -19,8 +19,8 @@ export class SearchBoxPage {
   }
   async expectHotelContent() {
     await expect(this.panel.getByRole("heading", { name: "کجا اقامت کنیم؟" })).toBeVisible();
-    await expect(this.panel.getByRole("button", { name: /^شهر، استان یا کشور:/ })).toBeVisible();
-    await expect(this.panel.getByRole("button", { name: /^تاریخ خروج:/ })).toBeVisible();
+    await expect(this.panel.getByRole("button", { name: /^مقصد اقامت(?::|$)/ })).toBeVisible();
+    if(this.page.viewportSize()!.width>=640) await expect(this.panel.getByRole("button", { name: /^تاریخ خروج:/ })).toBeVisible();
     await expect(this.panel).toContainText("مهمانان و اتاق‌ها");
     await expect(this.panel).not.toContainText(/پرواز|مبدأ|رفت‌وبرگشت|یک‌طرفه/);
     // The discovery page has no payment sidebar; it preserves a supplied period for the next search.

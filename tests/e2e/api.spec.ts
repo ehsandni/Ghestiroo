@@ -1,9 +1,18 @@
+import { readFile, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { randomInt, randomUUID } from "node:crypto";
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { smsCode } from "./helpers/sms";
 
 const password = "StrongPassword123";
+
+// Advance only this disposable user's send timestamps; production cooldown stays unchanged.
+async function elapseOtpCooldown(phone:string) {
+  const path="data/auth-challenges.json";
+  const store=JSON.parse(await readFile(path,"utf8"));
+  for(const challenge of store.challenges) if(challenge.phone===phone) challenge.createdAt-=120_001;
+  await writeFile(path,JSON.stringify(store));
+}
 
 function pythonFixture(source: string): Buffer {
   return execFileSync(process.env.PYTHON_BIN || (process.platform === "win32" ? "python" : "python3"), ["-c", source]);
@@ -109,6 +118,8 @@ test("SMS login and password reset enforce one-time codes and invalidate old ses
   });
   expect(resetWithoutGrant.status()).toBe(401);
 
+  expect((await request.post("/api/auth/otp/request", {data:{phone,purpose:"login"}})).status()).toBe(429);
+  await elapseOtpCooldown(phone);
   const loginChallenge = await request.post("/api/auth/otp/request", { data: { phone, purpose: "login" } });
   expect(loginChallenge.status()).toBe(200);
   const { challengeId } = await loginChallenge.json();
@@ -122,6 +133,8 @@ test("SMS login and password reset enforce one-time codes and invalidate old ses
   const replay = await request.post("/api/auth/otp/verify", { data: { challengeId, purpose: "login", code } });
   expect(replay.status()).toBe(410);
 
+  expect((await request.post("/api/auth/otp/request", {data:{phone,purpose:"reset"}})).status()).toBe(429);
+  await elapseOtpCooldown(phone);
   const resetChallenge = await request.post("/api/auth/otp/request", { data: { phone, purpose: "reset" } });
   expect(resetChallenge.status()).toBe(200);
   const resetId = (await resetChallenge.json()).challengeId;

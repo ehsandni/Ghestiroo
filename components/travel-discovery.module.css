@@ -47,3 +47,33 @@
 @media(max-width:1023px){.picks,.regions{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.guide{gap:26px}.region{height:230px}}
 @media(max-width:639px){.discovery{margin-top:28px}.heading,.resultHeading{align-items:flex-start;gap:12px;flex-wrap:wrap}.heading h2{font-size:22px}.heading p{font-size:12px}.picks,.regions{grid-template-columns:minmax(0,1fr);gap:16px}.pickImage{height:156px}.pickBody{padding:14px 16px}.explore{margin-top:34px}.stamp{height:56px;width:56px;font-size:10px}.region{height:220px}.region .regionBody h3{font-size:23px}.guide{grid-template-columns:1fr;gap:24px;margin-top:32px;padding-top:26px}.guide h2{font-size:22px}}
 @media(prefers-reduced-motion:reduce){.pick,.region,.pickImage img,.region>img{transition:none}.pick:hover,.region:hover{transform:none}}
+
+@media screen and (max-width: 639px) {
+  .discovery { display: flex; flex-direction: column; gap: 26px; padding: 0; margin-top: 24px; }
+  .discovery > section { margin: 0; padding: 0; background: transparent; border: 0; }
+  .heading, .resultHeading, .guide { gap: 12px; margin: 15px 0; flex-wrap: wrap; align-items: center; }
+  .heading h2, .resultHeading h2, .guide h2 { color: var(--navy); font-size: 19px; font-weight: 720; line-height: 1.75; margin-block: 0; }
+  .eyebrow { font-size: 12px; color: var(--pink); }
+  .heading p, .prose, .guideSteps p { color: var(--muted); font-size: 13px; line-height: 2; }
+  .textLink { min-height: 44px; display: inline-flex; align-items: center; color: var(--pink); font-size: 13px; }
+  .picks { display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: none; scroll-snap-type: x mandatory; padding: 0 0 6px; }
+  .pick { flex: 0 0 85%; scroll-snap-align: start; border-radius: 16px; border: 1px solid var(--navy-100); overflow: hidden; background: white; box-shadow: var(--shadow-sm); }
+  .pick:only-child { flex-basis: 100%; }
+  .pickImage { aspect-ratio: 1.8; min-height: 0; height: auto; }
+  .pickBody { padding: 14px; }
+  .pickBody h3 { font-size: 16px; line-height: 1.8; }
+  .pickBody p { line-height: 1.9; font-size: 13px; }
+  .pickAction { min-height: 44px; color: var(--pink); }
+  .regions { grid-template-columns: 1fr; gap: 15px; }
+  .region { border-radius: 17px; min-height: 202px; box-shadow: var(--shadow-sm); }
+  .regionBody h3 { font-size: 20px; }
+  .regionBody p { font-size: 13px; line-height: 1.9; }
+  .regionBody strong { font-size: 14px; }
+  .regionGroup { margin-top: 18px; }
+  .guide { padding: 18px 14px; grid-template-columns: 1fr; background: var(--canvas); border-radius: 16px; box-shadow: none; border: 1px solid var(--navy-100); }
+  .guideSteps { display: grid; grid-template-columns: 1fr; gap: 0; }
+  .guideSteps article { padding: 14px 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; }
+  .guideSteps article:last-child { padding-bottom: 0; border: 0; }
+  .guideSteps h3 { font-size: 15px; line-height: 1.7; }
+  .empty, .notice { padding: 16px; border-radius: 14px; background: var(--canvas); line-height: 2; font-size: 14px; }
+}

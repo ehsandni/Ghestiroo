@@ -35,13 +35,16 @@ export default function NotFound() {
           <p className={styles.shortcutLabel}>یا از این مسیرها ادامه دهید</p>
           <ul className={styles.shortcutList}>
             {shortcuts.map((shortcut) => (
-              <li key={shortcut.href}>
+              <li key={shortcut.href} className={shortcut.icon === "visa" ? "desktop-only" : undefined}>
                 <Link className={styles.shortcut} href={shortcut.href}>
                   <HomeSearchIcon name={shortcut.icon} />
                   {shortcut.label}
                 </Link>
               </li>
             ))}
+            <li className="phone-only"><Link className={styles.shortcut} href="/visas"><HomeSearchIcon name="visa" />ویزا</Link></li>
+            <li className="phone-only"><Link className={styles.shortcut} href="/trains"><HomeSearchIcon name="train" />قطار</Link></li>
+            <li className="phone-only"><Link className={styles.shortcut} href="/buses"><HomeSearchIcon name="bus" />اتوبوس</Link></li>
           </ul>
         </nav>
       </div>

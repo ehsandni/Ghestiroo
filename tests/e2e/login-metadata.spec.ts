@@ -2,7 +2,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
-import { smsCode } from "./helpers/sms";
+import { smsCode,elapseOtpCooldown } from "./helpers/sms";
 
 test("only completed sign-ins record the last login and preserve exact registration names", async ({ request }) => {
   const email = `login-metadata-${randomUUID()}@example.test`;
@@ -30,6 +30,7 @@ test("only completed sign-ins record the last login and preserve exact registrat
   expect(await history()).toHaveLength(2);
   expect(Date.parse(passwordLogin.lastLoginAt)).toBeGreaterThan(Date.parse(original.lastLoginAt));
   expect(passwordLogin.createdAt).toBe(original.createdAt);
+  await elapseOtpCooldown(phone);
   const sms = await request.post("/api/auth/otp/request", { data: { phone, purpose: "login" } });
   expect(sms.ok()).toBeTruthy();
   const loginId = (await sms.json()).challengeId;
@@ -41,6 +42,7 @@ test("only completed sign-ins record the last login and preserve exact registrat
   const smsLogin = await account();
   expect(await history()).toHaveLength(3);
   expect(Date.parse(smsLogin.lastLoginAt)).toBeGreaterThan(Date.parse(passwordLogin.lastLoginAt));
+  await elapseOtpCooldown(phone);
   const reset = await request.post("/api/auth/otp/request", { data: { phone, purpose: "reset" } });
   expect(reset.ok()).toBeTruthy();
   expect((await request.post("/api/auth/otp/verify", { data: { challengeId: (await reset.json()).challengeId, purpose: "reset", code: await smsCode("reset", phone) } })).ok()).toBeTruthy();

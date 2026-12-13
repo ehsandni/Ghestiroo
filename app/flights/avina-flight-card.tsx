@@ -7,7 +7,7 @@ import { FlightIcon } from "./flight-browser";
 import { avinaMoney } from "@/lib/avina-order-view";
 import styles from "./flights.module.css";
 
-function AvinaLeg({ leg, returning = false }: { leg: AvinaFlightLeg; returning?: boolean }) {
+export function AvinaLeg({ leg, returning = false }: { leg: AvinaFlightLeg; returning?: boolean }) {
   return <section className={styles.leg}>
     <div className={styles.legHeading}>
       <span>{returning ? "پرواز برگشت" : "پرواز رفت"}</span>
@@ -40,7 +40,7 @@ function AvinaLeg({ leg, returning = false }: { leg: AvinaFlightLeg; returning?:
   </section>;
 }
 
-export function AvinaFlightCard({ offer, onDetails }: { offer: AvinaFlightOffer; onDetails: () => void }) {
+export function AvinaFlightCard({ offer, canOrder, onDetails }: { offer: AvinaFlightOffer; canOrder: boolean; onDetails: () => void }) {
   return <article id={`flight-offer-${offer.id}`} tabIndex={-1} className={styles.card} aria-label={offer.title}>
     <div className={styles.cardMain}>
       <div className={styles.flightInfo}>
@@ -53,7 +53,9 @@ export function AvinaFlightCard({ offer, onDetails }: { offer: AvinaFlightOffer;
         <small>{offer.capacity.toLocaleString("fa-IR")} صندلی</small>
       </div>
     </div>
-    <button className={styles.cardDetails} type="button" aria-haspopup="dialog" onClick={onDetails}>جزئیات پرواز</button>
+    <button className={styles.cardDetails} type="button" aria-haspopup="dialog" onClick={onDetails}>
+      {canOrder ? "مشاهده و خرید بلیت" : "جزئیات پرواز"}
+    </button>
   </article>;
 }
 

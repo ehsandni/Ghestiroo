@@ -5,7 +5,7 @@ export class TourDetailPage {
   readonly transports: Locator;
   readonly hotels: Locator;
   readonly periods: Locator;
-  readonly travelers: Locator;
+  
   readonly quote: Locator;
   readonly request: Locator;
   readonly acceptance: Locator;
@@ -15,7 +15,7 @@ export class TourDetailPage {
     this.transports = page.getByRole("group", { name: "۲. رفت‌وبرگشت", exact: true });
     this.hotels = page.getByRole("group", { name: "۳. هتل و اتاق", exact: true });
     this.periods = page.getByRole("group", { name: "۴. برنامه اقساط", exact: true });
-    this.travelers = page.getByLabel("تعداد مسافران تور", { exact: true });
+
     this.quote = page.getByLabel("خلاصه قیمت تور", { exact: true });
     this.request = page.getByRole("button", { name: "بررسی ظرفیت و ادامه خرید", exact: true });
     this.acceptance = page.getByRole("checkbox", { name: "انتخاب‌های سفر و برآورد پرداخت را بررسی کردم.", exact: true });
@@ -23,17 +23,31 @@ export class TourDetailPage {
 
   async open(id = "tour-10", query = "") {
     await this.page.goto(`/tours/${id}${query ? `?${query}` : ""}`);
-    await expect(this.page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(this.departures).toBeVisible();
+    await expect(this.page.locator("h1")).toBeVisible();
+    if (!new URLSearchParams(query).has("hotel")) await expect(this.departures).toBeVisible();
   }
 
   async chooseTransport(title: string) {
+    await this.closePayment();
     await this.transports.getByRole("radio", { name: new RegExp(title) }).check();
   }
 
   async chooseHotel(title: string, room?: string) {
-    const name = room ? new RegExp(`${title}.*${room}`) : new RegExp(title);
-    await this.hotels.getByRole("radio", { name }).check();
+    await this.closePayment();
+    const card = this.hotels.locator("article").filter({hasText:title}).filter(room ? {hasText:room} : {});
+    if (await card.getByRole("button", {name:"مشاهدهٔ قیمت و انتخاب مسافر",exact:true}).count()) await card.getByRole("button", {name:"مشاهدهٔ قیمت و انتخاب مسافر",exact:true}).click();
+    await card.getByRole("button", {name:/^(خرید|انتخاب مسافران و بررسی قیمت)$/}).click();
+  }
+
+  async closePayment() {
+    const dialog=this.page.getByRole("dialog", {name:/^خرید ·/});
+    if(await dialog.count()) await dialog.getByRole("button", {name:"بستن",exact:true}).click();
+  }
+
+  async setTravelers(value:number) {
+    const dialog=this.page.getByRole("dialog",{name:/^خرید ·/});
+    const current=Number(new URL(this.page.url()).searchParams.get("travelers")||1);
+    for(let i=0;i<Math.abs(current-value);i++) await dialog.getByRole("button",{name:value>current?"افزایش تعداد مسافران":"کاهش تعداد مسافران",exact:true}).click();
   }
 
   async choosePeriod(label: string) {
@@ -74,8 +88,8 @@ export class TourAdminPage {
   }
 
   async saveServices(amount: string) {
-    await this.page.getByRole("spinbutton", { name: "سایر خدمات پکیج برای هر نفر", exact: true }).fill(amount, { timeout: 10_000 });
+    await this.page.locator('[name="service_amount"] + [data-display-for="amount"]').fill(amount, { timeout: 10_000 });
     await this.page.getByRole("button", { name: "ذخیره محتوا", exact: true }).click({ timeout: 10_000 });
-    await expect(this.page).toHaveURL(/\/admin\/catalog\/tours\?notice=/);
+    await expect(this.page).toHaveURL(url => url.pathname === "/admin/catalog/tours" && !!url.searchParams.get("notice"));
   }
 }

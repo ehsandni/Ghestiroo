@@ -1,1 +1,20 @@
 .wrapper{width:100%;margin-block:1.5rem}.tableScroll{overflow-x:auto;border:1px solid var(--border,#e0e4ec);border-radius:16px;background:var(--surface,#fff)}.table{width:100%;border-collapse:collapse;min-width:650px;text-align:right}.table caption{text-align:right;padding:1rem;font-weight:700}.table th,.table td{padding:1rem;border-bottom:1px solid var(--border,#e0e4ec);max-width:320px;white-space:pre-line;overflow-wrap:anywhere}.table th{background:var(--surface-muted,#f5f7fb);white-space:nowrap}.table a{color:var(--primary,#253881);white-space:nowrap;font-weight:700}.empty{padding:2rem;border-radius:16px;background:var(--surface-muted,#f5f7fb);text-align:center}.note{margin-top:1rem;font-size:.85rem;color:var(--text-muted,#64748b)}.thumb{width:64px;height:48px;object-fit:cover;border-radius:8px;margin-inline-end:12px;vertical-align:middle}
+
+@media screen and (max-width: 639px) {
+  .wrapper { margin: 16px 0; }
+  .tableScroll { border: 0; background: transparent; overflow: visible; box-shadow: none; border-radius: 0; }
+  .tableScroll .table { display: block; min-width: 0; width: 100%; background: transparent; }
+  .table caption { display: block; color: var(--navy); font-size: 16px; margin-bottom: 12px; padding: 0; text-align: start; font-weight: 700; }
+  .table thead { position: absolute; clip-path: inset(50%); height: 1px; width: 1px; overflow: hidden; }
+  .table tbody { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; }
+  .table tbody tr { display: flex; flex-direction: column; min-width: 0; color: var(--navy); box-shadow: var(--shadow-sm); border-radius: 16px; border: 1px solid var(--navy-100); overflow: hidden; background: white; }
+  .table tbody tr td { display: flex; min-width: 0; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; width: auto; padding: 9px 14px; font-size: 13px; font-weight: 570; white-space: normal; border: 0; border-bottom: 1px solid var(--surface-soft); line-height: 1.8; overflow-wrap: anywhere; }
+  .table td[data-label]:not([data-key=title])::before { content: attr(data-label); font-weight: 450; font-size: 12px; color: var(--muted); }
+  .table tbody tr td[data-key=title] { order: -1; display: grid; grid-template-columns: 1fr; padding: 0 0 4px; gap: 0; font-size: 17px; }
+  .table td[data-key=title] .thumb { margin: 0; width: 100%; height: auto; aspect-ratio: 1.85; object-fit: cover; border-radius: 0; }
+  .table td[data-key=title] a { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 12px 14px 8px; color: var(--navy); text-decoration: none; font-size: 16px; min-height: 50px; font-weight: 720; }
+  .table td[data-key=title] a::after { content: "جزئیات ←"; flex: none; color: var(--pink); font-size: 12px; }
+  .table tbody tr td:last-child { padding: 12px; border: 0; }
+  .table tbody tr td:last-child button { min-height: 48px; color: white; background: var(--navy); border-radius: 12px; border: 0; width: 100%; font-size: 14px; box-shadow: none; }
+  .note,.empty { padding: 14px; margin-block: 14px; color: var(--muted); background: white; border: 1px dashed var(--border); border-radius: 14px; font-size: 13px; line-height: 1.9; }
+}

@@ -21,7 +21,7 @@ test("travel activity captures applied routes and details, without draft typing 
   }
   await expect(search.cards).toHaveCount(1);
 
-  await page.getByRole("button", { name: "اقساط ۳ ماهه", exact: true }).click();
+  await page.getByRole("button", { name: "۳ ماه", exact: true }).click();
   await search.open("مقصد");
   await search.cityQuery.fill("مش");
   await expect(search.city("مشهد")).toBeVisible();

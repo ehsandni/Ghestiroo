@@ -7,10 +7,32 @@ const launcherName = "باز کردن گفت‌وگوی پشتیبانی";
 const dialogName = "پشتیبانی قسطی روو";
 const closeName = "بستن گفت‌وگوی پشتیبانی";
 
+// All support writes stay inside this disposable browser fixture.
+test.beforeEach(async({page})=>{
+  await page.route("**/admin/integration/presence/heartbeat",route=>{
+    expect(JSON.stringify(route.request().postDataJSON())).not.toMatch(/پیام|بودجه|راهنمایی|message/);
+    return route.fulfill({json:{ok:true}});
+  });
+  await page.route("**/api/support/event",route=>route.fulfill({json:{token:"isolated-support-token"}}));
+  await page.route("**/api/support/lead",route=>{
+    expect(Object.keys(route.request().postDataJSON()).sort()).toEqual(["fullName","phone","token"]);
+    return route.fulfill({json:{ok:true}});
+  });
+});
+async function completeSupportIntake(dialog:Locator){
+  const name=dialog.getByRole("textbox",{name:"نام و نام خانوادگی",exact:true});
+  if(await name.count()){
+    await name.fill("Support Test");
+    await dialog.getByRole("textbox",{name:"شماره همراه",exact:true}).fill("09123456789");
+    await dialog.getByRole("button",{name:"ادامه گفتگو",exact:true}).click();
+  }
+}
+
 async function openSupport(page: Page) {
   await page.getByRole("button", { name: launcherName, exact: true }).click();
   const dialog = page.getByRole("dialog", { name: dialogName, exact: true });
   await expect(dialog).toBeVisible();
+  await completeSupportIntake(dialog);
   return dialog;
 }
 
@@ -89,7 +111,7 @@ test("messages stay unsent drafts with an email handoff and no support request",
   await page.goto("/home", { waitUntil: "domcontentloaded" });
   const writeRequests: string[] = [];
   page.on("request", (request) => {
-    if (!["GET", "HEAD", "OPTIONS"].includes(request.method())) writeRequests.push(`${request.method()} ${request.url()}`);
+    if (!["GET", "HEAD", "OPTIONS"].includes(request.method()) && !new URL(request.url()).pathname.startsWith("/api/support/") && new URL(request.url()).pathname!=="/admin/integration/presence/heartbeat") writeRequests.push(`${request.method()} ${request.url()}`);
   });
   const dialog = await openSupport(page);
   const input = dialog.getByRole("textbox", { name: "پیام شما", exact: true });
@@ -110,7 +132,7 @@ test("messages stay unsent drafts with an email handoff and no support request",
   expect(href).not.toBeNull();
   const destination = new URL(href!);
   expect(destination.protocol).toBe("mailto:");
-  expect(destination.pathname).toBe("ghestiroo@gmail.com");
+  expect(decodeURIComponent(destination.pathname)).toBe("ghestiroo@gmail.com");
   expect(destination.searchParams.get("body")).toContain(message);
   expect(writeRequests).toEqual([]);
   const storedValues = await page.evaluate(() => [localStorage, sessionStorage].flatMap((storage) => Object.keys(storage).map((key) => storage.getItem(key))));
@@ -154,6 +176,7 @@ test("drafts clear across tabs after successful logout and login", async ({ page
     await input.fill("متن ناتمام خصوصی");
   };
   const expectCleared = async () => {
+    await completeSupportIntake(dialog);
     await expect(input).toHaveValue("");
     await expect(dialog.getByText("پیش‌نویس آماده‌شدهٔ خصوصی", { exact: true })).toHaveCount(0);
   };
@@ -215,6 +238,6 @@ test("support dialog passes a focused accessibility audit", async ({ page }) => 
   await dialog.getByRole("button", { name: "خرید اقساطی", exact: true }).click();
   await dialog.getByRole("textbox", { name: "پیام شما", exact: true }).fill("لطفاً برای شرایط سفر راهنمایی کنید.");
   await dialog.getByRole("button", { name: "آماده‌کردن پیام", exact: true }).click();
-  const audit = await new AxeBuilder({ page }).include("dialog[open]").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  const audit = await new AxeBuilder({ page }).include('dialog[open], [role="dialog"]').withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect(audit.violations).toEqual([]);
 });
