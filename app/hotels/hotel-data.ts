@@ -1,4 +1,3 @@
-import { readHotelRoomGuests } from "@/lib/hotel-room-guests";
 import "server-only";
 import { cache } from "react";
 import { hotelListing } from "@/lib/hotel-listing";
@@ -22,7 +21,6 @@ export async function loadHotels(query: HotelSearch, recordId = ""): Promise<Hot
       throw new Error("HOTELS_UNAVAILABLE");
     }
     const catalog = await response.json() as HotelCatalog;
-    catalog.stay.roomGuests = readHotelRoomGuests(query.room_guests,catalog.stay.rooms,catalog.stay.guests);
     return recordId
       ? { ...catalog, items: catalog.items.filter(hotel => hotel.id === recordId) }
       : hotelListing(catalog);

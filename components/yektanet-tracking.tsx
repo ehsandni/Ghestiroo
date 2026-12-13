@@ -29,7 +29,11 @@ export function YektanetTracking() {
       // swallowing the telephone click before this listener sees it.
       if (event.button !== 0) return;
       const target = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="tel:"]') : null;
-      if (target && !target.hasAttribute("data-yn-direct-phone")) {
+      if (target) {
+        if (new URLSearchParams(window.location.search).get("yn_debug") === "1") {
+          const data = document.documentElement.dataset;
+          data.ynPhoneClicks = String(Number(data.ynPhoneClicks || 0) + 1);
+        }
         trackPrimaryPhoneClick(target.getAttribute("href") || "");
       }
     }

@@ -18,9 +18,8 @@ export const metadata: Metadata = {
 const sections = [
   { id: "overview", label: "نمای کلی", icon: "overview" },
   { id: "installments", label: "اقساط من", icon: "calendar" },
-  { id: "cart", label: "سفارش من", icon: "bag" },
   { id: "unpaid", label: "پرداخت‌نشده‌ها", icon: "wallet" },
-  { id: "orders", label: "خریدهای قبلی", icon: "ticket" }
+  { id: "orders", label: "سفارش‌های من", icon: "ticket" }
 ] as const satisfies ReadonlyArray<{ id: string; label: string; icon: DashboardIconName }>;
 
 type Section = (typeof sections)[number]["id"];
@@ -31,13 +30,6 @@ const emptyStates: Record<Exclude<Section, "installments">, { icon: DashboardIco
     title: "جای اولین سفر شما اینجاست",
     description: "از انتخاب یک مقصد تا مرور خاطرهٔ سفرهای قبلی؛ اینجا همهٔ مسیر را کنار هم می‌بینید.",
     action: "کشف تورها و شروع سفر",
-    href: "/tours"
-  },
-  cart: {
-    icon: "bag",
-    title: "سفارش شما، آغاز یک سفر تازه",
-    description: "انتخاب‌های سفر خود را پیش از نهایی‌کردن سفارش در این بخش مرور می‌کنید. فعلاً سفارشی برای نمایش در دسترس نیست.",
-    action: "پیدا کردن سفر بعدی",
     href: "/tours"
   },
   unpaid: {
@@ -67,6 +59,7 @@ export default async function DashboardPage({ searchParams }: {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const query = await searchParams;
+  if (query.section === "cart") redirect("/dashboard?section=orders");
   const activeSection = sections.find((section) => section.id === query.section)?.id ?? "overview";
   const financialSection = activeSection === "installments" || activeSection === "unpaid" || activeSection === "orders";
   const emptyState = activeSection === "installments" ? null : emptyStates[activeSection];
@@ -110,7 +103,7 @@ export default async function DashboardPage({ searchParams }: {
           </aside>
           <div className={styles.content}>
             <header className={styles.heading}>
-              <div><span className={styles.eyebrow}>فضای شخصی سفر شما</span><h1>{activeSection === "installments" ? "اقساط من" : activeSection === "unpaid" ? "پرداخت‌نشده‌ها" : activeSection === "orders" ? "خریدهای قبلی" : "سفرهای من"}</h1><p>{activeSection === "installments" ? "سررسیدها، پرداخت ماهانه و رسیدهای شما؛ در یک نگاه." : activeSection === "unpaid" ? "پرداخت خرید نقدی یا اقساطی و پیگیری تأیید کارشناس؛ قدم‌به‌قدم." : "سفارش‌ها، خریدها و اقساط؛ همه در یک نگاه."}</p></div>
+              <div><span className={styles.eyebrow}>فضای شخصی سفر شما</span><h1>{activeSection === "installments" ? "اقساط من" : activeSection === "unpaid" ? "پرداخت‌نشده‌ها" : activeSection === "orders" ? "سفارش‌های من" : "سفرهای من"}</h1><p>{activeSection === "installments" ? "سررسیدها، پرداخت ماهانه و رسیدهای شما؛ در یک نگاه." : activeSection === "unpaid" ? "پرداخت خرید نقدی یا اقساطی و پیگیری تأیید کارشناس؛ قدم‌به‌قدم." : "سفارش‌ها، خریدها و اقساط؛ همه در یک نگاه."}</p></div>
               <Link className={styles.outlineButton} href="/tours"><DashboardIcon name="plus" />یک سفر تازه</Link>
             </header>
             {!financialSection && <section className={styles.hero} aria-labelledby="journey-heading">
@@ -125,7 +118,7 @@ export default async function DashboardPage({ searchParams }: {
                 <Link href="/destinations">الهام برای سفر بعدی <DashboardIcon name="arrow" /></Link>
               </div>
             </section>}
-            {financialSection ? <section id={activeSection === "installments" ? "installments-heading" : "purchases-heading"} aria-label={activeSection === "installments" ? "برنامه‌های فعال اقساط" : "پرونده‌های خرید"}><FinanceRequests view={activeSection} /></section> : emptyState && <section className={styles.purchases} aria-labelledby="purchases-heading">
+            {financialSection ? <section id={activeSection === "installments" ? "installments-heading" : "purchases-heading"} aria-label={activeSection === "installments" ? "برنامه‌های فعال اقساط" : "پرونده‌های خرید"}><FinanceRequests key={activeSection} view={activeSection} flights={activeSection !== "installments" && process.env.AVINA_FLIGHT_ORDERS_ENABLED === "true"} /></section> : emptyState && <section className={styles.purchases} aria-labelledby="purchases-heading">
               <div className={styles.sectionHeading}>
                 <div><span className={styles.smallLabel}>از انتخاب تا خاطره</span><h2 id="purchases-heading" tabIndex={-1}>خریدها و انتخاب‌های شما</h2></div>
                 <span className={styles.sectionStamp}><DashboardIcon name="compass" /><span>مسیر سفر شما</span></span>

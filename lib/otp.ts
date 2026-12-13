@@ -14,15 +14,12 @@ export type OtpChallenge = {
   createdAt: number;
   expiresAt: number;
   attempts: number;
-  consumed?: boolean;
   userId?: string;
   registration?: PendingRegistration;
 };
 type Store = { challenges: OtpChallenge[] };
 
 const path = join(process.cwd(), "data", "auth-challenges.json");
-const codeLifetimeMs = 120_000;
-const sendLimitWindowMs = 15 * 60_000;
 let queue = Promise.resolve();
 
 function locked<T>(operation: () => Promise<T>): Promise<T> {
@@ -55,32 +52,31 @@ export async function issueOtp(
   phone: string,
   data: { userId?: string; registration?: PendingRegistration } = {}
 ): Promise<{ id: string; expiresIn: number }> {
-  return locked(async () => issueInStore(await readStore(), purpose, phone, data));
-}
-
-async function issueInStore(store: Store, purpose: SmsPurpose, phone: string, data: { userId?: string; registration?: PendingRegistration }) {
-  const now = Date.now();
-  store.challenges = store.challenges.filter(challenge => now - challenge.createdAt < 60 * 60_000);
-  const recent = store.challenges.filter(challenge => challenge.phone === phone && now - challenge.createdAt < sendLimitWindowMs);
-  if (recent.some(challenge => now - challenge.createdAt < codeLifetimeMs)) throw new Error("OTP_COOLDOWN");
-  if (recent.length >= 3 || store.challenges.length >= 100) throw new Error("OTP_LIMIT");
-
-  const id = randomUUID();
-  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
-  const codeHash = digest(id, code);
-  await sendVerificationSms(phone, code, purpose);
-  const sentAt = Date.now();
-  store.challenges.push({ id, purpose, phone, codeHash, createdAt: sentAt,
-    expiresAt: sentAt + codeLifetimeMs, attempts: 0, ...data });
-  await writeStore(store);
-  return { id, expiresIn: codeLifetimeMs / 1000 };
+  return locked(async () => {
+    const now = Date.now();
+    const store = await readStore();
+    store.challenges = store.challenges.filter((challenge) => now - challenge.createdAt < 60 * 60_000);
+    const recent = store.challenges.filter((challenge) => challenge.phone === phone && now - challenge.createdAt < 15 * 60_000);
+    if (recent.some((challenge) => now - challenge.createdAt < 60_000)) throw new Error("OTP_COOLDOWN");
+    if (recent.length >= 3 || store.challenges.length >= 100) throw new Error("OTP_LIMIT");
+    const id = randomUUID();
+    const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+    const challenge: OtpChallenge = {
+      id, purpose, phone, codeHash: digest(id, code), createdAt: now,
+      expiresAt: now + 2 * 60_000, attempts: 0, ...data
+    };
+    await sendVerificationSms(phone, code, purpose);
+    store.challenges.push(challenge);
+    await writeStore(store);
+    return { id, expiresIn: 120 };
+  });
 }
 
 export async function verifyOtp(id: string, code: string, purpose: SmsPurpose): Promise<OtpChallenge> {
   return locked(async () => {
     const store = await readStore();
     const challenge = store.challenges.find((item) => item.id === id && item.purpose === purpose);
-    if (!challenge || challenge.consumed || challenge.expiresAt <= Date.now()) throw new Error("OTP_EXPIRED");
+    if (!challenge || challenge.expiresAt < Date.now()) throw new Error("OTP_EXPIRED");
     const latest = store.challenges.filter((item) => item.phone === challenge.phone && item.purpose === purpose).at(-1);
     if (latest?.id !== id) throw new Error("OTP_EXPIRED");
     if (challenge.attempts >= 5) throw new Error("OTP_LIMIT");
@@ -91,24 +87,15 @@ export async function verifyOtp(id: string, code: string, purpose: SmsPurpose): 
       await writeStore(store);
       throw new Error(challenge.attempts >= 5 ? "OTP_LIMIT" : "OTP_INVALID");
     }
-    // Keep the send timestamp for the cooldown, without retaining the pending registration.
-    store.challenges = store.challenges.map(item => item.id === id
-      ? { ...item, codeHash: "", consumed: true, userId: undefined, registration: undefined }
-      : item);
+    store.challenges = store.challenges.filter((item) => item.id !== id);
     await writeStore(store);
     return challenge;
   });
 }
 
 export async function resendRegistrationOtp(id: string): Promise<{ id: string; expiresIn: number }> {
-  return locked(async () => {
-    const store = await readStore();
-    const challenge = store.challenges.find(item => item.id === id && item.purpose === "register");
-    if (!challenge?.registration || challenge.consumed || Date.now() - challenge.createdAt >= sendLimitWindowMs) {
-      throw new Error("OTP_EXPIRED");
-    }
-    const latest = store.challenges.filter(item => item.phone === challenge.phone && item.purpose === "register").at(-1);
-    if (latest?.id !== id) throw new Error("OTP_EXPIRED");
-    return issueInStore(store, "register", challenge.phone, { registration: challenge.registration });
-  });
+  const store = await readStore();
+  const challenge = store.challenges.find((item) => item.id === id && item.purpose === "register");
+  if (!challenge?.registration || challenge.expiresAt < Date.now()) throw new Error("OTP_EXPIRED");
+  return issueOtp("register", challenge.phone, { registration: challenge.registration });
 }

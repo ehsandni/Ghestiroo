@@ -72,7 +72,7 @@ export function FlightSearchForm({ value: rawValue, routes, today, onChange, onS
       {showReturn && <SearchItem service="flight" field="return_date"><div className={styles.searchField} data-field="return"><FlightDatePicker departure={value.departure} returnDate={value.returnDate} availableDays={inboundDays} label="تاریخ برگشت" value={value.returnDate} min={value.departure > today ? value.departure : today} onChange={returnDate => change({ returnDate, tripType: "round-trip" })} /></div></SearchItem>}
       </>}
       <SearchItem service="flight" field="passengers"><div className={styles.travelerField}><span>تعداد مسافر</span><FlightPassengerPicker value={value.passengers} onChange={passengers => change({ passengers })} /></div></SearchItem>
-      <SearchItem service="flight" field="submit"><button className={styles.primary} type="submit">{phone ? <FlightRouteIcon /> : <SearchIcon />}<span className="desktop-only">جستجو</span><span className="phone-only">جست‌وجوی پرواز</span></button></SearchItem>
+      <SearchItem service="flight" field="submit"><button aria-label={phone ? "جست‌وجوی پرواز" : "مشاهده پروازها"} className={styles.primary} type="submit">{phone ? <FlightRouteIcon /> : <SearchIcon />}<span className="desktop-only">جستجو</span><span className="phone-only">جست‌وجوی پرواز</span></button></SearchItem>
     </div>
   </form></ManagedSearchBox>;
 }

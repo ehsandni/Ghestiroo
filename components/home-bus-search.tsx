@@ -16,12 +16,16 @@ export function HomeBusSearch({ scope, catalog, today, unavailable = false, onNa
 }) {
   const router = useRouter();
   const management = useManagedSearch("bus");
-  const [filters, setFilters] = useState<Filters>(() => initialFilters({ scope }));
-  const [error, setError] = useState("");
+  const [drafts, setDrafts] = useState<Record<BusScope, Filters>>(() => ({
+    domestic: initialFilters({ scope: "domestic" }),
+    international: initialFilters({ scope: "international" }),
+  }));
+  const [errors, setErrors] = useState<Record<BusScope, string>>({ domestic: "", international: "" });
+  const filters = drafts[scope];
   return <>
-    <BusSearchForm catalog={catalog} filters={filters} today={today} error={error}
-      onChange={next => setFilters({ ...next, outbound: "" })}
-      onError={setError}
+    <BusSearchForm catalog={catalog} filters={filters} today={today} error={errors[scope]}
+      onChange={next => setDrafts(current => ({ ...current, [scope]: { ...next, scope, outbound: "" } }))}
+      onError={message => setErrors(current => ({ ...current, [scope]: message }))}
       onSubmit={next => { const href = management.cleanHref(`/buses?${new URLSearchParams(Object.entries(next).filter(([, value]) => !!value))}`); if (onNavigate) onNavigate(href); else router.push(href); }}/>
     {unavailable && <p className={s.note} role="status">فهرست مسیرهای اتوبوس فعلاً در دسترس نیست. کمی بعد دوباره تلاش کنید.</p>}
   </>;

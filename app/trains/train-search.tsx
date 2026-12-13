@@ -123,7 +123,7 @@ export function TrainSearchForm({
         )}
         </>}
       <SearchItem service="train" field="passengers"><PassengerPicker value={filters.counts} onChange={(counts) => onChange({ counts })} policy={policy} seatSupported={policies.some((item) => item.infant_seat)} /></SearchItem>
-        <SearchItem service="train" field="submit"><button className={s.primary} type="submit" disabled={disabled}>
+        <SearchItem service="train" field="submit"><button aria-label={phone ? "جست‌وجوی قطار" : "جست‌وجو"} className={s.primary} type="submit" disabled={disabled}>
           <RailIcon kind="search" /><span className="desktop-only">جستجو</span><span className="phone-only">جست‌وجوی قطار</span>
         </button></SearchItem>
       </div>

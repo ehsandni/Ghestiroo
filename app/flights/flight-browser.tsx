@@ -273,7 +273,7 @@ export function FlightBrowser({ offers, content, unavailable, avinaUnavailable =
       {questions.length > 0 && <section className={styles.faq} aria-label="پرسش‌های پرواز">{questions.map(item => <details key={item.id}><summary>{item.title}</summary><p>{item.summary}</p><p>{item.body}</p></details>)}</section>}
     </div>
     {detailOffer && (detailOffer.source
-      ? <AvinaFlightDetails pending={checkingAccount} offer={detailOffer} onClose={() => setDetailOffer(null)} onSelect={avinaOrders ? () => {
+      ? <AvinaFlightDetails offer={detailOffer} onClose={() => setDetailOffer(null)} onSelect={avinaOrders ? () => {
         const back = window.location.pathname + window.location.search + window.location.hash;
         const href = `/flights/${detailOffer.id}/passengers?${passengerQuery(filters.passengers)}&back=${encodeURIComponent(back)}`;
         void run(() => router.push(href), { returnTo: href });

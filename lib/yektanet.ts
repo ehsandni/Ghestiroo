@@ -76,13 +76,7 @@ function sendTag(id: string, registrationCompleted = false): boolean {
 }
 
 export function trackPrimaryPhoneClick(href: string) {
-  if (href.replace(/[\s()-]/g, "") === "tel:+982172075000") {
-    if (supportedHost() && new URLSearchParams(window.location.search).get("yn_debug") === "1") {
-      const data = document.documentElement.dataset;
-      data.ynPhoneClicks = String(Number(data.ynPhoneClicks || 0) + 1);
-    }
-    return sendTag(yektanetTags.contact);
-  }
+  if (href.replace(/[\s()-]/g, "") === "tel:+982172075000") return sendTag(yektanetTags.contact);
   return false;
 }
 

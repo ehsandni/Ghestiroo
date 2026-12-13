@@ -21,7 +21,7 @@ const hotelInfo = z.object({hotel_id:id,title:text,image:text,stars:z.number().i
 const combinedStay = hotelInfo.extend({destination_id:id,destination:text,nights:z.number().int().min(1).max(90)});
 const hotel = hotelInfo.extend({ id, departure_id: id, categories: z.array(category).max(6), stays:z.array(combinedStay).min(2).max(20).optional() });
 export const datedConfigurationSchema = z.object({ id, title: text, version: amount.positive(), mode: z.literal("dated"), scope: z.enum(["domestic", "international"]), default_months: months, months: z.array(months).min(1).max(5), price_basis: text, visa: z.object({mode:z.literal("included"),amount:z.literal(0)}), departures: z.array(departure).max(200), hotels: z.array(hotel).max(1000) });
-const fx = z.object({currency, rate:z.number().positive(), updated_at:text, revision:text});
+const fx = z.object({currency, rate:amount.positive(), updated_at:text, revision:text});
 export const datedQuoteSchema = z.object({ tour_id:id, version:amount.positive(), mode:z.literal("dated"), departure, hotel, party:partySchema, travelers:z.number().int().min(1).max(9), installment_months:months, deposit_percent:z.number().int().min(30).max(90), deposit_amount:amount.positive().optional(), components,
   lines:z.array(z.object({group:category.shape.group,label:text,count:z.number().int().min(1).max(9),per_person:components,total:components})).min(1).max(6),
   exchange_rates:z.record(z.string(),fx), missing_rates:z.array(currency).max(3), settlement:z.object({cash:amount.positive(),down_payment:amount.positive(),monthly_installment:amount.positive(),total:amount.positive(),months,currency:z.literal("IRT")}).nullable(), fingerprint:z.string().regex(/^[a-f0-9]{64}$/),

@@ -13,9 +13,9 @@ export type FinanceCase = {
   workflow?: "checkout_v1" | "legacy"; is_unpaid?: boolean; activated_at?: string | null; demo?: boolean;
   stage?: "confirmation" | "deposit" | "guarantee" | "review" | "installments" | "paid" | "cancelled" | "legacy";
   requires_confirmation?: boolean; request_id?: string | null;
-  checkout_snapshot?: { service?: unknown; request?: { service?: string; travelers?: number; destination?: string; travel_date?: string }; quote?: { cash?: number | null } } | null;
+  checkout_snapshot?: { service?: unknown; request?: { travelers?: number; destination?: string; travel_date?: string }; quote?: { cash?: number | null } } | null;
   gateway?: { available: boolean; reason: string; demo_available?: boolean; status?: string | null }; can_pay_deposit?: boolean; can_upload_guarantee?: boolean;
-  travel_date?: string; travel_snapshot?: { scope?: "domestic" | "international"; room?: string; board?: string; hotel?: { title: string }; departure?: { departure: string; return_date: string; external_id: string }; tour?: object };
+  travel_date?: string; travel_snapshot?: { scope?: "domestic" | "international"; room?: string; board?: string; hotel?: { title: string }; departure?: { departure: string; return_date: string; external_id: string } };
   passenger_submission?: PassengerSubmission;
   payments: { id: string; kind: string; amount: number; status: string; note: string }[];
   installments: { id?: string; number: number; due: string; amount: number; paid: number; paid_at?: string | null }[];
@@ -29,7 +29,7 @@ export function activeInstallments(item: FinanceCase) {
 }
 
 export function matchesFinanceView(item: FinanceCase, view: FinanceView) {
-  if (view === "all" || view === "orders") return true;
+  if (view === "all") return true;
   if (view === "installments") return activeInstallments(item);
   if (view === "unpaid") return item.workflow === "checkout_v1" ? item.is_unpaid === true : !["cancelled", "settled", "contracted", "active"].includes(item.state);
   return item.state === "cancelled" || item.state === "settled" || item.booking_state === "issued";

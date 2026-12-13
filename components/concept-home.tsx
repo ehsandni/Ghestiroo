@@ -1,7 +1,8 @@
+import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { FooterContent } from "./site-footer";
-import { hotelSamples, travelServices } from "@/lib/travel-content";
+import { hotelSamples, travelArticles, travelServices } from "@/lib/travel-content";
 import { ConceptSearch, ConceptViewTracker, TrackedLink } from "./concept-interactions";
 import type { HomeServiceSearchData } from "@/lib/home-service-search";
 import styles from "./concept-home.module.css";
@@ -20,6 +21,12 @@ const variantMeta = {
     hero: "/concepts/hero-luxury-minimal.png"
   }
 } as const;
+
+const destinations = [
+  { name: "استانبول", country: "ترکیه", note: "شهر، خرید و تجربهٔ بسفر", image: "/concepts/destination-istanbul.png" },
+  { name: "پوکت", country: "تایلند", note: "ساحل، طبیعت و آرامش استوایی", image: "/concepts/destination-phuket.png" },
+  { name: "دبی", country: "امارات", note: "شهر مدرن، تفریح و خرید", image: "/concepts/destination-dubai.png" }
+] as const;
 
 const tours = [
   { title: "استانبول؛ شهر و خرید", destination: "ترکیه · استانبول", image: "/concepts/destination-istanbul.png", duration: "۵ شب و ۶ روز", hotel: "هتل ۴ ستاره · صبحانه", total: "۵۸٬۸۰۰٬۰۰۰", monthly: "۹٬۸۰۰٬۰۰۰" },
@@ -46,14 +53,20 @@ function TrustSymbol({ step }: { step: 1 | 2 | 3 }) {
   </svg>;
 }
 
-export function ConceptHome({ variant, preview = true, serviceSearch, lazySearch = false }: { variant: HomeVisualVariant; preview?: boolean; serviceSearch?: HomeServiceSearchData; lazySearch?: boolean }) {
+export function ConceptHome({ variant, preview = true, serviceSearch, lazySearch = false, homeBanners }: { variant: HomeVisualVariant; preview?: boolean; serviceSearch?: HomeServiceSearchData; lazySearch?: boolean; homeBanners?: ReactNode }) {
   const meta = variantMeta[variant];
   const alternate = variant === "premium-vibrant" ? "luxury-minimal" : "premium-vibrant";
 
   const trustRail = (<section className={`${styles.container} ${styles.trustRail}`} aria-label="اصول اعتماد قسطی روو">
-          <article><span aria-hidden="true">{preview ? "۰۱" : <TrustSymbol step={1} />}</span><div><strong>اول، انتخاب آگاهانه</strong><p>جزئیات سفر را پیش از تصمیم مقایسه می‌کنی.</p></div></article>
-          <article><span aria-hidden="true">{preview ? "۰۲" : <TrustSymbol step={2} />}</span><div><strong>بعد، پرداخت شفاف</strong><p>پیش‌پرداخت و اقساط پنهان نمی‌مانند.</p></div></article>
-          <article><span aria-hidden="true">{preview ? "۰۳" : <TrustSymbol step={3} />}</span><div><strong>تا سفر، همراه تو</strong><p>مسیر رزرو و مدارک قابل پیگیری می‌ماند.</p></div></article>
+          <article><span aria-hidden="true">{preview ? "۰۱" : <TrustSymbol step={1} />}</span>{!preview && <small className={styles.trustStep} aria-hidden="true">۰۱</small>}<div><strong>اول، انتخاب آگاهانه</strong><p>جزئیات سفر را پیش از تصمیم مقایسه می‌کنی.</p></div></article>
+          <article><span aria-hidden="true">{preview ? "۰۲" : <TrustSymbol step={2} />}</span>{!preview && <small className={styles.trustStep} aria-hidden="true">۰۲</small>}<div><strong>بعد، پرداخت شفاف</strong><p>پیش‌پرداخت و اقساط پنهان نمی‌مانند.</p></div></article>
+          <article><span aria-hidden="true">{preview ? "۰۳" : <TrustSymbol step={3} />}</span>{!preview && <small className={styles.trustStep} aria-hidden="true">۰۳</small>}<div><strong>تا سفر، همراه تو</strong><p>مسیر رزرو و مدارک قابل پیگیری می‌ماند.</p></div></article>
+        </section>);
+  const destinationSection = (<section data-home-destination-mosaic className={`${styles.section} ${styles.ambientSection}`}>
+          <div className={styles.container}>
+            <div className={styles.sectionHeader}><SectionTitle eyebrow="کجا می‌خواهی بروی؟" /><Link href="/destinations">همهٔ مقصدها ←</Link></div>
+            <div className={styles.destinationGrid}>{destinations.map((destination, index) => <Link className={`${styles.destinationCard} ${index === 0 ? styles.destinationLead : ""}`} href={`/tours?destination=${encodeURIComponent(destination.name)}`} key={destination.name}><Image quality={95} loading="lazy" alt={`نمایی از ${destination.name}`} fill sizes={index === 0 ? "(max-width: 760px) 100vw, 50vw" : "(max-width: 760px) 100vw, 25vw"} src={preview ? destination.image : destination.image.replace(".png", ".webp")} /><span className={styles.imageShade} /><div><small>{destination.country}</small><strong>{destination.name}</strong><p>{destination.note}</p><b>مشاهدهٔ سفرها ←</b></div></Link>)}</div>
+          </div>
         </section>);
 
   return (
@@ -86,9 +99,9 @@ export function ConceptHome({ variant, preview = true, serviceSearch, lazySearch
         </section>
 
         <div className={`${styles.container} ${styles.searchWrap}`}><ConceptSearch variant={variant} /></div>
-        </> : <ConceptSearch variant={variant} showScopeSelector withHero serviceSearch={serviceSearch} lazySearch={lazySearch} beforeResults={trustRail} />}
+        </> : <ConceptSearch variant={variant} showScopeSelector withHero serviceSearch={serviceSearch} lazySearch={lazySearch} beforeResults={<>{destinationSection}{trustRail}</>} />}
 
-        {preview && trustRail}
+        {preview && <>{trustRail}{destinationSection}</>}
 
         {preview && <section className={`${styles.section} ${styles.tourSection}`} id="featured-tours">
           <div className={styles.container}>
@@ -109,30 +122,39 @@ export function ConceptHome({ variant, preview = true, serviceSearch, lazySearch
         {preview && <section className={`${styles.section} ${styles.hotelSection}`} id="featured-hotels">
           <div className={styles.container}>
             <div className={styles.sectionHeader}><SectionTitle eyebrow="اقامت در مقصد" title={preview ? "هتل را مستقل یا داخل پکیج ببین" : undefined} description={preview ? "موقعیت، سطح هتل و نوع اقامت پیش از استعلام ظرفیت روشن است." : undefined} /><Link href="/hotels">همهٔ هتل‌ها ←</Link></div>
-            {preview ? <div className={styles.hotelGrid}>{hotelSamples.slice(0, 3).map((hotel, index) => <article className={styles.hotelCard} key={hotel.name}><div className={styles.hotelImage}><Image quality={95} loading="lazy" alt={`هتل نمونه در ${hotel.city}`} fill sizes="(max-width: 760px) 100vw, 33vw" src={tours[index].image} /></div><div><small>{hotel.city}، {hotel.country}</small><h3 dir="ltr">{hotel.name}</h3><p>{hotel.feature}</p><footer><span>{hotel.stars} ستاره</span><strong>{hotel.price}</strong></footer><Link href="/hotels">بررسی هتل ←</Link></div></article>)}</div> : null}
+            {preview ? <div className={styles.hotelGrid}>{hotelSamples.slice(0, 3).map((hotel, index) => <article className={styles.hotelCard} key={hotel.name}><div className={styles.hotelImage}><Image quality={95} loading="lazy" alt={`هتل نمونه در ${hotel.city}`} fill sizes="(max-width: 760px) 100vw, 33vw" src={destinations[index].image} /></div><div><small>{hotel.city}، {hotel.country}</small><h3 dir="ltr">{hotel.name}</h3><p>{hotel.feature}</p><footer><span>{hotel.stars} ستاره</span><strong>{hotel.price}</strong></footer><Link href="/hotels">بررسی هتل ←</Link></div></article>)}</div> : null}
           </div>
         </section>}
 
-        {preview && <section className={`${styles.section} ${styles.installmentSection}`}>
+        {!preview && homeBanners}
+
+        <section className={`${styles.section} ${styles.installmentSection}`}>
           <div className={`${styles.container} ${styles.installmentLayout}`}>
             <div><SectionTitle eyebrow="شفافیت پیش از تعهد" title="پرداخت را طوری بچین که غافلگیر نشوی" description="قیمت سفر، پیش‌پرداخت، مبلغ باقی‌مانده و کل تعهد در یک خلاصهٔ قابل‌فهم نمایش داده می‌شوند." /><TrackedLink className={styles.primaryAction} event="installment_cta_clicked" href="/installments" variant={variant}>تنظیم شرایط پرداخت <span aria-hidden="true">←</span></TrackedLink></div>
             <aside className={styles.paymentCard} aria-label="نمونه خلاصه پرداخت"><header><span>نمونهٔ خلاصهٔ پرداخت</span><b>شفاف و قابل بررسی</b></header><div><span>قیمت کل سفر</span><strong>۷۸٬۰۰۰٬۰۰۰ تومان</strong></div><div><span>پیش‌پرداخت</span><strong>۱۴٬۰۰۰٬۰۰۰ تومان</strong></div><div className={styles.monthlyRow}><span>۶ پرداخت ماهانه</span><strong>۱۴٬۵۰۶٬۶۶۶ تومان</strong></div><footer><span>کل تعهد نمونه</span><strong>۱۰۱٬۰۴۰٬۰۰۰ تومان</strong></footer><small>اعداد صرفاً برای نمایش ساختار رابط کاربری هستند.</small></aside>
           </div>
-        </section>}
+        </section>
 
-        {preview && <section className={`${styles.section} ${styles.serviceSection}`}>
+        <section className={`${styles.section} ${styles.serviceSection}`}>
           <div className={styles.container}><div className={styles.sectionHeader}><SectionTitle eyebrow="خدمات سفر" title="یک مسیر برای همهٔ نیازهای سفر" /><Link href="/services">همهٔ خدمات ←</Link></div><div className={styles.serviceGrid}>{travelServices.map((service) => <Link href={service.href} key={service.title}><span aria-hidden="true">{service.icon}</span><h3>{service.title}</h3><p>{service.description}</p><b>شروع مسیر ←</b></Link>)}</div></div>
-        </section>}
+        </section>
 
         {preview ? <>
         <section className={`${styles.section} ${styles.reviewSection}`}>
           <div className={`${styles.container} ${styles.reviewLayout}`}><SectionTitle eyebrow="اعتماد بدون اغراق" title="نظر ساختگی نشان نمی‌دهیم" description="این بخش پس از اتصال دیدگاه‌های تأییدشدهٔ مسافران فعال می‌شود. تا آن زمان، به‌جای نقل‌قول و امتیاز ساختگی، فرآیند شفاف رزرو را نمایش می‌دهیم." /><div className={styles.reviewPlaceholder}><span aria-hidden="true">“</span><strong>دیدگاه‌های تأییدشدهٔ مسافران</strong><p>نام، سفر و تاریخ تجربه پس از اتصال دادهٔ واقعی در این قسمت قرار می‌گیرد.</p><small>وضعیت: در انتظار دادهٔ معتبر</small></div></div>
         </section>
 
+        <section className={`${styles.section} ${styles.journalSection}`}>
+          <div className={styles.container}><div className={styles.sectionHeader}><SectionTitle eyebrow="مجله و راهنمای سفر" title="قبل از تصمیم، آگاهانه بخوان" /><Link href="/articles">همهٔ مقاله‌ها ←</Link></div><div className={styles.articleGrid}>{travelArticles.map((article, index) => <article key={article.title}><span>{article.category}</span><strong>{String(index + 1).padStart(2, "0")}</strong><h3>{article.title}</h3><small>{article.readTime} مطالعه</small><Link href={article.href}>مطالعهٔ راهنما ←</Link></article>)}</div></div>
+        </section>
         </> : null}
 
         <section className={`${styles.section} ${styles.faqSection}`}>
           <div className={`${styles.container} ${styles.faqLayout}`}><SectionTitle eyebrow="سؤال‌های رایج" title="جواب‌ها، قبل از شروع روشن‌اند" description="هر اطلاعاتی که روی مبلغ یا تصمیم شما اثر دارد، باید پیش از رزرو قابل مشاهده باشد." /><div className={styles.faqList}>{faqs.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}</div></div>
+        </section>
+
+        <section className={`${styles.section} ${styles.consultSection}`}>
+          <div className={`${styles.container} ${styles.consultCard}`}><div><span>هنوز بین چند گزینه مرددی؟</span><h2>با یک گفت‌وگوی کوتاه، مسیر مناسب را پیدا کن.</h2><p>مقصد، بودجه و زمان سفرت را بگو تا انتخاب‌ها محدود و قابل‌مقایسه شوند.</p></div><TrackedLink className={styles.primaryAction} event="support_cta_clicked" href="/contact" variant={variant}>گفت‌وگو با کارشناس سفر <span aria-hidden="true">←</span></TrackedLink></div>
         </section>
       </div>
 

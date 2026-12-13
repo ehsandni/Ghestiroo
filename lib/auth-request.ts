@@ -22,7 +22,7 @@ export function authError(error: unknown): { message: string; status: number } {
     case "BAD_BODY": return { message: "اطلاعات ارسالی معتبر نیست.", status: 400 };
     case "EMAIL_EXISTS": return { message: "برای این ایمیل حسابی وجود دارد.", status: 409 };
     case "PHONE_EXISTS": return { message: "برای این شماره حسابی وجود دارد.", status: 409 };
-    case "OTP_COOLDOWN": return { message: "برای ارسال دوبارهٔ کد، باید دو دقیقه از پیامک قبلی گذشته باشد.", status: 429 };
+    case "OTP_COOLDOWN": return { message: "برای ارسال دوباره کد، یک دقیقه صبر کنید.", status: 429 };
     case "OTP_LIMIT": return { message: "تعداد تلاش‌ها زیاد است. کمی بعد دوباره امتحان کنید.", status: 429 };
     case "OTP_EXPIRED": return { message: "مهلت کد تمام شده است. کد تازه بگیرید.", status: 410 };
     case "OTP_INVALID": return { message: "کد واردشده درست نیست.", status: 400 };

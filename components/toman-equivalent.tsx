@@ -19,9 +19,8 @@ export function TomanEquivalent({ amount, currency, rate }: { amount: number; cu
   useEffect(() => { let active = true; if (currency !== "IRT" && !rate) void load().then(value => { if (active) setData(value); }); return () => { active = false; }; }, [currency, rate]);
   if (currency === "IRT") return null;
   const value = rate || data?.rates[currency];
-  const toman = value ? Math.round(amount * value) : null;
   return <small style={{ display: "block", fontSize: 11, fontWeight: 500, color: "#647084", lineHeight: 1.9 }} title={data?.updated_at ? `نرخ مجموعه؛ به‌روزرسانی ${new Date(data.updated_at).toLocaleString("fa-IR")}` : undefined}>
-    {toman !== null && Number.isSafeInteger(toman) ? `حدود ${toman.toLocaleString("fa-IR")} تومان` : data ? "نرخ تومانی هنوز اعلام نشده" : "دریافت معادل تومان…"}
+    {value && Number.isSafeInteger(amount * value) ? `حدود ${(amount * value).toLocaleString("fa-IR")} تومان` : data ? "نرخ تومانی هنوز اعلام نشده" : "دریافت معادل تومان…"}
   </small>;
 }
 

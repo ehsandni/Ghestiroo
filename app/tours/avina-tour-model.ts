@@ -3,7 +3,6 @@ import { normalizePersian, type AvinaSearchPeriod, type TourItem } from "./tour-
 
 type Money = { currency: string; amount: string };
 type Flight = {
-  carrierLogoUrl?: string;
   originName: string; destinationName: string; carrierName: string; serviceNumber: string;
   departureAt: string; arrivalAt: string; cabinClassCode: string; originAirport: string; destinationAirport: string;
   economyBaggageKg?: number; businessBaggageKg?: number;
@@ -113,22 +112,21 @@ function searchPeriod({ source, period }: AvinaTourGroup["periods"][number], can
     return hotel ? [{ ...hotel, board: stay.board || hotel.board }] : [];
   });
   const rates = period.options.flatMap(option => option.rates);
-  const offers = rates.filter(rate => rate.group === "double" && rate.total.length);
-  const minimum = offers.find(rate => offers.every(other => rate.total.length === other.total.length && rate.total.every(part =>
-    other.total.some(candidate => candidate.currency === part.currency && Number(part.amount) <= Number(candidate.amount))
-  )));
-  const price = componentSchema.array().safeParse((minimum ?? offers[0])?.total);
+  const doubleRates = rates.filter(rate => rate.group === "double" && rate.total.length === 1);
+  const currency = doubleRates[0]?.total[0].currency;
+  const cheapest = doubleRates.filter(rate => rate.total[0].currency === currency)
+    .sort((a, b) => Number(a.total[0].amount) - Number(b.total[0].amount))[0];
+  const price = componentSchema.array().safeParse(cheapest?.total);
   return {
     departure: period.start && period.end ? { date: period.start, returnDate: period.end,
       availability: status(period), capacity: period.capacity ?? undefined } : undefined,
-    id: period.id, monthly: period.monthly,
+    monthly: period.monthly,
     destination: [source.title, canon(period.outbound?.destinationName || ""),
       ...hotels.flatMap(hotel => [canon(hotel.city), canon(hotel.country)])].join(" "),
     origin: period.outbound?.originName || "",
     carriers: [period.outbound?.carrierName || "", period.returning?.carrierName || ""],
     hotels: hotels.map(hotel => ({ stars: String(hotel.stars), board: hotel.board })),
     currencies: [...new Set(rates.flatMap(rate => rate.total.map(amount => amount.currency)))],
-    samplePrice: offers.length > 0 && !minimum,
     startingPrice: price.success ? price.data : undefined,
     days: period.nights + 1,
     transport: period.outbound ? "flight" : "",
@@ -159,8 +157,8 @@ export function groupAvinaTours(items: AvinaTour[], destinationNames: string[]):
       destination, country, origin: period.outbound?.originName || "", summary: source.summary,
       body: source.description, gallery: [], nights: period.nights, days: period.nights + 1,
       stars: String(source.hotels[0]?.stars || ""), board: source.hotels[0]?.board || "",
-      carrier: period.outbound?.carrierName || "", carrierLogo: period.outbound?.carrierLogoUrl, transport: period.outbound ? "flight" : "",
-      direct: false, featured: false, payment: null, samplePrice: searchPeriods[0].samplePrice, nativePrice: searchPeriods[0].startingPrice,
+      carrier: period.outbound?.carrierName || "", transport: period.outbound ? "flight" : "",
+      direct: false, featured: false, payment: null, nativePrice: searchPeriods[0].startingPrice,
       avina: { preview, periods: searchPeriods },
       departures: searchPeriods.flatMap(period => period.departure ? [period.departure] : []),
       hotels: hotels.map(hotel => hotel.title), documents: source.documents, terms: "", refund: source.refund,

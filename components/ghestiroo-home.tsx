@@ -1,7 +1,15 @@
 import Link from "next/link";
 import { HomeSearchWidget } from "@/components/home-search-widget";
-import { hotelSamples, travelServices } from "@/lib/travel-content";
+import { hotelSamples, travelArticles, travelServices } from "@/lib/travel-content";
 import styles from "./ghestiroo-home.module.css";
+
+const destinations = [
+  { name: "ترکیه", cities: "استانبول، آنتالیا و کاپادوکیا", className: styles.turkey },
+  { name: "تایلند", cities: "پوکت، پاتایا و بانکوک", className: styles.thailand },
+  { name: "مالزی", cities: "کوالالامپور و لنکاوی", className: styles.malaysia },
+  { name: "اروپا", cities: "اسپانیا، فرانسه و ایتالیا", className: styles.europe },
+  { name: "دبی", cities: "خرید، تفریح و ساحل", className: styles.dubai }
+];
 
 const packages = [
   {
@@ -91,6 +99,22 @@ export function GhestirooHome() {
         <article><b aria-hidden="true">✓</b><div><strong>همراهی انسانی</strong><span>از انتخاب تا زمان سفر در کنار تو</span></div></article>
       </section>
 
+      <section className={`${styles.container} ${styles.section}`} id="destinations">
+        <div className={styles.sectionHead}>
+          <div><span className={styles.eyebrow}>کجا می‌خواهی بروی؟</span><h2>مقصدهای محبوب برای شروع یک سفر تازه</h2></div>
+          <Link href="/destinations" className={styles.inlineLink}>همهٔ مقصدها ←</Link>
+        </div>
+        <div className={styles.destinationGrid}>
+          {destinations.map((destination) => (
+            <Link className={`${styles.destinationCard} ${destination.className}`} href={`/tours?destination=${encodeURIComponent(destination.name)}`} key={destination.name}>
+              <span>مشاهدهٔ تورها</span>
+              <strong>{destination.name}</strong>
+              <small>{destination.cities}</small>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       <section className={`${styles.section} ${styles.offerSection}`} id="offers">
         <div className={styles.container}>
           <div className={styles.sectionHead}>
@@ -172,6 +196,13 @@ export function GhestirooHome() {
         </div>
       </section>
 
+      <section className={`${styles.section} ${styles.journalSection}`}>
+        <div className={styles.container}>
+          <div className={styles.sectionHead}><div><span className={styles.eyebrow}>مجله و راهنمای سفر</span><h2>برای انتخاب بهتر، قبل از سفر بخوان</h2></div><Link href="/articles" className={styles.inlineLink}>همهٔ مقاله‌ها ←</Link></div>
+          <div className={styles.articleGrid}>{travelArticles.map((article) => <article key={article.title}><span>{article.category}</span><h3>{article.title}</h3><small>{article.readTime} مطالعه</small><Link href={article.href}>مطالعه راهنما ←</Link></article>)}</div>
+          <div className={styles.consultation}><div><span>هنوز بین چند گزینه مرددی؟</span><strong>با یک گفت‌وگوی کوتاه، مسیر مناسب را پیدا کن.</strong></div><Link href="/contact">گفت‌وگو با کارشناس سفر</Link></div>
+        </div>
+      </section>
 
       <section className={`${styles.section} ${styles.faqSection}`}>
         <div className={`${styles.container} ${styles.faqGrid}`}>
