@@ -303,6 +303,7 @@ test("keyboard selection updates Hero without moving focus, including reduced mo
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/home");
   const { hero, search, tabs, domestic } = controls(page);
+  await expect(tabs.getByRole("tab", {name:"تور",exact:true})).toBeEnabled();
   await tabs.getByRole("tab", { name: "تور", exact: true }).focus();
   for (const [key, label, image] of [
     ["ArrowLeft", "قطار", "train"], ["Home", "پرواز", "flight"],
