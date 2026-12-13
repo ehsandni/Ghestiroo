@@ -1,4 +1,5 @@
 import type { PublishedCatalog, PublishedRecord } from "@/lib/public-catalog";
+import { readTourRooms, encodeTourRooms } from "@/lib/tour-search-rooms";
 import { componentSchema, type MoneyComponent } from "@/lib/dated-tour";
 import type { MonthlyPeriod } from "./avina-tour-model";
 
@@ -11,6 +12,7 @@ export const boards: Record<string, string> = { RO: "بدون وعده غذای�
 export type Payment = { total: number; down: number; monthly: number; cashPrice?: number; currency: Currency; basis: string; validUntil: string };
 type TourDeparture = { date: string; returnDate: string; availability: string; capacity?: number };
 export type AvinaSearchPeriod = {
+  id?: string;
   departure?: TourDeparture;
   monthly?: MonthlyPeriod;
   destination: string;
@@ -18,6 +20,7 @@ export type AvinaSearchPeriod = {
   carriers: string[];
   hotels: { stars: string; board: string }[];
   currencies: string[];
+  samplePrice?: boolean;
   startingPrice?: MoneyComponent[];
   days: number;
   transport: string;
@@ -26,7 +29,7 @@ export type TourItem = {
   id: string; title: string; scope: Scope; destination: string; country: string; province?: string; origin: string;
   englishName?: string;
   summary: string; showCardSummary?: boolean; body: string; image: string; discoveryImage?: string; alt: string; gallery: string[];
-  days: number; nights: number; stars: string; tourRating?: number; board: string; carrier: string; transport: string;
+  days: number; nights: number; stars: string; tourRating?: number; board: string; carrier: string; carrierLogo?: string; samplePrice?: boolean; transport: string;
   direct: boolean; featured: boolean; payment: Payment | null; sample?: boolean; nativePrice?: MoneyComponent[];
   departures: TourDeparture[];
   itinerary: { title: string; city: string; body: string; days: number; nights?: number }[];
@@ -139,11 +142,17 @@ export function filtersFrom(query: Query) {
   const get = (key: string) => typeof query[key] === "string" ? query[key].slice(0, 160).trim() : "";
   const type = get("type") || get("scope");
   const scope: Scope | "all" = type === "domestic" || type === "international" ? type : "all";
-  const currency = scope === "domestic" ? get("currency") === "IRT" ? "IRT" : "" : ["USD", "EUR"].includes(get("currency")) ? get("currency") : scope === "all" && get("currency") === "IRT" ? "IRT" : "";
-  const sort = ["recommended", "departure", "monthly", "total", "shortest"].includes(get("sort")) ? get("sort") : "recommended";
+  const currency = scope === "domestic" ? get("currency") === "IRT" ? "IRT" : "" : ["USD", "EUR"].includes(get("currency")) ? get("currency") : (scope === "all" || get("region").startsWith("country:")) && get("currency") === "IRT" ? "IRT" : "";
+  const sort = ["recommended", "departure", "monthly", "total", "price-low", "price-high", "shortest"].includes(get("sort")) ? get("sort") : "recommended";
+  const travelers = Math.max(1, Math.min(9, queryNumber(get("travelers")) || 1));
+  const rooms = readTourRooms(get("tour_rooms"), travelers);
   return { type: scope, destination: get("destination"), origin: get("origin"), date: dateValue(get("date")), until: dateValue(get("until")),
-    currency, budget: queryNumber(get("budget")), downBudget: queryNumber(get("downBudget")), travelers: Math.max(1, Math.min(9, queryNumber(get("travelers")) || 1)),
-    available: ["1", "true"].includes(get("available")), priced: ["1", "true"].includes(get("priced")),
+    child_ages: get("child_ages"),
+    children_under_six: Math.max(0,queryNumber(get("children_under_six"))),
+    children_six_to_eleven: Math.max(0,queryNumber(get("children_six_to_eleven"))),
+    infants: Math.max(0,queryNumber(get("infants"))),
+    currency, budget: queryNumber(get("budget")), downBudget: queryNumber(get("downBudget")), travelers, tour_rooms: rooms ? encodeTourRooms(rooms) : "",
+    available: ["1", "true"].includes(get("available")), priced: ["1", "true"].includes(get("priced")), installments: get("installments") === "1",
     stars: /^[1-5]$/.test(get("stars")) ? get("stars") : "", board: Object.hasOwn(boards, get("board")) ? get("board") : "",
     carrier: get("carrier"), transport: Object.hasOwn(transports, get("transport")) ? get("transport") : "", duration: ["short", "week", "long"].includes(get("duration")) ? get("duration") : "",
     featured: ["1", "true"].includes(get("featured")), direct: ["1", "true"].includes(get("direct")), sort, page: Math.max(1, Math.min(10000, queryNumber(get("page")) || 1)) };
@@ -157,17 +166,18 @@ export function tourUrl(filters: Filters, changes: Partial<Filters> = {}) {
   }
   return `/tours${params.size ? `?${params}` : ""}`;
 }
-export function selectTours(items: TourItem[], filters: Filters, pageSize = 9) {
+export function selectTours(items: TourItem[], filters: Filters, pageSize = 9, priceUnit: string = filters.currency) {
   const issues: string[] = [];
-  const numericSort = ["monthly", "total"].includes(filters.sort);
+  const numericSort = ["monthly", "total", "price-low", "price-high"].includes(filters.sort);
   if (filters.budget < 0) issues.push("سقف قسط ماهانه باید عدد صحیح و نامنفی باشد.");
   if (filters.downBudget < 0) issues.push("سقف پیش‌پرداخت باید عدد صحیح و نامنفی باشد.");
-  if ((filters.budget > 0 || filters.downBudget > 0 || numericSort) && !filters.currency) issues.push("برای فیلتر یا مرتب‌سازی مبلغ، واحد پول را انتخاب کنید.");
+  if ((filters.budget > 0 || filters.downBudget > 0) && !filters.currency || numericSort && !priceUnit) issues.push("برای فیلتر یا مرتب‌سازی مبلغ، واحد پول را انتخاب کنید.");
   if (filters.date && filters.until && filters.until < filters.date) issues.push("پایان بازه سفر باید بعد از شروع آن باشد.");
   const scopeItems = items.filter((item) => filters.type === "all" || item.scope === filters.type);
   const eligibleDepartures = (item: TourItem) => item.departures.filter((d) => (!filters.date || d.date >= filters.date) && (!filters.until || d.date <= filters.until)
     && (!d.capacity || d.availability === "on_request" || d.capacity >= filters.travelers));
   const found = issues.length ? [] : scopeItems.flatMap((item) => {
+    if (filters.installments && !item.payment) return [];
     if (item.avina) return selectAvinaTour(item, item.avina.periods, filters);
     const departures = eligibleDepartures(item);
     const matches = matchText([item.title, item.destination, item.country].join(" "), filters.destination)
@@ -185,6 +195,7 @@ export function selectTours(items: TourItem[], filters: Filters, pageSize = 9) {
   });
   found.sort((a, b) => filters.sort === "monthly" ? (a.payment?.monthly ?? Infinity) - (b.payment?.monthly ?? Infinity)
     : filters.sort === "total" ? comparableTotal(a, filters.currency) - comparableTotal(b, filters.currency)
+    : filters.sort === "price-low" || filters.sort === "price-high" ? compareStartingPrices(a, b, priceUnit, filters.sort === "price-high")
     : filters.sort === "shortest" ? (a.days || Infinity) - (b.days || Infinity)
     : filters.sort === "departure" ? (a.departures[0]?.date || "9999").localeCompare(b.departures[0]?.date || "9999") : Number(b.featured) - Number(a.featured));
   const pages = Math.max(1, Math.ceil(found.length / pageSize)), page = Math.min(filters.page, pages);
@@ -219,7 +230,7 @@ function selectAvinaTour(item: TourItem, periods: AvinaSearchPeriod[], filters: 
   });
   if (!matched.length) return [];
   const starting = matched.find(period => !filters.currency || period.startingPrice?.some(part => part.currency === filters.currency));
-  return [{ ...item, nativePrice: starting?.startingPrice ?? [],
+  return [{ ...item, samplePrice: starting?.samplePrice, nativePrice: starting?.startingPrice ?? [],
     departures: matched.flatMap(period => period.departure ? [period.departure] : []) }];
 }
 
@@ -227,4 +238,14 @@ function comparableTotal(item: TourItem, currency: string) {
   if (item.payment?.currency === currency) return item.payment.total;
   return item.nativePrice?.length === 1 && item.nativePrice[0].currency === currency
     ? Number(item.nativePrice[0].amount) : Infinity;
+}
+
+function compareStartingPrices(a: TourItem, b: TourItem, currency: string, descending: boolean) {
+  const price = (item: TourItem) => {
+    const part = item.nativePrice?.find(part => part.currency === currency);
+    if (part) return Number(part.amount);
+    if (item.payment?.currency === currency) return item.payment.cashPrice ?? item.payment.total;
+    return descending ? -Infinity : Infinity;
+  };
+  return descending ? price(b) - price(a) : price(a) - price(b);
 }

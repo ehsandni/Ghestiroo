@@ -31,7 +31,7 @@ export async function PublishedCatalog({ kind, transport = "", query = "", featu
   });
   return <div className={styles.wrapper}>
     <div className={styles.tableScroll}><table className={styles.table}><caption>مقایسه مشخصات خدمات منتشرشده</caption><thead><tr>{fields.map((field) => <th key={field.key} scope="col">{field.label}</th>)}<th scope="col">درخواست</th></tr></thead><tbody>{items.map((item) => <tr key={item.id}>
-      {fields.map((field) => <td key={field.key}>
+      {fields.map((field) => <td key={field.key} data-key={field.key} data-label={field.label}>
         {field.key === "title" && typeof item.details.image === "string" && item.details.image ? <img loading="lazy" decoding="async" className={styles.thumb} src={`/api/catalog/media/${item.details.image}`} alt={String(item.details.alt || "")} /> : null}
         {field.key === "title" && isVisa ? <Link href={recordPath("visas", item.id, item.title, item.details.english_name)}>{item.title}</Link> : display(item, field, isVisa)}
       </td>)}

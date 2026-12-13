@@ -1,5 +1,7 @@
 "use client";
 
+import { usePhoneLayout } from "@/components/use-phone-layout";
+import { MobileDateRange } from "@/components/mobile-date-range";
 import { useId } from "react";
 import { cleanTrainValues } from "@/lib/search-box-filters";
 import { PassengerPicker, RailIcon, StationPicker, TravelDatePicker } from "./train-controls";
@@ -23,6 +25,7 @@ export function TrainSearchForm({
   disabled?: boolean;
 }) {
   const headingId = useId();
+  const phone = usePhoneLayout();
   const management = useManagedSearch("train");
   const { editing } = management;
   const showReturn = editing || (management.isShown("return_date") && management.isShown("trip.round"));
@@ -94,7 +97,7 @@ export function TrainSearchForm({
         )}
         <SearchItem service="train" field="payment_note"><span className={s.settingsNote}>پیش‌پرداخت + {fa(filters.months)} قسط</span></SearchItem>
       </div>
-      <div className={`${s.searchFields} ${showReturn ? s.roundSearch : ""}`} data-managed-grid data-ticket-search-grid>
+      <div className={`${s.searchFields} ${showReturn ? s.roundSearch : ""}`} data-managed-grid data-phone-fields="train" data-ticket-search-grid>
         <SearchItem service="train" field="origin"><StationPicker label="مبدأ" value={filters.origin} options={origins} onChange={(origin) => onChange({ origin, destination: "" })} /></SearchItem>
         <SearchItem service="train" field="swap"><button
           type="button"
@@ -105,7 +108,11 @@ export function TrainSearchForm({
           <RailIcon kind="swap" />
         </button></SearchItem>
         <SearchItem service="train" field="destination"><StationPicker label="مقصد" value={filters.destination} options={destinations} onChange={(destination) => onChange({ destination })} /></SearchItem>
-        <SearchItem service="train" field="departure"><TravelDatePicker
+        {phone && !management.editing && management.isShown("departure") ?
+        <SearchItem service="train" field="departure"><MobileDateRange min={today} start={filters.date} end={filters.return_date}
+          range={showReturn && filters.trip === "round"} onChange={(date,return_date) => onChange({date,return_date})}/></SearchItem>
+        : <>
+      <SearchItem service="train" field="departure"><TravelDatePicker
           label="تاریخ رفت"
           value={filters.date}
           min={today}
@@ -114,9 +121,10 @@ export function TrainSearchForm({
         {showReturn && (
           <SearchItem service="train" field="return_date"><TravelDatePicker label="تاریخ برگشت" value={filters.return_date} min={filters.date > today ? filters.date : today} onChange={(return_date) => onChange({ return_date, trip: "round" })} /></SearchItem>
         )}
-        <SearchItem service="train" field="passengers"><PassengerPicker value={filters.counts} onChange={(counts) => onChange({ counts })} policy={policy} seatSupported={policies.some((item) => item.infant_seat)} /></SearchItem>
+        </>}
+      <SearchItem service="train" field="passengers"><PassengerPicker value={filters.counts} onChange={(counts) => onChange({ counts })} policy={policy} seatSupported={policies.some((item) => item.infant_seat)} /></SearchItem>
         <SearchItem service="train" field="submit"><button className={s.primary} type="submit" disabled={disabled}>
-          <RailIcon kind="search" />جست‌وجو
+          <RailIcon kind="search" /><span className="desktop-only">جستجو</span><span className="phone-only">جست‌وجوی قطار</span>
         </button></SearchItem>
       </div>
     </form></ManagedSearchBox>

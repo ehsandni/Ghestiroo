@@ -1,0 +1,47 @@
+.popover {
+  position: fixed;
+  inset: auto;
+  z-index: 110;
+  box-sizing: border-box;
+  width: min(300px, calc(100vw - 16px));
+  margin: 0;
+  padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #e5e8ed;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 12px 36px rgb(7 26 51 / 18%);
+  color: var(--navy);
+  font: inherit;
+}
+.header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 7px; border-bottom: 1px solid #e9edf1; }
+.header h2 { margin: 0; font-size: 13px; font-weight: 650; }
+.close { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: var(--surface-soft); color: var(--navy); font-size: 20px; line-height: 1; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding-block: 10px; }
+.row + .row { border-top: 1px solid #edf0f3; }
+.row strong { display: block; font-size: 12px; }
+.row small { display: block; margin-top: 3px; color: #586677; font-size: 10px; }
+.stepper { display: flex; flex-shrink: 0; align-items: center; gap: 3px; }
+.stepper button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid #bb8da0; border-radius: 50%; background: #fff9fb; color: var(--pink); }
+.stepper button:hover:not(:disabled) { background: var(--pink-soft); border-color: var(--pink); }
+.stepper button:disabled { border-color: #e4e7ec; color: #a6afbb; background: #f9fafb; cursor: not-allowed; }
+.stepper svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.stepper output { min-width: 22px; text-align: center; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.rules { padding: 7px 9px; border-radius: 8px; background: var(--surface-soft); color: #505f70; font-size: 10px; line-height: 1.9; }
+.rules p { margin: 0; }
+.summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-block: 8px; font-size: 12px; }
+.summary span { color: var(--muted); font-size: 11px; }
+.confirm { width: 100%; min-height: 40px; border: 0; border-radius: 8px; color: #fff; background: var(--pink); font-size: 12px; font-weight: 650; }
+.confirm:hover { background: var(--pink-dark); }
+
+@media screen and (max-width: 639px) {
+  dialog[data-kind=rooms] .row { min-height: 73px; gap: 10px; padding-block: 10px; }
+  dialog[data-kind=rooms] .row strong { font-size: 16px; color: var(--navy); font-weight: 680; }
+  dialog[data-kind=rooms] .row small { font-size: 12px; color: var(--muted); line-height: 1.65; }
+  dialog[data-kind=rooms] .stepper { border: 1px solid var(--navy-300); color: var(--navy); background: white; border-radius: 12px; gap: 0; }
+  dialog[data-kind=rooms] .stepper button { width: 44px; height: 44px; border: 0; border-radius: 11px; color: var(--navy); background: transparent; }
+  dialog[data-kind=rooms] .stepper button:active:not(:disabled) { color: white; background: var(--navy); }
+  dialog[data-kind=rooms] .stepper button:disabled { color: var(--navy-300); }
+  dialog[data-kind=rooms] .stepper output { min-width: 32px; font-size: 18px; font-weight: 710; }
+}

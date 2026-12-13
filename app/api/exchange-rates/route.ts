@@ -7,7 +7,7 @@ export async function GET() {
     if (!response.ok) throw new Error("rates unavailable");
     const data = await response.json();
     const rates: Record<string, number> = {};
-    for (const currency of ["USD", "EUR", "TRY"]) if (Number.isSafeInteger(data.rates?.[currency]) && data.rates[currency] > 0 && data.rates[currency] <= 1_000_000_000) rates[currency] = data.rates[currency];
+    for (const currency of ["USD", "EUR", "TRY"]) if (Number.isFinite(data.rates?.[currency]) && data.rates[currency] > 0) rates[currency] = data.rates[currency];
     return Response.json({ rates, updated_at: String(data.updated_at || "").slice(0, 64) }, { headers: { "Cache-Control": "no-store" } });
   } catch { return Response.json({ rates: {}, updated_at: "" }, { status: 503 }); }
 }

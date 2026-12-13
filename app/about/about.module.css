@@ -40,3 +40,17 @@
   .content h1 { font-size: 24px; }
   .content h2 { font-size: 17px; }
 }
+
+@media screen and (max-width: 639px) {
+  .page { padding: 18px var(--phone-gutter) 32px; background: white; }
+  .page .content { width: 100%; margin: 0; padding: 0; border: 0; box-shadow: none; color: var(--navy); }
+  .content h1 { font-size: 22px; line-height: 1.75; font-weight: 780; margin: 0 0 14px; }
+  .content h2 { font-size: 18px; line-height: 1.8; font-weight: 730; margin: 22px 0 12px; }
+  .content p,.content li { font-size: 14px; line-height: 2.08; color: var(--navy-700); margin: 0 0 12px; text-align: start; }
+  .content ul { background: var(--navy-50); border: 1px solid var(--navy-100); padding: 14px 30px 6px 14px; border-radius: 16px; }
+  .content li::marker { color: var(--pink); }
+  .content a { color: var(--pink); text-underline-offset: 4px; }
+  .content .mobileLinks { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mobileLinks a { display: inline-flex; min-height: 46px; padding: 8px 14px; background: white; color: var(--navy); border: 1px solid var(--border); border-radius: 12px; align-items: center; font-size: 13px; text-decoration: none; }
+  .mobileLinks a:first-child { background: var(--navy); color: white; border-color: var(--navy); }
+}

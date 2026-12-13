@@ -1,3 +1,5 @@
+import type { HotelRoomGuests } from "@/lib/hotel-room-guests";
+import type { TravelerParty } from "@/lib/traveler-party";
 import { installmentDurations } from "@/lib/installment-options";
 import type { DatedConfiguration } from "@/lib/dated-tour";
 export type HotelTourRate = DatedConfiguration["hotels"][number] & {tour_id:string;tour_title:string;departure:DatedConfiguration["departures"][number]};
@@ -8,7 +10,7 @@ export type HotelScope = "domestic" | "international";
 export type HotelPlan = { interest_bps?: number; cash: number; down_payment: number; monthly_installment: number; months: HotelMonths; upfront_extra: number; total: number };
 export type HotelRoom = { external_id: string; room: string; board: string; occupancy: number; starts: string; ends: string; currency: string; bed: string; area: number; amenities: string; conditions: string; refund_rules: string; valid_until: string; availability: string; requestable: boolean; plans: HotelPlan[] };
 export type Hotel = { tour_rates?: HotelTourRate[]; discovery_image?: string; featured?: boolean; id: string; version: number; title: string; latin_title: string; scope: HotelScope; country: string; province: string; city: string; district: string; address: string; stars: number; summary: string; body: string; rules: string; refund_rules: string; amenities: string; image: string; alt: string; gallery: string[] | ""; check_in: string; check_out: string; local_charges: string; entry_requirements: string; passport_notes: string; reception_documents: string; rooms: HotelRoom[]; extra_fields?: { key: string; label: string; value: string | number }[] };
-export type HotelStay = { checkin: string; checkout: string; rooms: number; guests: number; nights: number };
+export type HotelStay = { checkin: string; checkout: string; rooms: number; guests: number; nights: number; party?: TravelerParty; roomGuests?: HotelRoomGuests[] };
 export type HotelCatalog = { items: Hotel[]; stay: HotelStay; today: string; error?: string; unavailable?: boolean };
 export type HotelFilters = { scope: HotelScope; destination: string; query: string; stars: string; months: HotelMonths; currency: string; sort: string; maxMonthly: string };
 export type HotelSearch = Record<string, string>;
@@ -30,6 +32,7 @@ export function initialHotelFilters(query: HotelSearch): HotelFilters {
 }
 export function hotelQuery(filters: HotelFilters, stay: HotelStay, room = "") {
   const query = new URLSearchParams({ scope: filters.scope, months: String(filters.months), rooms: String(stay.rooms), travelers: String(stay.guests) });
+  if (stay.roomGuests) query.set("room_guests",JSON.stringify(stay.roomGuests));
   for (const [key, value] of Object.entries({ destination: filters.destination, query: filters.query, stars: filters.stars, currency: filters.currency, sort: filters.sort === "recommended" ? "" : filters.sort, max_monthly: filters.maxMonthly, date: stay.checkin, until: stay.checkout, room })) if (value) query.set(key, value);
   return query.toString();
 }

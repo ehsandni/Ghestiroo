@@ -4,6 +4,7 @@ import Link from "next/link";
 import { installmentDurationLabel } from "@/lib/installment-options";
 import guideImage from "@/public/concepts/destination-istanbul.png";
 import { GuideChecklist } from "./guide-checklist";
+import { SectionNavigation } from "@/components/section-navigation";
 import { GuideIcon, type GuideIconName } from "./guide-icon";
 import styles from "./guide.module.css";
 
@@ -186,9 +187,9 @@ export default function GuidePage() {
           <div className={styles.heroCopy}>
             <span className={styles.eyebrow}>راهنمای سفر با قسطی روو</span>
             <h1 id="guide-title">
-              سفر خوب،
+              سفر خوب،{" "}
               <br />
-              از <span>انتخاب آگاهانه</span>
+              از <span>انتخاب آگاهانه</span>{" "}
               <br />
               شروع می‌شود.
             </h1>
@@ -270,19 +271,11 @@ export default function GuidePage() {
         <div className={styles.layout}>
           <aside className={styles.sidebar} aria-label="دسترسی سریع به راهنما">
             <p className={styles.tocTitle}>در این راهنما</p>
-            <nav className={styles.toc} aria-label="فهرست راهنمای سفر">
-              <ol>
-                {sections.map((section, index) => (
-                  <li key={section.id}>
-                    <a href={`#${section.id}`}>
-                      <span>{number(index + 1)}</span>
-                      {section.label}
-                      <GuideIcon name="arrow" />
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </nav>
+            <SectionNavigation className={styles.toc} label="فهرست راهنمای سفر" ordered
+              sections={sections.map((section,index) => ({
+                id: section.id,
+                label: <><span>{number(index + 1)}</span>{section.label}<GuideIcon name="arrow" /></>
+              }))} />
             <div className={styles.sidebarNote}>
               <GuideIcon name="help" />
               <h3>اول جزئیات، بعد تصمیم</h3>

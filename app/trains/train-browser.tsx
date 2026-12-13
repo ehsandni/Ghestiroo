@@ -1,10 +1,13 @@
 "use client";
+import { MobileFilters } from "@/components/mobile-filters";
+import { SearchOverview } from "@/components/search-overview";
 import { CheckboxFilter } from "@/components/checkbox-filter";
-import { PaymentChoiceBox, PaymentEstimate } from "@/components/payment-choice";
+import { PaymentChoiceBox } from "@/components/payment-choice";
 import { useHomeOfferHighlight } from "@/components/use-home-offer-highlight";
 import Image from "next/image";
 import { HeroArtwork } from "@/components/hero-artwork";
-import { CompanyLogo, companyLogoUrl } from "@/components/company-logo";
+import { GroundTicketCard } from "@/components/ground-ticket-card";
+import { companyLogoUrl } from "@/components/company-logo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -18,6 +21,7 @@ import { ManagedSearchBox, useManagedSearch } from "@/components/managed-search"
 import { PriceSummary, RouteLine, TrainDetails } from "./train-details";
 import {
   countTotal,
+  displayDate,
   fa,
   filterOffers,
   filtersFrom,
@@ -60,7 +64,7 @@ export function TrainBrowser({
     [busy, setBusy] = useState(false);
   const filters = cleanTrainValues(management, draftFilters);
   useEffect(() => {
-    const mobile = window.matchMedia("(max-width: 768px)");
+    const mobile = window.matchMedia("(min-width: 640px) and (max-width: 768px)");
     const update = () => setFiltersOpen(!mobile.matches);
     update();
     mobile.addEventListener("change", update);
@@ -83,6 +87,7 @@ export function TrainBrowser({
   const regionId = initial.region || "";
   const activeRegion = regions.find(region => region.id === regionId);
   const showResults = hasTravelSearch(initial);
+  const [editing, setEditing] = useState(Boolean(resultError));
   const shown = resultError ? [] : filterOffers(regionId ? offers.filter(offer => activeRegion?.offerIds.includes(offer.id)) : offers, applied);
   const highlightedOffer = showResults && shown.some(offer => offer.id === initial.home_offer) ? initial.home_offer : "";
   useHomeOfferHighlight("train", highlightedOffer);
@@ -97,6 +102,7 @@ export function TrainBrowser({
   }
   function navigate(next: Filters) {
     setError("");
+    setEditing(false);
     const query = new URLSearchParams(management.cleanQuery(Object.fromEntries(queryFor(next))));
     query.set("results", "1");
     if (regionId && next.origin === applied.origin && next.destination === applied.destination && next.date === applied.date) query.set("region", regionId);
@@ -177,7 +183,7 @@ export function TrainBrowser({
   return (
     <div className={s.page}>
       {!resultError && viewedDestination && <TravelViewTracker kind="ticket" transport="train" origin={viewedOrigin?.city || viewedOrigin?.title} destination={viewedDestination.city || viewedDestination.title} scope="domestic" />}
-      <section className={s.hero} data-page-hero="trains">
+      <section className={s.hero} data-page-hero="trains" data-results={showResults || undefined}>
         <div className={s.heroImage}>
           <HeroArtwork loading="lazy"
             src={
@@ -201,6 +207,9 @@ export function TrainBrowser({
         </div>
       </section>
       <div className={s.container}>
+        {showResults && <SearchOverview title={activeRegion?.name || "جست‌وجوی قطار"} origin={viewedOrigin?.city || viewedOrigin?.title}
+          destination={viewedDestination?.city || viewedDestination?.title} start={applied.date} end={applied.trip === "round" ? applied.return_date : ""}
+          people={applied.counts.adults + applied.counts.children + applied.counts.infants} open={editing} onToggle={() => setEditing(current => !current)} />}
         <ManagedSearchBox service="train"><section
           className={s.searchPanel}
           aria-label="جست‌وجوی بلیط قطار"
@@ -251,7 +260,7 @@ export function TrainBrowser({
           <span aria-live="polite">{fa(shown.length)} برنامه</span>
         </div>
         <div className={s.resultsLayout}>
-          <aside className={s.sidebar}>
+          <MobileFilters title="فیلتر و شرایط پرداخت قطار"><aside className={s.sidebar}>
             <PaymentChoiceBox months={selectedMonths} onMonthsChange={months => { setSelectedMonths(months); setFilters(f => ({ ...f, months })); setJourney(null); setDetail(null); navigate({ ...applied, months }); }} />
             <div className={s.filters}>
             <details
@@ -354,7 +363,7 @@ export function TrainBrowser({
               </form>
             </details>
             </div>
-          </aside>
+          </aside></MobileFilters>
           <section className={s.results} aria-label="نتایج جست‌وجوی قطار">
             <div className={s.resultToolbar}>
               <span>
@@ -404,66 +413,27 @@ export function TrainBrowser({
               </div>
             ) : (
               shown.map((o) => (
-                <article
-                  key={o.id}
-                  id={`train-offer-${o.id}`}
-                  tabIndex={-1}
-                  data-highlighted={o.id === highlightedOffer || undefined}
-                  className={s.card}
-                  aria-label={`قطار ${o.vehicle.title} به ${o.destination.city}`}
-                >
-                  <div className={s.cardHeader}>
-                    <div className={s.carrier}>
-                      <CompanyLogo src={companyLogoUrl(o.carrier.image)} name={o.carrier.title} className={s.carrierIcon} fallback={<RailIcon />} />
-                      <div>
-                        <h3>{o.vehicle.title}</h3>
-                        <span>
-                          {o.carrier.title} · قطار {o.vehicle.number}
-                        </span>
-                      </div>
-                    </div>
-                    <span
-                      className={`${s.status} ${o.availability !== "available" ? s.mutedStatus : ""}`}
-                    >
-                      {stateLabels[o.availability]}
-                    </span>
-                  </div>
-                  <div className={s.cardBody}>
-                    <div data-ticket-journey className={s.cardJourney}>
-                      <RouteLine offer={o} />
-                      <div className={s.tags}>
-                        <span>
-                          {o.vehicle.wagon === "saloon"
-                            ? "واگن سالنی"
-                            : `کوپه ${fa(o.vehicle.beds || 0)} تخته`}
-                        </span>
-                        {o.vehicle.grade && <span>{o.vehicle.grade}</span>}
-                        {(o.vehicle.amenities || "")
-                          .split("\n")
-                          .filter(Boolean)
-                          .slice(0, 2)
-                          .map((a) => (
-                            <span key={a}>{a}</span>
-                          ))}
-                      </div>
-                    </div>
-                    <div className={s.cardPrice}><small>برای یک بزرگسال · یک مسیر</small>{o.adult_quote && <small>قیمت نقدی بلیط: {money(o.adult_quote.principal)}</small>}<PaymentEstimate cash={o.adult_quote?.principal} interestBps={o.interest_bps} months={selectedMonths} upfront={o.adult_quote?.upfront_extras || 0} variant="ticket" action={<button type="button" className={s.primary} disabled={busy || ["sold_out","closed"].includes(o.availability)} onClick={()=>void choose(o)}>{busy?"در حال بررسی…":o.availability==="on_request"?"درخواست استعلام":"انتخاب قطار"}</button>}/></div>
-
-                  </div>
-                  <div className={s.cardFooter}>
-                    <span>
-                      {quotaLabels[o.quota]}
-                      {applied.private ? " · درخواست دربست" : ""}
-                    </span>
-                    <button
-                      type="button"
-                      className={s.textButton}
-                      onClick={() => setDetail(o)}
-                    >
-                      جزئیات و شرایط سفر <span aria-hidden="true">←</span>
-                    </button>
-                  </div>
-                </article>
+                <GroundTicketCard
+                  key={o.id} id={`train-offer-${o.id}`} label={`قطار ${o.vehicle.title} به ${o.destination.city}`}
+                  highlighted={o.id === highlightedOffer}
+                  carrier={{ title: o.carrier.title, logo: companyLogoUrl(o.carrier.image), details: `${o.vehicle.title} · قطار ${o.vehicle.number}` }}
+                  icon={<RailIcon />} status={stateLabels[o.availability]}
+                  departure={{ date: o.departure, label: displayDate(o.departure) }}
+                  origin={{ time: o.time, city: o.origin.city, station: o.origin.title }}
+                  destination={{ time: o.arrival, city: o.destination.city, station: o.destination.title, note: o.days > 0 ? `${fa(o.days)} روز بعد` : undefined }}
+                  duration={`${fa(Math.floor(o.duration_minutes / 60))} ساعت${o.duration_minutes % 60 ? ` و ${fa(o.duration_minutes % 60)} دقیقه` : ""}`}
+                  facts={[
+                    o.vehicle.wagon === "saloon" ? "واگن سالنی" : `کوپه ${fa(o.vehicle.beds || 0)} تخته`,
+                    ...[o.vehicle.grade, ...(o.vehicle.amenities || "").split("\n").filter(Boolean).slice(0, 2)].filter(Boolean),
+                    quotaLabels[o.quota], ...(applied.private ? ["درخواست دربست"] : []),
+                  ]}
+                  payment={{ cash: o.adult_quote?.principal, interestBps: o.interest_bps, currency: o.adult_quote?.currency,
+                    months: selectedMonths, upfront: o.adult_quote?.upfront_extras || 0,
+                    cashLabel: o.adult_quote ? `قیمت نقدی بلیط: ${money(o.adult_quote.principal)} · یک بزرگسال، یک مسیر` : undefined }}
+                  action={{ label: busy ? "در حال بررسی…" : o.availability === "on_request" ? "درخواست استعلام" : "انتخاب قطار",
+                    disabled: busy || ["sold_out", "closed"].includes(o.availability), select: () => void choose(o) }}
+                  details={{ label: "جزئیات و شرایط سفر", open: () => setDetail(o) }}
+                />
               ))
             )}
           </section>

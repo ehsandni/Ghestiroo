@@ -3,8 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
+import intake from "@/components/passenger-intake.module.css";
+import { BuyerContactFields, type BuyerContact } from "@/components/buyer-contact-fields";
 import { PassengerDateField } from "@/components/passenger-date-field";
 import { createSubmissionKey } from "@/lib/submission-key";
+import { readTourRooms, roomDescription } from "@/lib/tour-search-rooms";
+import type { NationalityOption } from "@/lib/nationalities";
 import { maxTourRooms, maxTourTravelers, tourAmount, type TourApplication, type TourOffer, type TourQuote } from "@/lib/avina-tour-application";
 import { persianDate } from "../../tour-model";
 import styles from "@/app/flights/[id]/passengers/passengers.module.css";
@@ -13,11 +17,14 @@ const travelerFields = ["first_name", "last_name", "gender", "nationality", "bir
   "document_number", "latin_first_name", "latin_last_name", "expiry"];
 const number = (value: number) => value.toLocaleString("fa-IR");
 
-export function TourApplicationForm({ offer, buyer }: { offer: TourOffer; buyer: { name: string; phone: string; address: string; postalCode: string } }) {
+export function TourApplicationForm({ offer, buyer, nationalities, initialRoom, initialTravelers, roomRequest }: { roomRequest?: string | null; initialRoom?:string; initialTravelers?:number; offer: TourOffer; buyer: BuyerContact & { postalCode: string }; nationalities: NationalityOption[] }) {
   const router = useRouter();
-  const [travelerCount, setTravelerCount] = useState(1);
-  const [roomCount, setRoomCount] = useState(1);
+  const [travelerCount, setTravelerCount] = useState(initialTravelers && Number.isInteger(initialTravelers) && initialTravelers>0 && initialTravelers<=Math.min(offer.capacity,maxTourTravelers) ? initialTravelers : 1);
+  const [preferences] = useState(() => readTourRooms(roomRequest, travelerCount));
+  const [roomCount, setRoomCount] = useState(preferences?.length ?? 1);
+  const assignments = preferences?.flatMap((room, i) => Array<number>(room.adults + room.ages.length + room.infants).fill(i));
   const [passports, setPassports] = useState<Record<number, boolean>>({});
+  const [selectedCountries, setSelectedCountries] = useState<Record<number, string>>({});
   const [quote, setQuote] = useState<(TourQuote & { quoteToken: string }) | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -63,10 +70,8 @@ export function TourApplicationForm({ offer, buyer }: { offer: TourOffer; buyer:
     <Link className={styles.back} href="/tours">بازگشت به تورها</Link>
     <header className={styles.heading}><h1>{offer.title}</h1>
       <p>{offer.origin} به {offer.destination} · {persianDate(offer.startsOn)} تا {persianDate(offer.endsOn)}</p></header>
-    <section className={styles.person}><h2>اطلاعات خریدار</h2>
-      <dl className={styles.grid}><div><dt>نام و نام خانوادگی</dt><dd>{buyer.name}</dd></div>
-        <div><dt>شماره همراه</dt><dd><bdi>{buyer.phone}</bdi></dd></div><div><dt>نشانی</dt><dd>{buyer.address}</dd></div>
-        <div><dt>کد پستی</dt><dd><bdi>{buyer.postalCode}</bdi></dd></div></dl><Link href="/account">ویرایش اطلاعات حساب</Link></section>
+    <BuyerContactFields buyer={buyer} readOnly />
+    <p>کد پستی <bdi>{buyer.postalCode}</bdi> · <Link href="/account">ویرایش اطلاعات خریدار در حساب کاربری</Link></p>
     <form className={styles.form} onSubmit={submit} onChange={() => setQuote(null)}>
       <fieldset className={styles.formFields} disabled={busy}>
         <fieldset className={styles.person}>
@@ -76,37 +81,48 @@ export function TourApplicationForm({ offer, buyer }: { offer: TourOffer; buyer:
               const count = Number(event.target.value);
               setTravelerCount(count);
               setRoomCount(value => Math.min(value, count));
+              setSelectedCountries(previous => Object.fromEntries(Object.entries(previous).filter(([index]) => Number(index) < count)));
+              setPassports(previous => Object.fromEntries(Object.entries(previous).filter(([index]) => Number(index) < count)));
             }}>{Array.from({ length: maxTourTravelers }, (_, i) => <option key={i + 1} value={i + 1}>{number(i + 1)}</option>)}</select></label>
             <label>اتاق‌ها<select value={roomCount} onChange={event => setRoomCount(Number(event.target.value))}>
               {Array.from({ length: Math.min(travelerCount, maxTourRooms) }, (_, i) => <option key={i + 1} value={i + 1}>{number(i + 1)}</option>)}</select></label>
-            {rooms.map(index => <label key={index}>اتاق {number(index + 1)}<select name={`room_${index}`} defaultValue="" required>
+            {rooms.map(index => <label key={index}>اتاق {number(index + 1)}
+              {preferences?.[index] && <small className="phone-only">درخواست اولیه شما · {roomDescription(preferences[index])}</small>}
+              <select name={`room_${index}`} defaultValue={index===0 ? initialRoom || "" : ""} required>
               <option value="">انتخاب کنید</option>{offer.rooms.map(room => <option key={room.id} value={room.id}>{[room.hotel, room.room,
                 `${number(room.adults)} بزرگسال`, ...room.childAges.map(([min, max]) => `کودک ${number(min)} تا کمتر از ${number(max)} سال`), room.board,
                 room.prices.map(tourAmount).join(" + ")].filter(Boolean).join(" · ")}</option>)}</select></label>)}
           </div>
         </fieldset>
         {travelers.map(index => {
-          const passport = offer.international || passports[index];
-          return <fieldset className={styles.person} key={index}>
+          const nationality = selectedCountries[index] ?? "IR";
+          const passportRequired = offer.international || nationality !== "IR";
+          const passport = passportRequired || passports[index];
+          return <fieldset className={`${styles.person} ${intake.card}`} key={index}>
             <legend>مسافر {number(index + 1)}</legend>
-            <div className={styles.grid}>
-              <label>نام<input name={`first_name_${index}`} required maxLength={100} autoComplete="off" /></label>
-              <label>نام خانوادگی<input name={`last_name_${index}`} required maxLength={100} autoComplete="off" /></label>
+            <div className={intake.fields}>
+            <label>نام فارسی<input name={`first_name_${index}`} required maxLength={100} autoComplete="off" /></label>
+              <label>نام خانوادگی فارسی<input name={`last_name_${index}`} required maxLength={100} autoComplete="off" /></label>
               <PassengerDateField name={`birth_date_${index}`} id={`tour-birth-${index}`} disabled={busy} />
               <label>جنسیت<select name={`gender_${index}`} defaultValue="" required><option value="">انتخاب کنید</option><option value="male">مرد</option><option value="female">زن</option></select></label>
-              <label>ملیت (کد کشور)<input name={`nationality_${index}`} defaultValue="IR" pattern="[A-Za-z]{2}" maxLength={2} required dir="ltr"
-                onChange={event => { if (event.target.value.toUpperCase() !== "IR") setPassports(before => ({ ...before, [index]: true })); }} /></label>
-              <label>اتاق<select name={`room_choice_${index}`} required defaultValue="0">{rooms.map(room => <option key={room} value={room}>اتاق {number(room + 1)}</option>)}</select></label>
+              <label>ملیت<select name={`nationality_${index}`} value={nationality} required onChange={event => setSelectedCountries(previous => ({ ...previous, [index]: event.target.value }))}>
+                {nationalities.map(country => <option key={country.code} value={country.code}>{country.label}</option>)}
+              </select></label>
+              <label>اتاق<select name={`room_choice_${index}`} required defaultValue={String(Math.min(assignments?.[index] ?? 0, roomCount - 1))}>{rooms.map(room => <option key={room} value={room}>اتاق {number(room + 1)}</option>)}</select></label>
               <label>نوع مدرک<select name={`document_type_${index}`} value={passport ? "passport" : "national_id"}
                 onChange={event => setPassports(before => ({ ...before, [index]: event.target.value === "passport" }))}>
-                {!offer.international && <option value="national_id">کد ملی ایران</option>}<option value="passport">گذرنامه</option></select></label>
+                {!passportRequired && <option value="national_id">کد ملی ایران</option>}<option value="passport">گذرنامه</option></select></label>
+              {!(passport) && <label>{passport ? "شماره گذرنامه" : "کد ملی"}<input key={String(passport)} name={`document_number_${index}`} dir="ltr" required maxLength={20} autoComplete="off" /></label>}
+          </div>
+          {passport && <section className={intake.passport} aria-label="مشخصات گذرنامه">
+            <h3>مشخصات گذرنامه</h3>
+            <div className={intake.fields}>
+              <label>نام لاتین مطابق گذرنامه<input name={`latin_first_name_${index}`} maxLength={100} dir="ltr" required style={{ textTransform: "uppercase" }} /></label>
+              <label>نام خانوادگی لاتین مطابق گذرنامه<input name={`latin_last_name_${index}`} maxLength={100} dir="ltr" required style={{ textTransform: "uppercase" }} /></label>
               <label>{passport ? "شماره گذرنامه" : "کد ملی"}<input key={String(passport)} name={`document_number_${index}`} dir="ltr" required maxLength={20} autoComplete="off" /></label>
-              {passport && <>
-                <label>نام لاتین مطابق گذرنامه<input name={`latin_first_name_${index}`} maxLength={100} dir="ltr" required style={{ textTransform: "uppercase" }} /></label>
-                <label>نام خانوادگی لاتین مطابق گذرنامه<input name={`latin_last_name_${index}`} maxLength={100} dir="ltr" required style={{ textTransform: "uppercase" }} /></label>
-                <PassengerDateField name={`expiry_${index}`} id={`tour-expiry-${index}`} expiry disabled={busy} />
-              </>}
+              <PassengerDateField name={`expiry_${index}`} id={`tour-expiry-${index}`} expiry disabled={busy} />
             </div>
+          </section>}
           </fieldset>;
         })}
         {quote && <section className={styles.success} aria-label="مرور درخواست">

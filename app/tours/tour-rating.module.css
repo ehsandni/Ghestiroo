@@ -1,3 +1,8 @@
 .rating{display:inline-flex;align-items:center;gap:8px;width:fit-content;border:1px solid #ecd7a4;border-radius:999px;background:#fff8e8;color:#805913;padding:5px 11px;font-size:12px;line-height:1.8}
 .rating b{color:#b9770e;font-size:16px;letter-spacing:1px;white-space:nowrap}
 .rating i{font-style:normal;color:#a19071}
+
+@media screen and (max-width: 639px) {
+  .rating { background: var(--amber); color: var(--warning); border: 0; padding: 4px 9px; gap: 6px; }
+  .rating b, .rating i { color: var(--warning); }
+}

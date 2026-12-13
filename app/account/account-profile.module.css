@@ -208,3 +208,62 @@
 @media (prefers-reduced-motion: reduce) {
   .progress::-webkit-progress-value, .field input, .field textarea, .field select { transition: none; }
 }
+
+@media screen and (max-width: 639px) {
+  .page { background: var(--canvas); color: var(--navy); padding: 18px 0 32px; }
+  .page .container { width: calc(100% - 2 * var(--phone-gutter)); margin-inline: auto; }
+  .page .breadcrumb,.page[data-guest] :is(.heading,.identityCard,.readiness,.mainColumn,.checklist) { display: none; }
+  .page .layout { display: flex; flex-direction: column; align-items: stretch; gap: 14px; margin: 0; }
+  .page .sidebar { display: flex; flex-direction: column; position: static; align-items: stretch; gap: 14px; margin: 0; padding: 0; width: 100%; }
+  .page .guestWelcome,.page .identityCard { padding: 16px; border-radius: 17px; background: white; border: 1px solid var(--navy-100); box-shadow: var(--shadow-sm); }
+  .page .guestWelcome { display: grid; grid-template-columns: 48px minmax(0,1fr); align-items: center; gap: 6px 12px; }
+  .page .avatar { display: grid; place-items: center; width: 48px; height: 48px; background: var(--navy-50); color: var(--navy); border-radius: 50%; box-shadow: none; border: none; margin: 0; }
+  .page .avatar svg { width: 24px; height: 24px; }
+  .page .guestWelcome h1 { font-size: 19px; margin: 0; font-weight: 740; color: var(--navy); }
+  .guestWelcome p,.guestWelcome a { grid-column: 1/-1; }
+  .guestWelcome p { font-size: 14px; line-height: 1.95; color: var(--muted); margin: 4px 0 8px; }
+  .guestWelcome a,.formFooter .saveButton { display: flex; width: 100%; align-items: center; justify-content: center; gap: 7px; min-height: 50px; background: var(--navy); color: white; font-size: 15px; border-radius: 12px; font-weight: 690; box-shadow: none; border: 0; }
+  .page .guestLinks,.page .accountNav { display: grid; grid-template-columns: minmax(0,1fr); gap: 0; border-radius: 16px; padding: 0 14px; background: white; border: 1px solid var(--navy-100); box-shadow: var(--shadow-sm); margin: 0; }
+  .page :is(.guestLinks,.accountNav) a { display: flex; min-height: 54px; align-items: center; gap: 10px; padding: 10px 0; background: white; color: var(--navy); font-size: 14px; font-weight: 570; border: none; border-bottom: 1px solid var(--surface-soft); border-radius: 0; }
+  .page[data-guest] .accountNav a[href="#profile"] { display: none; }
+  .page :is(.accountNav,.guestLinks) a:last-child { border-bottom: 0; }
+  .page :is(.accountNav,.guestLinks) a svg:last-child { width: 17px; height: 17px; margin-inline-start: auto; color: var(--muted); }
+  .page:not([data-guest]) .accountNav { display: flex; padding: 4px; gap: 4px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .page:not([data-guest]) .accountNav a { min-height: 44px; flex: none; font-size: 13px; padding: 7px 10px; border: none; border-radius: 11px; }
+  .page:not([data-guest]) .accountNav a[aria-current] { color: white; background: var(--navy); }
+  .page:not([data-guest]) .accountNav a :is(.navDot,svg:last-child) { display: none; }
+  .page:not([data-guest]) .sidebar { display: contents; }
+  .page:not([data-guest]) .checklist,.page:not([data-guest]) .externalLink { order: 2; }
+  .page .identityCard { display: grid; grid-template-columns: 48px minmax(0,1fr); gap: 4px 12px; align-items: center; text-align: start; color: var(--navy); }
+  .page .identityCard .avatar { grid-row: 1/3; }
+  .page .identityCard strong { font-size: 16px; color: var(--navy); margin: 0; }
+  .page .identityCard > span { color: var(--muted); font-size: 12px; }
+  .page .identityCard .memberDetail,.page .heading { display: none; }
+  .mainColumn { width: 100%; min-width: 0; margin: 0; display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; }
+  .mainColumn .readiness { display: flex; align-items: center; gap: 10px; padding: 12px; background: var(--navy-50); border-radius: 14px; color: var(--navy); margin: 0; }
+  .mainColumn .readiness.ready { background: var(--mint); color: var(--success); }
+  .mainColumn .formCard,.page .checklist { border: 1px solid var(--navy-100); background: white; box-shadow: var(--shadow-sm); margin: 0; padding: 14px; border-radius: 16px; min-width: 0; }
+  .mainColumn .formHeading { flex-wrap: wrap; gap: 8px; align-items: start; margin-bottom: 14px; }
+  .mainColumn .formHeading h2 { font-size: 18px; color: var(--navy); margin: 0; }
+  .mainColumn .formHeading p,.mainColumn .sectionTitle p,.mainColumn .privacyNote,.mainColumn .emailHint { font-size: 12px; color: var(--muted); line-height: 1.9; margin: 3px 0; }
+  .mainColumn .eyebrow { color: var(--pink); font-size: 12px; }
+  .mainColumn .sectionTitle { margin: 18px 0 12px; gap: 10px; }
+  .mainColumn .sectionTitle h3 { font-size: 16px; line-height: 1.75; }
+  .sectionTitle .sectionIcon { width: 38px; height: 38px; background: var(--navy-50); color: var(--navy); border-radius: 11px; }
+  .mainColumn .formFields { min-width: 0; margin: 0; padding: 0; border: 0; }
+  .mainColumn .fieldsGrid { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .mainColumn .field,.mainColumn .emailCard { min-width: 0; }
+  .mainColumn .fieldLabel { color: var(--navy); font-weight: 570; font-size: 14px; }
+  .mainColumn :is(.field,.emailCard) :is(input:not([type=checkbox],[type=radio]),select,textarea) { min-height: 50px; width: 100%; border-color: var(--border); background: white; color: var(--navy); font-size: 16px; border-radius: 12px; }
+  .mainColumn .genderGroup { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px; }
+  .mainColumn .gender { min-height: 48px; padding: 8px; border-radius: 12px; font-size: 14px; }
+  .mainColumn .selectedGender { border-color: var(--navy); background: var(--navy-50); color: var(--navy); }
+  .mainColumn .emailCard { border-radius: 14px; padding: 12px; border: 1px solid var(--navy-100); }
+  .emailActions button,.emailChangeDetails summary { min-height: 44px; font-size: 13px; }
+  .mainColumn .formFooter { display: grid; grid-template-columns: 1fr; gap: 10px; padding: 12px 0; margin-top: 16px; }
+  .mainColumn .formFooter > div { font-size: 12px; color: var(--muted); line-height: 1.85; }
+  .mainColumn .loadError,.mainColumn .errorNotice { border-radius: 12px; background: var(--red-soft); color: var(--danger); padding: 12px; font-size: 13px; }
+  .mainColumn .successNotice { border-radius: 12px; background: var(--mint); color: var(--success); font-size: 13px; }
+  .mainColumn .fieldError { font-size: 12px; line-height: 1.8; color: var(--danger); }
+  .mainColumn .fieldError:empty { display: none; }
+}

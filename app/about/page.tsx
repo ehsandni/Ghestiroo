@@ -37,6 +37,11 @@ export default function AboutPage() {
           برای پرسش دربارهٔ جزئیات سفر و شرایط پرداخت، از طریق صفحهٔ <Link href="/contact">تماس با ما</Link> با قسطی روو در ارتباط باشید.
           شمارهٔ تماس، ساعات کاری و نشانی دفتر در همان صفحه درج شده است.
         </p>
+        <nav className={`phone-only ${styles.mobileLinks}`} aria-label="راهنمای شروع سفر">
+          <Link href="/guide">راهنمای سفر</Link>
+          <Link href="/installments">خرید اقساطی</Link>
+          <Link href="/faq">پرسش‌ها</Link>
+        </nav>
       </article>
     </div>
   );

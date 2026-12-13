@@ -47,7 +47,7 @@
 .shell { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .panel svg { width: 20px; height: 20px; flex: 0 0 auto; }
 .panel button, .panel a { -webkit-tap-highlight-color: transparent; }
-.panel :is(button, a, textarea):focus-visible { outline: 1px solid var(--focus-ring); outline-offset: 2px; }
+.panel :is(button, a, input, textarea):focus-visible { outline: 1px solid var(--focus-ring); outline-offset: 2px; }
 
 .header { display: flex; align-items: center; gap: 12px; flex: 0 0 auto; padding: 14px 18px; border-bottom: 1px solid var(--border); }
 .avatar { display: grid; place-items: center; flex: 0 0 44px; height: 44px; border-radius: 15px; color: var(--surface); background: var(--navy); }
@@ -61,11 +61,17 @@
 .transcript { flex: 1 1 auto; min-height: 0; padding: 16px 18px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; background: var(--canvas); }
 .welcome h3 { margin: 4px 0; font-size: 17px; font-weight: 700; }
 .welcome p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.8; }
+.intake { display: grid; gap: 9px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.intake label { font-size: 12px; font-weight: 700; }
+.intake input { width: 100%; min-height: 44px; padding: 7px 12px; border: 1px solid var(--border); border-radius: 10px; color: var(--navy); background: var(--surface); font-size: 16px; }
+.intake .inputActions { justify-content: flex-end; }
+.error { margin: 5px 0; color: var(--pink-dark); font-size: 12px; line-height: 1.75; }
 .eyebrow { display: inline-flex; color: var(--muted); font-size: 10px; font-weight: 600; }
 .topics { display: grid; gap: 7px; margin-top: 14px; }
 .topics button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; padding: 8px 13px; border: 1px solid var(--border); border-radius: 12px; color: var(--navy); background: var(--surface); text-align: start; font-size: 12px; font-weight: 650; transition: border-color 150ms ease, background 150ms ease; }
 .topics button > svg { width: 16px; height: 16px; color: var(--muted); }
-.topics button:hover { border-color: var(--pink); background: var(--pink-soft); }
+.topics button:hover:not(:disabled) { border-color: var(--pink); background: var(--pink-soft); }
+.topics button:disabled { cursor: wait; }
 .messages { display: grid; gap: 16px; }
 .messages:not(:empty) { margin-top: 22px; }
 .exchange { display: grid; gap: 8px; }
@@ -124,3 +130,59 @@
 }
 
 @media print { .launcher, .panel { display: none !important; } }
+
+@media screen and (max-width: 639px) {
+  .launcher { inset-inline: auto max(12px,env(safe-area-inset-left)); bottom: calc(var(--phone-bottom) + 7px); z-index: 35; width: 46px; height: 46px; min-height: 46px; border-radius: 50%; border: 1px solid var(--navy); background: #fff; color: var(--navy); box-shadow: 0 4px 16px rgb(16 42 67 / 12%); }
+  .launcher svg { width: 24px; height: 24px; color: inherit; }
+  @media (max-height: 750px) {
+    :global(body:has(.mobile-travel-nav)) .launcher {
+      inset-inline-end: calc(8px + env(safe-area-inset-left, 0px));
+      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+      width: 44px; height: 44px; min-height: 44px;
+    }
+  }
+  .launcher:hover, .launcher:active { background: var(--navy); color: #fff; }
+  :global(body:has(.mobile-travel-nav):has([data-mobile-filter])) .launcher {
+    inset-inline-end: calc(8px + env(safe-area-inset-left, 0px));
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    width: 44px; height: 44px; min-height: 44px;
+  }
+  :global(body:has(#mobile-navigation,dialog:modal,[aria-modal=true],input:focus,textarea:focus,[data-purchase-bar])) .launcher { visibility: hidden; }
+  .panel { z-index: 75; }
+}
+
+@media screen and (max-width: 639px) {
+  .launcher,.launcher.raised { display: grid; place-items: center; padding: 0; }
+  .launcher > span { display: none; }
+  .panel[open] { inset: auto 0 var(--phone-keyboard,0px); height: min(94dvh,var(--phone-visible-height,100dvh)); max-width: 100%; width: 100%; margin: 0; border: 0; border-radius: 22px 22px 0 0; color: var(--navy); box-shadow: none; }
+  .panel::backdrop { background: rgb(8 29 53 / 43%); }
+  .panel .header { flex: none; display: flex; gap: 12px; min-height: 72px; padding: 12px 16px; background: var(--navy); color: white; }
+  .panel .avatar,.panel .close { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: rgb(255 255 255 / 13%); color: white; border: none; }
+  .panel .heading h2 { font-size: 17px; color: white; margin: 0; }
+  .panel .heading p { font-size: 12px; color: #e1eaf6; margin: 0; }
+  .panel .transcript { flex: 1; min-height: 0; background: var(--canvas); padding: 16px var(--phone-gutter); overscroll-behavior: contain; }
+  .panel .welcome { padding: 14px; background: white; border-radius: 16px; border: 1px solid var(--navy-100); box-shadow: var(--shadow-sm); }
+  .panel .welcome h3 { font-size: 16px; margin: 0 0 6px; color: var(--navy); }
+  .panel .welcome p { font-size: 13px; line-height: 1.95; color: var(--muted); }
+  .panel .topics { display: grid; grid-template-columns: repeat(auto-fit,minmax(122px,1fr)); gap: 8px; }
+  .panel .topics button { min-height: 48px; color: var(--navy); background: white; border: 1px solid var(--border); border-radius: 12px; padding: 8px; font-size: 13px; }
+  .panel .eyebrow,.panel .messageLabel { color: var(--pink); font-size: 12px; }
+  .panel .question,.panel .answer,.panel .draft { font-size: 14px; line-height: 1.95; max-width: 93%; overflow-wrap: anywhere; border-radius: 14px; padding: 12px; }
+  .panel .question { color: white; background: var(--navy); border-end-start-radius: 4px; }
+  .panel .answer { color: var(--navy); background: white; border-end-end-radius: 4px; }
+  .panel .intake { display: grid; gap: 14px; }
+  .panel .intake label { color: var(--navy); font-size: 14px; line-height: 1.9; }
+  .panel .intake input { min-height: 50px; border: 1px solid var(--border); background: white; border-radius: 12px; font-size: 16px; }
+  .panel .inputActions button { min-height: 50px; width: 100%; border: 0; border-radius: 12px; background: var(--navy); color: white; justify-content: center; font-size: 14px; }
+  .panel .composer { padding: 12px var(--phone-gutter); }
+  .panel .inputBox { border-radius: 12px; background: white; border: 1px solid var(--border); }
+  .panel .inputBox textarea { font-size: 16px; }
+  .panel .inputBox button { min-width: 44px; min-height: 44px; }
+  .panel .contactBar { display: flex; gap: 8px; padding: 8px var(--phone-gutter) max(12px,env(safe-area-inset-bottom)); }
+  .panel .contactBar a { min-height: 44px; font-size: 13px; flex: 1; }
+  @media (max-height: 490px) {
+    .panel .header { min-height: 54px; padding-block: 5px; }
+    .panel .heading p,.panel .avatar { display: none; }
+    .panel .contactBar { padding-block: 4px; }
+  }
+}

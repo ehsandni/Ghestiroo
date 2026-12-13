@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { tourPublicationPattern } from "@/lib/avina-tour-application";
 import { addDays, avinaOptions, type AvinaTourGroup } from "./avina-tour-model";
@@ -47,11 +46,10 @@ export function AvinaTourSelector({ periods, initialDate, initialDeparture, toda
       {period.monthly && <div className={styles.filters}><label>تاریخ شروع اقامت
         <input type="date" min={today} value={customDay} onChange={event => setCustomDay(dateValue(event.target.value))} />
       </label><p>{customDay && !start ? "تاریخ شروع را از ماه‌های همین دوره انتخاب کن." : period.nights.toLocaleString("fa-IR") + " شب اقامت"}</p></div>}
-      {canApply && <Link href={`/tours/application/${period.publicationId}`}>بررسی اتاق‌ها و درخواست خرید این نوبت ←</Link>}
     </section>
     {start && end && <DatedTourOptions
       key={period.id + start} configuration={avinaOptions(source, period, start, end)} departure={period.id}
-      hotel="" party={emptyParty} onParty={ignoreSelection} onDate={ignoreSelection} onHotel={ignoreSelection} disabled={false} readOnly
+      hotel="" party={emptyParty} onParty={ignoreSelection} onDate={ignoreSelection} onHotel={ignoreSelection} disabled={false} readOnly bookingStatus={description} applicationPath={canApply ? `/tours/application/${period.publicationId}` : undefined}
     />}
   </div>;
 }

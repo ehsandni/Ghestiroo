@@ -79,3 +79,41 @@
 @media (prefers-reduced-motion: reduce) {
   .card, .serviceCard, .primary { transition: none; }
 }
+
+@media screen and (max-width: 639px) {
+  .page { color: var(--navy); background: var(--canvas); padding-bottom: 30px; min-height: calc(100svh - var(--phone-header) - var(--phone-bottom)); }
+  .page .container { width: calc(100% - 2 * var(--phone-gutter)); padding-inline: 0; margin-inline: auto; }
+  .page .hero { display: block; min-height: auto; padding: 20px 0 16px; background: white; border-bottom: 1px solid var(--navy-100); }
+  .page .hero::after,.page .hero::before,.eyebrow::before,.sectionTag::before { content: none; }
+  .hero .eyebrow,.page .sectionTag { display: inline-flex; gap: 0; font-size: 12px; color: var(--pink); font-weight: 650; }
+  .page .hero h1 { margin: 4px 0 6px; font-size: clamp(21px,5.75vw,25px); letter-spacing: 0; font-weight: 760; line-height: 1.65; text-wrap: balance; color: var(--navy); }
+  .page .hero p,.page .sectionHead p,.page .callout p { font-size: 13px; font-weight: 450; margin: 4px 0 0; line-height: 2; color: var(--muted); }
+  .page .section { padding-block: 16px; }
+  .page .subtle { background: transparent; }
+  .page .sectionHead { display: flex; flex-direction: row; justify-content: space-between; gap: 8px; align-items: center; margin: 0 0 12px; }
+  .sectionHead > span { font-size: 12px; color: var(--muted); }
+  .page .sectionHead h2,.page .callout h2 { font-size: 18px; font-weight: 730; line-height: 1.75; margin: 0; }
+  .page .grid { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .page .card { position: relative; display: block; padding: 0; border-radius: 16px; border: 1px solid var(--navy-100); box-shadow: var(--shadow-sm); background: white; min-height: 0; }
+  .page .content { padding: 14px; }
+  .page .content h3 { margin: 4px 0; font-size: 16px; color: var(--navy); line-height: 1.8; }
+  .page .content h3 a::after { position: absolute; inset: 0; content: ""; }
+  .page .content time { display: inline-block; font-size: 12px; color: var(--pink); }
+  .page .content p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.95; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .articleSearch { display: flex; gap: 10px; align-items: center; min-height: 52px; padding: 0 14px; background: white; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 16px; }
+  .articleSearch input { min-width: 0; flex: 1; background: none; color: var(--navy); border: none; font-size: 16px; font-family: inherit; outline: none; height: 50px; }
+  .articleSearch:focus-within { outline: 2px solid var(--focus-ring); }
+  .articleEmpty { text-align: center; padding: 24px 12px; font-size: 14px; }
+  .articleEmpty button { min-height: 46px; border: none; background: var(--navy); color: white; border-radius: 12px; font: inherit; padding-inline: 18px; }
+  .page .mobileServices { display: grid; gap: 10px; padding-top: 16px; }
+  .mobileServices a { display: flex; align-items: center; gap: 12px; padding: 14px 12px; background: white; color: var(--navy); border-radius: 14px; border: 1px solid var(--navy-100); box-shadow: var(--shadow-sm); }
+  .mobileServices a:active { background: var(--navy-50); }
+  .mobileServices svg { flex: 0 0 42px; width: 42px; height: 42px; padding: 10px; background: var(--navy-50); color: var(--navy); border-radius: 13px; }
+  .mobileServices strong,.mobileServices small { display: block; line-height: 1.8; }
+  .mobileServices strong { font-size: 15px; font-weight: 680; }
+  .mobileServices small { color: var(--muted); font-size: 12px; }
+  .mobileServices a::after { content: ""; margin-inline-start: auto; width: 8px; height: 8px; flex: none; border: solid var(--navy-700); border-width: 0 0 1.5px 1.5px; transform: rotate(45deg); }
+  .page .callout { display: grid; grid-template-columns: 1fr; gap: 12px; padding: 16px; background: var(--navy-50); border-radius: 16px; box-shadow: none; border: 1px solid var(--navy-100); }
+  .page .callout h2 { color: var(--navy); }
+  .page .primary { width: 100%; color: white; min-height: 50px; font-size: 14px; border-radius: 12px; box-shadow: none; background: var(--navy); }
+}

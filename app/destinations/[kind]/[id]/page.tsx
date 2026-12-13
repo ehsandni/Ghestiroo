@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { loadTours } from "@/app/tours/tour-data";
+import { TourCard } from "@/app/tours/tour-sections";
+import { normalizePlace } from "@/lib/travel-discovery";
 import { notFound } from "next/navigation";
 import { DestinationPhoto } from "@/components/destination-photo";
 import { recordId, recordPath } from "@/lib/readable-record-path";
@@ -28,7 +31,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function DestinationPage({ params }: Props) {
-  const { kind, destination, country, cities } = await loadDestination(params);
+  const [{ kind, destination, country, cities }, catalog] = await Promise.all([loadDestination(params), loadTours({ includeContent: false })]);
+  const related = catalog.preview ? [] : catalog.items.filter(tour => {
+    const sameCountry = country && [country.name, country.id].some(value => normalizePlace(value) === normalizePlace(tour.country || ""));
+    return sameCountry && (kind === "countries" || normalizePlace(tour.destination) === normalizePlace(destination.name));
+  });
   return <section className="page-section"><div className="container">
     <header className={styles.heading}>
       <nav aria-label="مسیر صفحه"><Link href="/destinations">مقصدهای سفر</Link>
@@ -53,6 +60,10 @@ export default async function DestinationPage({ params }: Props) {
         <div className={styles.body}><h3><Link href={recordPath("destinations/cities", city.id, city.name, city.englishName)}>{city.name}</Link></h3>
           {city.summary && <p>{city.summary}</p>}</div>
       </article>)}</div>
+    </section>}
+    {related.length > 0 && <section className={styles.country} aria-label={`تورهای ${destination.name}`}>
+      <h2>تورهای {destination.name}</h2>
+      <div className={styles.grid}>{related.map(item => <TourCard key={item.id} item={item} />)}</div>
     </section>}
     <Link href={`/tours?destination=${encodeURIComponent(destination.name)}#tour-results`}>دیدن سفرهای {destination.name} ←</Link>
   </div></section>;

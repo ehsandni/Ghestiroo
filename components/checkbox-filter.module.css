@@ -7,3 +7,12 @@
 .group .clear {border:0;background:transparent;color:#a31549;font:inherit;font-size:11px;min-height:36px;padding:5px 0;cursor:pointer;}
 .option:focus-within,.clear:focus-visible {outline:2px solid #0b6688;outline-offset:2px;border-radius:5px;}
 .empty {font-size:11px;line-height:1.8;color:#607087;margin:0;}
+
+@media screen and (max-width: 639px) {
+  .group { border: 0; margin: 12px 0; padding-block: 0 14px; min-inline-size: 0; border-bottom: 1px solid var(--surface-soft); }
+  .group legend { font-weight: 650; font-size: 14px; color: var(--navy); margin-bottom: 5px; }
+  .options { display: grid; grid-template-columns: minmax(0,1fr); gap: 0; max-height: none; }
+  .group .option { display: flex; min-height: 46px; gap: 10px; align-items: center; font-size: 14px; color: var(--navy-700); font-weight: 450; margin: 0; }
+  .option input { flex: none; width: 19px; height: 19px; }
+  .clear { min-height: 44px; color: var(--pink); font-size: 13px; }
+}

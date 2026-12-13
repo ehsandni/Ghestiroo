@@ -54,14 +54,15 @@ export function HomeServiceResults({ service, scope, search, onSearch }: {
     onSearch(`${base}?${params}`);
   }
   function page(value: number) { const next = new URLSearchParams(query); next.set("page", String(value)); onSearch(`${base}?${next}`); }
+  const tourDestinations = service === "tour" && !search;
   const activeDestination = result?.destinations.find(item => item.id === query.get("region"));
   return <section id="home-service-results" tabIndex={-1} className={s.section} aria-labelledby={heading} data-home-results={service} aria-busy={!result && !error}>
-    <header className={s.header}><div><span className={s.eyebrow}><HomeSearchIcon name={service} />{name} · {scope === "domestic" ? "داخلی" : "خارجی"}</span>
+    <header className={s.header}><div>{!tourDestinations && <span className={s.eyebrow}><HomeSearchIcon name={service} />{name} · {scope === "domestic" ? "داخلی" : "خارجی"}</span>}
       <h2 id={heading}>{search ? activeDestination ? `${name}های ${activeDestination.name}` : `نتایج جست‌وجوی ${name}` : `${name}های ${scope === "domestic" ? "مقصدهای ایران" : "کشورهای جهان"}`}</h2>
-      <p>{search ? "گزینه‌های منتشرشده، متناسب با انتخاب شما" : "مقصدت را انتخاب کن و گزینه‌های همان‌جا را ببین."}</p></div>
+      {!tourDestinations && search && <p>گزینه‌های منتشرشده، متناسب با انتخاب شما</p>}</div>
       {search ? <button type="button" onClick={() => onSearch()}>بازگشت به مقصدها ←</button> : <Link href={`${base}?${query}`} prefetch={false}>همهٔ {name}ها ←</Link>}
     </header>
-    <div className={s.panel}>
+    <div className={tourDestinations ? s.tourPanel : s.panel}>
       {error ? <div className={s.empty} role="alert"><HomeSearchIcon name={service} /><h3>اطلاعات موقتاً در دسترس نیست</h3><p>{error}</p><button type="button" onClick={() => setRetry(value => value + 1)}>تلاش دوباره</button></div>
         : !result ? <div className={s.loading} role="status"><span className={s.srOnly}>در حال دریافت {name}ها</span>{[1, 2, 3].map(n => <div key={n} />)}</div>
         : result.error ? <div className={s.empty} role="alert"><h3>انتخاب‌ها را دوباره بررسی کن</h3><p>{result.error}</p><button type="button" onClick={() => onSearch()}>مشاهدهٔ مقصدها</button></div>
@@ -76,8 +77,20 @@ export function HomeServiceResults({ service, scope, search, onSearch }: {
             </div></article>)}</div>
           {result.pages > 1 && <nav className={s.pagination} aria-label={`صفحه‌بندی ${name}ها`}><button type="button" disabled={result.page <= 1} onClick={() => page(result.page - 1)}>قبلی</button><span>{result.page.toLocaleString("fa-IR")} از {result.pages.toLocaleString("fa-IR")}</span><button type="button" disabled={result.page >= result.pages} onClick={() => page(result.page + 1)}>بعدی</button></nav>}
         </> : !search && result.destinations.length ? <>
-          <div className={s.destinations}>{(expanded ? result.destinations : result.destinations.slice(0, 6)).map(destination => <button type="button" className={s.destination} key={destination.id} onClick={() => choose(destination.id)}>
-            <div className={s.destinationPhoto}><DestinationPhoto key={destination.image} src={destination.image} alt={destination.imageAlt || destination.name} /></div><div className={s.destinationBody}><h3>{destination.name}</h3><p>{destination.count.toLocaleString("fa-IR")} {name} منتشرشده</p><div className={s.destinationPrice}><span>شروع قیمت از</span><strong>{destination.starting.length ? destination.starting.map(homeMoney).join(" / ") : "مشاهدهٔ نرخ‌ها"}</strong></div><span className={s.arrow} aria-hidden="true">←</span></div>
+          <div className={s.destinations}>{(expanded ? result.destinations : result.destinations.slice(0, 6)).map(destination => <button type="button" className={tourDestinations ? s.tourCard : s.destination} key={destination.id} onClick={() => choose(destination.id)}>
+            {tourDestinations ? <>
+              <div className={s.tourCover}>
+                <DestinationPhoto key={destination.image} src={destination.image} alt={destination.imageAlt || destination.name} />
+                <h3>{destination.name}</h3>
+              </div>
+              <div className={s.tourFooter}>
+                <div><span>{destination.count.toLocaleString("fa-IR")} تور</span>
+                  <strong>{destination.starting.length ? "از " + destination.starting.map(homeMoney).join(" / ") : "مشاهدهٔ تورها"}</strong>
+                </div>
+                <span className={s.tourArrow} aria-hidden="true">←</span>
+              </div>
+            </> : <><div className={s.destinationPhoto}><DestinationPhoto key={destination.image} src={destination.image} alt={destination.imageAlt || destination.name} /></div><div className={s.destinationBody}><h3>{destination.name}</h3><p>{destination.count.toLocaleString("fa-IR")} {name} منتشرشده</p><div className={s.destinationPrice}><strong>{destination.starting.length ? destination.starting.map(homeMoney).join(" / ") : "مشاهدهٔ نرخ‌ها"}</strong></div><span className={s.arrow} aria-hidden="true">←</span></div>
+            </>}
           </button>)}</div>
           {!expanded && result.destinations.length > 6 && <button type="button" className={s.more} onClick={() => setExpanded(true)}>نمایش همهٔ مقصدها ({result.destinations.length.toLocaleString("fa-IR")})</button>}
         </> : <div className={s.empty} role="status"><HomeSearchIcon name={service} /><h3>{search && result.inventory ? "گزینه‌ای مطابق جست‌وجوی شما پیدا نشد" : "هنوز گزینه‌ای در این بخش ثبت نشده است"}</h3><p>{search && result.inventory ? "مقصد، تاریخ یا فیلترها را تغییر بده و دوباره جست‌وجو کن." : "پس از انتشار اطلاعات این خدمت، مقصدها و گزینه‌ها همین‌جا نمایش داده می‌شوند."}</p>{search && <button type="button" onClick={() => onSearch()}>بازگشت به مقصدها</button>}</div>}

@@ -26,7 +26,7 @@ async function forwardRequest(request: Request, context: { params: Promise<{ pat
   try {
     const body = request.method === "POST" ? await request.arrayBuffer() : undefined;
     if (body && body.byteLength > 10 * 1024 * 1024) return Response.json({ detail: "حداکثر حجم درخواست ۱۰ مگابایت است." }, { status: 413 });
-    let purchase = Boolean(body && (/^cases\/[a-f0-9]{32}\/(?:passengers|accept)$/.test(path.join("/")) || /^requests\/[a-f0-9]{32}\/confirm$/.test(path.join("/"))));
+    let purchase = false;
     if (body && path.join("/") === "requests") {
       try {
         const form = await new Request(request.url, { method: "POST", headers: { "Content-Type": request.headers.get("content-type") || "" }, body }).formData();

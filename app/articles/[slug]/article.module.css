@@ -2,3 +2,15 @@
 .body p { margin-block: 1.25rem; white-space: pre-line; }
 .body h2 { margin-block: 2rem .75rem; }
 .body a { text-decoration: underline; text-underline-offset: .2em; }
+
+@media screen and (max-width: 639px) {
+  .body { width: calc(100% - 2 * var(--phone-gutter)); padding: 6px 0 26px; color: var(--navy-700); font-size: 15px; line-height: 2.1; overflow-wrap: anywhere; }
+  .body h2 { margin: 22px 0 8px; font-size: 18px; color: var(--navy); line-height: 1.85; }
+  .body p { margin-block: 14px; }
+  .body a { color: var(--pink-dark); }
+  .body nav { margin-top: 28px; padding: 14px; border-radius: 16px; border: 1px solid var(--navy-100); background: white; }
+  .body nav h2 { margin-top: 0; }
+  .body nav ul { padding: 0; margin: 0; list-style: none; }
+  .body nav li + li { border-top: 1px solid var(--surface-soft); }
+  .body nav a { display: flex; min-height: 48px; align-items: center; font-size: 14px; font-weight: 600; text-decoration: none; color: var(--navy); }
+}

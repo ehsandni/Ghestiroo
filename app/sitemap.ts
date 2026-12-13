@@ -33,8 +33,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     paths.push(...cities.items.map(city => recordPath("destinations/cities", city.id, city.title, city.details.english_name)));
   }
   const articles = await publishedArticles();
+  paths.push("/articles");
   return [
+    ...articles.map(article => ({ url: origin + "/articles/" + encodeURIComponent(article.slug), lastModified: article.updatedAt })),
     ...[...new Set(paths)].map(path => ({ url: `${origin}${path}` })),
-    ...articles.map(article => ({ url: `${origin}/articles/${encodeURIComponent(article.slug)}`, lastModified: article.updatedAt })),
   ];
 }

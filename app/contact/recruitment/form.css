@@ -10,3 +10,29 @@
 [data-recruitment] button[type=submit]{background:#a41655;color:white}
 [data-recruitment] header ol{display:none}
 @media(min-width:640px){[data-recruitment] fieldset[class*="grid-cols-2"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+@media screen and (max-width: 639px) {
+  #main-content main:has([data-recruitment]) { margin: 0 auto !important; padding: 20px var(--phone-gutter) 32px !important; }
+  main:has(> [data-recruitment]) > h1 { font-size: 21px; margin: 0 0 12px; color: var(--navy); }
+  [data-recruitment] { margin: 14px 0; border-radius: 16px; border: 1px solid var(--navy-100); padding: 14px; box-shadow: var(--shadow-sm); }
+  [data-recruitment] header { font-size: 13px; color: var(--navy); margin-bottom: 18px; }
+  [data-recruitment] header ol { display: flex; gap: 5px; list-style: none; margin: 10px 0 0; padding: 0; }
+  [data-recruitment] header ol li { flex: 1; height: 5px; background: var(--navy); border-radius: 10px; }
+  [data-recruitment] header ol li[aria-current] { background: var(--pink); }
+  [data-recruitment] header ol li[aria-current] ~ li { background: var(--navy-100); }
+  [data-recruitment] header ol li span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  [data-recruitment] h3,[data-recruitment] legend { color: var(--navy); font-size: 15px; line-height: 1.9; }
+  [data-recruitment] label { font-size: 13px; color: var(--navy-700); font-weight: 510; line-height: 1.9; }
+  [data-recruitment] :is(input:not([type=hidden],[type=checkbox],[type=radio]),select,textarea) { min-height: 48px; margin-top: 5px; border: 1px solid var(--border); border-radius: 12px; font-size: 16px; color: var(--navy); background: white; }
+  [data-recruitment] input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--navy); }
+  [data-recruitment] button { padding: 8px 12px; min-height: 44px; border-radius: 10px; font-size: 13px; color: var(--navy); background: var(--navy-50); border: 0; }
+  [data-recruitment] footer { display: flex; gap: 8px; margin-top: 18px; }
+  [data-recruitment] footer button { min-height: 50px; border-radius: 12px; font-size: 14px; padding-inline: 14px; }
+  [data-recruitment] footer button[type=submit] { flex: 1; background: var(--navy); color: white; }
+}
+
+@media screen and (max-width: 639px) {
+  #main-content main:has([data-recruitment]) > h1 { font-size: 21px; margin: 0 0 12px; color: var(--navy); }
+  [data-recruitment] header { background: var(--navy-50); padding: 12px; border-radius: 12px; }
+  [data-recruitment] header :is(h2,h3) { margin: 0; font-size: 16px; }
+}

@@ -19,3 +19,15 @@
 .confirm { width: 100%; min-height: 44px; border: 0; border-radius: 10px; color: #fff; background: var(--pink); font-size: 12px; font-weight: 650; }
 .confirm:hover { background: var(--pink-dark); }
 @media (max-width: 380px) { .row { gap: 6px; }.stepper { gap: 2px; } }
+
+@media screen and (max-width: 639px) {
+  dialog[data-kind=passengers] .row { min-height: 68px; gap: 10px; }
+  dialog[data-kind=passengers] .row strong { font-size: 15px; color: var(--navy); }
+  dialog[data-kind=passengers] .row small { font-size: 12px; line-height: 1.7; color: var(--muted); }
+  dialog[data-kind=passengers] .stepper { gap: 8px; }
+  dialog[data-kind=passengers] .stepper button { width: 44px; height: 44px; background: white; color: var(--navy); border: 1px solid var(--border); border-radius: 9px; }
+  dialog[data-kind=passengers] .stepper button:first-child:not(:disabled) { background: var(--navy); color: white; border-color: var(--navy); }
+  dialog[data-kind=passengers] .stepper output { width: 24px; font-size: 16px; }
+  dialog[data-kind=passengers] .rules { color: var(--muted); background: var(--navy-50); padding: 7px 10px; }
+  dialog[data-kind=passengers] .rules p { font-size: 12px; line-height: 1.8; }
+}

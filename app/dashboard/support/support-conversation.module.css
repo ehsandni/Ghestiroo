@@ -1,0 +1,63 @@
+.form {
+  display: grid;
+  gap: 1rem;
+  color: var(--navy);
+}
+.form label {
+  display: grid;
+  gap: .45rem;
+  min-width: 0;
+  font-size: .875rem;
+  font-weight: 600;
+}
+.form select, .form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid #cdd7e3;
+  border-radius: 12px;
+  padding: .65rem .9rem;
+  background-color: #fbfcfe;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.65;
+}
+.form select { max-width: 24rem; min-height: 44px; padding-inline-end: 2.4rem; }
+.form textarea { min-height: 7rem; resize: vertical; }
+.form textarea::placeholder { color: #65758b; }
+.form :is(select, textarea, button):focus-visible {
+  outline: 2px solid #ad1752;
+  outline-offset: 2px;
+}
+.send {
+  justify-self: end;
+  min-height: 44px;
+  padding: .6rem 1.6rem;
+  border: 0;
+  border-radius: 11px;
+  background: #af174f;
+  color: white;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.send:disabled { background: #e9eaf0; color: #556274; cursor: default; }
+.send:hover:enabled { background: #901141; }
+@media (max-width: 600px) {
+  .form select, .send { max-width: none; width: 100%; }
+}
+
+@media screen and (max-width: 639px) {
+  .form { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; min-width: 0; }
+  :is(.form) label { min-width: 0; color: var(--navy); font-size: 13px; font-weight: 560; line-height: 1.85; }
+  :is(.form) :is(input:not([type=hidden],[type=checkbox],[type=radio],[type=range]),select,textarea) { box-sizing: border-box; display: block; min-width: 0; width: 100%; max-width: 100%; min-height: 50px; margin-top: 6px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; background: white; color: var(--navy); }
+  :is(.form) :is(input,textarea,select):focus { border-color: var(--focus-ring); outline: 2px solid var(--focus-halo); }
+  :is(.form) :is(input,textarea,select)[aria-invalid=true] { border-color: var(--danger); }
+  :is(.form) input:is([type=checkbox],[type=radio]) { flex: none; width: 20px; height: 20px; accent-color: var(--navy); }
+  :is(.form) label:has(input[type=checkbox],input[type=radio]) { min-height: 44px; }
+  :is(.form) textarea { min-height: 108px; resize: vertical; }
+  :is(.form) input[type=file] { min-width: 0; padding: 8px; overflow: hidden; font-size: 13px; }
+  :is(.form) input[type=file]::file-selector-button { padding: 8px 10px; font: inherit; background: var(--navy-50); color: var(--navy); border-radius: 9px; border: 0; margin-inline-end: 8px; }
+  .form { padding: 14px; background: white; border: 1px solid var(--navy-100); border-radius: 16px; }
+  .form .send { width: 100%; min-height: 50px; background: var(--navy); color: white; border-radius: 12px; font-size: 14px; }
+}

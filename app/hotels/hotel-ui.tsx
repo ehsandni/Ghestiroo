@@ -1,4 +1,6 @@
 "use client";
+import { usePhoneLayout } from "@/components/use-phone-layout";
+import { MobileDateRange } from "@/components/mobile-date-range";
 import { cleanHotelStay } from "@/lib/search-box-filters";
 import { SearchItem, useManagedSearch } from "@/components/managed-search";
 import { PaymentChoiceBox, PaymentEstimate } from "@/components/payment-choice";
@@ -37,10 +39,11 @@ export function PaymentSummary({ plan, currency, stay, starting = false, compact
   return <div className={styles.payment}><PaymentEstimate cash={plan.cash} interestBps={plan.interest_bps} currency={currency} months={plan.months} upfront={plan.upfront_extra || 0} /><p className={styles.priceBasis}>{stay.checkin && stay.checkout ? `${fa(stay.rooms)} اتاق × ${fa(stay.nights)} شب · ${fa(stay.guests)} مهمان` : "قیمت هر شب؛ تاریخ اقامت را انتخاب کن"}</p></div>;
 }
 export function StaySearch({ stay, today, destination, onApply, pending = false, idPrefix = "hotel" }: { stay: HotelStay; today: string; destination?: ReactNode; onApply: (stay: HotelStay) => void; pending?: boolean; idPrefix?: string }) {
-  return <StaySearchForm key={`${stay.checkin}:${stay.checkout}:${stay.rooms}:${stay.guests}`} stay={stay} today={today} destination={destination} onApply={onApply} pending={pending} idPrefix={idPrefix} />;
+  return <StaySearchForm key={`${stay.checkin}:${stay.checkout}:${stay.rooms}:${stay.guests}:${JSON.stringify(stay.roomGuests)}`} stay={stay} today={today} destination={destination} onApply={onApply} pending={pending} idPrefix={idPrefix} />;
 }
 function StaySearchForm({ stay, today, destination, onApply, pending, idPrefix }: { stay: HotelStay; today: string; destination?: ReactNode; onApply: (stay: HotelStay) => void; pending: boolean; idPrefix: string }) {
   const management = useManagedSearch("hotel");
+  const phone = usePhoneLayout();
   const [rawDraft, setDraft] = useState(stay);
   const draft = cleanHotelStay(management, rawDraft);
   const [error, setError] = useState("");
@@ -53,11 +56,16 @@ function StaySearchForm({ stay, today, destination, onApply, pending, idPrefix }
     setError(""); onApply(draft);
   }
   return <form id={`${idPrefix}-search`} className={styles.searchForm} onSubmit={submit} aria-label="جست‌وجوی اقامت">
-    <fieldset className={styles.searchFields} disabled={!ready || pending} data-managed-grid><SearchItem service="hotel" field="destination">{destination}</SearchItem>
+    <fieldset className={styles.searchFields} disabled={!ready || pending} data-managed-grid data-phone-fields="hotel"><SearchItem service="hotel" field="destination">{destination}</SearchItem>
+      {phone && !management.editing && management.isShown("checkin") && management.isShown("checkout") ?
+        <SearchItem service="hotel" field="checkin"><MobileDateRange min={today} hotel range start={draft.checkin} end={draft.checkout}
+          onChange={(checkin,checkout) => setDraft(current => ({...current,checkin,checkout}))}/></SearchItem>
+        : <>
       <SearchItem service="hotel" field="checkin"><HotelDatePicker id={`${idPrefix}-checkin`} label="تاریخ ورود" value={draft.checkin} min={today} onChange={checkin => setDraft(current => ({ ...current, checkin, checkout: !checkin || current.checkout <= checkin || current.checkout > hotelDayAfter(checkin, 30) ? "" : current.checkout }))} /></SearchItem>
       <SearchItem service="hotel" field="checkout"><HotelDatePicker label="تاریخ خروج" value={draft.checkout} min={hotelDayAfter(draft.checkin || today, 1)} max={draft.checkin ? hotelDayAfter(draft.checkin, 30) : undefined} onChange={checkout => setDraft(current => ({ ...current, checkout }))} /></SearchItem>
-      <SearchItem service="hotel" field="guests"><HotelGuestPicker guests={draft.guests} rooms={draft.rooms} onChange={selection => setDraft(current => ({ ...current, ...selection }))} /></SearchItem>
-      <SearchItem service="hotel" field="submit"><button className={styles.primary} type="submit" disabled={pending}><HotelIcon kind="search" />{pending ? "در حال جست‌وجو…" : "جست‌وجوی اقامت"}</button></SearchItem>
+      </>}
+      <SearchItem service="hotel" field="guests"><HotelGuestPicker guests={draft.guests} rooms={draft.rooms} roomGuests={draft.roomGuests} onChange={selection => setDraft(current => ({ ...current, ...selection }))} /></SearchItem>
+      <SearchItem service="hotel" field="submit"><button className={styles.primary} type="submit" disabled={pending}><HotelIcon kind="search" />{pending ? "در حال جست‌وجو…" : <><span className="desktop-only">جستجو</span><span className="phone-only">جست‌وجوی هتل</span></>}</button></SearchItem>
     </fieldset>{error && <p className={styles.error} role="alert">{error}</p>}
   </form>;
 }

@@ -25,3 +25,37 @@
 @media (max-width: 900px) { .page { padding: 18px; }.layout { grid-template-columns: 1fr; }.visual { display: none; }.formSide { padding: clamp(28px, 6vw, 56px); } }
 @media (max-width: 480px) { .page { padding: 0; }.layout { min-height: calc(100vh - 125px); border: 0; border-radius: 0; box-shadow: none; }.formSide { align-items: flex-start; padding: 20px 22px 46px; }.heading { margin: 17px 0 23px; }.heading h1 { font-size: 30px; }.nav { margin-bottom: 20px; } }
 @media (prefers-reduced-motion: reduce) { .nav a { transition: none; } }
+
+.compactLogin {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 31rem;
+  min-height: 0;
+}
+
+.compactLogin .formSide { padding: clamp(1.25rem, 5vw, 2rem); }
+.compactLogin .nav { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); }
+.loginTitle { margin: .5rem 0 0; color: #162840; font-size: 1.35rem; }
+
+.page:has([data-name-step]) { padding: clamp(18px, 5vw, 64px) 16px; background: #f5f4f3; }
+.compactLogin:has([data-name-step]) { max-width: 29rem; min-height: 0; background: white; border: 1px solid #e5e2e3; border-top: 3px solid #d21b65; border-radius: 18px; box-shadow: 0 12px 36px #19253912; }
+.compactLogin:has([data-name-step]) .formSide { padding: clamp(22px, 5vw, 36px); }
+.inner:has([data-name-step]) :is(.back,.loginTitle,.assurance) { display: none; }
+
+@media screen and (max-width: 639px) {
+  .page { background: white; padding: 0; min-height: calc(100svh - var(--phone-header)); color: var(--navy); }
+  .page .layout,.page .compactLogin,.page .compactLogin:has([data-name-step]) { display: block; min-height: 0; width: 100%; max-width: 470px; background: white; padding: 0; margin-inline: auto; border-radius: 0; border: 0; box-shadow: none; }
+  .page .layout .formSide,.page .compactLogin:has([data-name-step]) .formSide { width: 100%; display: block; padding: clamp(24px,6svh,54px) var(--phone-gutter) 32px; background: white; }
+  .page .inner { margin: 0 auto; max-width: 410px; padding: 0 4px; }
+  .page .inner .back { display: none; }
+  .page .inner .accessMark { display: grid; width: 50px; height: 50px; place-items: center; border-radius: 16px; color: var(--navy); background: var(--navy-50); margin-bottom: 14px; }
+  .page .inner .loginTitle,.page .heading h1 { font-size: 23px; font-weight: 750; line-height: 1.8; margin: 0 0 4px; color: var(--navy); }
+  .page .inner .prompt,.page .heading p { font-size: 14px; line-height: 1.95; color: var(--muted); font-weight: 450; margin: 0 0 24px; }
+  .page .inner:has([data-name-step],input[autocomplete=one-time-code]) :is(.prompt,.accessMark,.loginTitle) { display: none; }
+  .page[data-access-mode=register] .inner > .srOnly { position: static; clip-path: none; clip: auto; margin: 0 0 18px; width: auto; height: auto; font-size: 22px; white-space: normal; color: var(--navy); }
+  .page .heading { padding: 0; margin: 0 0 22px; }
+  .page .eyebrow { color: var(--pink); font-size: 12px; }
+  .page .assurance { margin-top: 20px; font-size: 12px; color: var(--muted); line-height: 1.85; text-align: center; }
+  .page .nav { padding: 4px; background: var(--navy-50); border-radius: 14px; gap: 4px; }
+  .page .nav a { display: flex; justify-content: center; align-items: center; min-height: 46px; color: var(--muted); border-radius: 10px; }
+  .page .nav a[aria-current] { background: var(--navy); color: white; }
+}

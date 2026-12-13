@@ -36,3 +36,19 @@
 @media(max-width:1100px) and (min-width:761px) { .grid { gap:12px; }.card { padding:8px; }.route { flex-wrap:wrap; }.price { margin-inline-start:auto; }.routeName strong { font-size:12px; }.price b { font-size:11px; }.arrow { display:none; }.origin h3 { font-size:24px; } }
 @media(max-width:760px) { .section { width:calc(100% - 40px); }.grid { grid-template-columns:1fr; gap:20px; }.heading { align-items:start; gap:12px; }.heading h2 { font-size:21px; }.heading p { font-size:12px; }.section .heading>a { font-size:11px; }.card { padding:11px; }.skeleton:not(:first-child) { display:none; }.routeName strong { font-size:15px; }.price b { font-size:14px; } }
 @media(prefers-reduced-motion:reduce) { .skeleton { animation:none; }.route { transition:none; } }
+
+@media screen and (max-width: 639px) {
+  .section { width: calc(100% - var(--phone-gutter) * 2); margin: 23px auto 28px; color: var(--navy); }
+  .heading { gap: 8px; align-items: center; flex-wrap: wrap; }
+  .heading h2 { font-size: 19px; line-height: 1.7; color: var(--navy); }
+  .heading a { display: inline-flex; min-height: 44px; align-items: center; color: var(--pink); font-size: 13px; }
+  .grid { grid-template-columns: minmax(0,1fr); gap: 14px; }
+  .card { border: 1px solid var(--navy-100); box-shadow: var(--shadow-sm); border-radius: 16px; }
+  .photo { aspect-ratio: 2.1; max-height: 225px; }
+  .route { min-height: 58px; padding: 10px 14px; }
+  .price { color: var(--pink); font-size: 13px; }
+  .empty { padding: 20px; border-radius: 16px; background: var(--canvas); border: 1px solid var(--navy-100); color: var(--muted); }
+  .empty h3 { font-size: 15px; line-height: 1.9; color: var(--navy); }
+  .empty p { line-height: 2; }
+  .more { min-height: 46px; }
+}

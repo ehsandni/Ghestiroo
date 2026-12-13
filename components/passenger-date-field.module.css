@@ -5,3 +5,11 @@
 .field > small { display: block; margin-top: 6px; font-size: 10px; line-height: 1.8; color: var(--muted); }
 .field .validation { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: 0; border: 0; clip-path: inset(50%); overflow: hidden; }
 .field .error { color: #a81049; }
+
+@media screen and (max-width: 639px) {
+  .field > button[aria-haspopup=dialog] { min-height: 50px; border: 1px solid var(--border); border-radius: 12px; width: 100%; font-size: 14px; }
+  .field > input.validation { position: absolute !important; height: 1px !important; width: 1px !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; }
+  .field > span { font-size: 13px; font-weight: 560; color: var(--navy); }
+  .field > small { font-size: 12px; line-height: 1.85; }
+  .field .error { color: var(--danger); }
+}

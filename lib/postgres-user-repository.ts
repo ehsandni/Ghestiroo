@@ -28,6 +28,7 @@ export interface UserRepository {
   create(user: NewUser): Promise<User>;
   update(user: User): Promise<User>;
   updatePasswordIfVersion(userId: string, version: number, passwordHash: string): Promise<User | null>;
+  updateName(userId: string, version: number, firstName: string, lastName: string): Promise<boolean>;
   updateEmailIfVersion(userId: string, version: number, email: string): Promise<User | null>;
   recordLogin(userId: string, version: number): Promise<User | null>;
 }
@@ -159,6 +160,14 @@ export class PostgresUserRepository implements UserRepository {
     } catch (error) {
       return rethrowRepositoryError(error);
     }
+  }
+
+  async updateName(userId: string, version: number, firstName: string, lastName: string) {
+    const result = await this.pool.query(
+      "UPDATE users SET first_name = $3, last_name = $4, name = $5 WHERE id = $1 AND session_version = $2",
+      [userId, version, firstName, lastName, firstName + " " + lastName]
+    );
+    return result.rowCount === 1;
   }
 
   async updateEmailIfVersion(userId: string, version: number, email: string): Promise<User | null> {

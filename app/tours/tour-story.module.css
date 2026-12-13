@@ -1,0 +1,49 @@
+.information, .itinerary {
+  margin-block: 28px;
+  color: var(--navy);
+  scroll-margin-top: 110px;
+  overflow-wrap: anywhere;
+}
+.information {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(240px, 1fr);
+  border: 1px solid #dce3ea;
+  border-radius: 16px;
+  overflow: hidden;
+  background: white;
+}
+.storyMain, .included { padding: clamp(18px, 2.3vw, 32px); }
+.storyMain:only-child { grid-column: 1 / -1; }
+.storyMain h2, .itinerary h2 { margin: 0 0 16px; font-size: 21px; line-height: 1.6; }
+.storyBlocks { display: grid; gap: 16px; }
+.storyBlocks p, .itinerary p { margin: 0; color: #455972; line-height: 2; white-space: pre-line; font-size: 14px; }
+.storyBlocks p + p { margin-block-start: 8px; }
+.storyCard { border-inline-start: 3px solid #d9a8ba; padding: 10px 14px; background: #fcf8fa; border-radius: 6px; }
+.storyCard h3, .included h3, .itinerary h3 { margin: 0; font-size: 16px; line-height: 1.75; }
+.storyCard h3 { margin-block-end: 5px; }
+.storyList { margin: 6px 0 0; padding-inline-start: 20px; font-size: 14px; line-height: 1.9; }
+.included { background: #f6f8fa; border-inline-start: 1px solid #e1e6eb; }
+.included ul { margin: 10px 0 0; padding: 0; list-style: none; }
+.included li { display: flex; align-items: baseline; gap: 9px; padding-block: 8px; font-size: 14px; line-height: 1.7; }
+.included li + li { border-block-start: 1px solid #e0e6eb; }
+.serviceCheck { color: #227063; font-weight: 700; }
+.itinerary ol { margin: 0; padding: 0; list-style: none; }
+.itinerary li { position: relative; display: grid; grid-template-columns: 30px minmax(0,1fr); gap: 14px; padding-block-end: 18px; }
+.itinerary li:not(:last-child)::before { content: ""; position: absolute; inset-block: 30px 0; inset-inline-start: 14px; width: 1px; background: #e3d1d9; }
+.step { display: grid; place-items: center; height: 30px; border-radius: 50%; background: #f8edf1; color: var(--pink-dark); font-size: 14px; font-weight: 700; }
+.itinerary small { color: #53657a; font-size: 12px; }
+@media (max-width: 760px) {
+  .information { grid-template-columns: minmax(0, 1fr); }
+  .included { border-inline-start: 0; border-block-start: 1px solid #e1e6eb; }
+}
+
+@media screen and (max-width: 639px) {
+  .information, .itinerary { padding: 0; margin-block: 24px; box-shadow: none; background: white; color: var(--navy); }
+  .information h2, .itinerary h2 { font-size: 19px; line-height: 1.8; margin-bottom: 10px; }
+  .storyMain, .storyBlocks { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .storyCard, .included { padding: 15px; background: var(--canvas); border: 1px solid var(--navy-100); border-radius: 15px; box-shadow: none; }
+  .storyCard h3, .included h3, .itinerary h3 { font-size: 16px; color: var(--navy); line-height: 1.8; }
+  .storyCard p, .included li, .storyList li, .itinerary li p { font-size: 14px; color: var(--muted); line-height: 2; text-align: start; }
+  .serviceCheck { color: var(--success); background: var(--mint); }
+  .itinerary .step { display: grid; place-items: center; border-radius: 50%; width: 34px; height: 34px; background: var(--navy); color: white; }
+}

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { usePhoneLayout } from "@/components/use-phone-layout";
 import { GuideIcon } from "./guide-icon";
 import styles from "./guide.module.css";
 
@@ -69,18 +70,34 @@ const groups = [
 ];
 
 const total = groups.reduce((count, group) => count + group.items.length, 0);
+const storageKey = "ghestiroo-travel-checklist";
+const knownIds = groups.flatMap(group => group.items.map(item => item.id));
 const formatNumber = (value: number) => value.toLocaleString("fa-IR");
 
 export function GuideChecklist() {
   const [checked, setChecked] = useState<string[]>([]);
+  const phone = usePhoneLayout();
+  const [canRemember, setCanRemember] = useState(false);
+  useEffect(() => {
+    if (!phone) return;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(storageKey) || "[]");
+      if (Array.isArray(saved)) setChecked(knownIds.filter(id => saved.includes(id)));
+      setCanRemember(true);
+    } catch { setCanRemember(false); }
+  }, [phone]);
+  function update(next: string[]) {
+    setChecked(next);
+    if (!phone) return;
+    try {
+      if (next.length) sessionStorage.setItem(storageKey, JSON.stringify(next));
+      else sessionStorage.removeItem(storageKey);
+    } catch { setCanRemember(false); }
+  }
   const count = checked.length;
 
   function toggle(id: string) {
-    setChecked((current) =>
-      current.includes(id)
-        ? current.filter((item) => item !== id)
-        : [...current, id],
-    );
+    update(checked.includes(id) ? checked.filter(item => item !== id) : [...checked, id]);
   }
 
   return (
@@ -137,11 +154,11 @@ export function GuideChecklist() {
         </p>
       )}
       <div className={styles.checklistBottom}>
-        <p>علامت‌ها با خروج از این صفحه یا بارگذاری دوباره پاک می‌شوند.</p>
+        <p>{phone && canRemember ? "تا وقتی این برگه باز است، علامت‌ها در همین مرورگر می‌مانند." : "علامت‌ها با خروج از این صفحه یا بارگذاری دوباره پاک می‌شوند."}</p>
         <button
           className={styles.resetButton}
           type="button"
-          onClick={() => setChecked([])}
+          onClick={() => update([])}
           disabled={count === 0}
         >
           پاک‌کردن علامت‌ها

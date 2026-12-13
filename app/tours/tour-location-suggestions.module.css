@@ -1,0 +1,9 @@
+.field { position: relative; }
+.list {
+  position: absolute; inset-block-start: calc(100% + 5px); inset-inline: 0; z-index: 5;
+  margin: 0; padding: 4px; list-style: none; max-height: 225px; overflow-y: auto;
+  border: 1px solid #e6dce2; border-radius: 10px; background: #fff; color: var(--navy);
+  box-shadow: 0 10px 26px rgb(7 26 51 / 15%);
+}
+.list > li { padding: 8px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+.list > li:hover, .list > li[aria-selected="true"] { background: var(--pink-soft); color: var(--pink-dark); }

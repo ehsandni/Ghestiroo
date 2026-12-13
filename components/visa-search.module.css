@@ -4,7 +4,25 @@
 .fields{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
 .fields label{display:flex;flex-direction:column;gap:8px;font-size:12px;line-height:1.8;color:#526981;width:100%}
 .fields :is(select,input){width:100%;min-width:0;border:1px solid #d6e1eb;background:#fff;border-radius:10px;min-height:46px;padding:9px 12px;font:inherit;color:#153650}
-.fields button{width:100%;min-height:46px;border:0;border-radius:10px;background:#173d5b;color:#fff;font:inherit;font-size:13px;font-weight:650;padding:10px 15px;cursor:pointer}
-.fields button:hover{background:#0e2e48}
-.fields :is(select,input,button):focus-visible{outline:2px solid #5097bf;outline-offset:3px}
+.fields button[type="submit"]{width:100%;min-height:48px;border:0;border-radius:10px;background:#b51450;color:#fff;font:inherit;font-size:13px;font-weight:650;padding:10px 15px;cursor:pointer}
+.fields button[type="submit"]:hover{background:#8e1846}
+.fields :is(select,input,button):focus-visible{outline:2px solid #cf6088;outline-offset:3px}
+.floating span{height:16px}
+.floating:has(input:placeholder-shown) span{visibility:hidden}
 @media(max-width:600px){.panel{padding:17px 14px}.embedded{padding:0}.panel h2{font-size:17px}}
+
+@media screen and (max-width: 639px) {
+  .panel:not(.embedded) { padding: 14px; margin: 0 0 20px; border: 1px solid var(--navy-100); border-radius: 16px; background: white; box-shadow: var(--shadow-sm); }
+  .panel h2 { font-size: 16px; color: var(--navy); line-height: 1.75; margin-bottom: 12px; }
+  .panel .fields .floating { min-height: 52px; border-radius: 12px; border: 1px solid var(--border); overflow: hidden; }
+  .panel .fields .floating input { font-size: 15px; height: 50px; border: 0; box-shadow: none; }
+  .fields .floating:focus-within { outline: 2px solid var(--focus-ring); }
+}
+
+@media screen and (max-width: 639px) {
+  .panel .fields .floating { height: 52px; padding: 0 12px; gap: 0; }
+  .panel .fields .floating span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; visibility: visible; }
+  .panel .fields .floating input { margin: 0; padding: 0; background: transparent; font-size: 16px; }
+  .panel .fields .floating input::placeholder { color: var(--muted); font-size: 14px; }
+  .panel:not(.embedded) .fields { margin-top: 12px; }
+}

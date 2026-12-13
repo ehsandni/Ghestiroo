@@ -52,8 +52,8 @@ export function SearchField({ label, value, icon = "⌄", onOpen, children }: {
   </div>;
 }
 
-export function ChoicePicker({ name, label, value, onChange, options, searchable = false, freeText = false, compact = false }: {
-  name: string; label: string; value: string; onChange: (value: string) => void; options: SearchChoice[]; searchable?: boolean; freeText?: boolean; compact?: boolean;
+export function ChoicePicker({ name, label, value, onChange, options, searchable = false, freeText = false }: {
+  name: string; label: string; value: string; onChange: (value: string) => void; options: SearchChoice[]; searchable?: boolean; freeText?: boolean;
 }) {
   const enhanced = useSearchPopups();
   const [open, setOpen] = useState(false);
@@ -62,7 +62,7 @@ export function ChoicePicker({ name, label, value, onChange, options, searchable
   const current = options.find(option => option.value === value)?.label || value || options[0]?.label || "انتخاب کنید";
   const filtered = options.filter(option => !option.value || normalizePersian(option.label).includes(normalizePersian(term)));
   function choose(next: string) { onChange(next); setOpen(false); }
-  if (enhanced && compact) return <div className={s.field}>
+  if (name === "origin" || name === "destination") return <div className={s.field}>
     <input type="hidden" name={name} value={value} />
     <TravelDropdown label={label} value={value} choices={options.filter(option => option.value)} clearLabel={options[0]?.label} onChange={onChange} freeText={freeText} />
   </div>;
@@ -99,26 +99,7 @@ export function ChoicePicker({ name, label, value, onChange, options, searchable
   </SearchField>;
 }
 
-export function TravelersPicker({ value, onChange }: { value: number; onChange: (value: number) => void }) {
-  const enhanced = useSearchPopups();
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState(value);
-  if (!enhanced) return <label className={s.field}><span className={s.caption}>تعداد مسافر</span><select name="travelers" aria-label="تعداد مسافر" value={value} onChange={event => onChange(Number(event.target.value))}>
-    {Array.from({ length: 9 }, (_, i) => <option key={i} value={i + 1}>{(i + 1).toLocaleString("fa-IR")} نفر</option>)}
-  </select></label>;
-  return <SearchField label="تعداد مسافر" value={`${value.toLocaleString("fa-IR")} نفر`} onOpen={() => { setDraft(value); setOpen(true); }}>
-    <input type="hidden" name="travelers" value={value} />
-    {open && <SearchModal title="تعداد مسافران تور" onClose={() => setOpen(false)}>
-      <div className={p.counterRow}><div><strong>مسافران</strong><small>تعداد هم‌سفرهای این تور</small></div><div className={p.counter}>
-        <button type="button" aria-label="افزایش تعداد مسافر" disabled={draft >= 9} onClick={() => setDraft(draft + 1)}>+</button>
-        <output aria-live="polite" aria-label="تعداد مسافر">{draft.toLocaleString("fa-IR")}</output>
-        <button type="button" aria-label="کاهش تعداد مسافر" disabled={draft <= 1} onClick={() => setDraft(draft - 1)}>−</button>
-      </div></div>
-      <p className={p.note}>از ۱ تا ۹ مسافر انتخاب کنید.</p>
-      <button type="button" className={p.primary} onClick={() => { onChange(draft); setOpen(false); }}>تأیید مسافران</button>
-    </SearchModal>}
-  </SearchField>;
-}
+export { TourGuests as TravelersPicker } from "@/components/tour-guests";
 
 function latinAmount(value: string) {
   return value.replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))

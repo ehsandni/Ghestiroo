@@ -26,3 +26,19 @@
   .container { width: calc(100% - 32px); }
   .submit { width: 100%; }
 }
+
+@media screen and (max-width: 639px) {
+  .page { background: var(--canvas); padding: 14px 0 30px; color: var(--navy); }
+  .page .container { width: calc(100% - 2 * var(--phone-gutter)); margin-inline: auto; }
+  .page .back { font-size: 13px; min-height: 44px; color: var(--pink-dark); }
+  .page .heading { margin: 0 0 16px; }
+  .page .heading h1 { font-size: 21px; line-height: 1.8; }
+  .page .description,.page .notice { color: var(--muted); font-size: 13px; line-height: 1.95; }
+  .page .notice { padding: 12px; border-radius: 12px; color: var(--warning); background: var(--amber); }
+  .page .card { padding: 14px; border-radius: 16px; border: 1px solid var(--navy-100); box-shadow: var(--shadow-sm); }
+  .page .fields { padding: 0; margin: 0; border: 0; min-width: 0; display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; }
+  .page .field label { font-size: 14px; color: var(--navy); }
+  .page .field input { min-height: 50px; border: 1px solid var(--border); border-radius: 12px; font-size: 16px; padding-inline-end: 60px; }
+  .field .reveal { min-width: 44px; min-height: 44px; color: var(--navy); }
+  .page .submit { min-height: 50px; display: flex; justify-content: center; align-items: center; width: 100%; border: 0; border-radius: 12px; background: var(--navy); color: white; box-shadow: none; font-size: 14px; }
+}

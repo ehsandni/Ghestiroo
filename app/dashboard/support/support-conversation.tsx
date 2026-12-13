@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import styles from "../dashboard.module.css";
+import styles from "./support-conversation.module.css";
 
 type Conversation = {
   trackingNumber: string;
@@ -64,7 +64,7 @@ export function SupportConversation() {
       <strong>{item.from === "customer" ? "شما" : "پشتیبانی"}</strong>
       <p style={{ whiteSpace: "pre-wrap" }}>{item.text}</p>
     </li>)}</ol> : null}
-    <form onSubmit={send}>
+    <form className={styles.form} onSubmit={send}>
       <label>نوع درخواست
         <select value={topic} disabled={busy} onChange={event => { setTopic(event.target.value); setSendKey(""); }}>
           <option value="">پشتیبانی و پیگیری</option>
@@ -73,10 +73,10 @@ export function SupportConversation() {
       </label>
       <label>
         پیام شما
-        <textarea required minLength={2} maxLength={1960} rows={4}
+        <textarea placeholder="متن درخواست خود را بنویسید…" required minLength={2} maxLength={1960} rows={4}
           disabled={busy} value={text} onChange={event => {setText(event.target.value); setSendKey("");}} />
       </label>
-      <button className={styles.navItem} disabled={busy || text.trim().length < 2} type="submit">
+      <button className={styles.send} disabled={busy || text.trim().length < 2} type="submit">
         {busy ? "در حال ارسال…" : "ارسال پیام"}
       </button>
     </form>

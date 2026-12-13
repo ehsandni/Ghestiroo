@@ -172,3 +172,18 @@
     transition: none;
   }
 }
+
+@media screen and (max-width: 639px) {
+  .page { background: white; min-height: calc(100svh - var(--phone-header) - var(--phone-bottom)); padding: 26px var(--phone-gutter) 40px; }
+  .page .content { width: 100%; padding: 0; margin: auto; box-shadow: none; background: white; border: 0; }
+  .page .code { color: var(--navy); font-size: clamp(68px,21vw,108px); font-weight: 780; margin: 0 auto 10px; }
+  .page .zero { color: var(--pink); }
+  .page .title { color: var(--navy); font-size: 22px; line-height: 1.7; margin: 0; }
+  .page .description { color: var(--muted); font-size: 14px; line-height: 1.9; margin: 6px 0 16px; }
+  .page .homeButton { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 50px; border-radius: 12px; color: white; background: var(--navy); font-size: 14px; box-shadow: none; }
+  .page .shortcuts { margin-top: 20px; }
+  .page .shortcutList { padding: 0; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+  .page .shortcutList li { width: 100%; }
+  .page .shortcut { display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 66px; width: 100%; font-size: 13px; gap: 6px; border: 1px solid var(--navy-100); background: var(--canvas); color: var(--navy); border-radius: 12px; }
+  .shortcut svg { width: 22px; height: 22px; }
+}

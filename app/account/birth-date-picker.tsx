@@ -19,13 +19,11 @@ export function BirthDatePicker({ value, onChange, today, disabled, invalid, des
 }) {
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<CalendarKind>(calendar);
-  const [view, setView] = useState<"days" | "months" | "years">("days");
   const todayDate = storedISODate(today.replaceAll("/", "-"))!;
   const maximum = storedISODate(max || "") ?? todayDate;
   const minimum = storedISODate(min || "") ?? MIN_BIRTH_DATE;
   const selected = format === "iso" ? storedISODate(value) : storedBirthDate(value);
   const [cursor, setCursor] = useState(() => calendarDate(selected ?? (calendar === "gregorian" ? minimum : maximum), calendar));
-  const [yearStart, setYearStart] = useState(cursor.year - cursor.year % 12);
   const [position, setPosition] = useState({ top: 12, left: 12 });
   const [focusedTime, setFocusedTime] = useState((selected ?? maximum).getTime());
   const initialFocus = useRef(focusedTime);
@@ -35,7 +33,7 @@ export function BirthDatePicker({ value, onChange, today, disabled, invalid, des
   const dialogId = useId();
   const valueId = id === "profile-birthDate" ? "profile-birthdate-value" : `${id}-value`;
   const months = kind === "persian" ? PERSIAN_MONTHS : GREGORIAN_MONTHS;
-  const minimumYear = calendarDate(minimum, kind).year;
+  const minimumDate = calendarDate(minimum, kind);
   const maximumDate = calendarDate(maximum, kind);
   const selectedParts = selected ? calendarDate(selected, calendar) : null;
   const displayNumber = (value: number) => calendar === "persian" ? fa(value) : String(value);
@@ -47,7 +45,6 @@ export function BirthDatePicker({ value, onChange, today, disabled, invalid, des
     setCursor(calendarDate(initial, kind));
     setFocusedTime(initial.getTime());
     initialFocus.current = initial.getTime();
-    setView("days");
     setOpen(true);
   }
   useEffect(() => {
@@ -74,42 +71,32 @@ export function BirthDatePicker({ value, onChange, today, disabled, invalid, des
       trigger.current?.focus({ preventScroll: true });
     };
   }, [open]);
-  useEffect(() => {
-    if (!open || view === "days") return;
-    const frame = requestAnimationFrame(() => {
-      const choices = dialog.current?.querySelector("[data-calendar-choices]");
-      const selectedChoice = choices?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]:enabled');
-      (selectedChoice ?? choices?.querySelector<HTMLButtonElement>("button:enabled"))?.focus({ preventScroll: true });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [open, view]);
   useEffect(() => { if (disabled) setOpen(false); }, [disabled]);
 
   function switchCalendar(next: CalendarKind) {
-    const anchor = calendarToDate(cursor, kind) ?? selected ?? maximum;
+    const current = calendarToDate(cursor, kind) ?? selected ?? maximum;
+    const anchor = new Date(Math.max(minimum.getTime(), Math.min(maximum.getTime(), current.getTime())));
     setCursor(calendarDate(anchor, next));
     setFocusedTime(anchor.getTime());
     setKind(next);
-    setView("days");
   }
   function moveMonth(amount: number) {
     const absolute = cursor.year * 12 + cursor.month - 1 + amount;
     setCursor({ year: Math.floor(absolute / 12), month: absolute % 12 + 1, day: 1 });
   }
   function monthAllowed(year: number, month: number) {
-    const first = calendarToDate({ year, month, day: 1 }, kind);
-    if (!first || first > maximum) return false;
-    return monthDates(year, month, kind).some((date) => calendarDate(date, kind).month === month && date >= minimum);
+    return (year > minimumDate.year || (year === minimumDate.year && month >= minimumDate.month))
+      && (year < maximumDate.year || (year === maximumDate.year && month <= maximumDate.month));
+  }
+  function chooseYear(year: number) {
+    const minMonth = year === minimumDate.year ? minimumDate.month : 1;
+    const maxMonth = year === maximumDate.year ? maximumDate.month : 12;
+    setCursor({ year, month: Math.min(maxMonth, Math.max(minMonth, cursor.month)), day: 1 });
   }
   function chooseDate(date: Date) {
     if (date < minimum || date > maximum) return;
     onChange(format === "iso" ? date.toISOString().slice(0, 10) : dateString(calendarDate(date, "persian")));
     close();
-  }
-  function chooseMonth(month: number) {
-    const first = calendarToDate({ year: cursor.year, month, day: 1 }, kind)!;
-    setView("days");
-    focusDate(new Date(Math.max(first.getTime(), minimum.getTime())));
   }
   function focusDate(date: Date) {
     const bounded = new Date(Math.max(minimum.getTime(), Math.min(maximum.getTime(), date.getTime())));
@@ -136,13 +123,6 @@ export function BirthDatePicker({ value, onChange, today, disabled, invalid, des
   }
   const previousMonth = cursor.month === 1 ? { year: cursor.year - 1, month: 12 } : { year: cursor.year, month: cursor.month - 1 };
   const nextMonth = cursor.month === 12 ? { year: cursor.year + 1, month: 1 } : { year: cursor.year, month: cursor.month + 1 };
-  const canPrevious = view === "years" ? yearStart > minimumYear : view === "months" ? cursor.year > minimumYear : monthAllowed(previousMonth.year, previousMonth.month);
-  const canNext = view === "years" ? yearStart + 12 <= maximumDate.year : view === "months" ? cursor.year < maximumDate.year : monthAllowed(nextMonth.year, nextMonth.month);
-  function navigate(amount: number) {
-    if (view === "years") setYearStart((year) => year + amount * 12);
-    else if (view === "months") setCursor((date) => ({ ...date, year: date.year + amount }));
-    else moveMonth(amount);
-  }
   const visibleDates = monthDates(cursor.year, cursor.month, kind);
   const availableDates = visibleDates.filter((date) => calendarDate(date, kind).month === cursor.month && date >= minimum && date <= maximum);
   // Keep one day in the tab sequence even after clicking month/year navigation.
@@ -158,11 +138,18 @@ export function BirthDatePicker({ value, onChange, today, disabled, invalid, des
       <div className={styles.topLine}><h2 id={headingId}>{label}</h2><button type="button" className={styles.close} onClick={close} aria-label="بستن تقویم">×</button></div>
       {switchable && <div className={styles.calendarTabs} role="group" aria-label="نوع تقویم">{([{ value: "persian", label: "شمسی" }, { value: "gregorian", label: "میلادی" }] as const).map((item) => <button key={item.value} type="button" aria-pressed={kind === item.value} onClick={() => switchCalendar(item.value)}>{item.label}</button>)}</div>}
       <div className={styles.navigation}>
-        <button type="button" onClick={() => navigate(-1)} disabled={!canPrevious} aria-label={view === "years" ? "سال‌های قبل" : view === "months" ? "سال قبل" : "ماه قبل"}><Chevron right /></button>
-        <div aria-live="polite">{view === "years" ? <strong>{fa(yearStart)} – {fa(yearStart + 11)}</strong> : <>{view === "days" ? <button type="button" onClick={() => setView("months")} aria-label="انتخاب ماه">{months[cursor.month - 1]}</button> : null}<button type="button" onClick={() => { setYearStart(cursor.year - cursor.year % 12); setView("years"); }} aria-label="انتخاب سال">{fa(cursor.year)}</button></>}</div>
-        <button type="button" onClick={() => navigate(1)} disabled={!canNext} aria-label={view === "years" ? "سال‌های بعد" : view === "months" ? "سال بعد" : "ماه بعد"}><Chevron /></button>
+        <button type="button" onClick={() => moveMonth(1)} disabled={!monthAllowed(nextMonth.year, nextMonth.month)} aria-label="ماه بعد"><Chevron right /></button>
+        <div>
+          <select aria-label="انتخاب ماه" value={cursor.month} onChange={event => setCursor({ ...cursor, month: Number(event.target.value), day: 1 })}>
+            {months.map((month, index) => <option key={month} value={index + 1} disabled={!monthAllowed(cursor.year, index + 1)}>{month}</option>)}
+          </select>
+          <select aria-label="انتخاب سال" value={cursor.year} onChange={event => chooseYear(Number(event.target.value))}>
+            {Array.from({ length: maximumDate.year - minimumDate.year + 1 }, (_, index) => maximumDate.year - index).map(year => <option key={year} value={year}>{fa(year)}</option>)}
+          </select>
+        </div>
+        <button type="button" onClick={() => moveMonth(-1)} disabled={!monthAllowed(previousMonth.year, previousMonth.month)} aria-label="ماه قبل"><Chevron /></button>
       </div>
-      {view === "days" ? <div className={styles.dayGrid} dir={kind === "persian" ? "rtl" : "ltr"} role="group" aria-label={`${months[cursor.month - 1]} ${fa(cursor.year)}`}>
+      <div className={styles.dayGrid} dir={kind === "persian" ? "rtl" : "ltr"} role="group" aria-label={`${months[cursor.month - 1]} ${fa(cursor.year)}`}>
         {(kind === "persian" ? ["ش", "ی", "د", "س", "چ", "پ", "ج"] : ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]).map((day, index) => <span className={styles.weekday} key={index}>{day}</span>)}
         {visibleDates.map((date) => {
           const part = calendarDate(date, kind), time = date.getTime();
@@ -171,9 +158,7 @@ export function BirthDatePicker({ value, onChange, today, disabled, invalid, des
           const isToday = time === todayDate.getTime();
           return <button type="button" key={time} data-day={time} tabIndex={time === tabStop ? 0 : -1} disabled={outside || date < minimum || date > maximum} className={`${styles.day} ${isSelected ? styles.selected : ""} ${isToday ? styles.today : ""}`} aria-label={`${fa(part.day)} ${months[part.month - 1]} ${fa(part.year)}${isToday ? "، امروز" : ""}`} aria-pressed={isSelected} onFocus={() => setFocusedTime(time)} onClick={() => chooseDate(date)} onKeyDown={(event) => navigateDay(event, date)}>{kind === "persian" ? fa(part.day) : part.day}</button>;
         })}
-      </div> : <div className={styles.choiceGrid} data-calendar-choices role="group" aria-label={view === "years" ? "سال تولد" : "ماه تولد"}>
-        {view === "months" ? months.map((month, index) => <button key={month} type="button" disabled={!monthAllowed(cursor.year, index + 1)} aria-pressed={cursor.month === index + 1} onClick={() => chooseMonth(index + 1)}>{month}</button>) : Array.from({ length: 12 }, (_, index) => yearStart + index).map((year) => <button key={year} type="button" disabled={year < minimumYear || year > maximumDate.year} aria-pressed={year === cursor.year} onClick={() => { setCursor((date) => ({ ...date, year, day: 1 })); setView("months"); }}>{fa(year)}</button>)}
-      </div>}
+      </div>
       <div className={styles.footer}><span>{calendar === "persian" ? "تقویم شمسی" : "تقویم میلادی"}</span><button type="button" onClick={() => { onChange(""); close(); }} disabled={!value}>پاک کردن</button></div>
     </dialog>, document.body) : null}
   </>;

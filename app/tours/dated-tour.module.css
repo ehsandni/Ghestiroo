@@ -94,3 +94,116 @@
 .publishedRates > div { display: grid; gap: .25rem; padding: .65rem; background: var(--color-surface, #f6f6f6); border-radius: .5rem; }
 .publishedRates dd { margin: 0; font-weight: 700; }
 .publishedRates small { display: block; font-weight: 400; }
+
+@media (min-width: 860px) {
+  dialog .partyGrid { grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); }
+}
+
+dialog .party { padding:6px 12px 10px; margin:0 0 10px; }
+dialog .party > p { margin:3px 0; line-height:1.5; }
+dialog .partyGrid { margin:7px 0; gap:7px; }
+dialog .partyPrice { flex:1; min-height:0; gap:3px; padding:6px; }
+dialog .partyPrice > strong { min-height:0; padding-bottom:3px; line-height:1.45; }
+dialog .partyPrice .farePrice { min-height:0; flex:0; display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; gap:3px!important; font-size:13px!important; line-height:1.5; }
+dialog .partyPrice .farePrice > span { flex-direction:row; }
+dialog .stepper { margin-top:4px; }
+dialog .stepper > button { min-height:30px; }
+.methodHeading,.monthlyAmount { display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; }
+.methodHeading { justify-content:space-between; margin-bottom:7px; }
+.methodHeading h2 { margin:0; }
+.monthlyAmount { color:var(--pink-dark,#951140); font-size:13px; }
+.monthlyAmount strong { font-size:16px; }
+
+@media(max-width:600px) {
+  dialog .partyGrid { grid-template-columns:1fr; gap:3px; }
+  dialog .partyItem { display:grid; grid-template-columns:minmax(0,1fr) 84px; align-items:center; gap:6px; background:white; border:1px solid #dbe7e2; border-radius:8px; padding:3px 5px; }
+  dialog .partyPrice { border:0; padding:0; gap:0; align-items:start; text-align:start; }
+  dialog .partyPrice > strong { border:0; padding:0; font-size:12px; }
+  dialog .partyPrice .farePrice { font-size:12px!important; }
+  dialog .stepper { width:84px; max-width:100%; margin:0; }
+  dialog .stepper > button,dialog .stepper > output { flex:1; width:auto; min-width:0; }
+  dialog .methodHeading h2 { font-size:15px; line-height:1.5; }
+}
+
+dialog .party legend { float: inline-start; width: 100%; box-sizing: border-box; text-align: center; padding: 5px 0; }
+dialog .party > legend + p { clear: both; }
+
+dialog .party { padding: 4px 10px 7px; }
+dialog .party legend { padding: 3px 0; font-size: 14px; }
+dialog .party > p { font-size: 12px; margin: 2px 0; }
+dialog .partyPrice { padding: 4px 6px; }
+dialog .partyGrid { margin: 4px 0; }
+dialog .partyPrice > strong { font-size: 12px; }
+dialog .paymentModes { margin-bottom: 6px; }
+dialog .paymentModes > button { padding: 7px; }
+
+/* Keep passenger fares readable within the purchase dialog. */
+@media (min-width: 601px) {
+  dialog .partyPrice { box-sizing: border-box; min-height: 84px; padding: 9px 10px; gap: 6px; }
+  dialog .partyPrice > strong { min-height: 22px; padding-bottom: 5px; line-height: 1.6; }
+  dialog .partyPrice .farePrice { min-height: 24px; line-height: 1.8; }
+  dialog .stepper { margin-top: 6px; }
+}
+
+@media screen and (max-width: 639px) {
+  .options { min-width: 0; color: var(--navy); }
+  .options .section { margin-bottom: 20px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .heading { align-items: flex-start; gap: 8px; margin-bottom: 16px; }
+  .heading h2 { font-size: 19px; line-height: 1.7; color: var(--navy); margin: 0; }
+  .heading p { font-size: 13px; color: var(--muted); line-height: 2; }
+  .dates { display: flex; overflow-x: auto; gap: 9px; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 1px 0 6px; }
+  .dates .date { flex: 0 0 76%; padding: 12px; border: 1px solid var(--border); border-radius: 13px; scroll-snap-align: start; font-size: 14px; color: var(--navy); background: white; }
+  .dates .date:only-child { flex-basis: 100%; }
+  .dates .date[data-selected=true] { border-color: var(--pink); background: var(--pink-soft); }
+  .options .filters { border: 0; border-radius: 12px; padding: 12px; gap: 10px; background: var(--canvas); }
+  .options .hotels { gap: 16px; }
+  .options .hotel { border: 1px solid var(--navy-100); background: white; border-radius: 16px; box-shadow: var(--shadow-sm); overflow: clip; }
+  .options .hotel[data-selected=true] { border-color: var(--pink); }
+  .hotel .hotelTop, .hotel .packageStay { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; padding: 0; }
+  .hotel .hotelGallery { display: block; min-width: 0; }
+  .hotel .hotelPhoto { height: auto; aspect-ratio: 1.85; border-radius: 12px; }
+  .hotel .hotelPhoto > div { height: 100%; }
+  .hotel .hotelCopy { padding: 0 12px 12px; }
+  .hotel .hotelHeading { display: flex; flex-wrap: wrap; gap: 7px; }
+  .hotel .hotelHeading h3 { font-size: 16px; line-height: 1.75; color: var(--navy); overflow-wrap: anywhere; }
+  .hotel .description { font-size: 13px; line-height: 1.95; color: var(--muted); }
+  .hotel .packageHeading { background: var(--navy-50); padding: 13px; font-size: 14px; }
+  .hotel .cardThumbnails { width: 100%; display: flex; gap: 6px; height: auto; overflow-x: auto; scrollbar-width: none; }
+  .cardThumbnails button { flex: 0 0 58px; height: 50px; border-radius: 8px; }
+  .hotel .galleryArrows button { min-width: 44px; min-height: 44px; }
+  .hotel .actions button { min-height: 46px; }
+  .hotel .hotelNav { gap: 10px; overflow-x: auto; scrollbar-width: none; }
+  .hotel .hotelNav a { white-space: nowrap; padding-block: 10px; }
+  .hotel .party, dialog .party { padding: 12px; margin-inline: 0; min-width: 0; background: var(--canvas); border: 1px solid var(--navy-100); border-radius: 14px; }
+  .hotel .partyGrid, dialog .partyGrid { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; }
+  .hotel .partyItem, dialog .partyItem { min-width: 0; border-radius: 12px; }
+  .party .stepper button { width: 44px; height: 44px; border-radius: 10px; }
+  .party .partyPrice { font-size: 14px; }
+  .dialog[open] { width: 100%; max-width: 100%; max-height: 94dvh; margin: auto auto 0; border: 0; border-radius: 22px 22px 0 0; padding: 0; background: white; color: var(--navy); overscroll-behavior: contain; }
+  .dialog::backdrop { background: rgb(8 29 53 / 43%); }
+  .dialog .dialogBody { padding: 14px 14px max(16px,env(safe-area-inset-bottom)); }
+  .summary .monthlyAmount, .summary .finalPrice { background: var(--navy-50); color: var(--navy); border-radius: 12px; font-size: 14px; padding: 12px; }
+  .summary .paymentModes, .dialog .paymentModes { padding: 4px; background: var(--surface-soft); border-radius: 12px; gap: 4px; }
+  .summary .paymentModes button, .dialog .paymentModes button { min-height: 44px; font-size: 14px; font-weight: 580; border-radius: 9px; }
+  .summary .paymentModes button[aria-pressed=true], .dialog .paymentModes button[aria-pressed=true] { background: var(--navy); color: white; border-color: var(--navy); }
+  .empty { padding: 18px 12px; line-height: 2; font-size: 14px; border: 1px solid var(--border); border-radius: 14px; color: var(--muted); }
+}
+
+@media screen and (max-width: 639px) {
+  dialog[open] .party { padding: 10px; color: var(--navy); }
+  dialog[open] .party legend { color: var(--navy); line-height: 1.9; }
+  dialog[open] .party p { font-size: 12px; color: var(--muted); line-height: 1.95; }
+  dialog[open] .party .partyGrid { gap: 8px; }
+  dialog[open] .party .partyItem { padding: 7px; grid-template-columns: minmax(0,1fr) 118px; min-height: 64px; border: 1px solid var(--border); gap: 8px; border-radius: 12px; background: white; }
+  dialog[open] .party .partyPrice { min-width: 0; overflow-wrap: anywhere; }
+  dialog[open] .party .partyPrice strong { color: var(--navy); line-height: 1.7; font-size: 13px; }
+  dialog[open] .party .partyPrice .farePrice { color: var(--navy); font-size: 13px !important; }
+  dialog[open] .partyItem .stepper { display: grid; grid-template-columns: 44px 30px 44px; align-items: center; width: 118px; border: 0; border-radius: 0; background: transparent; padding: 0; gap: 0; }
+  dialog[open] .partyItem .stepper > button { display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; border-radius: 50%; font-size: 19px; font-weight: 600; background: var(--navy-50); border: 1px solid var(--navy-100); color: var(--navy); padding: 0; }
+  dialog[open] .partyItem .stepper > button:not(:disabled):active { background: var(--navy); color: #fff; }
+  dialog[open] .partyItem .stepper > output { text-align: center; font-size: 15px; color: var(--navy); }
+  @media (max-width: 350px) {
+    dialog[open] .party .partyItem { grid-template-columns: 1fr; }
+    dialog[open] .partyItem .stepper { justify-self: center; }
+  }
+}

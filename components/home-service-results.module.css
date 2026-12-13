@@ -48,3 +48,47 @@
 @media(max-width:760px) { .section { width:calc(100% - 40px); } }
 @media(max-width:640px) { .section { width:calc(100% - 32px); margin-top:24px; }.header { align-items:flex-start; gap:12px; }.header h2 { font-size:20px; }.header>a,.header>button { font-size:11px; }.header p { font-size:12px; }.panel { padding:12px; border-radius:20px; }.destinations,.results { grid-template-columns:1fr; }.destination { min-height:144px; }.destinationPhoto { min-height:144px; }.empty { padding:32px 14px; }.loading { grid-template-columns:1fr; }.loading>div:not(:first-child) { display:none; } }
 @media(prefers-reduced-motion:reduce) { .loading>div { animation:none; }.destination { transition:none; } }
+
+.tourPanel { min-width:0; }
+.tourCard {
+  display:grid; grid-template-rows:auto 1fr; min-width:0; padding:0; overflow:hidden;
+  border:1px solid #dce3ec; border-radius:15px; background:white; color:var(--navy);
+  font:inherit; text-align:start; cursor:pointer;
+}
+.tourCover { position:relative; isolation:isolate; aspect-ratio:2.5; overflow:hidden; background:#213955; }
+.tourCover img { object-fit:cover; }
+.tourCover::after { content:""; position:absolute; inset:0; background:linear-gradient(0deg,rgba(6,23,45,.86),transparent 78%); }
+.tourCover h3 { position:absolute; z-index:1; bottom:10px; inset-inline:16px; margin:0; color:white; font-size:20px; line-height:1.5; }
+.tourFooter { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 15px; }
+.tourFooter>div { display:flex; flex-wrap:wrap; align-items:center; gap:5px 12px; }
+.tourFooter>div>span { color:#586980; font-size:12px; }
+.tourFooter strong { font-size:12px; }
+.tourArrow { display:grid; place-items:center; flex:none; width:28px; height:28px; border-radius:50%; background:var(--pink-soft,#faedf2); color:var(--pink-dark,#9e1145); }
+.tourCard:hover,.tourCard:focus-visible { border-color:var(--pink,#b5164d); }
+.tourCard:focus-visible { outline:2px solid var(--pink); outline-offset:2px; }
+
+@media screen and (max-width: 639px) {
+  .section[data-home-results] { width: calc(100% - var(--phone-gutter) * 2); margin: 24px auto 28px; color: var(--navy); }
+  .header { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; margin-bottom: 12px; }
+  .header h2 { font-size: 19px; line-height: 1.65; color: var(--navy); margin: 0; font-weight: 740; }
+  .header > a, .header > button { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; font-weight: 610; color: var(--pink); }
+  .header .eyebrow { font-size: 12px; }
+  .section .panel { padding: 0; border-radius: 0; background: transparent; border: 0; box-shadow: none; }
+  .destinations, .results { grid-template-columns: minmax(0,1fr); gap: 16px; }
+  .destinations .tourCard, .destination, .offer { background: white; box-shadow: var(--shadow-sm); border: 1px solid var(--navy-100); border-radius: 17px; overflow: hidden; }
+  .tourCover { aspect-ratio: 2; background: var(--navy-50); }
+  .tourCover::after { background: linear-gradient(0deg,rgb(8 29 53 / 76%),transparent 75%); }
+  .tourCover h3 { font-size: 21px; font-weight: 750; bottom: 12px; }
+  .tourFooter { min-height: 60px; padding: 10px 14px; gap: 12px; color: var(--navy); }
+  .tourFooter > div { gap: 2px 12px; }
+  .tourFooter strong { font-size: 13px; line-height: 1.9; }
+  .tourArrow, .arrow { background: var(--navy-50); color: var(--navy); width: 34px; height: 34px; font-size: 18px; }
+  .destination { min-height: 130px; grid-template-columns: 35% minmax(0,1fr); }
+  .destinationPhoto { min-height: 130px; }
+  .destinationBody { padding: 12px; }
+  .destinationBody h3 { margin: 0; color: var(--navy); font-size: 16px; }
+  .destinationPrice { font-size: 13px; }
+  .section .more { min-height: 48px; color: var(--navy); border-radius: 12px; background: var(--navy-50); border-color: var(--navy-100); width: 100%; }
+  .section .empty { color: var(--muted); background: var(--canvas); border: 1px solid var(--border); padding: 20px; line-height: 2; font-size: 14px; border-radius: 15px; }
+  .loading > div { border-radius: 17px; height: 222px; }
+}

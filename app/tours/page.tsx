@@ -6,7 +6,9 @@ import Link from "next/link";
 import { loadTours } from "./tour-data";
 import { filtersFrom, selectTours, todayInTehran, tourUrl, type Filters, type Query, type TourItem } from "./tour-model";
 import { TourPhoto } from "./tour-interactions";
-import { TourSearch } from "./tour-search";
+import { CountryTours } from "./country-tours";
+import { TourSearch, TourResultsSearch } from "./tour-search";
+import { SearchSettingsProvider } from "@/components/managed-search";
 import { TourCard, Editorial } from "./tour-sections";
 import styles from "./tours.module.css";
 import { loadTravelDirectory } from "@/lib/travel-directory";
@@ -30,8 +32,17 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
   const discoveryOffers = data.items.map(item => ({ id: item.id, title: item.title, city: item.destination, country: item.country, province: item.province, scope: item.scope, image: item.image, cardImage: item.discoveryImage, featured: item.featured, href: `${recordPath("tours", item.id, item.title, item.englishName)}${travelerQuery}`, description: item.summary }));
   const regions = buildTravelRegions(discoveryOffers, directory);
   const regionId = typeof query.region === "string" ? query.region : "";
-  const activeRegion = regions.find(region => region.id === regionId && (filters.type === "all" || region.scope === filters.type));
   const showResults = hasTravelSearch(Object.fromEntries(Object.entries(query).filter((entry): entry is [string, string] => typeof entry[1] === "string")));
+  const activeRegion = regions.find(region => region.id === regionId && (filters.type === "all" || region.scope === filters.type));
+  const destinationResults = /^(country|province|city):/.test(regionId);
+  const choices = data.items.filter(item => filters.type === "all" || item.scope === filters.type);
+  if (destinationResults || showResults) return <CountryTours name={activeRegion?.name || filters.destination || (destinationResults ? regionId.slice(regionId.indexOf(":") + 1) : filters.type === "domestic" ? "داخلی" : filters.type === "international" ? "خارجی" : "همهٔ مقصدها")}
+    regionId={regionId} flag={activeRegion?.flagImage} items={destinationResults ? data.items.filter(item => activeRegion?.offerIds.includes(item.id)) : data.items} filters={filters}
+    unavailable={Boolean(data.unavailable)} preview={data.preview}
+    editor={!regionId && <SearchSettingsProvider surface="tours" settings={settings}>
+      <TourResultsSearch key={tourUrl(filters)} filters={filters} today={todayInTehran()}
+        options={{destinations:unique(choices,"destination"),origins:unique(choices,"origin"),carriers:unique(choices,"carrier")}} />
+    </SearchSettingsProvider>} />;
   const selected = selectTours(regionId ? data.items.filter(item => activeRegion?.offerIds.includes(item.id)) : data.items, filters);
   const content = data.content.filter((section) => section.scope === "all" || section.scope === filters.type);
   const hero = content.find((section) => section.section === "hero" && section.scope === filters.type) || content.find((section) => section.section === "hero");
@@ -57,9 +68,9 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
       </div>
     </section>
     <div className={styles.container}>
-      <TourSearch resultsMode={showResults} key={tourUrl(filters)} filters={filters} title={hero?.searchTitle || "سفر بعدی‌ات را پیدا کن"} today={todayInTehran()}
-        options={{ destinations: unique(selected.scopeItems, "destination"), origins: unique(selected.scopeItems, "origin"), carriers: unique(selected.scopeItems, "carrier") }} />
-      {showResults && <div className={styles.quickFilters}><nav aria-label="انتخاب سریع تور">{chips.map((chip) => <Link href={resultsUrl({ ...chip.changes, page: 1 })} key={chip.label} aria-current={chip.active ? "true" : undefined}>{chip.label}</Link>)}</nav><Link className={styles.reset} href={reset}>پاک‌کردن فیلترها</Link></div>}
+      {!regionId && <TourSearch resultsMode={showResults} key={tourUrl(filters)} filters={filters} title={hero?.searchTitle || "سفر بعدی‌ات را پیدا کن"} today={todayInTehran()}
+        options={{ destinations: unique(selected.scopeItems, "destination"), origins: unique(selected.scopeItems, "origin"), carriers: unique(selected.scopeItems, "carrier") }} />}
+      {showResults && !regionId && <div className={styles.quickFilters}><nav aria-label="انتخاب سریع تور">{chips.map((chip) => <Link href={resultsUrl({ ...chip.changes, page: 1 })} key={chip.label} aria-current={chip.active ? "true" : undefined}>{chip.label}</Link>)}</nav><Link className={styles.reset} href={reset}>پاک‌کردن فیلترها</Link></div>}
       {data.preview && <p className={styles.previewNote}>پیش‌نمایش طراحی · تصاویر و مبلغ‌های این پیشنهادها نمونه‌اند.</p>}
       {!showResults && <TravelDiscovery service="tours" scope={filters.type} regions={regions} offers={discoveryOffers} unavailable={data.unavailable} />}
       {showResults && <DestinationResultsHeading service="tours" scope={filters.type} region={activeRegion} />}

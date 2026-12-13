@@ -71,3 +71,25 @@
   .titleIcon svg { width: 22px; height: 22px; }.leg { padding: 11px; }.place strong { font-size: 18px; }
   .schedule > span { font-size: 11px; gap: 5px; }.schedule svg { width: 16px; height: 16px; }
 }
+
+@media screen and (max-width: 639px) {
+  .ticket { --ink: var(--navy); --accent: var(--navy-700); --muted: #52667d; padding: 12px; margin-top: 16px; background: var(--navy-50); border-radius: 16px; border-color: var(--navy-100); }
+  .heading { gap: 8px; padding-bottom: 12px; border-color: var(--border); }
+  .titleIcon { width: 40px; height: 40px; background: var(--navy); border-radius: 12px; }
+  .title h3 { font-size: 17px; }
+  .title p, .legHeading > small, .carrier > strong, .place small { color: var(--muted); font-size: 12px; }
+  .duration { color: var(--navy-700); gap: 6px; white-space: normal; }
+  .airlineHeading { margin-block: 12px; }
+  .classBadge { background: var(--surface); color: var(--navy); padding: 4px 8px; border-radius: 8px; }
+  .leg { background: var(--surface); border: 1px solid var(--border); gap: 12px; padding: 12px; box-shadow: none; }
+  .legBadge { background: var(--navy-50); color: var(--navy); border-radius: 8px; }
+  .route { grid-template-columns: minmax(0,1fr) minmax(56px,.85fr) minmax(0,1fr); gap: 4px; }
+  .place strong { font-size: clamp(14px,4vw,17px); }
+  .place bdi { color: var(--muted); font-size: 11px; }
+  .track > span { color: var(--navy); }
+  .track i { background: var(--navy-700); }
+  .schedule { grid-template-columns: repeat(2,minmax(0,1fr)); border-color: var(--border); }
+  .schedule > span, .schedule > span + span { font-size: 12px; color: var(--navy); overflow-wrap: anywhere; flex-wrap: wrap; gap: 4px; }
+  .schedule svg { color: var(--navy-700); }
+  .luggage { color: var(--muted); margin-top: 10px; }
+}

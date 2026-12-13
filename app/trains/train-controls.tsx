@@ -1,18 +1,16 @@
 "use client";
+
+import { usePhoneLayout } from "@/components/use-phone-layout";
+import { MobileSearchSheet } from "@/components/mobile-search-sheet";
+import type { ComponentProps } from "react";
+import { TravelDropdown } from "@/components/travel-search-fields";
+import { TravelDateField } from "@/components/travel-date-field";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import {
-  calendarDate,
-  calendarToDate,
-  monthDates,
-  PERSIAN_MONTHS,
-} from "@/app/account/birth-date-calendar";
 import {
   countKeys,
   countLabels,
   countTotal,
-  displayDate,
   fa,
-  normalize,
   type Counts,
   type RailPolicy,
   type Station,
@@ -76,9 +74,11 @@ export function RailDialog({
   children: ReactNode;
   wide?: boolean;
 }) {
+  const phone = usePhoneLayout();
   const dialog = useRef<HTMLDialogElement>(null),
     id = useId();
   useEffect(() => {
+    if (phone) return;
     const previous = document.activeElement;
     const overflow = document.body.style.overflow;
     const element = dialog.current;
@@ -89,7 +89,8 @@ export function RailDialog({
       document.body.style.overflow = overflow;
       if (previous instanceof HTMLElement) previous.focus();
     };
-  }, []);
+  }, [phone]);
+  if (phone) return <MobileSearchSheet id={id} title={title} kind="passengers" close={onClose}>{children}</MobileSearchSheet>;
   return (
     <dialog
       ref={dialog}
@@ -130,242 +131,16 @@ export function RailDialog({
     </dialog>
   );
 }
-export function StationPicker({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  options: Station[];
-  onChange: (id: string) => void;
-}) {
-  const [open, setOpen] = useState(false),
-    [term, setTerm] = useState("");
-  const selected = options.find((o) => o.id === value),
-    filtered = options.filter((o) =>
-      normalize(o.city + o.title + o.aliases).includes(normalize(term)),
-    );
-  return (
-    <>
-      <div className={s.searchField}>
-        <span className={s.fieldLabel}>{label}</span>
-        <button
-          type="button"
-          className={s.fieldButton}
-          aria-label={`${label}: ${selected ? selected.city + "، " + selected.title : "انتخاب ایستگاه"}`}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          title={selected?.title}
-          onClick={() => {
-            setTerm("");
-            setOpen(true);
-          }}
-        >
-          <strong>{selected?.city || "انتخاب شهر"}</strong>
-          <span className={s.fieldChevron} aria-hidden="true">⌄</span>
-        </button>
-      </div>
-      {open && (
-        <RailDialog title={`انتخاب ${label}`} onClose={() => setOpen(false)}>
-          <label className={s.inputLabel}>
-            جست‌وجوی شهر یا ایستگاه
-            <input
-              autoFocus
-              value={term}
-              onChange={(e) => setTerm(e.target.value)}
-              placeholder="نام شهر یا ایستگاه"
-              onKeyDown={(e) => {
-                if (e.key === "ArrowDown") {
-                  e.preventDefault();
-                  e.currentTarget
-                    .closest("dialog")
-                    ?.querySelector<HTMLButtonElement>("[data-station]")
-                    ?.focus();
-                }
-              }}
-            />
-          </label>
-          <div className={s.stationList}>
-            {filtered.length ? (
-              filtered.map((o, i) => (
-                <button
-                  data-station
-                  key={o.id}
-                  type="button"
-                  onClick={() => {
-                    onChange(o.id);
-                    setOpen(false);
-                  }}
-                  onKeyDown={(e) => {
-                    if (["ArrowDown", "ArrowUp"].includes(e.key)) {
-                      e.preventDefault();
-                      const buttons =
-                        e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
-                          "button",
-                        );
-                      buttons?.[
-                        (i +
-                          (e.key === "ArrowDown" ? 1 : -1) +
-                          filtered.length) %
-                          filtered.length
-                      ]?.focus();
-                    }
-                  }}
-                >
-                  <RailIcon kind="train" />
-                  <span>
-                    <strong>{o.city}</strong>
-                    <small>{o.title}</small>
-                  </span>
-                  <span aria-hidden="true">←</span>
-                </button>
-              ))
-            ) : (
-              <p className={s.empty}>ایستگاه معتبری برای این مسیر پیدا نشد.</p>
-            )}
-          </div>
-        </RailDialog>
-      )}
-    </>
-  );
+export function StationPicker({ label, value, options, onChange }: { label: string; value: string; options: Station[]; onChange: (id: string) => void }) {
+  return <div className={s.searchField}><TravelDropdown label={label} value={value}
+    choices={options.map(option => ({ value: option.id, label: option.city, detail: [option.title, option.aliases].filter(Boolean).join(" · ") }))}
+    onChange={onChange} /></div>;
 }
-export function TravelDatePicker({
-  label,
-  value,
-  min,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  min: string;
-  onChange: (v: string) => void;
-}) {
-  const [open, setOpen] = useState(false),
-    [cursor, setCursor] = useState(() =>
-      calendarDate(new Date(`${value || min}T12:00:00Z`), "persian"),
-    );
-  function shift(delta: number) {
-    const index = cursor.year * 12 + cursor.month - 1 + delta;
-    setCursor({
-      year: Math.floor(index / 12),
-      month: (index % 12) + 1,
-      day: 1,
-    });
-  }
-  return (
-    <>
-      <div className={s.searchField}>
-        <span className={s.fieldLabel}>{label}</span>
-        <button
-          type="button"
-          className={s.fieldButton}
-          aria-label={`${label}: ${displayDate(value)}`}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          onClick={() => {
-            setCursor(
-              calendarDate(new Date(`${value || min}T12:00:00Z`), "persian"),
-            );
-            setOpen(true);
-          }}
-        >
-          <strong>{value ? displayDate(value) : "انتخاب تاریخ"}</strong>
-          <RailIcon kind="calendar" />
-        </button>
-      </div>
-      {open && (
-        <RailDialog title={label} onClose={() => setOpen(false)}>
-          <div className={s.calendarHead}>
-            <button
-              type="button"
-              aria-label="ماه قبل"
-              onClick={() => shift(-1)}
-            >
-              →
-            </button>
-            <label>
-              ماه
-              <select
-                value={cursor.month}
-                onChange={(e) =>
-                  setCursor({ ...cursor, month: Number(e.target.value) })
-                }
-              >
-                {PERSIAN_MONTHS.map((m, i) => (
-                  <option key={m} value={i + 1}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              سال
-              <input
-                type="number"
-                aria-label="سال شمسی"
-                min="1400"
-                max="1500"
-                value={cursor.year}
-                onChange={(e) => {
-                  const year = Number(e.target.value);
-                  if (year >= 1400 && year <= 1500)
-                    setCursor({ ...cursor, year });
-                }}
-              />
-            </label>
-            <button type="button" aria-label="ماه بعد" onClick={() => shift(1)}>
-              ←
-            </button>
-          </div>
-          <div className={s.calendarGrid}>
-            {["ش", "ی", "د", "س", "چ", "پ", "ج"].map((d, i) => (
-              <span key={i}>{d}</span>
-            ))}
-            {monthDates(cursor.year, cursor.month, "persian").map((day) => {
-              const iso = day.toISOString().slice(0, 10),
-                persian = calendarDate(day, "persian");
-              return (
-                <button
-                  type="button"
-                  key={iso}
-                  disabled={iso < min}
-                  className={
-                    persian.month !== cursor.month ? s.otherMonth : undefined
-                  }
-                  aria-label={displayDate(iso)}
-                  aria-pressed={iso === value}
-                  onClick={() => {
-                    onChange(iso);
-                    setOpen(false);
-                  }}
-                >
-                  {fa(persian.day)}
-                </button>
-              );
-            })}
-          </div>
-          <label className={s.inputLabel}>
-            ورود مستقیم تاریخ میلادی
-            <input
-              type="date"
-              dir="ltr"
-              min={min}
-              value={value}
-              onChange={(e) => {
-                if (e.target.value >= min) {
-                  onChange(e.target.value);
-                  setOpen(false);
-                }
-              }}
-            />
-          </label>
-        </RailDialog>
-      )}
-    </>
-  );
+
+export function TravelDatePicker(props: ComponentProps<typeof TravelDateField>) {
+  return <div className={s.searchField}><TravelDateField {...props} /></div>;
 }
+
 export function PassengerPicker({
   value,
   onChange,

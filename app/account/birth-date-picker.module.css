@@ -18,9 +18,10 @@
 .navigation button { border: 0; border-radius: 9px; color: inherit; background: transparent; font: inherit; font-size: 14px; cursor: pointer; }
 .navigation button:hover:not(:disabled) { background: #ffffff1a; }
 .navigation svg { width: 20px; height: 20px; }
-.navigation > div { display: flex; justify-content: center; gap: 6px; }
-.navigation > div button { min-height: 40px; padding: 6px 12px; font-weight: 650; }
-.navigation strong { font-size: 14px; }
+.navigation > div { display: flex; justify-content: center; min-width: 0; gap: 6px; }
+.navigation select { min-width: 0; min-height: 40px; padding: 4px 7px; border: 1px solid #ffffff36; border-radius: 8px; color: #fff; background: #29425f; font: inherit; font-size: 14px; cursor: pointer; }
+.navigation select:focus-visible { outline: 2px solid #f0a1be; outline-offset: 2px; }
+.navigation select option { color: #132d4b; background: #fff; }
 .navigation button:disabled { opacity: .3; cursor: default; }
 .dayGrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; padding-top: 12px; }
 .weekday { display: grid; place-items: center; height: 30px; color: #61748c; font-size: 12px; font-weight: 650; }
@@ -28,13 +29,21 @@
 .day:hover:not(:disabled) { color: #b5164d; border-color: #edc8d5; background: #fff5f8; }
 .day:disabled { color: #b7bfca; cursor: default; }
 .day.today { border-color: #c4cfdd; color: #294f7c; }
-.day.selected, .choiceGrid button[aria-pressed="true"] { border-color: #b5164d; color: #fff; background: #b5164d; font-weight: 650; box-shadow: 0 3px 7px #b5164d1c; }
-.choiceGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; min-height: 309px; align-content: start; padding: 12px 0; }
-.choiceGrid button { min-height: 62px; border: 1px solid #e1e6ee; border-radius: 12px; color: #132d4b; background: #fafbfd; font: inherit; font-size: 14px; cursor: pointer; }
-.choiceGrid button:hover:not(:disabled):not([aria-pressed="true"]) { border-color: #b5c2d3; background: #f1f5fa; }
-.choiceGrid button:disabled { color: #b7bfca; border-color: #f0f2f5; background: #fcfcfd; cursor: default; }
+.day.selected { border-color: #b5164d; color: #fff; background: #b5164d; font-weight: 650; box-shadow: 0 3px 7px #b5164d1c; }
 .footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #edf0f5; font-size: 11px; color: #64758b; }
 .footer button { min-height: 36px; border: 0; border-radius: 8px; padding: 5px 8px; background: #fff; color: #b5164d; font: inherit; font-size: 12px; cursor: pointer; }
 .footer button:disabled { color: #a0aab7; cursor: default; }
 .popup button:focus-visible { outline: 1px solid var(--focus-ring); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .trigger { transition: none; } }
+
+@media screen and (max-width: 639px) {
+  .trigger { min-height: 50px; background: white; color: var(--navy); border-color: var(--border); border-radius: 12px; font-size: 15px; }
+  .popup[open] { inset: auto 0 0; margin: 0 auto; max-width: 100%; width: 100%; max-height: 92dvh; border: 0; border-radius: 22px 22px 0 0; padding: 14px var(--phone-gutter) max(16px,env(safe-area-inset-bottom)); overscroll-behavior: contain; }
+  .popup::backdrop { background: rgb(8 29 53 / 43%); }
+  .popup .topLine { padding-bottom: 12px; }
+  .popup .close { width: 44px; height: 44px; background: var(--navy-50); color: var(--navy); border-radius: 50%; }
+  .popup .calendarTabs button,.popup .navigation :is(button,select),.popup .footer button { min-height: 44px; font-size: 14px; border-radius: 10px; }
+  .popup .calendarTabs button[aria-pressed=true],.popup .day.selected { color: white; background: var(--navy); }
+  .popup .dayGrid { grid-template-columns: repeat(7,minmax(0,1fr)); gap: 2px; }
+  .popup .day { min-width: 0; width: 100%; min-height: 44px; font-size: 14px; border-radius: 10px; }
+}

@@ -1,0 +1,46 @@
+
+button.trigger {
+  display: flex; align-items: center; width: 100%; gap: 10px; text-align: start;
+  background: #fff; padding: 6px 12px; min-height: 51px; color: var(--navy);
+  border-radius: 12px; border: 1px solid var(--border); font-size: 15px; font-weight: 500; line-height: 1.65;
+}
+.trigger svg { flex: none; }
+.trigger small { display: block; font-size: 11px; color: var(--muted); }
+.trigger span:has(small) { font-size: clamp(12px,3.55vw,14px); }
+.steps { display: flex; gap: 9px; padding: 0 15px 16px; background: var(--navy); }
+.steps button { padding: 7px 12px; border: 1px solid #ffffff85; color: #fff; background: transparent; text-align: start; border-radius: 12px; flex: 1; min-height: 62px; }
+.steps button:disabled { border-style: dashed; color: var(--navy-100); }
+.steps button[aria-pressed=true] { background: white; color: var(--navy); }
+.steps small, .steps strong { display: block; }
+.steps small { font-size: 12px; font-weight: 500; }
+.steps strong { font-size: clamp(13px,3.8vw,16px); font-weight: 680; }
+.steps button[aria-pressed=true] small::before { content: ""; display: inline-block; height: 11px; width: 4px; background: var(--pink); border-radius: 3px; margin-inline-end: 6px; }
+.toolbar { padding: 10px 15px; display: flex; justify-content: space-between; align-items: center; }
+.toolbar > div { background: #fff; border: 1px solid var(--border); border-radius: 13px; }
+.toolbar button, .switcher button, .switcher select { border: 1px solid var(--border); min-height: 44px; padding: 3px 12px; background-color: white; color: var(--navy); border-radius: 12px; font-size: 14px; }
+.toolbar > div button { border-color: transparent; }
+.toolbar button[aria-pressed=true] { background: var(--navy-50); font-weight: 680; border-color: var(--navy-700); }
+.card { background: #fff; border-radius: 16px; margin: 0 14px 12px; box-shadow: var(--shadow-sm); padding: 8px; border: 1px solid var(--navy-100); }
+.switcher { display: grid; grid-template-columns: 44px minmax(0,1.35fr) minmax(0,1fr) 44px; gap: 5px; }
+.switcher select { width: 100%; min-width: 0; text-align: center; }
+.switcher button { font: 24px/1 var(--font-inter); direction: ltr; padding: 0; }
+.switcher button:disabled { background: var(--surface-soft); color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); margin-top: 7px; row-gap: 3px; }
+.grid span { font-size: 12px; background: var(--canvas); padding: 5px 0; text-align: center; color: var(--muted); }
+.grid button { position: relative; font-size: 16px; font-weight: 660; padding: 0; height: clamp(37px,5.25dvh,46px); margin: 0; border: 0; background: white; color: var(--navy); border-radius: 12px; }
+.grid button:disabled { color: #8b9aaa; }
+.grid button[data-middle] { color: var(--pink-dark); background: var(--pink-soft); border-radius: 3px; }
+.grid button[aria-current] { outline: 1px solid var(--navy-700); outline-offset: -3px; }
+.grid button[aria-pressed=true] { color: white; background: var(--navy); }
+.grid button[data-available]:not(:disabled)::after, .legend::before {
+  content: ""; width: 6px; height: 6px; background: var(--pink); border-radius: 50%; display: inline-block;
+}
+.grid button[data-available]::after { position: absolute; bottom: 3px; left: calc(50% - 3px); }
+.grid button[aria-pressed=true][data-available]::after { background: var(--pink-200); }
+.legend, .hint { flex-basis: 100%; color: var(--muted); font-size: 12px; }
+.legend::before { margin-inline-end: 6px; }
+@media (max-width: 350px) {
+  .card { margin-inline: 8px; }
+  .switcher select { padding-inline: 5px !important; font-size: 13px; }
+  .steps button { padding-inline: 7px; }
+}

@@ -1,10 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { installmentDurations } from "@/lib/installment-options";
+import { usePaymentChoice } from "./payment-choice";
 
 export function InstallmentPlanner() {
   const [months, setMonths] = useState<(typeof installmentDurations)[number]>(6);
+  const [, saveChoice] = usePaymentChoice();
 
   return (
     <section className="installment-planner" id="installment-calculator" aria-labelledby="planner-title">
@@ -31,6 +34,13 @@ export function InstallmentPlanner() {
         </div>
       </div>
 
+      <div className="phone-only plan-preview" aria-hidden="true">
+        <div><span>پیش‌پرداخت</span><span>{months.toLocaleString("fa-IR")} پرداخت ماهانه</span></div>
+        <div className="plan-ticks">
+          <i />
+          {Array.from({ length: months }, (_, index) => <i key={index} />)}
+        </div>
+      </div>
       <div className="payment-structure" aria-live="polite">
         <article>
           <span className="structure-index">۱</span>
@@ -56,7 +66,14 @@ export function InstallmentPlanner() {
         </div>
       </aside>
 
-      <p className="planner-note">پس از اعلام فرمول، محاسبهٔ مبلغ چک به همین انتخاب‌گر متصل می‌شود؛ در این نسخه هیچ مبلغ تخمینی نمایش داده نمی‌شود.</p>
+      <p className="planner-note desktop-only">پس از اعلام فرمول، محاسبهٔ مبلغ چک به همین انتخاب‌گر متصل می‌شود؛ در این نسخه هیچ مبلغ تخمینی نمایش داده نمی‌شود.</p>
+      <div className="phone-only plan-actions">
+        <p>مبلغ هر قسط به قیمت سفر و پیش‌پرداخت شما بستگی دارد. شرایط هر پیشنهاد را پیش از خرید بررسی کنید.</p>
+        <Link href="/tours" prefetch={false} onClick={() => saveChoice({ mode: "installments", months })}>
+          ذخیرهٔ دوره و انتخاب تور
+        </Link>
+        <Link href="/contact" prefetch={false}>مشاورهٔ خرید اقساطی</Link>
+      </div>
     </section>
   );
 }

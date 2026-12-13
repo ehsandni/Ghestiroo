@@ -50,8 +50,8 @@ export function SearchBoxPreview({ surface, channel, editing, data, initial }: {
         : surface === "tours" ? <TourSearch filters={tourFilters({ type: "international" })} title="سفر بعدی‌ات را پیدا کن" today={data.tour.today} options={data.tour.optionsByScope.international} />
           : surface === "flights" ? <FlightSearchPanel value={flight} routes={data.flight.routes} today={data.flight.today} onChange={setFlight} onScopeChange={scope => setFlight(current => ({ ...current, scope }))} onSubmit={noop} />
             : surface === "trains" ? <section className={trainStyles.searchPanel}><TrainSearchForm catalog={data.train.catalog} filters={train} onChange={patch => setTrain(current => ({ ...current, ...patch }))} onError={noop} onSubmit={noop} /></section>
-              : surface === "buses" ? <BusSearchPanel catalog={data.bus.catalog} filters={bus} today={data.bus.today} error="" onChange={setBus} onError={noop} onSubmit={noop} onScopeChange={scope => setBus(current => ({ ...current, scope }))} />
-                : surface === "hotels" ? <HotelSearchForm filters={hotel} stay={stay} options={data.hotel.optionsByScope[hotel.scope]} today={data.hotel.today} onDestinationChange={destination => setHotel(current => ({ ...current, destination }))} onApply={setStay} onScopeChange={scope => setHotel(current => ({ ...current, scope }))} /> : <VisaSearch data={data.visa} />}
+              : surface === "buses" ? <BusSearchPanel catalog={data.bus.catalog} filters={bus} today={data.bus.today} error="" onChange={setBus} onError={noop} onSubmit={noop} />
+                : surface === "hotels" ? <HotelSearchForm filters={hotel} stay={stay} options={data.hotel.optionsByScope[hotel.scope]} today={data.hotel.today} onDestinationChange={destination => setHotel(current => ({ ...current, destination }))} onApply={setStay} /> : <VisaSearch data={data.visa} />}
     </SearchSettingsProvider>
   </div>;
 }

@@ -146,7 +146,7 @@ export function FaqBrowser() {
             <Link href="/contact">می‌توانید سؤال خود را با ما مطرح کنید.</Link>
           </div>}
 
-          <p className={styles.contentNote}>شرایط دقیق هر سفر در پیشنهاد همان خدمت مشخص می‌شود. <Link href="/terms">شرایط استفاده از سایت<FaqIcon name="arrow" /></Link></p>
+          <p className={styles.contentNote}>شرایط دقیق هر سفر در پیشنهاد همان خدمت مشخص می‌شود.</p>
         </section>
       </div>
     </>

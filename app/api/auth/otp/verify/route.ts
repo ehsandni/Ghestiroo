@@ -7,6 +7,7 @@ import { authError, readAuthBody } from "@/lib/auth-request";
 import { verifyOtp } from "@/lib/otp";
 import { createResetGrant, resetCookie } from "@/lib/reset-grant";
 import { fileUserRepository } from "@/lib/user-repository";
+import { accountName } from "@/lib/account-name";
 import { appConfig } from "@/lib/config";
 
 export const runtime = "nodejs";
@@ -44,7 +45,7 @@ export async function POST(request: Request) {
       }
       const session = await sessionAfterLogin(user);
       cookieStore.set(sessionCookie.name, session.value, sessionCookie);
-      return NextResponse.json({ ok: true, next: "/dashboard" }, { headers: { "Cache-Control": "no-store" } });
+      return NextResponse.json({ ok: true, next: "/dashboard", nameRequiredFor: accountName(user.name).trim() ? undefined : user.id }, { headers: { "Cache-Control": "no-store" } });
     }
     if (purpose === "register") {
       const registration = challenge.registration;
@@ -64,7 +65,7 @@ export async function POST(request: Request) {
       if (user.phone !== challenge.phone || (appConfig.mfaEnabled && user.mfaEnabled)) throw new Error("OTP_INVALID");
       const session = await sessionAfterLogin(user);
       cookieStore.set(sessionCookie.name, session.value, sessionCookie);
-      return NextResponse.json({ ok: true, next: "/dashboard" }, { headers: { "Cache-Control": "no-store" } });
+      return NextResponse.json({ ok: true, next: "/dashboard", nameRequiredFor: accountName(user.name).trim() ? undefined : user.id }, { headers: { "Cache-Control": "no-store" } });
     }
     cookieStore.set(resetCookie.name, createResetGrant(user.id, user.sessionVersion ?? 0), resetCookie);
     return NextResponse.json({ ok: true, next: "/reset-password" }, { headers: { "Cache-Control": "no-store" } });

@@ -1,6 +1,4 @@
 import { getCurrentUser } from "@/lib/auth";
-import { getProfile } from "@/app/account/profile-repository";
-import { getProfileCompletion } from "@/app/account/profile-model";
 import { parseTourRequest } from "@/lib/tour-configuration";
 import { tourReply } from "@/app/tours/tour-configuration-data";
 
@@ -14,7 +12,6 @@ export async function POST(request: Request) {
   try {
     const user = await getCurrentUser();
     if (!user) return tourReply("برای ثبت درخواست تور وارد حساب خود شوید.", 401);
-    if (!getProfileCompletion(await getProfile(user.id)).isComplete) return tourReply("ابتدا اطلاعات پروفایل حساب خود را کامل کنید.", 403, "PROFILE_REQUIRED");
     const reader = request.body?.getReader();
     if (!reader) return tourReply("اطلاعات سفر ارسال نشده است.", 400);
     const chunks: Uint8Array[] = []; let length = 0;

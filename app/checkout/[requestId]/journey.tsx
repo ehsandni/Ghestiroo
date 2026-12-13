@@ -3,6 +3,7 @@ import Link from "next/link";
 import { readFinanceResponse, validateFinanceFiles } from "@/lib/finance-response";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { PaymentTripSummary } from "./payment-trip-summary";
 import { PurchaseDetails } from "@/components/purchase-details";
 import { PassengerDetails } from "@/app/dashboard/requests/passenger-details";
 import type { FinanceCase } from "@/app/dashboard/requests/finance-model";
@@ -89,10 +90,12 @@ export function JourneyCheckout({ requestId, pageStep }: { requestId: string; pa
     {error&&<div ref={errorRef} role="alert" tabIndex={-1} className={styles.error}><p>{error}</p><button type="button" disabled={busy} onClick={()=>void load()}>بررسی دوباره وضعیت</button></div>}
     {sessionLost&&<Link className={styles.primary} href={`/login?next=${encodeURIComponent(`/checkout/${requestId}/${pageStep}`)}`}>ورود دوباره</Link>}
     {loading&&<p role="status" className={styles.loading}>در حال دریافت وضعیت معتبر خرید…</p>}
-    {item&&<><PurchaseDetails snapshot={item.checkout_snapshot?.service||item.travel_snapshot} request={item.checkout_snapshot?.request} open/>
+    {item&&<>{pageStep === "payment" && step === "payment"
+      ? <PaymentTripSummary snapshot={item.checkout_snapshot?.service || item.travel_snapshot} request={item.checkout_snapshot?.request} passengers={item.passenger_submission?.passengers} />
+      : <PurchaseDetails snapshot={item.checkout_snapshot?.service || item.travel_snapshot} request={item.checkout_snapshot?.request} open />}
       {item.demo&&<p className={styles.error}>این خرید آزمایشی است؛ وجهی منتقل نشده و بلیط یا واچر واقعی صادر نمی‌شود.</p>}
       <div className={styles.layout}><section className={styles.card}>
-        {pageStep==="travelers"&&step==="travelers"&&item.passenger_submission&&<PassengerDetails checkout submissionError={passengerError} id={item.id} state={item.state} bookingState={item.booking_state} data={item.passenger_submission} busy={busy} submit={submit}/>}
+        {pageStep==="travelers"&&step==="travelers"&&item.passenger_submission&&<PassengerDetails id={item.id} state={item.state} bookingState={item.booking_state} data={item.passenger_submission} busy={busy} submit={submit} tour={item.checkout_snapshot?.request?.service === "tour" || Boolean(item.travel_snapshot?.tour)}/>}
         {pageStep==="payment"&&step==="payment"&&<>
           <h2>{cash?"پرداخت کامل و بدون اقساط":"پرداخت پیش‌پرداخت سفر"}</h2><p>مبلغ قابل پرداخت: <strong>{money(item.down_payment)}</strong></p>
           <p>پرداخت فقط پس از استعلام معتبر درگاه ثبت می‌شود. بازگشت از درگاه یا کلیک روی دکمه، تأیید پرداخت نیست.</p>

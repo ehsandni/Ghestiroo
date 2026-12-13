@@ -1,3 +1,4 @@
+import story from "../tour-story.module.css";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { detailMetadata, hasTransientQuery } from "@/lib/seo";
@@ -8,6 +9,7 @@ import { TravelViewTracker } from "@/components/travel-view-tracker";
 import { loadTours } from "../tour-data";
 import { loadTourConfiguration } from "../tour-configuration-data";
 import { TourPhoto } from "../tour-interactions";
+import { TourHotelEntry, TourSectionsNav } from "../tour-hotel-entry";
 import { TourBuilder } from "../tour-builder";
 import { DatedTourBuilder } from "../dated-tour-builder";
 import { AvinaTourSelector } from "../avina-tour-selector";
@@ -45,7 +47,7 @@ export default async function TourDetailsPage({ params, searchParams }: {
     if (catalog.unavailable) return <section className={styles.page}><div className={styles.container}><h1>اطلاعات تور موقتاً در دسترس نیست</h1><p>لطفاً کمی بعد دوباره تلاش کن.</p><Link href="/tours">بازگشت به تورها</Link></div></section>;
     notFound();
   }
-  return <div className={styles.page}>
+  return <div className={styles.page}><TourHotelEntry key={tour.id} />
     {!catalog.preview && !tour.sample && <TravelViewTracker kind="tour" itemId={tour.id} />}
     <div className={styles.container}>
       <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/tours">تورهای داخلی و خارجی</Link><span aria-hidden="true">/</span><span>{tour.title}</span></nav>
@@ -57,7 +59,7 @@ export default async function TourDetailsPage({ params, searchParams }: {
         <div className={styles.heroImage}><TourPhoto src={tour.image} alt={tour.alt || tour.title} hero /></div>
       </header>
       {tour.sample && <p className={styles.notice}>این صفحه و مبلغ‌های آن نمونهٔ طراحی هستند؛ برای پیشنهاد واقعی با کارشناس در ارتباط باش.</p>}
-      <nav className={styles.anchorNav} aria-label="بخش‌های تور"><a href="#choose-tour">انتخاب و قیمت</a><a href="#tour-information">درباره سفر</a>{tour.itinerary.length > 0 && <a href="#tour-itinerary">برنامه سفر</a>}<a href="#tour-conditions">مدارک و شرایط</a></nav>
+      <TourSectionsNav itinerary={tour.itinerary.length > 0} />
       <section id="choose-tour" className={styles.selectionSection} aria-label="انتخاب پکیج تور">
         {avina ? <AvinaTourSelector periods={avina.periods} initialDate={text(initial.date)} initialDeparture={text(initial.departure)} today={todayInTehran()} applicationsEnabled={tourApplicationsEnabled()} /> : result.configuration?.mode === "dated" ? <DatedTourBuilder key={`${tour.id}-${result.configuration.version}`} configuration={result.configuration} initial={initial}/> : result.configuration?.mode === "configurable" ? <TourBuilder key={`${tour.id}-${result.configuration.version}`} configuration={result.configuration} tour={tour} initial={initial} /> : <div className={styles.legacy}>
           <div><span className={styles.eyebrow}>برنامه سفر شما</span><h2>{result.unavailable ? "دریافت گزینه‌های سفر کامل نشد" : "هماهنگی تاریخ و اقامت"}</h2><p>{result.unavailable ? "برای دریافت آخرین گزینه‌ها صفحه را دوباره بارگذاری کن یا با کارشناس در ارتباط باش." : "تاریخ حرکت، هتل و رفت‌وبرگشت این پیشنهاد با کارشناس هماهنگ می‌شود."}</p></div>
@@ -66,7 +68,7 @@ export default async function TourDetailsPage({ params, searchParams }: {
         </div>}
       </section>
       <TourStory body={tour.body || tour.summary} services={tour.services} />
-      {tour.itinerary.length > 0 && <section id="tour-itinerary" className={styles.itinerary}><h2>برنامه سفر</h2><ol>{tour.itinerary.map((step, i) => <li key={i}><span className={styles.step}>{(i + 1).toLocaleString("fa-IR")}</span><div><h3>{step.title}</h3>{step.city && <small>{step.city}{step.days > 0 && ` · ${step.days.toLocaleString("fa-IR")} روز`}{!!step.nights && ` · ${step.nights.toLocaleString("fa-IR")} شب اقامت`}</small>}<p>{step.body}</p></div></li>)}</ol></section>}
+      {tour.itinerary.length > 0 && <section id="tour-itinerary" className={story.itinerary}><h2>برنامه سفر</h2><ol>{tour.itinerary.map((step, i) => <li key={i}><span className={story.step}>{(i + 1).toLocaleString("fa-IR")}</span><div><h3>{step.title}</h3>{step.city && <small>{step.city}{step.days > 0 && ` · ${step.days.toLocaleString("fa-IR")} روز`}{!!step.nights && ` · ${step.nights.toLocaleString("fa-IR")} شب اقامت`}</small>}<p>{step.body}</p></div></li>)}</ol></section>}
       <section id="tour-conditions" className={styles.conditions}><h2>پیش از انتخاب بدانید</h2>{[["مدارک و شرایط ورود", tour.documents], ["شرایط پرداخت اقساطی", tour.terms], ["قوانین لغو و استرداد", tour.refund]].map(([title, body]) => body && <details key={title}><summary>{title}</summary><p>{body}</p></details>)}
         {tour.custom.map(field => <div key={field.label}><h3>{field.label}</h3><p>{field.value}</p></div>)}
         {!avina && <p>ثبت درخواست به معنی رزرو قطعی نیست؛ ظرفیت و جزئیات سفر پیش از ادامهٔ فرایند بررسی می‌شوند.</p>}

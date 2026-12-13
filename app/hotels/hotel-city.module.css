@@ -1,0 +1,57 @@
+.destinations { margin: 28px 0 48px; }
+.destinations h2,.heading h2 { font-size:24px; margin:0 0 18px; }
+.cities { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.city { position:relative; overflow:hidden; border-radius:12px; background:#fff; border:1px solid #dce3eb; }
+.city > div { height:180px; }
+.city strong { display:block; font-size:20px; padding:10px 14px 2px; }
+.city > span { display:block; color:var(--muted); font-size:12px; padding:0 14px 12px; }
+.heading { display:flex; align-items:center; justify-content:space-between; margin:24px 0; }
+.heading a { color:var(--pink-dark); font-size:13px; }
+.hotel { min-width:0; }
+.photo { display:block; position:relative; overflow:hidden; border-radius:10px; }
+.photo > div { height:180px; }
+.featured { position:absolute; inset-block-start:8px; inset-inline-start:8px; padding:4px 9px; background:var(--navy); color:white; border-radius:6px; font-size:12px; }
+.hotelInfo { padding:8px 2px 16px; }
+.hotelInfo h3 { font-size:15px; line-height:1.7; margin:0; }
+.latin { margin:2px 0; font-size:11px; color:var(--muted); overflow-wrap:anywhere; }
+.meta { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:4px; }
+.stars { color:#af7411; letter-spacing:1px; font-size:18px; }
+.rating { color:var(--navy); background:#edf3f8; border-radius:5px; padding:3px 6px; font-size:13px; }
+.rating small { display:block; font-size:10px; }
+.location { display:flex; align-items:center; gap:4px; margin:5px 0 0; font-size:12px; color:var(--muted); }
+.location svg { width:14px; height:14px; }
+.page [class*="hotelGrid"] { grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+@media(min-width:1200px) { .page [class*="listingLayout"] { grid-template-columns:220px minmax(0,1fr); } }
+@media(max-width:760px) { .cities { grid-template-columns:repeat(2,minmax(0,1fr)); } .city > div { height:140px; } .page [class*="hotelGrid"] { grid-template-columns:repeat(2,minmax(0,1fr)); } .photo > div { height:150px; } }
+@media(max-width:420px) { .page [class*="hotelGrid"] { grid-template-columns:1fr; } }
+
+.cityPhoto { display:block; width:100%; height:180px; object-fit:cover; }
+@media(max-width:760px){.cityPhoto{height:140px}}
+
+@media screen and (max-width: 639px) {
+  .page .destinations { margin-block: 24px; }
+  .page .destinations h2,.page .heading h2 { font-size: 18px; font-weight: 720; line-height: 1.75; margin: 0; }
+  .page .heading { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; }
+  .page .heading a { color: var(--pink); display: inline-flex; min-height: 44px; align-items: center; font-size: 12px; }
+  .page .cities { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-top: 14px; }
+  .page .city { min-width: 0; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 6px; border-radius: 14px; border-color: var(--navy-100); background: white; box-shadow: var(--shadow-sm); }
+  .page .city > div { grid-column: 1/-1; min-height: 0; height: auto; aspect-ratio: 1.52; }
+  .page .city > strong { padding: 11px 10px 11px 0; font-size: 14px; color: var(--navy); }
+  .page .city > span { padding: 10px 0 10px 10px; font-size: 12px; color: var(--muted); }
+  .page .cities:has(.city:nth-child(odd):last-child) .city:first-child { grid-column: 1/-1; }
+  .page .cities:has(.city:nth-child(odd):last-child) .city:first-child > div { aspect-ratio: 2.45; }
+  .page .hotel { display: grid; border: 1px solid var(--navy-100); border-radius: 16px; box-shadow: var(--shadow-sm); overflow: hidden; background: white; }
+  .page .hotel .photo { border-radius: 0; }
+  .page .hotel .photo > div { height: auto; aspect-ratio: 1.85; }
+  .page .hotelInfo { padding: 12px 14px; }
+  .page .hotelInfo h3 { font-size: 16px; line-height: 1.75; }
+  .page .hotelInfo .latin,.page .hotelInfo .location { font-size: 12px; color: var(--muted); line-height: 1.85; }
+  .page .hotelInfo .stars { color: var(--warning); }
+  .page .hotelInfo .rating { padding: 6px 9px; border-radius: 9px; background: var(--navy-50); }
+}
+
+@media screen and (max-width: 639px) {
+  .page .cities a.city > img.cityPhoto { grid-column: 1/-1; width: 100%; height: auto; aspect-ratio: 1.52; object-fit: cover; }
+  .page .cities:has(.city:nth-child(odd):last-child) a.city:first-child > img.cityPhoto { aspect-ratio: 2.45; }
+  .page .cities .city strong { text-align: start; }
+}

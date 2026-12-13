@@ -80,3 +80,25 @@
 .cardBody>.primary{min-height:44px;padding:9px 12px;border-color:#173b5b;background:linear-gradient(135deg,#244f72,#153552);box-shadow:inset 0 1px 0 rgb(255 255 255 / 16%),0 4px 9px rgb(21 53 82 / 15%);font-size:13px;font-weight:750}
 .cardBody>.primary:hover{background:linear-gradient(135deg,#305e81,#1b4163)}
 .cardBody>.quickView{margin:0;min-height:44px;font-size:12px}
+
+@media screen and (max-width: 639px) {
+  .page { padding: 0 0 28px; color: var(--navy); background: white; }
+  .page .container { width: calc(100% - var(--phone-gutter) * 2); }
+  .page .hero, .page .hero[data-page-hero] { width: 100%; margin: 0; border-radius: 0; height: auto; min-height: 0; aspect-ratio: 2.45; }
+  .page .breadcrumb { display: none; }
+  .page .quickFilters nav { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .page .quickFilters a { min-height: 44px; flex: none; }
+  .page .quickFilters a[aria-current] { background: var(--navy); color: white; }
+  .page .resultsHeading h2, .page .editorial h2 { font-size: 19px; line-height: 1.75; }
+  .page .editorial { margin-top: 20px; padding: 14px; background: var(--canvas); border-radius: 16px; border: 1px solid var(--navy-100); }
+  .page .grid { grid-template-columns: minmax(0,1fr); gap: 15px; }
+  .card { border: 1px solid var(--navy-100); border-radius: 16px; box-shadow: var(--shadow-sm); overflow: hidden; }
+  .card .cardVisual { aspect-ratio: 1.83; height: auto; }
+  .card .cardBody { padding: 14px; }
+  .card .cardBody h3 { font-size: 16px; line-height: 1.8; }
+  .card .summary, .page .editorial p { font-size: 14px; color: var(--muted); line-height: 1.95; }
+  .card .payment { padding: 12px; font-size: 14px; background: var(--navy-50); border-radius: 12px; }
+  .card .primary, .page .primary { border-radius: 12px; background: var(--navy); color: white; min-height: 48px; }
+  .dialog[open] { margin: auto auto 0; border-radius: 22px 22px 0 0; width: 100%; max-width: none; max-height: 93dvh; }
+  .detailFooter { position: sticky; bottom: 0; background: white; padding-bottom: max(14px,env(safe-area-inset-bottom)); }
+}

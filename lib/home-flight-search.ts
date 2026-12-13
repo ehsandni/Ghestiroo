@@ -1,7 +1,9 @@
 import { passengerQuery, type FlightPassengers } from "./flight-passengers";
-import type { FlightMonths, FlightOffer, FlightScope } from "./flights";
+import type { FlightMonths, FlightOffer, FlightScope, SearchFlightOffer } from "./flights";
 
-export type HomeFlightRoute = Pick<FlightOffer, "scope" | "origin" | "destination" | "originCode" | "destinationCode">;
+export type HomeFlightRoute = Pick<FlightOffer, "scope" | "origin" | "destination" | "originCode" | "destinationCode"> & {
+  tripType?: FlightOffer["tripType"]; outboundDate?: string; inboundDate?: string; seats?: number;
+};
 export type HomeFlightSearchData = {
   routes: HomeFlightRoute[];
   today: string;
@@ -21,10 +23,18 @@ export const emptyHomeFlightDraft = (): HomeFlightDraft => ({
   origin: "", destination: "", departure: "", returnDate: "", tripType: "one-way"
 });
 
-export function homeFlightRoutes(offers: HomeFlightRoute[]): HomeFlightRoute[] {
+export function homeFlightRoutes(offers: (HomeFlightRoute | SearchFlightOffer)[]): HomeFlightRoute[] {
   const routes = new Map<string, HomeFlightRoute>();
-  for (const { scope, origin, destination, originCode, destinationCode } of offers) {
-    routes.set(JSON.stringify([scope, origin, destination, originCode, destinationCode]), { scope, origin, destination, originCode, destinationCode });
+  for (const offer of offers) {
+    const { scope, origin, destination, originCode, destinationCode } = offer;
+    const route: HomeFlightRoute = { scope, origin, destination, originCode, destinationCode };
+    if ("outbound" in offer) {
+      route.tripType = offer.tripType;
+      route.outboundDate = offer.outbound.date;
+      route.inboundDate = offer.inbound?.date;
+      route.seats = !offer.source && offer.availability === "on_request" ? 0 : offer.capacity || (offer.source ? 0 : 9);
+    }
+    routes.set(JSON.stringify(route), route);
   }
   return [...routes.values()];
 }
