@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+test.use({trace:"retain-on-failure"});
+
 test.beforeEach(async ({ page, baseURL }) => {
   // Synthetic production origin; every site request goes to the isolated local app.
   await page.route("https://ghestiroo.ir/**", async route => {
@@ -16,9 +18,10 @@ test.beforeEach(async ({ page, baseURL }) => {
   await page.route("https://cdn.yektanet.com/**", route => route.fulfill({ contentType: "application/javascript", body: "" }));
 });
 
-// Finish in-flight prefetch proxies before Playwright disposes their API responses.
+// Assertions finish before teardown. Stop intercepting before disposing the
+// page so cancelled Next.js prefetches cannot fulfill an already-released route.
 test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "wait" });
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 const commands = (page: import("@playwright/test").Page) => page.evaluate(() => ((window as unknown as { dataLayer: ArrayLike<unknown>[] }).dataLayer || []).map(entry => Array.from(entry)));
