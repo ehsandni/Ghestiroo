@@ -743,3 +743,7 @@
 .comparisonFooter { display: flex; width: min(1320px, 100%); align-items: center; justify-content: space-between; gap: 20px; margin: 32px auto 0; color: #64748b; font-size: 11px; }.comparisonFooter a { color: #c90d4f; font-weight: 700; }
 @media (max-width: 800px) { .comparisonPage { padding-inline: 14px; }.comparisonHeader { padding-inline: 4px; }.comparisonHeader a { width: 150px; height: 54px; }.comparisonIntro { margin-top: 55px; }.comparisonGrid { grid-template-columns: 1fr; }.comparisonVisual { min-height: 270px; }.comparisonFooter { align-items: flex-start; flex-direction: column; } }
 }
+
+.page[data-public-home] .trustRail .trustStep { color: #52667d; }
+.page[data-public-home] .trustRail article:nth-child(3) .trustStep,
+.page[data-public-home] .trustRail article:nth-child(3) p { color: #fff; }
