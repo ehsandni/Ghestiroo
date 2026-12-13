@@ -40,3 +40,12 @@ export function paymentEstimate(cash: number, interestBps: number, choice: Payme
   const total = down + upfront + monthly * choice.months;
   return Number.isSafeInteger(total) && total <= 9_000_000_000_000 ? { total, down: down + upfront, monthly, months: choice.months } : null;
 }
+
+/** Preserve the server's per-traveler rounding until a custom deposit is selected. */
+export function quotedPaymentEstimate(cash: number, interestBps: number, choice: PaymentChoice, upfront = 0, quoted?: {total:number;down:number;monthly:number}) {
+  const calculated=paymentEstimate(cash,interestBps,choice,upfront);
+  if(!calculated || choice.mode==="cash" || (choice.amount!==undefined && choice.cash===cash+upfront) || !quoted) return calculated;
+  const bounds=depositBounds(cash+upfront,upfront);
+  if(!bounds || !Object.values(quoted).every(Number.isSafeInteger) || quoted.monthly<0 || quoted.down<bounds.min || quoted.down>bounds.max || quoted.total!==quoted.down+quoted.monthly*choice.months || quoted.total>9_000_000_000_000) return calculated;
+  return {...quoted,months:choice.months};
+}

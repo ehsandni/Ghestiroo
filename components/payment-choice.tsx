@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useId, useState, type ReactNode } from "react";
-import { defaultPaymentChoice, depositBounds, parsePaymentChoice, paymentEstimate, paymentStorageKey, PAYMENT_PERIODS, storedPaymentChoice, type PaymentChoice } from "@/lib/payment-choice";
+import { defaultPaymentChoice, depositBounds, parsePaymentChoice, quotedPaymentEstimate, paymentStorageKey, PAYMENT_PERIODS, storedPaymentChoice, type PaymentChoice } from "@/lib/payment-choice";
 import s from "./payment-choice.module.css";
 import { DepositAmount } from "./deposit-amount";
 import { useTomanRate } from "./toman-equivalent";
@@ -56,7 +56,7 @@ export function PaymentChoiceBox({ months, onMonthsChange, disabled = false, val
 export function PaymentEstimate({ cash, interestBps, currency = "IRT", months, upfront = 0, fixed, variant = "default", action }: { cash?: number; interestBps?: number; currency?: string; months: number; upfront?: number; fixed?: {total:number;down:number;monthly:number}; variant?:"default"|"ticket"|"compact"; action?:ReactNode }) {
   const [choice, change] = usePaymentChoice();
   const rate = useTomanRate(currency);
-  const plan = cash && rate && typeof interestBps === "number" ? paymentEstimate(cash * rate, interestBps, { ...choice, months }, upfront * rate) : null;
+  const plan = cash && rate && typeof interestBps === "number" ? quotedPaymentEstimate(cash * rate, interestBps, { ...choice, months }, upfront * rate, fixed && {total:fixed.total*rate,down:fixed.down*rate,monthly:fixed.monthly*rate}) : null;
   const money = (n: number) => `${(n / (rate || 1)).toLocaleString("fa-IR", { maximumFractionDigits: 2 })} ${{ IRT: "تومان", USD: "دلار", EUR: "یورو", TRY: "لیر" }[currency] || currency}`;
   const equivalent = (n: number) => currency !== "IRT" ? <small>{n.toLocaleString("fa-IR")} تومان</small> : null;
   if (!cash && fixed && choice.mode === "installments") {

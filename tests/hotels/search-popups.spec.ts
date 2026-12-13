@@ -20,10 +20,13 @@ test("destination popup searches published places and respects hotel scope", asy
   await search.chooseScope("خارجی");
   await search.destination.click();
   await search.destinationSearch.fill("کیش");
-  await search.expectNoMatches();
+  await search.chooseDestination("کیش","شهرها");
+  await expect(page).toHaveURL(url=>url.searchParams.get("scope")==="domestic");
+  await search.destination.click();
   await search.destinationSearch.fill("ترکیه");
   await search.chooseDestination("ترکیه", "کشورها");
   await search.expectDestination("ترکیه");
+  await expect(page).toHaveURL(url=>url.searchParams.get("scope")==="international");
 });
 
 test("Persian calendar and Gregorian entry enforce hotel stay boundaries", async ({ page }) => {

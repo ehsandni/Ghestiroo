@@ -264,6 +264,7 @@ for (const width of [1440, 390]) {
     await search.getByRole("button",{name:"اتوبوس خارجی",exact:true}).click();
     expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({trip:"round",date:"2030-01-10",return_date:"2030-01-12",travelers:"19",scope:"international"});
     await page.reload();
+    if(width<640) await page.locator('.search-overview[aria-expanded="false"]').click();
     await expect(search.getByRole("button",{name:"رفت‌وبرگشت",exact:true})).toHaveAttribute("aria-pressed","true");
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   });

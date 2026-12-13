@@ -1,9 +1,24 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { checkoutPath } from "@/lib/checkout-path";
-import { depositBounds, parseMoneyInput, parsePaymentChoice, paymentEstimate } from "@/lib/payment-choice";
+import { depositBounds, parseMoneyInput, parsePaymentChoice, paymentEstimate, quotedPaymentEstimate } from "@/lib/payment-choice";
 afterEach(() => vi.unstubAllGlobals());
 
 describe("payment estimates", () => {
+  it("keeps authoritative per-person rounding for the default group quote",()=>{
+    const choice={mode:"installments" as const,months:12,percent:30};
+    const quoted={total:30_079_992,down:6_000_000,monthly:2_006_666};
+    expect(quotedPaymentEstimate(20_000_000,600,choice,0,quoted)).toEqual({...quoted,months:12});
+    expect(paymentEstimate(20_000_000,600,choice)!.monthly).toBe(2_006_667);
+    const custom={...choice,amount:8_000_000,cash:20_000_000};
+    expect(quotedPaymentEstimate(20_000_000,600,custom,0,quoted)).toEqual(paymentEstimate(20_000_000,600,custom));
+    expect(quotedPaymentEstimate(20_000_000,600,{...choice,mode:"cash"},0,quoted)!.total).toBe(20_000_000);
+  });
+  it("rejects inconsistent quoted totals and preserves a valid quoted deposit",()=>{
+    const choice={mode:"installments" as const,months:6,percent:30};
+    const quoted={total:12_160_000,down:4_000_000,monthly:1_360_000};
+    expect(quotedPaymentEstimate(10_000_000,600,choice,0,quoted)).toEqual({...quoted,months:6});
+    for(const invalid of [{...quoted,total:1},{...quoted,monthly:-1},{...quoted,down:1}]) expect(quotedPaymentEstimate(10_000_000,600,choice,0,invalid)).toEqual(paymentEstimate(10_000_000,600,choice));
+  });
   it("accepts localized amounts and rounds bounds inward, without percentage quantization",()=>{
     expect(parseMoneyInput("۶٬۱۲۳٬۴۵۶")).toBe(6123456);
     expect(parseMoneyInput("٦١٢٣٤٥٦")).toBe(6123456);

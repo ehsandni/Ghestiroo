@@ -120,7 +120,12 @@ export function PassengerPopover<T>({ value, onChange, trigger, children, title 
       {children(draft,setDraft)}
     </MobileSearchSheet>}
     {open && !phone && createPortal(
-      <dialog id={id} ref={panel} open dir="rtl" aria-labelledby={`${id}-title`} className={styles.popover} onBlur={event => {
+      <dialog onKeyDown={event=>{
+        if(event.key!=="Tab")return;
+        const controls=Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled])')).filter(control=>control.getClientRects().length);
+        const index=controls.indexOf(document.activeElement as HTMLElement);
+        if(controls.length && ((event.shiftKey && index<=0)||(!event.shiftKey && index===controls.length-1))){event.preventDefault();controls[event.shiftKey?controls.length-1:0].focus();}
+      }} id={id} ref={panel} open dir="rtl" aria-labelledby={`${id}-title`} className={styles.popover} onBlur={event => {
         if (event.relatedTarget && event.relatedTarget !== anchor.current && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}>
         <header className={styles.header}>

@@ -33,13 +33,14 @@ test("selectable flight installments update all totals and survive the passenger
   await expect(page.getByRole("dialog")).toContainText("۲٬۰۰۶٬۶۶۶ تومان");
   await page.getByRole("button", { name: /ادامه و تکمیل اطلاعات مسافران/ }).click();
   await expect(page).toHaveURL(/\/passengers\?.*months=12/);
-  await expect(page.locator("aside")).toContainText("۱۲ قسط؛ مبلغ هر قسط مجموع");
+  await expect(page.locator("aside")).toContainText("۱۲ قسطِ");
   await expect(page.locator("aside")).toContainText("۲٬۰۰۶٬۶۶۶ تومان");
   await expect(page.locator("aside")).toContainText("۶٬۰۰۰٬۰۰۰ تومان");
   await page.goto("/flights/flight-test-shiraz/passengers?months=10");
   await expect(page.getByRole("heading", { name: "دوره اقساط این پرواز معتبر نیست" })).toBeVisible();
   await page.goto("/flights?scope=international&months=3&results=1");
-  await expect(page.locator('article[aria-label^="پرواز"]').first()).toContainText("۱۶۵ دلار");
+  await expect(page.locator('article[aria-label^="پرواز"]').first()).toContainText("قیمت نقدی بلیط: ۶۰۰ دلار");
+  await expect(page.locator('article[aria-label^="پرواز"]').first()).toContainText("اعلام نرخ تومانی برای محاسبه و پرداخت لازم است.");
   await page.getByRole("button", { name: "پرواز داخلی", exact: true }).click();
   await expect(selector.getByRole("button", { name: "۳ ماه" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator('article[aria-label^="پرواز"]').first()).toContainText("طرح ثابت:");
@@ -132,6 +133,8 @@ test("family picker rules, cancel, URL handoff and compact horizontal destinatio
   await new FlightSearchPage(page).selectCity("مقصد", "کیش");
   if(await page.getByRole("dialog").count()) await page.keyboard.press("Escape");
   await page.getByRole("button",{name:/^(مشاهده پروازها|جست‌وجوی پرواز)$/}).click();
+  await expect(page).toHaveURL(url=>url.searchParams.get("travelers")==="3");
+  await page.locator('.search-overview[aria-expanded="false"]').click();
   await expect(picker).toContainText("۳ مسافر");
   await page.getByRole("button", { name: "انتخاب پرواز", exact: true }).click();
   await expect(page.getByRole("dialog")).toContainText("۳ مسافر");
@@ -267,7 +270,8 @@ test("admin currencies, international direct filter, passenger counter and selec
   await expect(page.getByLabel(/حداکثر مبلغ هر قسط/)).toHaveCount(0);
   await page.getByLabel("فقط پرواز مستقیم").check();
   await expect(cards).toHaveCount(1);
-  await expect(cards).toContainText("۹۵ دلار");
+  await expect(cards).toContainText("قیمت نقدی بلیط: ۶۰۰ دلار");
+  await expect(cards).toContainText("اعلام نرخ تومانی برای محاسبه و پرداخت لازم است.");
   await page.getByRole("button", { name: "پاک‌کردن فیلترهای بیشتر" }).click();
   await expect(cards).toHaveCount(2);
   await page.goto("/flights?scope=international&currency=USD&results=1");

@@ -12,5 +12,7 @@ export async function chooseMobileStay(page:Page,start:string,end:string){
   await dialog.getByRole("button",{name:"تأیید ورود و خروج",exact:true}).click();
   await expect(dialog).toHaveCount(0);
   const guests=page.getByRole("dialog",{name:"مهمانان و اتاق‌ها",exact:true});
-  if(await guests.count()) await guests.getByRole("button",{name:/^تأیید (انتخاب‌ها|مهمانان و اتاق‌ها)$/}).click();
+  await expect(guests).toBeVisible();
+  await guests.getByRole("button",{name:/^تأیید (انتخاب‌ها|مهمانان و اتاق‌ها)$/}).click();
+  await expect(guests).toHaveCount(0);
 }

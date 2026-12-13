@@ -352,7 +352,7 @@ for (const width of [1440, 1024, 768, 390, 360]) {
     expect(originalHeroBounds.height).toBeCloseTo(expectedHeroHeight(page), 1);
 
     for (const [product, label] of services) {
-      await tabs.getByRole("tab", { name: label, exact: true }).click();
+      await tabs.getByRole("tab", { name: width<640 && product==="smart" ? "هوشمند" : label, exact: true }).click();
       const key = product === "tour" ? "tour-international" : product;
       await expectFrame(page, key);
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));

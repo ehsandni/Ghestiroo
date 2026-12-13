@@ -37,4 +37,3 @@
 @media (prefers-reduced-motion: reduce) {
   .image[data-layer="current"] { transition: none; }
 }
-
