@@ -1,4 +1,6 @@
 import { getCurrentUser } from "@/lib/auth";
+import { getProfile } from "@/app/account/profile-repository";
+import { getProfileCompletion } from "@/app/account/profile-model";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,6 +12,7 @@ export async function POST(request: Request) {
   try {
     const user = await getCurrentUser();
     if (!user) return reply("برای ثبت اطلاعات مسافران، وارد حساب خودت شو.", 401);
+    if (!getProfileCompletion(await getProfile(user.id)).isComplete) return reply("ابتدا اطلاعات پروفایل حساب خودت را کامل کن.", 403, "PROFILE_REQUIRED");
     if (!request.headers.get("content-type")?.startsWith("application/json")) return reply("اطلاعات ارسالی معتبر نیست.", 415);
     const reader = request.body?.getReader();
     if (!reader) return reply("اطلاعات مسافران ارسال نشده است.", 400);

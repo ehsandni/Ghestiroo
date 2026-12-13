@@ -1,4 +1,7 @@
 import { getCurrentUser } from "@/lib/auth";
+import { getProfile } from "@/app/account/profile-repository";
+import { getProfileCompletion } from "@/app/account/profile-model";
+import { storedBirthDate } from "@/app/account/birth-date-calendar";
 
 const keyPattern = "[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}";
 const orderPath = new RegExp(`^${keyPattern}$`);
@@ -25,6 +28,11 @@ async function handle(request: Request, context: Context) {
     if (!origin || !secret) return json({ detail: "اتصال سفارش آوینا تنظیم نشده است." }, 503);
     let body: string | undefined;
     if (path === "review" || path === "confirm") {
+      const profile = await getProfile(user.id);
+      const birthDate = storedBirthDate(profile.birthDate);
+      if (!getProfileCompletion(profile).isComplete || !birthDate || !user.firstName || !user.lastName) {
+        return json({ detail: "اطلاعات پروفایل را کامل کن." }, 403);
+      }
       if (!request.headers.get("content-type")?.startsWith("application/json") || !request.body) {
         return json({ detail: "اطلاعات سفارش معتبر نیست." }, 415);
       }
@@ -49,10 +57,10 @@ async function handle(request: Request, context: Context) {
       try { input = JSON.parse(Buffer.concat(chunks, bytes).toString("utf8")); }
       catch { return json({ detail: "اطلاعات سفارش معتبر نیست." }, 422); }
       if (!input || typeof input !== "object" || Array.isArray(input)) return json({ detail: "اطلاعات سفارش معتبر نیست." }, 422);
-      const selection = { offerId: input.offerId, counts: input.counts, contact: input.contact, passengers: input.passengers };
+      const selection = { offerId: input.offerId, counts: input.counts, passengers: input.passengers };
       body = JSON.stringify(path === "review" ? selection : {
         ...selection, key: input.key, quoteToken: input.quoteToken,
-        buyer: { firstName: user.firstName || user.name.split(" ")[0], lastName: user.lastName || user.name.split(" ").slice(1).join(" ") || undefined },
+        buyer: { firstName: user.firstName, lastName: user.lastName, birthDate: birthDate.toISOString().slice(0, 10), nationalId: profile.nationalId },
       });
     }
     const upstream = await fetch(new URL(`/internal/avina/orders${path === "recent" ? "" : "/" + path}`, origin), {

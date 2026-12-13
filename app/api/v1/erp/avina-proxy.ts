@@ -10,7 +10,7 @@ const profilePaths = {
 
 export async function forwardDelivery(
   request: Request,
-  endpoint: "catalog-delivery" | "profile-withdrawal" | ProfileEndpoint,
+  endpoint: "catalog-delivery" | ProfileEndpoint | "profile-withdrawal",
   limit: number,
   timeout: number,
 ): Promise<Response> {

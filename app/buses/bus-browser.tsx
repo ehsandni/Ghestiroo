@@ -16,7 +16,7 @@ import { BusSearchPanel } from "@/components/buses/search-panel";
 import { ServiceCard, ServiceDetails, Route } from "@/components/buses/service";
 import { InstallmentPlan } from "@/components/buses/installment-plan";
 import { BusRequest } from "@/components/buses/request";
-import { compatibleReturn, returnFilters, searchError, availabilityLabels, comparisonCurrency, contentForScope, digits, filterOffers, initialFilters, installmentMonths, matchesRoute, placeOptions, restoreFilters, scopeLabels, type BusCatalog, type BusOffer, type Filters } from "./model";
+import { compatibleReturn, returnFilters, searchError, availabilityLabels, comparisonCurrency, contentForScope, digits, filterOffers, initialFilters, installmentMonths, matchesRoute, placeOptions, restoreFilters, scopeLabels, switchScope, type BusCatalog, type BusOffer, type Filters } from "./model";
 import s from "@/components/buses/buses.module.css";
 import flightSearch from "@/app/flights/flights.module.css";
 import search from "@/components/buses/search.module.css";
@@ -110,7 +110,7 @@ export function BusBrowser({ catalog, initial, today, unavailable, directory = e
       {showResults && <SearchOverview title={activeRegion?.name || "جست‌وجوی اتوبوس"} {...routeView(filters, catalog.offers)}
         start={filters.date} end={filters.trip === "round" ? filters.return_date : ""} people={Number(filters.travelers)}
         open={editing} onToggle={() => setEditing(current => !current)} />}
-      <BusSearchPanel catalog={catalog} filters={filters} today={today} error={error} onChange={commit} onError={setError} onSubmit={() => { setShowResults(true); setEditing(false); setRegionId(""); const query = new URLSearchParams(window.location.search); query.delete("region"); query.set("results", "1"); window.history.replaceState(null, "", management.cleanHref(`/buses?${query}#bus-results`)); recordRoute(filters); requestAnimationFrame(() => { results.current?.focus(); results.current?.scrollIntoView({ block: "start" }); }); }} />
+      <BusSearchPanel onScopeChange={scope => {setError("");setRegionId("");commit(switchScope(filters, scope));}} catalog={catalog} filters={filters} today={today} error={error} onChange={commit} onError={setError} onSubmit={() => { setShowResults(true); setEditing(false); setRegionId(""); const query = new URLSearchParams(window.location.search); query.delete("region"); query.set("results", "1"); window.history.replaceState(null, "", management.cleanHref(`/buses?${query}#bus-results`)); recordRoute(filters); requestAnimationFrame(() => { results.current?.focus(); results.current?.scrollIntoView({ block: "start" }); }); }} />
     </div>
     <div className={s.page}>
     {filters.trip==="round" && <div className={s.journeyProgress}><strong>{outbound?"۲. انتخاب اتوبوس برگشت":"۱. انتخاب اتوبوس رفت"}</strong><span>رفت و برگشت در یک درخواست، با شرایط و صندلی جداگانه</span>{outbound && <><Route offer={outbound}/><button type="button" className={s.textButton} onClick={()=>commit({...filters,outbound:""})}>تغییر سرویس رفت</button></>}</div>}
