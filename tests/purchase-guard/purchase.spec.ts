@@ -21,6 +21,7 @@ async function openPurchase(page: Page, path: string, button: string) {
   await openServicePage(page, path);
   if (path === "/tours/tour-one") {
     await expect(page.getByRole("heading", { name: "تور داخلی آزمایشی", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "خرید", exact: true }).first().click();
     await expect(page.getByTestId("tour-quote")).toContainText("۱۵٬۰۳۹٬۹۹۶ تومان");
     await page.getByRole("checkbox", { name: "انتخاب‌های سفر و برآورد پرداخت را بررسی کردم.", exact: true }).check();
   }
