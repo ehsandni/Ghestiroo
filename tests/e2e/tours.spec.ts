@@ -36,7 +36,7 @@ test("tour search commits travelers and advanced hotel choices to the results UR
   await page.getByLabel("جست‌وجوی مقصد").fill("استانبول");
   await page.getByRole("dialog").getByRole("button", { name: "استانبول", exact: true }).click();
   await page.getByRole("button", { name: /^تعداد مسافر(?::|$)/ }).click();
-  for (let i=0;i<3;i++) await page.getByRole("button", { name: "افزایش تعداد مسافر" }).click();
+  for (let i=0;i<3;i++) await page.getByRole("button", { name: "افزایش تعداد بزرگسال" }).click();
   await page.getByRole("button", { name: "تأیید مسافران" }).click();
   await page.locator("summary").filter({hasText:"فیلترهای بیشتر"}).click();
   await page.getByRole("button", {name:/^خدمات هتل:/}).click();

@@ -150,7 +150,7 @@ export function BirthDatePicker({ value, onChange, today, disabled, invalid, des
     ?? availableDates.find((date) => date.getTime() === selected?.getTime())?.getTime()
     ?? availableDates[0]?.getTime();
   return <>
-    <button id={id} type="button" ref={trigger} className={`${styles.trigger} ${value ? styles.filled : ""}`} disabled={disabled} onClick={show} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? dialogId : undefined} aria-required={required} aria-invalid={invalid} aria-describedby={describedBy} aria-labelledby={`${labelId} ${valueId}`}>
+    <button id={id} type="button" ref={trigger} className={`${styles.trigger} ${value ? styles.filled : ""}`} disabled={disabled} onClick={show} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? dialogId : undefined} aria-invalid={invalid} aria-describedby={describedBy} aria-labelledby={`${labelId} ${valueId}`}>
       <span id={valueId}>{selectedParts ? <>{displayNumber(selectedParts.day)} {displayMonths[selectedParts.month - 1]} {displayNumber(selectedParts.year)}</> : label}</span><CalendarIcon />
     </button>
     <input type="hidden" name={name} value={value} />

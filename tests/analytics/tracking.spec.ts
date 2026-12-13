@@ -35,8 +35,9 @@ test("public views are sanitized, one per navigation, contacts contain only meth
   await expect.poll(async () => (await commands(page)).filter(c => c[1] === "page_view").length).toBe(2);
   expect((await commands(page)).filter(c => c[0] === "config")).toHaveLength(1);
   // Client navigation to a private entry disables an already-loaded tag.
-  await page.getByRole("contentinfo").getByRole("link", {name:"حریم خصوصی",exact:true}).click();
-  await expect(page).toHaveURL(/\/privacy$/);
+  await page.setViewportSize({width:390,height:844});
+  await page.getByRole("navigation",{name:"دسترسی سریع موبایل",exact:true}).getByRole("link",{name:"حساب",exact:true}).click();
+  await expect(page).toHaveURL(/\/account$/);
   await expect.poll(() => page.evaluate(() => (window as unknown as Record<string, boolean>)["ga-disable-G-RR64XKQB8X"])).toBe(true);
 });
 

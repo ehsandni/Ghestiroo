@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile,writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { expect } from "@playwright/test";
 
@@ -13,4 +13,10 @@ export async function smsCode(purpose: "register" | "login" | "reset" | "passeng
     return latest;
   }, { timeout: 10_000 }).toMatch(/^\d{6}$/);
   return latest;
+}
+
+export async function elapseOtpCooldown(phone:string) {
+  const path="data/auth-challenges.json"; const store=JSON.parse(await readFile(path,"utf8"));
+  for(const challenge of store.challenges) if(challenge.phone===phone) challenge.createdAt-=120_001;
+  await writeFile(path,JSON.stringify(store));
 }

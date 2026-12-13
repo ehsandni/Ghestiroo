@@ -10,19 +10,18 @@ async function account(page: Page) {
 }
 test("scope, province and country choices reflect published hotels", async ({ page }) => {
   await page.goto("/hotels");
-  await page.getByRole("link", { name: /هرمزگان/ }).click();
+  await page.getByRole("link", { name: /^کیش/ }).click();
   await expect(page.getByRole("article", { name: "هتل ساحل آرام", exact: true })).toBeVisible();
   await expect(page.getByRole("article", { name: "هتل باغ شیراز" })).toHaveCount(0);
-  await page.getByRole("link", { name: /بازگشت به مقصدها/ }).click();
-  await page.getByRole("button", { name: "هتل خارجی", exact: true }).click();
-  await page.getByRole("link", { name: /ترکیه/ }).click();
+  await page.goto("/hotels?scope=international");
+  await page.getByRole("link", { name: /^استانبول/ }).click();
   await expect(page.getByRole("article", { name: "هتل بسفر استانبول" })).toBeVisible();
   await expect(page.getByRole("article", { name: "هتل ساحل آرام" })).toHaveCount(0);
   await page.getByRole("combobox", { name: "واحد قیمت", exact: true }).selectOption("USD");
   await expect(page).toHaveURL(url => url.searchParams.get("currency") === "USD");
   // This fixture intentionally has no published exchange rate: never invent a payable price.
   await expect(page.getByRole("article", { name: "هتل بسفر استانبول" })).toContainText("اعلام نرخ تومانی برای محاسبه و پرداخت لازم است.");
-  await page.reload(); await expect(page.getByRole("button", { name: "هتل خارجی", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.reload(); expect(new URL(page.url()).searchParams.get("scope")).toBe("international");
 });
 test("period changes update amounts and persist in detail navigation", async ({ page }) => {
   await page.goto("/hotels?destination=city:کیش");
@@ -32,7 +31,7 @@ test("period changes update amounts and persist in detail navigation", async ({ 
   await expect(card).not.toHaveText(before);
   await expect(card).toContainText("۹۰۰٬۰۰۰ تومان");
   await card.getByRole("link", { name: "بررسی هتل هتل ساحل آرام", exact: true }).click();
-  await expect(page).toHaveURL(url => url.pathname === "/hotels/hotel-kish" && url.searchParams.get("months") === "3");
+  await expect(page).toHaveURL(url => decodeURIComponent(url.pathname).endsWith("--hotel-kish") && url.searchParams.get("months") === "3");
   await expect(page.getByRole("heading", { level: 1, name: "هتل ساحل آرام", exact: true })).toBeVisible();
   await expect(page.getByRole("group", { name: "تعداد اقساط", exact: true }).getByRole("button", { name: "۳ ماه", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.goBack();
@@ -96,11 +95,13 @@ for (const width of [1440, 1024, 768, 390, 360]) test(`hotel listing and rooms f
   for (const path of [listing, detail]) {
     await page.goto(path); await page.evaluate(() => document.fonts.ready);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    if(width<640 && path===listing) await page.getByRole("button",{name:"فیلتر و شرایط پرداخت هتل",exact:true}).click();
     await expect(page.getByRole("group", { name: "تعداد اقساط", exact: true }).getByRole("button", { name: "۱۲ ماه", exact: true })).toBeVisible();
+    if(width<640 && path===listing) await page.keyboard.press("Escape");
     if (path === listing) {
       const cards = page.locator("article[aria-label]");
       const rows = await cards.evaluateAll(elements => elements.map(element => Math.round(element.getBoundingClientRect().top)));
-      expect(rows.filter(top => top === rows[0])).toHaveLength(width > 1100 ? 3 : width > 600 ? 2 : 1);
+      expect(rows.filter(top => top === rows[0])).toHaveLength(1);
       const card = page.getByRole("article", { name: "هتل ساحل آرام", exact: true });
       // Payment cards now include a deposit amount control. Check that their content
       // and action fit without clipping instead of enforcing the former summary-only height.

@@ -32,13 +32,13 @@ export class HotelSearchPopups {
   async clearDate(label: StayDate) { await this.openDate(label); await this.dialog.getByRole("button", { name: "پاک کردن تاریخ" }).click(); }
   async close() { await this.page.keyboard.press("Escape"); await expect(this.dialog).toBeHidden(); }
   async escape() { await this.page.keyboard.press("Escape"); await expect(this.dialog).toBeHidden(); }
-  async confirmGuests() { await this.dialog.getByRole("button", { name: "تأیید مهمانان و اتاق‌ها", exact: true }).click(); await expect(this.dialog).toBeHidden(); }
+  async confirmGuests() { await this.dialog.getByRole("button", { name: /^تأیید (انتخاب‌ها|مهمانان و اتاق‌ها)$/ }).click(); await expect(this.dialog).toBeHidden(); }
   async submit() { await this.page.getByRole("button", { name: /^جست‌وجوی (اقامت|هتل)$/ }).click(); }
   async chooseScope(scope: "داخلی" | "خارجی") { const u=new URL(this.page.url()); u.searchParams.set("scope",scope==="داخلی"?"domestic":"international"); u.searchParams.delete("destination"); u.searchParams.delete("results"); await this.page.goto(u.href); }
-  async chooseDestination(name: string, group: string) { await this.dialog.getByRole("button", { name: new RegExp(`^${name}(?: |$)`) }).click(); await expect(this.dialog).toBeHidden(); }
+  async chooseDestination(name: string, group: string) { await this.dialog.getByRole("button", { name: new RegExp(`^${name}(?: |$)`) }).click(); if(this.page.viewportSize()!.width>=640) await expect(this.dialog).toBeHidden(); }
   async expectDestination(name: string) { await expect(this.destination).toContainText(name); }
-  async expectNoMatches() { await expect(this.dialog.getByRole("status")).toContainText("مقصدی با این نام پیدا نشد"); }
-  async expectAccessible() { const results = await new AxeBuilder({ page: this.page }).include("dialog[open]").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze(); expect(results.violations).toEqual([]); }
+  async expectNoMatches() { await expect(this.dialog.getByRole("status")).toContainText("گزینه‌ای پیدا نشد"); }
+  async expectAccessible() { const results = await new AxeBuilder({ page: this.page }).include('dialog[open], [role="dialog"]').withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze(); expect(results.violations).toEqual([]); }
   async expectFitsViewport() {
     await expect.poll(() => this.dialog.evaluate(element => {
       const box = element.getBoundingClientRect();

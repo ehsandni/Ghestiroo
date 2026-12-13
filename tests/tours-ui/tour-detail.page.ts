@@ -88,7 +88,7 @@ export class TourAdminPage {
   }
 
   async saveServices(amount: string) {
-    await this.page.getByLabel("سایر خدمات پکیج برای هر نفر", { exact: true }).fill(amount, { timeout: 10_000 });
+    await this.page.locator('[name="service_amount"] + [data-display-for="amount"]').fill(amount, { timeout: 10_000 });
     await this.page.getByRole("button", { name: "ذخیره محتوا", exact: true }).click({ timeout: 10_000 });
     await expect(this.page).toHaveURL(/\/admin\/catalog\/tours\?notice=/);
   }

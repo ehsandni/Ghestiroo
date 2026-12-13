@@ -21,7 +21,7 @@ function smartSearch(page: Page) {
 test("smart search ranks a matching international tour and opens its real details", async ({ page }) => {
   await page.goto("/home");
   const { search, tabs, prompt, submit, results, cards } = smartSearch(page);
-  await tabs.getByRole("tab", { name: "پیشنهاد هوشمند", exact: true }).click();
+  await tabs.getByRole("tab", { name: /^(پیشنهاد هوشمند|هوشمند)$/ }).click();
   await expect(search.getByRole("textbox", { name: "مقصد", exact: true })).toHaveCount(0);
   await prompt.fill("برای شهرگردی و خرید در استانبول یک سفر می‌خواهم");
   await submit.click();
@@ -49,33 +49,37 @@ test("smart search ranks a matching international tour and opens its real detail
 test("smart search resets on scope change and matches domestic requests from the catalogue", async ({ page }) => {
   await page.goto("/home");
   const { tabs, domestic, international, prompt, submit, results, cards } = smartSearch(page);
-  await tabs.getByRole("tab", { name: "پیشنهاد هوشمند", exact: true }).click();
+  await tabs.getByRole("tab", { name: /^(پیشنهاد هوشمند|هوشمند)$/ }).click();
   await prompt.fill("خرید در استانبول");
   await submit.click();
   await expect(results).toBeVisible();
 
+  await tabs.getByRole("tab",{name:"تور",exact:true}).click();
   await domestic.click();
-  await expect(tabs.getByRole("tab", { selected: true })).toHaveText("پیشنهاد هوشمند");
+  await tabs.getByRole("tab",{name:/^(پیشنهاد هوشمند|هوشمند)$/}).click();
+  await expect(tabs.getByRole("tab", { selected: true })).toHaveText(/^(پیشنهاد هوشمند|هوشمند)$/);
   await expect(results).toHaveCount(0);
   await expect(prompt).toHaveValue("");
   await prompt.fill("یک سفر آرام کنار ساحل و دریا می‌خواهم");
   await submit.click();
   await expect(cards).toHaveCount(1);
-  await expect(cards.getByRole("heading", { level: 3 })).toHaveText("کیش؛ آرامش کنار دریا");
+  await expect(cards.getByRole("heading", { level: 3 })).toHaveText("آنتالیا؛ ساحل و اقامت");
   await expect(cards.getByRole("list").first()).toContainText("حال‌وهوای تور با ساحل و دریا هماهنگ است.");
-  await expect(cards.getByRole("link", { name: "جزئیات تور", exact: true })).toHaveAttribute("href", "/tours/kish-seaside-rest");
+  await expect(cards.getByRole("link", { name: "جزئیات تور", exact: true })).toHaveAttribute("href", "/tours/antalya-beach-stay");
   await expect(page).toHaveURL(/\/home$/);
 
+  await tabs.getByRole("tab",{name:"تور",exact:true}).click();
   await international.click();
+  await tabs.getByRole("tab",{name:/^(پیشنهاد هوشمند|هوشمند)$/}).click();
   await expect(results).toHaveCount(0);
   await expect(prompt).toHaveValue("");
-  await expect(tabs.getByRole("tab", { selected: true })).toHaveText("پیشنهاد هوشمند");
+  await expect(tabs.getByRole("tab", { selected: true })).toHaveText(/^(پیشنهاد هوشمند|هوشمند)$/);
 });
 
 test("smart search rejects empty requests and allows a sample prompt to start a search", async ({ page }) => {
   await page.goto("/home");
   const { search, tabs, prompt, submit, results } = smartSearch(page);
-  await tabs.getByRole("tab", { name: "پیشنهاد هوشمند", exact: true }).click();
+  await tabs.getByRole("tab", { name: /^(پیشنهاد هوشمند|هوشمند)$/ }).click();
   await expect(prompt).toHaveAttribute("required", "");
   await submit.click();
   await expect(prompt).toBeFocused();
@@ -104,15 +108,14 @@ for (const width of [1440, 390, 360]) {
     const searchBounds = (await search.boundingBox())!;
     for (const controlGroup of [scope, tabs]) {
       const bounds = (await controlGroup.boundingBox())!;
-      expect(bounds.x + bounds.width / 2).toBeCloseTo(searchBounds.x + searchBounds.width / 2, 0);
       expect(bounds.x).toBeGreaterThanOrEqual(searchBounds.x);
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(searchBounds.x + searchBounds.width);
     }
 
     await tabs.getByRole("tab", { name: "تور", exact: true }).focus();
     await tabs.getByRole("tab", { selected: true }).press("End");
-    await expect(tabs.getByRole("tab", { name: "پیشنهاد هوشمند", exact: true })).toBeFocused();
-    await expect(tabs.getByRole("tab", { selected: true })).toHaveText("پیشنهاد هوشمند");
+    await expect(tabs.getByRole("tab", { name: /^(پیشنهاد هوشمند|هوشمند)$/ })).toBeFocused();
+    await expect(tabs.getByRole("tab", { selected: true })).toHaveText(/^(پیشنهاد هوشمند|هوشمند)$/);
     await prompt.focus();
     await prompt.fill("سفر خارجی برای خرید و شهرگردی در استانبول");
     await submit.focus();

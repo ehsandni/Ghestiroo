@@ -15,7 +15,7 @@ test("home retains each scope draft and hands tour filters to the tour page", as
     await dialog.getByLabel("ورود مستقیم تاریخ میلادی",{exact:true}).fill(date);
   }
   await form.getByRole("button", { name: /^تعداد مسافر(?::|$)/ }).click();
-  await dialog.getByRole("button", { name: "افزایش تعداد مسافر", exact: true }).click();
+  await dialog.getByRole("button", { name: "افزایش تعداد بزرگسال", exact: true }).click();
   await dialog.getByRole("button", { name: "تأیید مسافران", exact: true }).click();
   await scope.getByRole("button", { name: "داخلی", exact: true }).click();
   const domestic = page.getByRole("form", { name: "جست‌وجوی تور داخلی", exact: true });

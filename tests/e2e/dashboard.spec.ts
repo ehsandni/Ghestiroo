@@ -1,3 +1,4 @@
+import {choosePassengerDate} from "./helpers/passenger-date";
 import { randomInt, randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { AuthPage } from "./pages/auth.page";
@@ -106,7 +107,7 @@ test("customer submits a travel inquiry and revises passenger documents", async 
   await person.getByLabel("نام", { exact: true }).fill("مسافر");
   await person.getByLabel("نام خانوادگی", { exact: true }).fill("آزمون");
   await person.locator('[name="gender_0"]').selectOption("female");
-  await person.getByLabel("تاریخ تولد").fill("1990-01-01");
+  await choosePassengerDate(page,"birth_date_0","1990-01-01");
   await person.getByLabel("شماره مدرک", { exact: true }).fill("0012345679");
   await person.getByLabel("تصویر مدرک یا PDF").setInputFiles({ name: "identity.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 test fixture") });
   await page.getByRole("button", { name: "ارسال اطلاعات مسافران برای بررسی" }).click();

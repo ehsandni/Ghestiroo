@@ -1,9 +1,9 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const ticketChoices = [
-  { label: "هواپیما", href: "/flights" },
-  { label: "قطار", href: "/trains" },
-  { label: "اتوبوس", href: "/buses" }
+  { label: "هواپیما", href: "/home?service=flight" },
+  { label: "قطار", href: "/home?service=train" },
+  { label: "اتوبوس", href: "/home?service=bus" }
 ] as const;
 
 const guideLabels = [
@@ -103,7 +103,7 @@ test("desktop ticket selection closes the menu when the service changes", async 
 
   await trigger.press("ArrowDown");
   await menu.getByRole("menuitem", { name: "اتوبوس", exact: true }).click();
-  await expect(page).toHaveURL(/\/buses$/);
+  await expect(page).toHaveURL(/\/home\?service=bus/);
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
   await expect(menu).not.toBeVisible();
 
@@ -111,7 +111,7 @@ test("desktop ticket selection closes the menu when the service changes", async 
   await expect(menu.getByRole("menuitem", { name: "اتوبوس", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(menu.getByRole("menuitem", { name: "قطار", exact: true })).not.toHaveAttribute("aria-current", "page");
   await menu.getByRole("menuitem", { name: "قطار", exact: true }).click();
-  await expect(page).toHaveURL(/\/trains$/);
+  await expect(page).toHaveURL(/\/home\?service=train/);
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
   await expect(menu).not.toBeVisible();
 });

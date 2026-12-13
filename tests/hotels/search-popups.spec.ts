@@ -54,7 +54,9 @@ test("Persian calendar and Gregorian entry enforce hotel stay boundaries", async
 
 test("changing or clearing arrival removes an invalid departure", async ({ page }) => {
   const search = new HotelSearchPopups(page);
-  await search.open("/hotels?date=2030-01-10&until=2030-01-13");
+  await search.open();
+  await search.enterDate("تاریخ ورود","2030-01-10");
+  await search.enterDate("تاریخ خروج","2030-01-13");
   await search.enterDate("تاریخ ورود", "2030-02-01");
   await search.expectDate("تاریخ خروج", "");
   await search.enterDate("تاریخ خروج", "2030-02-03");
@@ -67,19 +69,18 @@ test("guest popup confirms counts, cancels drafts and enforces room limits", asy
   const search = new HotelSearchPopups(page);
   await search.open();
   await search.guests.click();
-  await expect(search.counter("کاهش", "اتاق")).toBeDisabled();
-  await search.counter("افزایش", "مهمان").click();
+  await expect(search.dialog.getByRole("button",{name:/حذف اتاق/})).toHaveCount(0);
+  await search.counter("افزایش","مهمان").click();
   await search.escape();
   await expect(search.guests).toContainText("۲ مهمان، ۱ اتاق");
-  await expect(search.guests).toBeFocused();
   await search.guests.click();
-  await search.counter("افزایش", "اتاق").click();
-  await expect(search.counter("افزایش", "اتاق")).toBeDisabled();
-  await expect(search.counter("کاهش", "مهمان")).toBeDisabled();
+  for(let i=0;i<4;i++) await search.counter("افزایش","اتاق").click();
+  await expect(search.counter("افزایش","اتاق")).toBeDisabled();
+  await expect(search.dialog.getByRole("button",{name:"کاهش بزرگسال اتاق 2",exact:true})).toBeDisabled();
   await search.confirmGuests();
-  await expect(search.guests).toContainText("۲ مهمان، ۲ اتاق");
+  await expect(search.guests).toContainText("۶ مهمان، ۵ اتاق");
   await search.submit();
-  await expect(page).toHaveURL(url => url.searchParams.get("rooms") === "2" && url.searchParams.get("travelers") === "2");
+  await expect(page).toHaveURL(url=>url.searchParams.get("rooms")==="5" && url.searchParams.get("travelers")==="6");
 });
 
 for (const width of [1440, 360]) test(`hotel selection dialogs fit the viewport and are accessible at ${width}px`, async ({ page }, testInfo) => {

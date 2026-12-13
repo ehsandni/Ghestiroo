@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { purchaseAccount } from "../purchase-guard/account";
+import {choosePassengerDate} from "../e2e/helpers/passenger-date";
 import { FlightSearchPage } from "./search.page";
 
 test.beforeEach(async ({ page }) => {
@@ -13,7 +14,7 @@ test("selectable flight installments update all totals and survive the passenger
   const card = page.locator('article[aria-label^="پرواز"]');
   await expect(selector.getByRole("button", { name: "۶ ماه" })).toHaveAttribute("aria-pressed", "true");
   for (const [months, monthly, total] of [[3, 2753333, 11259999], [4, 2170000, 11680000], [6, 1586667, 12520002], [9, 1197778, 13780002], [12, 1003333, 15039996]]) {
-    await selector.getByRole("button", { name: `اقساط ${months.toLocaleString("fa-IR")} ماهه` }).click();
+    await selector.getByRole("button", { name: `${months.toLocaleString("fa-IR")} ماه` }).click();
     await expect(card).toContainText(`${monthly.toLocaleString("fa-IR")} تومان`);
     await expect(card).toContainText(`${total.toLocaleString("fa-IR")} تومان`);
     await expect(card).toContainText("۳٬۰۰۰٬۰۰۰ تومان");
@@ -72,7 +73,7 @@ test("admin controls the default period and previews formula prices", async ({ p
   await page.getByRole("button", { name: "ذخیره پیش‌فرض پرواز" }).click();
   await page.goto(origin + "/admin/catalog/tickets?edit=flight-test-shiraz");
   await expect(page.locator('[name="cash_price"]')).toHaveValue("10000000");
-  await page.locator('[name="cash_price"]').fill("11000000");
+  await page.locator('[name="cash_price"] + [data-display-for="amount"]').fill("11000000");
   await expect(page.locator('[name="price"]')).toHaveValue("13771998");
   await expect(page.locator('[name="monthly_installment"]')).toHaveAttribute("readonly", "");
   await expect(page.locator('[data-flight-total]')).toContainText("۳ ماهه");
@@ -87,7 +88,7 @@ test("family picker rules, cancel, URL handoff and compact horizontal destinatio
   await page.goto("/flights?results=1");
   const picker = page.getByRole("button", { name: /^تعداد مسافران(?::|$)/ });
   await picker.click();
-  const popup = page.getByRole("dialog", { name: "هم‌سفرهای شما" });
+  const popup = page.getByRole("dialog", { name: /^(هم‌سفرهای شما|انتخاب مسافران)$/ });
   const adultPlus = popup.getByRole("button", { name: "افزایش تعداد بزرگسال" });
   const adultMinus = popup.getByRole("button", { name: "کاهش تعداد بزرگسال" });
   const infantPlus = popup.getByRole("button", { name: "افزایش تعداد نوزاد" });
@@ -110,9 +111,9 @@ test("family picker rules, cancel, URL handoff and compact horizontal destinatio
   await expect(popup.getByRole("button", { name: "افزایش تعداد کودک" })).toBeDisabled();
   await expect(popup).toContainText("۱۰ مسافر");
   for (let i = 0; i < 7; i++) await popup.getByRole("button", { name: "کاهش تعداد کودک" }).click();
-  const axe = await new AxeBuilder({ page }).include('dialog[open]').analyze();
+  const axe = await new AxeBuilder({ page }).include('dialog[open], [role="dialog"]').analyze();
   expect(axe.violations.filter(item => ["critical", "serious"].includes(item.impact || ""))).toEqual([]);
-  await popup.getByRole("button", { name: "تأیید مسافران" }).click();
+  await popup.getByRole("button", { name: /^تأیید (مسافران|تعداد مسافر)$/ }).click();
   await expect(page).toHaveURL(/travelers=3&adults=1&children=1&infants=1/);
   await page.reload();
   await expect(picker).toHaveAccessibleName("تعداد مسافران: ۱ بزرگسال، ۱ کودک، ۱ نوزاد");
@@ -179,14 +180,14 @@ test("passport form keeps data on failure and retries the same submission", asyn
   await page.goto("/flights/flight-test-istanbul/passengers?travelers=2&adults=1&children=1&infants=0");
   await expect(page.locator('[name="document_type_0"]')).toHaveValue("passport");
   const fields = { first_name: "آزمون", last_name: "مسافر", birth_date: "1990-01-01", nationality: "IR", document_number: "A12345678", expiry: "2031-01-01", latin_first_name: "Test", latin_last_name: "Traveler" };
-  for (const [key, value] of Object.entries(fields)) await page.locator(`[name="${key}_0"]`).fill(value);
+  for (const [key, value] of Object.entries(fields)) if(key==="birth_date" || key==="expiry") await choosePassengerDate(page,`${key}_0`,value); else await page.locator(`[name="${key}_0"]`).fill(value);
   await page.locator('[name="gender_0"]').selectOption("female");
-  for (const [key, value] of Object.entries({ ...fields, document_number: "B12345678" })) await page.locator(`[name="${key}_1"]`).fill(value);
+  for (const [key, value] of Object.entries({ ...fields, document_number: "B12345678" })) if(key==="birth_date" || key==="expiry") await choosePassengerDate(page,`${key}_1`,value); else await page.locator(`[name="${key}_1"]`).fill(value);
   await page.locator('[name="gender_1"]').selectOption("male");
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: /ادامه و بررسی شرایط خرید/ }).click();
   await expect(page.locator("main").getByRole("alert")).toContainText("مسافر ۲: تاریخ تولد با گروه کودک");
-  await page.locator('[name="birth_date_1"]').fill("2019-01-01");
+  await choosePassengerDate(page,"birth_date_1","2019-01-01");
   await page.context().clearCookies();
   await page.getByRole("button", { name: /ادامه و بررسی شرایط خرید/ }).click();
   await expect(page.getByRole("dialog", { name: "برای ادامه وارد حساب شوید" })).toBeVisible();
@@ -225,12 +226,12 @@ test("admin currencies, international direct filter, passenger counter and selec
   await expect(decrease).toBeDisabled();
   for (let i = 1; i < 9; i++) await increase.click();
   await expect(increase).toBeDisabled();
-  await expect(page.getByRole("dialog", { name: "هم‌سفرهای شما" })).toContainText("۹ مسافر");
-  await page.getByRole("button", { name: "تأیید مسافران" }).click();
+  await expect(page.getByRole("dialog", { name: /^(هم‌سفرهای شما|انتخاب مسافران)$/ })).toContainText("۹ مسافر");
+  await page.getByRole("button", { name: /^تأیید (مسافران|تعداد مسافر)$/ }).click();
   await expect(page).toHaveURL(/travelers=9/);
   await page.getByRole("button", { name: /^تعداد مسافران(?::|$)/ }).click();
   for (let i = 9; i > 1; i--) await decrease.click();
-  await page.getByRole("button", { name: "تأیید مسافران" }).click();
+  await page.getByRole("button", { name: /^تأیید (مسافران|تعداد مسافر)$/ }).click();
   await page.getByLabel("ساعت حرکت").focus();
   await expect(page.getByLabel("ساعت حرکت")).toHaveCSS("outline-width", "1px");
   await page.screenshot({ path: "test-results/flights-desktop.png", fullPage: true });
@@ -294,9 +295,9 @@ test("round-trip, empty states and mobile accessibility", async ({ page }) => {
   await search.getByRole("button", { name: "داخلی", exact: true }).click();
   await search.getByRole("tab", { name: "پرواز", exact: true }).click();
   await search.getByRole("button", { name: /^تعداد مسافران(?::|$)/ }).click();
-  await page.getByRole("dialog", { name: "هم‌سفرهای شما" }).getByRole("button", { name: "افزایش تعداد بزرگسال" }).click();
-  await page.getByRole("dialog", { name: "هم‌سفرهای شما" }).getByRole("button", { name: "افزایش تعداد کودک" }).click();
-  await page.getByRole("button", { name: "تأیید مسافران" }).click();
+  await page.getByRole("dialog", { name: /^(هم‌سفرهای شما|انتخاب مسافران)$/ }).getByRole("button", { name: "افزایش تعداد بزرگسال" }).click();
+  await page.getByRole("dialog", { name: /^(هم‌سفرهای شما|انتخاب مسافران)$/ }).getByRole("button", { name: "افزایش تعداد کودک" }).click();
+  await page.getByRole("button", { name: /^تأیید (مسافران|تعداد مسافر)$/ }).click();
   await search.getByRole("button", { name: "مشاهده پروازها", exact: true }).click();
   await expect(page).toHaveURL(/travelers=3/);
   await expect(page.getByRole("button", { name: /^تعداد مسافران(?::|$)/ })).toContainText("۳ مسافر");
@@ -309,7 +310,7 @@ test("admin changes are reflected in flight offers and content", async ({ page }
   await page.request.post(origin + "/admin/login", { form: { csrf: token, username: "flighttest", password: "Flight-test-only-Password-4689" } });
   await page.goto(origin + "/admin/catalog/tickets?edit=flight-test-kish");
   await expect(page.getByLabel("مبلغ قسط پایه پرواز", { exact: false })).toBeVisible();
-  await page.locator('[name="monthly_installment"]').fill("800000");
+  await page.locator('[name="monthly_installment"] + [data-display-for="amount"]').fill("800000");
   await expect(page.locator('[name="price"]')).toHaveValue("12600000");
   await page.getByRole("button", { name: "ذخیره محتوا" }).click();
   await page.goto("/flights?scope=domestic&destination=کیش&results=1");

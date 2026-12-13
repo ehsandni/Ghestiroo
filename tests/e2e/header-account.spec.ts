@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { AuthPage } from "./pages/auth.page";
-import { smsCode } from "./helpers/sms";
+import { smsCode,elapseOtpCooldown } from "./helpers/sms";
 
 test("a new traveler can sign in with an SMS from the account dialog", async ({ page }) => {
   const phone = `09${randomInt(100_000_000, 1_000_000_000)}`;
@@ -52,6 +52,7 @@ test("header updates after password and SMS login without a full reload", async 
   await expect(page.locator("header").getByRole("link", { name: "داشبورد Login User", exact: true })).toHaveAttribute("href", "/dashboard");
   await page.request.post("/api/auth/logout");
   await auth.openLogin();
+  await elapseOtpCooldown(phone);
   await page.getByLabel("شماره موبایل").fill(phone);
   await page.getByRole("button", { name: "دریافت کد ورود" }).click();
   await page.getByLabel("کد پیامک").fill(await smsCode("login", phone));

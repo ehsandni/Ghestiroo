@@ -14,7 +14,7 @@ test("installment selector changes prices and keeps the selected period through 
   await expect(options.getByRole("button", {name:"۶ ماه",exact:true})).toHaveAttribute("aria-pressed","true");
   const card = page.locator("article").filter({has:page.getByText("قابل درخواست",{exact:true})});
   for (const [months, monthly] of [[3,550667],[4,434000],[6,317333],[9,239556],[12,200667]]) {
-    await options.getByRole("button",{name:`اقساط ${months.toLocaleString("fa-IR")} ماهه`,exact:true}).click();
+    await options.getByRole("button",{name:`${months.toLocaleString("fa-IR")} ماه`,exact:true}).click();
     await expect(page).toHaveURL(new RegExp(`months=${months}(?:&|$)`));
     await expect(card).toContainText(`${monthly.toLocaleString("fa-IR")} تومان`);
     await expect(card).toContainText(`${months.toLocaleString("fa-IR")} قسط`);
@@ -34,22 +34,22 @@ test("station suggestions, Arabic search, keyboard and date validation", async (
   await page.getByRole("button", { name: /^مبدأ(?::|$)/ }).click();
   await expect(page.getByRole("dialog")).toContainText("تهران");
   await page
-    .getByRole("textbox", { name: "جست‌وجوی شهر یا ایستگاه" })
+    .getByRole("textbox", { name: /^جست‌وجوی (مبدأ|مقصد)$/ })
     .fill("تهران");
   await page
-    .getByRole("textbox", { name: "جست‌وجوی شهر یا ایستگاه" })
+    .getByRole("textbox", { name: /^جست‌وجوی (مبدأ|مقصد)$/ })
     .press("ArrowDown");
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: /^مقصد(?::|$)/ }).click();
   await page
-    .getByRole("textbox", { name: "جست‌وجوی شهر یا ایستگاه" })
+    .getByRole("textbox", { name: /^جست‌وجوی (مبدأ|مقصد)$/ })
     .fill("يزد");
   await page.getByRole("dialog").getByRole("button", { name: /یزد/ }).click();
   await expect(page.getByRole("button", { name: /^مقصد(?::|$)/ })).toContainText(
     "یزد",
   );
   await page.getByRole("button", { name: /^تاریخ رفت(?::|$)/ }).click();
-  await expect(page.getByRole("dialog")).toContainText("سال");
+  await expect(page.getByRole("dialog").getByRole("combobox",{name:"انتخاب ماه",exact:true})).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: /^تاریخ رفت(?::|$)/ })).toBeFocused();
   await page.getByRole("button", { name: "جست‌وجو", exact: true }).click();
@@ -250,6 +250,7 @@ test("inquiry, closed inventory, mobile layout and accessibility", async ({
       ),
     ).toBe(true);
   }
+  await page.locator(".search-overview").click();
   await page.getByRole("button", { name: /^تعداد مسافران(?::|$)/ }).click();
   const box = await page.getByRole("dialog").boundingBox();
   expect(box!.x).toBeGreaterThanOrEqual(0);
@@ -301,12 +302,12 @@ test("admin rail defaults, conditional fields and published fares reach the webs
   await expect(page.locator('[name="beds"]')).toBeHidden();
   await page.goto(origin + "/admin/catalog/trains?edit=rail-test-out");
   await page.locator('[name="private_compartment"]').uncheck();
-  await expect(page.locator('[name="empty_fare"]')).toBeHidden();
+  await expect(page.locator('[name="empty_fare"] + [data-display-for="amount"]')).toBeHidden();
   await page.locator('[name="private_compartment"]').check();
-  await expect(page.locator('[name="empty_fare"]')).toBeVisible();
-  await page.locator('[name="adult_fare"]').fill("3000000");
+  await expect(page.locator('[name="empty_fare"] + [data-display-for="amount"]')).toBeVisible();
+  await page.locator('[name="adult_fare"] + [data-display-for="amount"]').fill("3000000");
   for (const fare of ["child_fare", "infant_fare", "infant_seat_fare"]) {
-    await page.locator(`[name="${fare}"]`).fill("");
+    await page.locator(`[name="${fare}"] + [data-display-for="amount"]`).fill("");
   }
   await page.getByRole("button", { name: "ذخیره محتوا", exact: true }).click();
   await expect(page).not.toHaveURL(/save$/);

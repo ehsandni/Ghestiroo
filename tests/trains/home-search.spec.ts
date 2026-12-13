@@ -8,7 +8,7 @@ async function chooseStation(page: Page, label: "مبدأ" | "مقصد", city: s
   await form.evaluate(element => element.addEventListener("submit", () => element.setAttribute("data-observed-submit", "true"), { once: true }));
   await form.getByRole("button", { name: new RegExp(`^${label}:`) }).click();
   const dialog = page.getByRole("dialog");
-  const input = dialog.getByRole("textbox", { name: "جست‌وجوی شهر یا ایستگاه" });
+  const input = dialog.getByRole("textbox", { name: /^جست‌وجوی (مبدأ|مقصد)$/ });
   await input.fill(city);
   await input.press("Enter");
   await expect(dialog).toBeVisible();

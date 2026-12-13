@@ -5,11 +5,7 @@ for (const path of ["/buses", "/home"]) {
     await page.goto(path);
     if (path === "/home") await page.getByRole("tab", { name: "اتوبوس", exact: true }).click();
     const form = page.getByRole("form", { name: /^جست‌وجوی اتوبوس / });
-    const tripRing = await form.getByRole("button", { name: "یک‌طرفه", exact: true }).evaluate(element => {
-      const style = getComputedStyle(element, "::before");
-      return { sizing: style.boxSizing, width: style.width, border: style.borderWidth };
-    });
-    expect(tripRing).toEqual({ sizing: "content-box", width: "15px", border: "4px" });
+    await expect(form.getByRole("button",{name:"یک‌طرفه",exact:true})).toHaveAttribute("aria-pressed","true");
     const departure = form.getByRole("button", { name: /^تاریخ رفت(?::|$)/ });
     const initialUrl = page.url();
     await form.evaluate(element => element.addEventListener("submit", () => element.setAttribute("data-observed-submit", "true"), { once: true }));

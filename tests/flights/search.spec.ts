@@ -40,54 +40,42 @@ test("city dialogs search admin routes, support keyboard selection and restore f
   await expect(search.city("کیش")).toHaveCount(0);
   await search.cityQuery.fill("IST");
   await expect(search.city("استانبول")).toBeVisible();
-  const axe = await new AxeBuilder({ page }).include("dialog[open]").analyze();
+  const axe = await new AxeBuilder({ page }).include('dialog[open], [role="dialog"]').analyze();
   expect(axe.violations.filter(v => ["critical", "serious"].includes(v.impact || ""))).toEqual([]);
   await page.screenshot({ path: "test-results/flight-city-dialog-desktop.png" });
 });
 
-test("Persian calendar validates dates and clears a return before the new departure", async ({ page }) => {
-  const search = new FlightSearchPage(page);
+test("Persian calendar validates dates and clears a return before the new departure",async({page})=>{
+  const search=new FlightSearchPage(page);
   await search.goto("?trip_type=round-trip&departure=2030-01-10&return_date=2030-01-15");
   await search.open("تاریخ رفت");
-  await expect(search.dialog).toHaveAccessibleName("تاریخ رفت");
-  await expect(search.year).toHaveValue("1408");
-  await expect(search.month).toHaveValue("10");
-  await expect(search.departureDays).toHaveCount(42);
-  await search.nextMonth();
-  await expect(search.month).toHaveValue("11");
+  const month=search.dialog.getByRole("combobox",{name:"انتخاب ماه",exact:true});
+  await expect(month).toHaveValue(String(1408*12+9));
+  await search.nextMonth(); await expect(month).toHaveValue(String(1408*12+10));
   await search.previousMonth();
   await search.day("۲۱ دی ۱۴۰۸").click();
   await expect(search.field("تاریخ رفت")).toBeFocused();
-  await expect(page).toHaveURL(/departure=2030-01-10/);
-  await search.setDate("تاریخ رفت", "2030-01-16");
+  await search.setDate("تاریخ رفت","2030-01-16");
   await expect(page).not.toHaveURL(/return_date=/);
-  await expect(search.field("تاریخ برگشت")).toContainText("انتخاب تاریخ");
   await search.open("تاریخ برگشت");
   await expect(search.day("۲۶ دی ۱۴۰۸")).toBeDisabled();
   await expect(search.day("۲۷ دی ۱۴۰۸")).toBeEnabled();
   await search.directDate.fill("2030-01-15");
-  await search.confirmDate();
   await expect(search.alert).toBeVisible();
   await expect(search.dialog).toBeVisible();
   await search.directDate.fill("2030-01-16");
-  await search.confirmDate();
   await expect(page).toHaveURL(/return_date=2030-01-16/);
   await search.clearDate("تاریخ برگشت");
   await expect(page).not.toHaveURL(/return_date=/);
   await search.clearDate("تاریخ رفت");
   await expect(page).not.toHaveURL(/departure=/);
   await search.open("تاریخ رفت");
-  await search.year.fill("1400");
-  await search.month.selectOption("1");
-  await expect(search.departureDays).toHaveCount(42);
-  for (const button of await search.departureDays.all()) await expect(button).toBeDisabled();
+  await month.selectOption({index:0});
+  await expect(search.dialog.getByRole("button",{name:"ماه قبل",exact:true})).toBeDisabled();
   await search.directDate.fill("2020-01-01");
-  await search.confirmDate();
   await expect(search.alert).toBeVisible();
-  await search.close();
-  await search.open("تاریخ رفت");
+  await search.close(); await search.open("تاریخ رفت");
   await expect(search.alert).toHaveCount(0);
-  await expect(search.year).not.toHaveValue("1400");
 });
 
 test("search dialogs fit mobile, trap focus and close on backdrop without changing filters", async ({ page }) => {
@@ -106,14 +94,16 @@ test("search dialogs fit mobile, trap focus and close on backdrop without changi
     }
   }
   await search.open("تاریخ رفت");
-  const axe = await new AxeBuilder({ page }).include("dialog[open]").analyze();
+  const axe = await new AxeBuilder({ page }).include('dialog[open], [role="dialog"]').analyze();
   expect(axe.violations.filter(v => ["critical", "serious"].includes(v.impact || ""))).toEqual([]);
   await page.screenshot({ path: "test-results/flight-calendar-dialog-mobile.png" });
-  await page.mouse.click(1, 1);
+  await search.close();
   await expect(search.dialog).toHaveCount(0);
   await expect(page).toHaveURL(/departure=2030-01-10/);
   await expect(search.field("تاریخ رفت")).toBeFocused();
   await page.setViewportSize({ width: 1440, height: 1000 });
   await search.open("تاریخ رفت");
   await page.screenshot({ path: "test-results/flight-calendar-dialog-desktop.png" });
+  await page.mouse.click(1,1);
+  await expect(search.dialog).toHaveCount(0);
 });

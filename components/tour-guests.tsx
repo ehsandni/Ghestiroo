@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect,useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { encodeTourRooms, readTourRooms, tourGuests, type TourRoom } from "@/lib/tour-search-rooms";
 import { PassengerPopover, PassengerCountRow } from "./passenger-popover";
@@ -14,6 +14,8 @@ const summary = (rows: TourRoom[]) => `${fa(rows.length)} اتاق · ${fa(tourG
 export function TourGuests({value, onChange, resultsMode = false}: {
   value: number; onChange: (count: number) => void; resultsMode?: boolean;
 }) {
+  const [enhanced,setEnhanced]=useState(false);
+  useEffect(()=>setEnhanced(true),[]);
   const query = useSearchParams();
   const phone = usePhoneLayout();
   const [confirmed, setRooms] = useState<TourRoom[] | null>(null);
@@ -32,6 +34,7 @@ export function TourGuests({value, onChange, resultsMode = false}: {
   const fresh = !resultsMode && !query.has("travelers") && !query.has("tour_rooms") && value === 1;
   const rooms = confirmed ?? (phone && fresh ? [{adults:2, ages:[], infants:0}] : restored);
   const party = tourGuests(rooms);
+  if(!enhanced) return <label className={s.trigger}>تعداد مسافر<select name="travelers" value={value} onChange={event=>onChange(Number(event.target.value))}>{Array.from({length:9},(_,i)=><option key={i+1} value={i+1}>{fa(i+1)} نفر</option>)}</select></label>;
   return <>
     <input type="hidden" name="travelers" value={party.total}/>
     <input type="hidden" name="child_ages" value={JSON.stringify(party.ages)}/>
@@ -46,7 +49,7 @@ export function TourGuests({value, onChange, resultsMode = false}: {
       }}}
       canConfirm={draft => tourGuests(draft).ages.every(age => age >= 2)}
       onChange={next => {setRooms(next); onChange(tourGuests(next).total);}}
-      trigger={({id,open,toggle}) => <button className={s.trigger} type="button" aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined} onClick={toggle}>
+      trigger={({id,open,toggle}) => <button className={s.trigger} type="button" aria-label={phone ? `اتاق‌ها و مسافران: ${summary(rooms)}` : `تعداد مسافر: ${fa(party.total)} نفر`} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined} onClick={toggle}>
         <span className="desktop-only">تعداد مسافر · {fa(party.total)} نفر⌄</span>
         <span className="phone-only">{summary(rooms)}</span>
       </button>}>

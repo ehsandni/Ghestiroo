@@ -1,7 +1,7 @@
 import {expect,type Page} from "@playwright/test";
 export async function chooseMobileStay(page:Page,start:string,end:string){
-  await page.getByRole("button",{name:/^تاریخ ورود و خروج/}).click();
   const dialog=page.getByRole("dialog",{name:"انتخاب تاریخ اقامت",exact:true});
+  if(!await dialog.count()) await page.getByRole("button",{name:/^تاریخ ورود و خروج/}).click();
   await dialog.getByRole("button",{name:"میلادی",exact:true}).click();
   for(const iso of [start,end]){
     const [year,month]=iso.split("-");
@@ -12,5 +12,5 @@ export async function chooseMobileStay(page:Page,start:string,end:string){
   await dialog.getByRole("button",{name:"تأیید ورود و خروج",exact:true}).click();
   await expect(dialog).toHaveCount(0);
   const guests=page.getByRole("dialog",{name:"مهمانان و اتاق‌ها",exact:true});
-  if(await guests.count()) await guests.getByRole("button",{name:"تأیید مهمانان و اتاق‌ها",exact:true}).click();
+  if(await guests.count()) await guests.getByRole("button",{name:/^تأیید (انتخاب‌ها|مهمانان و اتاق‌ها)$/}).click();
 }

@@ -129,7 +129,7 @@ test("profile read error does not allow selection and dialogs fit mobile with ac
   await page.getByRole("button", { name: "انتخاب پرواز", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "برای ادامه وارد حساب شوید" }); await expect(dialog).toBeVisible();
   const box = await dialog.boundingBox(); expect(box!.x).toBeGreaterThanOrEqual(0); expect(box!.x + box!.width).toBeLessThanOrEqual(360);
-  const axe = await new AxeBuilder({ page }).include("dialog[open]").analyze(); expect(axe.violations.filter(v => ["critical", "serious"].includes(v.impact || ""))).toEqual([]);
+  const axe = await new AxeBuilder({ page }).include('dialog[open], [role="dialog"]').analyze(); expect(axe.violations.filter(v => ["critical", "serious"].includes(v.impact || ""))).toEqual([]);
 });
 
 test("selection inside a details modal is gated without closing public details", async ({ page }) => {
