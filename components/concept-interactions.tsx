@@ -85,6 +85,8 @@ const productRoutes: Record<Exclude<ProductType, "smart">, string> = {
 export function ConceptSearch({ variant, showScopeSelector = false, withHero = false, serviceSearch, lazySearch = false, previewOnly = false, beforeResults }: { variant: HomeVisualVariant; showScopeSelector?: boolean; withHero?: boolean; serviceSearch?: HomeServiceSearchData; lazySearch?: boolean; previewOnly?: boolean; beforeResults?: ReactNode }) {
   const router = useRouter();
   const searchId = useId();
+  const [interactive, setInteractive] = useState(false);
+  useEffect(() => setInteractive(true), []);
   const started = useRef(false);
   const [scopes, setScopes] = useState<Record<"flight" | "tour", TravelScope>>({ flight: "international", tour: "international" });
   const management = useManagedSearch("home");
@@ -179,6 +181,7 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
       {visibleProducts.map((item, index) => (
         <SearchItem service="home" field={`tab.${item.id}`} key={item.id}><button
           aria-selected={product === item.id}
+          disabled={!interactive}
           aria-controls={`${searchId}-panel`}
           className={product === item.id ? styles.activeTab : undefined}
           data-service={item.id}
@@ -206,8 +209,8 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
   );
 
   const scopeControl = <div className={styles.searchScope} data-managed-tabs role="group" aria-label="محدودهٔ سفر">
-    <SearchItem service="home" field="scope.domestic"><button type="button" aria-pressed={scope === "domestic"} onClick={() => selectScope("domestic")}>داخلی</button></SearchItem>
-    <SearchItem service="home" field="scope.international"><button type="button" aria-pressed={scope === "international"} onClick={() => selectScope("international")}>خارجی</button></SearchItem>
+    <SearchItem service="home" field="scope.domestic"><button disabled={!interactive} type="button" aria-pressed={scope === "domestic"} onClick={() => selectScope("domestic")}>داخلی</button></SearchItem>
+    <SearchItem service="home" field="scope.international"><button disabled={!interactive} type="button" aria-pressed={scope === "international"} onClick={() => selectScope("international")}>خارجی</button></SearchItem>
   </div>;
 
   const search = (
