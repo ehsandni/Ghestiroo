@@ -64,7 +64,7 @@ function PhoneTourBuilder({ configuration: config, tour, initial }: { configurat
     const priceChanged = ["departure","transport","hotel","travelers"].some(key=>key in values);
     if(priceChanged) values={...values,deposit_amount:undefined};
     const next = selectionFor(config, Object.fromEntries(Object.entries({ ...selection, ...values }).map(([key, value]) => [key, String(value)])));
-    setSelection(next); setAccepted(""); setError(""); if(priceChanged) setQuote(null); setAmountValid(true); setLoading(false); submissionKey.current = "";
+    setSelection(next); setRevision(value => value + 1); setAccepted(""); setError(""); if(priceChanged) setQuote(null); setAmountValid(true); setLoading(false); submissionKey.current = "";
     if (values.departure || values.transport) { setHotelSearch(""); setStars(""); }
 
     window.history.replaceState(null, "", `${pathname}?${selectionQuery(next)}&payment_mode=${paymentMode}#choose-tour`);

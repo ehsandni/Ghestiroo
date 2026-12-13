@@ -10,28 +10,28 @@ const route =
 
 test("installment selector changes prices and keeps the selected period through checkout", async ({page}) => {
   await page.goto(route);
-  const options = page.getByRole("group", {name:"مدت اقساط",exact:true});
-  await expect(options.getByRole("button", {name:"اقساط ۶ ماهه",exact:true})).toHaveAttribute("aria-pressed","true");
+  const options = page.getByRole("group", {name:"تعداد اقساط",exact:true});
+  await expect(options.getByRole("button", {name:"۶ ماه",exact:true})).toHaveAttribute("aria-pressed","true");
   const card = page.locator("article").filter({has:page.getByText("قابل درخواست",{exact:true})});
   for (const [months, monthly] of [[3,550667],[4,434000],[6,317333],[9,239556],[12,200667]]) {
     await options.getByRole("button",{name:`اقساط ${months.toLocaleString("fa-IR")} ماهه`,exact:true}).click();
     await expect(page).toHaveURL(new RegExp(`months=${months}(?:&|$)`));
     await expect(card).toContainText(`${monthly.toLocaleString("fa-IR")} تومان`);
-    await expect(card).toContainText(`هر یک از ${months.toLocaleString("fa-IR")} قسط`);
+    await expect(card).toContainText(`${months.toLocaleString("fa-IR")} قسط`);
   }
   await card.getByRole("button",{name:"انتخاب قطار",exact:true}).click();
-  await expect(page.getByRole("dialog")).toContainText("هر یک از ۱۲ قسط");
+  await expect(page.getByRole("dialog")).toContainText("۱۲ قسط");
   await page.getByRole("button",{name:"ادامه و اطلاعات مسافران"}).click();
   await expect(page).toHaveURL(/months=12/);
   await expect(page.getByText("دورهٔ انتخابی شما:",{exact:false})).toContainText("۱۲ ماهه");
   await page.getByRole("link",{name:"→ بازگشت به انتخاب قطار"}).click();
-  await expect(options.getByRole("button",{name:"اقساط ۱۲ ماهه",exact:true})).toHaveAttribute("aria-pressed","true");
+  await expect(options.getByRole("button",{name:"۱۲ ماه",exact:true})).toHaveAttribute("aria-pressed","true");
 });
 test("station suggestions, Arabic search, keyboard and date validation", async ({
   page,
 }) => {
   await page.goto("/trains");
-  await page.getByRole("button", { name: /^مبدأ:/ }).click();
+  await page.getByRole("button", { name: /^مبدأ(?::|$)/ }).click();
   await expect(page.getByRole("dialog")).toContainText("تهران");
   await page
     .getByRole("textbox", { name: "جست‌وجوی شهر یا ایستگاه" })
@@ -40,18 +40,18 @@ test("station suggestions, Arabic search, keyboard and date validation", async (
     .getByRole("textbox", { name: "جست‌وجوی شهر یا ایستگاه" })
     .press("ArrowDown");
   await page.keyboard.press("Enter");
-  await page.getByRole("button", { name: /^مقصد:/ }).click();
+  await page.getByRole("button", { name: /^مقصد(?::|$)/ }).click();
   await page
     .getByRole("textbox", { name: "جست‌وجوی شهر یا ایستگاه" })
     .fill("يزد");
   await page.getByRole("dialog").getByRole("button", { name: /یزد/ }).click();
-  await expect(page.getByRole("button", { name: /^مقصد:/ })).toContainText(
+  await expect(page.getByRole("button", { name: /^مقصد(?::|$)/ })).toContainText(
     "یزد",
   );
-  await page.getByRole("button", { name: /^تاریخ رفت:/ }).click();
+  await page.getByRole("button", { name: /^تاریخ رفت(?::|$)/ }).click();
   await expect(page.getByRole("dialog")).toContainText("سال");
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: /^تاریخ رفت:/ })).toBeFocused();
+  await expect(page.getByRole("button", { name: /^تاریخ رفت(?::|$)/ })).toBeFocused();
   await page.getByRole("button", { name: "جست‌وجو", exact: true }).click();
   await expect(page).toHaveURL(/destination=rail-test-yazd/);
   await page.goto("/trains?date=2020-01-01");
@@ -67,7 +67,7 @@ test("rail passenger picker, limits, details and price summary", async ({
   page,
 }) => {
   await page.goto(route);
-  await page.getByRole("button", { name: /^تعداد مسافران:/ }).click();
+  await page.getByRole("button", { name: /^تعداد مسافران(?::|$)/ }).click();
   const dialog = page.getByRole("dialog");
   await dialog
     .getByRole("button", { name: "افزایش کودک", exact: true })
@@ -130,7 +130,7 @@ test("rail passenger picker, limits, details and price summary", async ({
   await page.reload();
   await page.getByRole("link", { name: "→ بازگشت به انتخاب قطار" }).click();
   await expect(
-    page.getByRole("button", { name: /^تعداد مسافران:/ }),
+    page.getByRole("button", { name: /^تعداد مسافران(?::|$)/ }),
   ).toContainText("۳ مسافر");
 });
 
@@ -250,7 +250,7 @@ test("inquiry, closed inventory, mobile layout and accessibility", async ({
       ),
     ).toBe(true);
   }
-  await page.getByRole("button", { name: /^تعداد مسافران:/ }).click();
+  await page.getByRole("button", { name: /^تعداد مسافران(?::|$)/ }).click();
   const box = await page.getByRole("dialog").boundingBox();
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(360);

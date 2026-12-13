@@ -14,7 +14,7 @@ for (const trip of ["one-way", "round"] as const) {
       await form.getByRole("button", { name: new RegExp(`^${label}:`) }).click();
       await page.getByRole("dialog").getByRole("button", { name: new RegExp(`^${city} همه پایانه‌های معتبر شهر`) }).click();
     }
-    await form.getByRole("button", { name: /^تعداد مسافران:/ }).click();
+    await form.getByRole("button", { name: /^تعداد مسافران(?::|$)/ }).click();
     const passengerDialog = page.getByRole("dialog", { name: "تعداد مسافران" });
     await passengerDialog.getByRole("button", { name: "افزودن مسافر", exact: true }).click();
     await passengerDialog.getByRole("button", { name: "تأیید مسافران", exact: true }).click();
@@ -25,7 +25,7 @@ for (const trip of ["one-way", "round"] as const) {
     }
     await search.getByRole("tab", { name: "پرواز", exact: true }).click();
     await search.getByRole("tab", { name: "اتوبوس", exact: true }).click();
-    await expect(form.getByRole("button", { name: /^مبدأ:/ })).toHaveAccessibleName("مبدأ: تهران");
+    await expect(form.getByRole("button", { name: /^مبدأ(?::|$)/ })).toHaveAccessibleName("مبدأ: تهران");
     await expect(form.getByText("۲ مسافر", { exact: true })).toBeVisible();
     await expect(page).toHaveURL(/\/home$/);
     await form.getByRole("button", { name: "جست‌وجوی اتوبوس", exact: true }).click();
@@ -36,6 +36,6 @@ for (const trip of ["one-way", "round"] as const) {
       date: "2030-01-10", travelers: "2", months: "6",
     });
     expect(query.get("return_date")).toBe(trip === "round" ? "2030-01-12" : null);
-    await expect(page.getByRole("form", { name: "جست‌وجوی اتوبوس داخلی", exact: true }).getByRole("button", { name: /^مقصد:/ })).toHaveAccessibleName("مقصد: اصفهان");
+    await expect(page.getByRole("form", { name: "جست‌وجوی اتوبوس داخلی", exact: true }).getByRole("button", { name: /^مقصد(?::|$)/ })).toHaveAccessibleName("مقصد: اصفهان");
   });
 }

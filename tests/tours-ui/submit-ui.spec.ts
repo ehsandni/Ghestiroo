@@ -32,7 +32,7 @@ test("UI-only mocked submission retries reuse the same key and open shared check
   await expect(detail.request).toBeEnabled();
   await detail.request.click();
   // This fixture only mocks eligibility: the real checkout still requires login.
-  await expect(page).toHaveURL(url => url.pathname === "/login" && url.searchParams.get("next") === `/checkout/${id}`, { timeout: 30_000 });
+  await expect(page).toHaveURL(url => url.pathname === "/login" && new URL(url.searchParams.get("next")!,url.origin).pathname === `/checkout/${id}`, { timeout: 30_000 });
   expect(requests).toHaveLength(2);
   expect(requests[0]).toEqual(requests[1]);
   expect(requests[0]).toMatchObject({ tour_id: "tour-10", departure_id: "D1", transport_id: "T1", hotel_option_id: "H1", installment_months: 12, travelers: 1 });
@@ -65,7 +65,7 @@ test("UI-only mocked stale quote clears consent and requires a refreshed quote b
   await expect(detail.request).toBeDisabled();
   await detail.acceptance.check();
   await detail.request.click();
-  await expect(page).toHaveURL(url => url.pathname === "/login" && url.searchParams.get("next") === `/checkout/${"b".repeat(32)}`, { timeout: 30_000 });
+  await expect(page).toHaveURL(url => url.pathname === "/login" && new URL(url.searchParams.get("next")!,url.origin).pathname === `/checkout/${"b".repeat(32)}`, { timeout: 30_000 });
   expect(requests).toHaveLength(2);
   expect(requests[0].submission_key).not.toBe(requests[1].submission_key);
 });

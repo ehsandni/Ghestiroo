@@ -73,7 +73,7 @@ for (const width of [1440, 1024, 768, 390, 360]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     if (width === 1440 || width === 360) {
       expect((await new AxeBuilder({ page }).include("main").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);
-      const opener = page.getByRole("button", { name: /^بازه‌های سفر/ }).first();
+      const opener = width<640 ? page.locator('summary[aria-label^="بازه‌های سفر"]').first() : page.getByRole("button", { name: /^بازه‌های سفر/ }).first();
       await opener.focus(); await opener.press("Enter");
       if(width<640){
         await expect(page.locator("details[open]")).toBeVisible();

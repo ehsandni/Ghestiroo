@@ -13,7 +13,7 @@ function controls(page: Page) {
     tabs: search.getByRole("tablist", { name: "نوع خدمت سفر", exact: true }),
     domestic: scopes.getByRole("button", { name: "داخلی", exact: true }),
     international: scopes.getByRole("button", { name: "خارجی", exact: true }),
-    picker: search.getByRole("button", { name: /^تعداد مسافران:/ }),
+    picker: search.getByRole("button", { name: /^تعداد مسافران(?::|$)/ }),
     submit: search.getByRole("button", { name: "مشاهده پروازها", exact: true }),
     flight: new FlightSearchPage(page)
   };
@@ -114,7 +114,7 @@ test("international handoff includes passengers and omits a cleared return date"
     trip_type: "one-way", adults: "2", children: "1", infants: "1", travelers: "4", months: "6"
   });
   expect(query.has("return_date")).toBe(false);
-  await expect(page.getByRole("button", { name: /^تعداد مسافران:/ })).toHaveAccessibleName(/۲ بزرگسال.*۱ کودک.*۱ نوزاد/);
+  await expect(page.getByRole("button", { name: /^تعداد مسافران(?::|$)/ })).toHaveAccessibleName(/۲ بزرگسال.*۱ کودک.*۱ نوزاد/);
   await expect(c.flight.cards).toHaveCount(2);
 });
 

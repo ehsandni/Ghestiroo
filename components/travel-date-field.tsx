@@ -17,6 +17,7 @@ export function TravelDateField({ label, value, min, max, departure, returnDate,
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<CalendarKind>("persian");
   const [cursor, setCursor] = useState(0);
+  const [error,setError]=useState("");
   const earliest = storedISODate(min) ?? new Date();
   const latest = max ? storedISODate(max) : null;
   const minimum = monthNumber(calendarDate(earliest, kind));
@@ -29,6 +30,7 @@ export function TravelDateField({ label, value, min, max, departure, returnDate,
   const formatted = selected ? new Intl.DateTimeFormat(kind === "persian" ? "fa-IR" : "fa-IR-u-ca-gregory", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(selected) : "";
 
   function toggle() {
+    setError("");
     if (!open) setCursor(monthNumber(calendarDate(storedISODate(bookable[0] || "") ?? selected ?? earliest, kind)));
     setOpen(!open);
   }
@@ -39,7 +41,9 @@ export function TravelDateField({ label, value, min, max, departure, returnDate,
     setCursor(monthNumber(calendarDate(middle, next)));
   }
   function select(iso: string) {
-    if (iso && (iso < min || (max && iso > max))) return;
+    if (iso && iso < min) {setError("تاریخ گذشته یا پیش از تاریخ رفت مجاز نیست.");return;}
+    if (iso && max && iso > max) {setError("مدت اقامت باید بین ۱ تا ۳۰ شب باشد.");return;}
+    setError("");
     onChange(iso);
     setOpen(false);
   }
@@ -90,6 +94,7 @@ export function TravelDateField({ label, value, min, max, departure, returnDate,
         })}
       </div>
       <label className={styles.calendarDirect}>ورود مستقیم تاریخ میلادی<input type="date" aria-label="ورود مستقیم تاریخ میلادی" value={value} min={min} max={max} onChange={event => select(event.target.value)} /></label>
+      {error && <p role="alert">{error}</p>}
       {value && <button className={styles.calendarClear} type="button" onClick={() => select("")}>پاک کردن تاریخ</button>}
     </TravelPopover>}
   </>;

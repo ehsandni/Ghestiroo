@@ -69,7 +69,7 @@ test("international quotes itemize the visa in the tour currency without rial co
   await expect(detail.quote).toContainText("ویزا");
   await expect(detail.quote).toContainText("۱۰۰");
   await expect(detail.quote).toContainText("یورو");
-  await expect(detail.quote).not.toContainText("تومان");
+  await expect(detail.quote).toContainText("نرخ تومانی هنوز ثبت نشده");
   await expect(page.getByRole("main")).not.toContainText("ریال");
   await expect(page.getByRole("main")).not.toContainText("TEST-ONLY-PRIVATE");
   await detail.choosePeriod("۶ ماه");

@@ -20,7 +20,7 @@ export class TourSearchPage {
 
   constructor(readonly page: Page) {
     this.panel = page.getByRole("region", { name: "سفر بعدی‌ات را پیدا کن", exact: true });
-    this.destination = this.panel.getByRole("button", { name: /^مقصد:/ });
+    this.destination = this.panel.getByRole("button", { name: /^مقصد(?::|$)/ });
     this.submit = this.panel.getByRole("button", { name: "جست‌وجوی تور", exact: true });
     this.dates = this.panel.getByRole("button", { name: /^زمان حرکت:/ });
   }
@@ -28,7 +28,7 @@ export class TourSearchPage {
   async flightAppearance() {
     await this.page.goto("/flights");
     const panel = this.page.getByRole("region", { name: "مشاهده پروازها", exact: true });
-    const destination = panel.getByRole("button", { name: /^مقصد:/ });
+    const destination = panel.getByRole("button", { name: /^مقصد(?::|$)/ });
     await expect(destination).toBeVisible();
     await destination.focus();
     return {
@@ -56,7 +56,7 @@ export class TourSearchPage {
     await expect.poll(() => appearance(this.destination, focusProperties)).toEqual(reference.focus);
     await expect(this.destination).toBeFocused();
     await expect(this.submit).toBeEnabled();
-    await expect(this.panel.getByRole("button", { name: /^تعداد مسافر:/ })).toHaveCSS("height", "48px");
+    await expect(this.panel.getByRole("button", { name: /^تعداد مسافر(?::|$)/ })).toHaveCSS("height", "48px");
     await expect(this.submit).toHaveCSS("min-height", "48px");
     await expect.poll(() => this.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }

@@ -10,7 +10,7 @@ type HeroKey = "tour-international" | "tour-domestic" | Exclude<(typeof services
 
 function expectedHeroHeight(page: Page) {
   const { width } = page.viewportSize()!;
-  return width <= 760 ? Math.min(270, Math.max(200, width * 0.56)) : Math.min(310, Math.max(230, width * 0.277));
+  return width < 640 ? width / 2.12 : width <= 760 ? Math.min(270, Math.max(200, width * 0.56)) : Math.min(310, Math.max(230, width * 0.277));
 }
 
 function controls(page: Page) {
@@ -71,7 +71,7 @@ test("Hero follows all seven existing service tabs and both travel scopes", asyn
     await (scope === "international" ? international : domestic).click();
     for (const [product, label] of services) {
       if (scope === "domestic" && product === "visa") continue;
-      await tabs.getByRole("tab", { name: label, exact: true }).click();
+      await tabs.getByRole("tab", { name: (page.viewportSize()!.width<640) && label==="پیشنهاد هوشمند" ? "هوشمند" : label, exact: true }).click();
       await expectFrame(page, product === "tour" ? `tour-${scope}` : product);
       expect((await hero.boundingBox())!.height).toBe(initialHeight);
       await expect(page).toHaveURL(/\/home$/);
@@ -92,7 +92,7 @@ test("foreign visa switching to domestic keeps Hero aligned with the final tour 
   await expectFrame(page, "tour-domestic");
   const domesticTour = search.getByRole("form", { name: "جست‌وجوی تور داخلی", exact: true });
   await expect(domesticTour.getByRole("button", { name: "مقصد: همه مقصدها", exact: true })).toBeVisible();
-  await expect(domesticTour.getByRole("button", { name: /^تعداد مسافر:/ })).toBeVisible();
+  await expect(domesticTour.getByRole("button", { name: /^تعداد مسافر(?::|$)/ })).toBeVisible();
   await international.click();
   await expectFrame(page, "tour-international");
   await expect(tabs.getByRole("tab", { selected: true })).toHaveText("تور");
@@ -103,13 +103,13 @@ test("service image changes preserve trip choices and submit only when requested
   const { search, tabs, domestic, international } = controls(page);
   const foreignTour = search.getByRole("form", { name: "جست‌وجوی تور خارجی", exact: true });
   const domesticTour = search.getByRole("form", { name: "جست‌وجوی تور داخلی", exact: true });
-  await foreignTour.getByRole("button", { name: /^مقصد:/ }).click();
+  await foreignTour.getByRole("button", { name: /^مقصد(?::|$)/ }).click();
   await page.getByRole("dialog", { name: "انتخاب مقصد" }).getByRole("textbox", { name: "جست‌وجوی مقصد" }).fill("استانبول");
   await page.getByRole("dialog", { name: "انتخاب مقصد" }).getByRole("textbox", { name: "جست‌وجوی مقصد" }).press("Enter");
   await foreignTour.getByRole("button", { name: /^زمان حرکت:/ }).click();
   await page.getByRole("dialog", { name: "زمان حرکت تور" }).getByLabel("تاریخ حرکت از", { exact: true }).fill("2030-01-10");
   await page.getByRole("dialog", { name: "زمان حرکت تور" }).getByRole("button", { name: "تأیید بازه" }).click();
-  await foreignTour.getByRole("button", { name: /^تعداد مسافر:/ }).click();
+  await foreignTour.getByRole("button", { name: /^تعداد مسافر(?::|$)/ }).click();
   const passengers = page.getByRole("dialog", { name: "تعداد مسافران تور" });
   await passengers.getByRole("button", { name: "افزایش تعداد مسافر" }).click();
   await passengers.getByRole("button", { name: "افزایش تعداد مسافر" }).click();
@@ -122,15 +122,15 @@ test("service image changes preserve trip choices and submit only when requested
     await expect(page).toHaveURL(/\/home$/);
   }
   await domestic.click();
-  await domesticTour.getByRole("button", { name: /^مقصد:/ }).click();
+  await domesticTour.getByRole("button", { name: /^مقصد(?::|$)/ }).click();
   await page.getByRole("dialog", { name: "انتخاب مقصد" }).getByRole("textbox", { name: "جست‌وجوی مقصد" }).fill("کیش");
   await page.getByRole("dialog", { name: "انتخاب مقصد" }).getByRole("textbox", { name: "جست‌وجوی مقصد" }).press("Enter");
   await international.click();
-  await expect(foreignTour.getByRole("button", { name: /^مقصد:/ })).toContainText("استانبول");
+  await expect(foreignTour.getByRole("button", { name: /^مقصد(?::|$)/ })).toContainText("استانبول");
   await domestic.click();
-  await expect(domesticTour.getByRole("button", { name: /^مقصد:/ })).toContainText("کیش");
+  await expect(domesticTour.getByRole("button", { name: /^مقصد(?::|$)/ })).toContainText("کیش");
   await international.click();
-  await expect(foreignTour.getByRole("button", { name: /^تعداد مسافر:/ })).toContainText("۳ نفر");
+  await expect(foreignTour.getByRole("button", { name: /^تعداد مسافر(?::|$)/ })).toContainText("۳ نفر");
   await expect(foreignTour.getByRole("button", { name: /^درجه هتل:/ })).toContainText("۵ ستاره");
   await expectFrame(page, "tour-international");
   await foreignTour.getByRole("button", { name: /جست‌وجو/ }).click();
@@ -321,9 +321,7 @@ test("keyboard selection updates Hero without moving focus, including reduced mo
     const duration = await hero.locator('[data-layer="current"]').evaluate((element) => getComputedStyle(element).transitionDuration);
     expect(duration.split(",").every((value) => Number.parseFloat(value) <= 0.001)).toBe(true);
   }
-  await domestic.focus();
-  await domestic.press("Enter");
-  await expect(domestic).toBeFocused();
+  await expect(domestic).not.toBeVisible();
   await expectFrame(page, "smart");
   await expect(search.getByRole("tabpanel")).toHaveAttribute("aria-labelledby", (await tabs.getByRole("tab", { selected: true }).getAttribute("id"))!);
   const results = await new AxeBuilder({ page }).include("section[aria-label='جست‌وجوی سفر']")

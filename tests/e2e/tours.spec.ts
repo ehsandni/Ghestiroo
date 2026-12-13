@@ -32,10 +32,10 @@ test("mixed currencies suppress incomparable price sorting and unknown destinati
 
 test("tour search commits travelers and advanced hotel choices to the results URL", async ({ page }) => {
   await page.goto("/tours?type=international");
-  await page.getByRole("button", { name: /^مقصد:/ }).click();
+  await page.getByRole("button", { name: /^مقصد(?::|$)/ }).click();
   await page.getByLabel("جست‌وجوی مقصد").fill("استانبول");
   await page.getByRole("dialog").getByRole("button", { name: "استانبول", exact: true }).click();
-  await page.getByRole("button", { name: /^تعداد مسافر:/ }).click();
+  await page.getByRole("button", { name: /^تعداد مسافر(?::|$)/ }).click();
   for (let i=0;i<3;i++) await page.getByRole("button", { name: "افزایش تعداد مسافر" }).click();
   await page.getByRole("button", { name: "تأیید مسافران" }).click();
   await page.locator("summary").filter({hasText:"فیلترهای بیشتر"}).click();
@@ -54,8 +54,8 @@ test("tour search commits travelers and advanced hotel choices to the results UR
 
 test("departure calendars clear a stale return date and restore keyboard focus", async ({page})=>{
   await page.goto("/tours");
-  const departure=page.getByRole("button",{name:/^تاریخ رفت:/});
-  const inbound=page.getByRole("button",{name:/^تاریخ برگشت:/});
+  const departure=page.getByRole("button",{name:/^تاریخ رفت(?::|$)/});
+  const inbound=page.getByRole("button",{name:/^تاریخ برگشت(?::|$)/});
   await departure.click();
   await page.getByRole("dialog",{name:"تاریخ رفت",exact:true}).getByLabel("ورود مستقیم تاریخ میلادی",{exact:true}).fill("2030-04-01");
   await expect(departure).toBeFocused();
@@ -90,7 +90,7 @@ for(const width of [1440,1024,768,390,360]){
     await page.goto("/tours?results=1");
     await expect(page.locator("#tour-results article")).toHaveCount(3);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-    const opener=page.getByRole("button",{name:/^بازه‌های سفر /}).first();
+    const opener=width<640 ? page.locator('summary[aria-label^="بازه‌های سفر"]').first() : page.getByRole("button",{name:/^بازه‌های سفر /}).first();
     await opener.focus(); await opener.press("Enter");
     if(width<640){
       await expect(page.locator("details[open]")).toBeVisible();

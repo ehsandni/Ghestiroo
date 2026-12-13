@@ -58,7 +58,7 @@
   .phone { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; min-width: 190px; color: white; padding: 7px 15px; border: 1px solid #ffffff44; border-radius: 12px; }
   .linkGroup { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
   .linkGroup h2, .linkGroup h3, .linkGroup strong { font-size: 14px; color: white; font-weight: 700; margin: 0 0 4px; }
-  .linkGroup a, .legal a { display: flex; align-items: center; min-height: 42px; font-size: 12px; color: var(--navy-100); line-height: 1.8; }
+  .linkGroup a, .legal a { display: flex; align-items: center; min-height: 44px; font-size: 12px; color: var(--navy-100); line-height: 1.8; }
   .bottom { display: flex; flex-direction: column-reverse; gap: 8px; align-items: center; margin-top: 14px; padding: 12px 0 0; text-align: center; font-size: 11px; color: var(--navy-100); }
   .legal { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; }
 }

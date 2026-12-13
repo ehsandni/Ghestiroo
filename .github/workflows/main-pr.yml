@@ -102,7 +102,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [purchase, public, tours, services]
+        suite: [purchase, public-1, public-2, public-3, tours, seo, analytics, trains, flights, company-logos, hotels, hotel-import, catalog-editor]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:

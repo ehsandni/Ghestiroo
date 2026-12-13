@@ -12,7 +12,9 @@ export const readAvinaTours = cache(async (recordId = "") => {
   const params = new URLSearchParams(recordId ? { record_id: recordId } : {});
   const result = await avinaRequest(origin, "/internal/avina/tours?" + params);
   if (!result.ok) throw new Error("AVINA_TOURS_UNAVAILABLE");
-  return ((await result.json()) as { data: AvinaTour[] }).data;
+  const data = ((await result.json()) as { data?: unknown }).data;
+  if (!Array.isArray(data)) throw new Error("AVINA_TOURS_INVALID_RESPONSE");
+  return data as AvinaTour[];
 });
 
 export const readAvinaHotel = cache(async (id: string) => {

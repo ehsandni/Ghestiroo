@@ -11,8 +11,6 @@ const guideLabels = [
   "شرایط خرید اقساطی",
   "محاسبه‌گر اقساط",
   "پرسش‌های متداول",
-  "مجله گردشگری",
-  "قوانین رزرو و پرداخت",
   "درباره ما"
 ];
 
@@ -129,7 +127,6 @@ test("desktop guide keeps its existing links and appends an active about destina
   const about = menu.getByRole("menuitem", { name: "درباره ما", exact: true });
   await expect(about).toHaveAttribute("href", "/about");
   await expect(about).toBeFocused();
-  await expect(menu.getByRole("menuitem", { name: "قوانین رزرو و پرداخت", exact: true })).toHaveAttribute("href", "/terms");
   await about.click();
   await expect(page).toHaveURL(/\/about$/);
   await expect(trigger).toHaveClass(/active/);

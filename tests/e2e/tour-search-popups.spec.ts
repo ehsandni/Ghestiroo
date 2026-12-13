@@ -20,7 +20,7 @@ test("every tour selection opens a centered, keyboard-dismissible dialog", async
 
 test("destination supports free text, normalized Persian search and backdrop dismissal", async ({ page }) => {
   await page.goto("/tours?type=domestic");
-  const trigger = page.getByRole("button", { name: /^مقصد:/ });
+  const trigger = page.getByRole("button", { name: /^مقصد(?::|$)/ });
   await trigger.click();
   const search = page.getByLabel("جست‌وجوی مقصد");
   await expect(search).toBeFocused();
@@ -40,7 +40,7 @@ test("destination supports free text, normalized Persian search and backdrop dis
 
 test("travelers enforce one to nine and cancel does not change committed count", async ({ page }) => {
   await page.goto("/tours");
-  const trigger = page.getByRole("button", { name: /^تعداد مسافر:/ });
+  const trigger = page.getByRole("button", { name: /^تعداد مسافر(?::|$)/ });
   await trigger.click();
   await expect(page.getByRole("button", { name: "کاهش تعداد مسافر" })).toBeDisabled();
   for (let i = 0; i < 8; i++) await page.getByRole("button", { name: "افزایش تعداد مسافر" }).click();

@@ -414,5 +414,10 @@
 
 
 .page[data-public-home] .trustRail .trustStep { color: #52667d; }
+@media screen and (min-width:640px) {
 .page[data-public-home] .trustRail article:nth-child(3) .trustStep,
 .page[data-public-home] .trustRail article:nth-child(3) p { color: #fff; }
+}
+@media screen and (max-width:639px) {
+.page[data-public-home] .trustRail article:nth-child(n) { background:transparent; color:var(--navy); }
+}

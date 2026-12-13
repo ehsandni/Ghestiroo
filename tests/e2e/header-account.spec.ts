@@ -13,8 +13,11 @@ test("a new traveler can sign in with an SMS from the account dialog", async ({ 
   await dialog.getByRole("button", { name: "دریافت کد تأیید" }).click();
   await dialog.getByLabel("کد پیامک").fill(await smsCode("passenger", phone));
   await dialog.getByRole("button", { name: "تأیید و ادامه" }).click();
+  await dialog.getByLabel("نام", {exact:true}).fill("Travel");
+  await dialog.getByLabel("نام خانوادگی", {exact:true}).fill("User");
+  await dialog.getByRole("button", {name:"ذخیره و ادامه",exact:true}).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.locator("header").getByRole("link", { name: "داشبورد مسافر قسطی‌رو" })).toHaveAttribute("href", "/dashboard");
+  await expect(page.locator("header").getByRole("link", { name: "داشبورد Travel User" })).toHaveAttribute("href", "/dashboard");
   await expect(page).toHaveURL(/\/guide$/);
 });
 

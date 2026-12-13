@@ -10,20 +10,20 @@ for (const path of ["/buses", "/home"]) {
       return { sizing: style.boxSizing, width: style.width, border: style.borderWidth };
     });
     expect(tripRing).toEqual({ sizing: "content-box", width: "15px", border: "4px" });
-    const departure = form.getByRole("button", { name: /^تاریخ رفت:/ });
+    const departure = form.getByRole("button", { name: /^تاریخ رفت(?::|$)/ });
     const initialUrl = page.url();
     await form.evaluate(element => element.addEventListener("submit", () => element.setAttribute("data-observed-submit", "true"), { once: true }));
-    await form.getByRole("button", { name: /^مبدأ:/ }).click();
+    await form.getByRole("button", { name: /^مبدأ(?::|$)/ }).click();
     const placeDialog = page.getByRole("dialog", { name: "انتخاب مبدأ", exact: true });
     await placeDialog.getByRole("textbox", { name: "جست‌وجوی شهر یا پایانه" }).fill("تهران");
     await placeDialog.getByRole("textbox", { name: "جست‌وجوی شهر یا پایانه" }).press("Enter");
     await expect(placeDialog).toBeVisible();
     await expect(form).not.toHaveAttribute("data-observed-submit", "true");
     await page.keyboard.press("Escape");
-    await expect(form.getByRole("button", { name: /^مبدأ:/ })).toBeFocused();
+    await expect(form.getByRole("button", { name: /^مبدأ(?::|$)/ })).toBeFocused();
     await departure.click();
     const dateDialog = page.getByRole("dialog", { name: "تاریخ رفت", exact: true });
-    await dateDialog.getByLabel("ورود مستقیم تاریخ میلادی", { exact: true }).press("Enter");
+    await dateDialog.getByRole("button", { name:"ماه بعد",exact:true }).press("Enter");
     await expect(dateDialog).toBeVisible();
     await expect(form).not.toHaveAttribute("data-observed-submit", "true");
     await page.keyboard.press("Escape");
@@ -34,11 +34,11 @@ for (const path of ["/buses", "/home"]) {
       await expect(form.getByText("تاریخ رفت", { exact: true })).toHaveCount(1);
       await expect(form.getByText("تاریخ برگشت", { exact: true })).toHaveCount(roundTrip ? 1 : 0);
       const controls = [
-        form.getByRole("button", { name: /^مبدأ:/ }),
-        form.getByRole("button", { name: /^مقصد:/ }),
+        form.getByRole("button", { name: /^مبدأ(?::|$)/ }),
+        form.getByRole("button", { name: /^مقصد(?::|$)/ }),
         departure,
-        ...(roundTrip ? [form.getByRole("button", { name: /^تاریخ برگشت:/ })] : []),
-        form.getByRole("button", { name: /^تعداد مسافران:/ }),
+        ...(roundTrip ? [form.getByRole("button", { name: /^تاریخ برگشت(?::|$)/ })] : []),
+        form.getByRole("button", { name: /^تعداد مسافران(?::|$)/ }),
         form.getByRole("button", { name: "جست‌وجوی اتوبوس", exact: true }),
       ];
       const bounds = await Promise.all(controls.map(control => control.boundingBox()));

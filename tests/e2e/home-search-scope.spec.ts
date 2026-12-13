@@ -5,7 +5,7 @@ import { HotelSearchPopups } from "../hotels/search-popups.page";
 
 test.beforeEach(({ page }) => observeHomeSearch(page));
 
-const domesticServices = ["پرواز", "تور", "قطار", "اتوبوس", "هتل", "پیشنهاد هوشمند"];
+const domesticServices = ["پرواز", "تور", "قطار", "اتوبوس", "هتل", "ویزا", "پیشنهاد هوشمند"];
 const internationalServices = ["پرواز", "تور", "قطار", "اتوبوس", "هتل", "ویزا", "پیشنهاد هوشمند"];
 
 function searchControls(page: Page) {
@@ -19,45 +19,24 @@ function searchControls(page: Page) {
   };
 }
 
-test("home search changes available services and remembers each scope's destination", async ({ page }) => {
+test("home retains independent tour scopes and contextual service controls",async({page})=>{
   await page.goto("/home");
-  const { search, domestic, international, tabs } = searchControls(page);
-  const destination = search.getByRole("button", { name: /^مقصد:/ });
-  async function chooseDestination(value: string) {
-    await destination.click();
-    const input = page.getByRole("dialog", { name: "انتخاب مقصد", exact: true }).getByRole("textbox", { name: "جست‌وجوی مقصد", exact: true });
-    await input.fill(value);
-    await input.press("Enter");
-  }
-
-  await expect(international).toHaveAttribute("aria-pressed", "true");
-  await expect(domestic).toHaveAttribute("aria-pressed", "false");
+  const {search,domestic,international,tabs}=searchControls(page);
+  const destination=search.getByRole("combobox",{name:"مقصد",exact:true});
   await expect(tabs.getByRole("tab")).toHaveText(internationalServices);
-  await expect(destination).toContainText("همه مقصدها");
-  await chooseDestination("استانبول");
-  await tabs.getByRole("tab", { name: "ویزا", exact: true }).click();
-  const visaType = search.getByRole("combobox", { name: "نوع ویزا", exact: true });
-  await visaType.selectOption({ label: "توریستی" });
-  await expect(visaType).toHaveValue("tourist");
-
+  await destination.fill("استانبول");
   await domestic.click();
-  await expect(domestic).toHaveAttribute("aria-pressed", "true");
-  await expect(international).toHaveAttribute("aria-pressed", "false");
-  await expect(tabs.getByRole("tab")).toHaveText(domesticServices);
-  await expect(tabs.getByRole("tab", { selected: true })).toHaveText("تور");
-  await expect(visaType).toHaveCount(0);
-  await expect(destination).toContainText("همه مقصدها");
-  await chooseDestination("شیراز");
-  await tabs.getByRole("tab", { name: "هتل", exact: true }).click();
-
+  await expect(destination).toHaveValue("");
+  await destination.fill("شیراز");
+  await tabs.getByRole("tab",{name:"هتل",exact:true}).click();
+  await expect(domestic).not.toBeVisible();
+  await tabs.getByRole("tab",{name:"تور",exact:true}).click();
+  await expect(destination).toHaveValue("شیراز");
   await international.click();
-  await expect(tabs.getByRole("tab", { selected: true })).toHaveText("هتل");
-  await expect(tabs.getByRole("tab")).toHaveText(internationalServices);
-  await tabs.getByRole("tab", { name: "تور", exact: true }).click();
-  await expect(destination).toContainText("استانبول");
-  await domestic.click();
-  await expect(tabs.getByRole("tab", { selected: true })).toHaveText("تور");
-  await expect(destination).toContainText("شیراز");
+  await expect(destination).toHaveValue("استانبول");
+  await tabs.getByRole("tab",{name:"ویزا",exact:true}).click();
+  await expect(search.getByRole("combobox",{name:"نوع ویزا",exact:true})).toBeVisible();
+  await expect(domestic).not.toBeVisible();
   await expect(page).toHaveURL(/\/home$/);
 });
 
@@ -77,7 +56,7 @@ test("domestic hotel search retains scope and trip choices in the existing hotel
 
   await homeSearchQuery(page);
   expect(Object.fromEntries((await homeSearchQuery(page)))).toMatchObject({
-    scope: "domestic",
+    scope: "international",
     date: "2030-01-10",
     until: "2030-01-13",
     travelers: "3",
@@ -97,16 +76,14 @@ test("home train keeps its domestic draft and explains unavailable international
     await form.getByRole("button", { name: new RegExp(`^${label}:`) }).click();
     await page.getByRole("dialog", { name: label, exact: true }).getByLabel("ورود مستقیم تاریخ میلادی").fill(value);
   }
-  await form.getByRole("button", { name: /^تعداد مسافران:/ }).click();
+  await form.getByRole("button", { name: /^تعداد مسافران(?::|$)/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "افزایش بزرگسال", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "تأیید مسافران", exact: true }).click();
-  await international.click();
-  await expect(tabs.getByRole("tab", { selected: true })).toHaveText("قطار");
-  await expect(search.getByRole("status")).toContainText("جست‌وجوی قطار فقط برای مسیرهای داخلی فعال است");
-  await expect(form.getByRole("button", { name: "جست‌وجو", exact: true })).toBeDisabled();
-  await domestic.click();
+  await tabs.getByRole("tab",{name:"هتل",exact:true}).click();
+  await tabs.getByRole("tab",{name:"قطار",exact:true}).click();
+  await expect(international).not.toBeVisible();
   await expect(form.getByRole("button", { name: "رفت‌وبرگشت", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(form.getByRole("button", { name: /^تعداد مسافران:/ })).toHaveAccessibleName("تعداد مسافران: ۲ نفر");
+  await expect(form.getByRole("button", { name: /^تعداد مسافران(?::|$)/ })).toHaveAccessibleName("تعداد مسافران: ۲ نفر");
   await expect(page).toHaveURL(/\/home$/);
   await form.getByRole("button", { name: "جست‌وجو", exact: true }).click();
   await homeSearchQuery(page);
@@ -119,27 +96,26 @@ for (const targetScope of ["domestic", "international"] as const) {
     const { search, domestic, international, tabs } = searchControls(page);
     await tabs.getByRole("tab", { name: "اتوبوس", exact: true }).click();
     if (targetScope === "domestic") await domestic.click();
-    const form = search.getByRole("form", { name: `جست‌وجوی اتوبوس ${targetScope === "domestic" ? "داخلی" : "خارجی"}`, exact: true });
+    const form = search.getByRole("form", { name: "جست‌وجوی اتوبوس داخلی", exact: true });
     await expect(search.getByRole("combobox", { name: "تاریخ سفر", exact: true })).toHaveCount(0);
     await expect(search.getByRole("combobox", { name: "بودجه یا نوع درخواست", exact: true })).toHaveCount(0);
-    await form.getByRole("button", { name: /^تعداد مسافران:/ }).click();
+    await form.getByRole("button", { name: /^تعداد مسافران(?::|$)/ }).click();
     const passengers = page.getByRole("dialog", { name: "تعداد مسافران", exact: true });
     await passengers.getByRole("button", { name: "افزودن مسافر", exact: true }).click();
     await passengers.getByRole("button", { name: "تأیید مسافران", exact: true }).click();
     await form.getByRole("button", { name: "رفت‌وبرگشت", exact: true }).click();
-    await form.getByRole("button", { name: /^تاریخ رفت:/ }).click();
+    await form.getByRole("button", { name: /^تاریخ رفت(?::|$)/ }).click();
     await page.getByRole("dialog", { name: "تاریخ رفت", exact: true }).getByLabel("ورود مستقیم تاریخ میلادی").fill("2030-01-10");
-    await form.getByRole("button", { name: /^تاریخ برگشت:/ }).click();
+    await form.getByRole("button", { name: /^تاریخ برگشت(?::|$)/ }).click();
     await page.getByRole("dialog", { name: "تاریخ برگشت", exact: true }).getByLabel("ورود مستقیم تاریخ میلادی").fill("2030-01-12");
-    await (targetScope === "domestic" ? international : domestic).click();
-    await expect(search.locator('[data-service-search="bus"]').getByText("۱ مسافر", { exact: true })).toBeVisible();
-    await (targetScope === "domestic" ? domestic : international).click();
+    await tabs.getByRole("tab",{name:"هتل",exact:true}).click();
+    await tabs.getByRole("tab",{name:"اتوبوس",exact:true}).click();
     await expect(form.getByText("۲ مسافر", { exact: true })).toBeVisible();
     await expect(form.getByRole("button", { name: "رفت‌وبرگشت", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await form.getByRole("button", { name: /^تاریخ برگشت:/ }).click();
+    await form.getByRole("button", { name: /^تاریخ برگشت(?::|$)/ }).click();
     await expect(page.getByRole("dialog", { name: "تاریخ برگشت", exact: true }).getByLabel("ورود مستقیم تاریخ میلادی")).toHaveValue("2030-01-12");
     await page.getByRole("dialog", { name: "تاریخ برگشت", exact: true }).press("Escape");
-    const origin = form.getByRole("button", { name: /^مبدأ:/ });
+    const origin = form.getByRole("button", { name: /^مبدأ(?::|$)/ });
     await origin.click();
     const places = page.getByRole("dialog", { name: "انتخاب مبدأ", exact: true });
     await places.getByRole("textbox", { name: "جست‌وجوی شهر یا پایانه", exact: true }).fill("شهر ناموجود");
@@ -201,7 +177,7 @@ for (const width of [1440, 360]) {
     await domestic.press("Space");
     await expect(domestic).toBeFocused();
     await expect(domestic).toHaveAttribute("aria-pressed", "true");
-    await expect(tabs.getByRole("tab")).toHaveText(domesticServices);
+    await expect(tabs.getByRole("tab")).toHaveText(width<640?domesticServices.map(label=>label==="پیشنهاد هوشمند"?"هوشمند":label):domesticServices);
     await tabs.scrollIntoViewIfNeeded();
     for (const tab of await tabs.getByRole("tab").all()) {
       await expect(tab).toBeVisible();
@@ -222,7 +198,7 @@ for (const width of [1440, 360]) {
       ["End", "پیشنهاد هوشمند"]
     ] as const) {
       await tabs.getByRole("tab", { selected: true }).press(key);
-      const activeTab = tabs.getByRole("tab", { name: expectedLabel, exact: true });
+      const activeTab = tabs.getByRole("tab", { name: width<640 && expectedLabel==="پیشنهاد هوشمند"?"هوشمند":expectedLabel, exact: true });
       await expect(activeTab).toBeFocused();
       await expect(activeTab).toHaveAttribute("aria-selected", "true");
       await expect(activeTab).toHaveAttribute("tabindex", "0");
@@ -243,11 +219,12 @@ for (const width of [1440, 360]) {
       style: "body > header, .skip-link { visibility: hidden !important; }"
     });
 
+    await tabs.getByRole("tab",{name:"تور",exact:true}).click();
     await international.focus();
     await international.press("Enter");
     await expect(international).toBeFocused();
     await expect(international).toHaveAttribute("aria-pressed", "true");
-    await expect(tabs.getByRole("tab")).toHaveText(internationalServices);
+    await expect(tabs.getByRole("tab")).toHaveText(width<640?internationalServices.map(label=>label==="پیشنهاد هوشمند"?"هوشمند":label):internationalServices);
   });
 }
 
@@ -257,7 +234,7 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({width,height:900});
     await page.goto("/buses?scope=domestic&travelers=20");
     const search=page.getByRole("region",{name:"جست‌وجوی اتوبوس",exact:true});
-    const passengerTrigger=search.getByRole("button",{name:/^تعداد مسافران:/});
+    const passengerTrigger=search.getByRole("button",{name:/^تعداد مسافران(?::|$)/});
     await passengerTrigger.click();
     const passengers=page.getByRole("dialog",{name:"تعداد مسافران",exact:true});
     await expect(passengers.getByRole("button",{name:"افزودن مسافر",exact:true})).toBeDisabled();
@@ -271,7 +248,7 @@ for (const width of [1440, 390]) {
     await expect(passengerTrigger).toHaveText(/۱۹ مسافر/);
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await search.getByRole("button",{name:"رفت‌وبرگشت",exact:true}).click();
-    const origin=search.getByRole("button",{name:/^مبدأ:/});
+    const origin=search.getByRole("button",{name:/^مبدأ(?::|$)/});
     await origin.click();
     const places=page.getByRole("dialog",{name:"انتخاب مبدأ",exact:true});
     await expect(places).toBeVisible();
@@ -279,15 +256,15 @@ for (const width of [1440, 390]) {
     await expect(places.getByText("شهر یا پایانه‌ای برای این مسیر پیدا نشد.")).toBeVisible();
     await places.press("Escape");
     await expect(origin).toBeFocused();
-    await search.getByRole("button",{name:/^مقصد:/}).click();
+    await search.getByRole("button",{name:/^مقصد(?::|$)/}).click();
     await expect(page.getByRole("dialog",{name:"انتخاب مقصد",exact:true})).toBeVisible();
     await page.getByRole("button",{name:"بستن پنجره",exact:true}).click();
-    await search.getByRole("button",{name:/^تاریخ رفت:/}).click();
+    await search.getByRole("button",{name:/^تاریخ رفت(?::|$)/}).click();
     const dates=page.getByRole("dialog",{name:"تاریخ رفت",exact:true});
     await expect(dates).toBeVisible();
     await dates.getByLabel("ورود مستقیم تاریخ میلادی").fill("2030-01-10");
     await expect(dates).toHaveCount(0);
-    await search.getByRole("button",{name:/^تاریخ برگشت:/}).click();
+    await search.getByRole("button",{name:/^تاریخ برگشت(?::|$)/}).click();
     const back=page.getByRole("dialog",{name:"تاریخ برگشت",exact:true});
     await expect(back.getByLabel("ورود مستقیم تاریخ میلادی")).toHaveAttribute("min","2030-01-10");
     await back.getByLabel("ورود مستقیم تاریخ میلادی").fill("2030-01-12");

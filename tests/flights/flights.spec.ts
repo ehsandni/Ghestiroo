@@ -8,10 +8,10 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("selectable flight installments update all totals and survive the passenger handoff", async ({ page }) => {
-  await page.goto("/flights?trip_type=round-trip");
-  const selector = page.getByRole("group", { name: "دوره اقساط پرواز" });
+  await page.goto("/flights?trip_type=round-trip&results=1");
+  const selector = page.getByRole("group", { name: "تعداد اقساط" });
   const card = page.locator('article[aria-label^="پرواز"]');
-  await expect(selector.getByRole("button", { name: "اقساط ۶ ماهه" })).toHaveAttribute("aria-pressed", "true");
+  await expect(selector.getByRole("button", { name: "۶ ماه" })).toHaveAttribute("aria-pressed", "true");
   for (const [months, monthly, total] of [[3, 2753333, 11259999], [4, 2170000, 11680000], [6, 1586667, 12520002], [9, 1197778, 13780002], [12, 1003333, 15039996]]) {
     await selector.getByRole("button", { name: `اقساط ${months.toLocaleString("fa-IR")} ماهه` }).click();
     await expect(card).toContainText(`${monthly.toLocaleString("fa-IR")} تومان`);
@@ -20,7 +20,7 @@ test("selectable flight installments update all totals and survive the passenger
     await expect(page).toHaveURL(new RegExp(`months=${months}`));
   }
   await page.reload();
-  await expect(selector.getByRole("button", { name: "اقساط ۱۲ ماهه" })).toHaveAttribute("aria-pressed", "true");
+  await expect(selector.getByRole("button", { name: "۱۲ ماه" })).toHaveAttribute("aria-pressed", "true");
   await expect(card).toContainText("۱۲ قسط ماهانه");
   await expect(card).not.toContainText("طرح ثابت");
   await selector.scrollIntoViewIfNeeded();
@@ -37,17 +37,17 @@ test("selectable flight installments update all totals and survive the passenger
   await expect(page.locator("aside")).toContainText("۶٬۰۰۰٬۰۰۰ تومان");
   await page.goto("/flights/flight-test-shiraz/passengers?months=10");
   await expect(page.getByRole("heading", { name: "دوره اقساط این پرواز معتبر نیست" })).toBeVisible();
-  await page.goto("/flights?scope=international&months=3");
+  await page.goto("/flights?scope=international&months=3&results=1");
   await expect(page.locator('article[aria-label^="پرواز"]').first()).toContainText("۱۶۵ دلار");
   await page.getByRole("button", { name: "پرواز داخلی", exact: true }).click();
-  await expect(selector.getByRole("button", { name: "اقساط ۳ ماهه" })).toHaveAttribute("aria-pressed", "true");
+  await expect(selector.getByRole("button", { name: "۳ ماه" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator('article[aria-label^="پرواز"]').first()).toContainText("طرح ثابت ۱۲ماهه");
   for (const width of [1440, 768, 390, 360]) {
     await page.setViewportSize({ width, height: 900 });
     await selector.scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    await expect(selector.getByRole("button", { name: "اقساط ۶ ماهه" })).toBeVisible();
-    await expect(selector.getByRole("button", { name: "اقساط ۱۲ ماهه" })).toBeVisible();
+    await expect(selector.getByRole("button", { name: "۶ ماه" })).toBeVisible();
+    await expect(selector.getByRole("button", { name: "۱۲ ماه" })).toBeVisible();
   }
   const axe = await new AxeBuilder({ page }).include('aside[aria-label="فیلترهای پرواز"]').analyze();
   expect(axe.violations.filter(item => ["critical", "serious"].includes(item.impact || ""))).toEqual([]);
@@ -64,8 +64,8 @@ test("admin controls the default period and previews formula prices", async ({ p
   await expect(flightInstallments.locator('[name="default_months"]')).toHaveValue("6");
   await flightInstallments.locator('[name="default_months"]').selectOption("12");
   await page.getByRole("button", { name: "ذخیره پیش‌فرض پرواز" }).click();
-  await page.goto("/flights?trip_type=round-trip");
-  await expect(page.getByRole("button", { name: "اقساط ۱۲ ماهه" })).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/flights?trip_type=round-trip&results=1");
+  await expect(page.getByRole("button", { name: "۱۲ ماه" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator('article[aria-label^="پرواز"]')).toContainText("۱٬۰۰۳٬۳۳۳ تومان");
   await page.goto(origin + "/admin/settings#flight-installments");
   await flightInstallments.locator('[name="default_months"]').selectOption("6");
@@ -79,13 +79,13 @@ test("admin controls the default period and previews formula prices", async ({ p
   await expect(page.locator('[data-flight-total]')).toContainText("۹ ماهه");
   await expect(page.locator('[data-flight-total]')).toContainText("۱۲ ماهه: هر قسط ۱٬۱۰۳٬۶۶۷ تومان");
   await page.getByRole("button", { name: "ذخیره محتوا" }).click();
-  await page.goto("/flights?trip_type=round-trip");
+  await page.goto("/flights?trip_type=round-trip&results=1");
   await expect(page.locator('article[aria-label^="پرواز"]')).toContainText("۱٬۷۴۵٬۳۳۳ تومان");
 });
 
 test("family picker rules, cancel, URL handoff and compact horizontal destinations", async ({ page }) => {
-  await page.goto("/flights");
-  const picker = page.getByRole("button", { name: /^تعداد مسافران:/ });
+  await page.goto("/flights?results=1");
+  const picker = page.getByRole("button", { name: /^تعداد مسافران(?::|$)/ });
   await picker.click();
   const popup = page.getByRole("dialog", { name: "هم‌سفرهای شما" });
   const adultPlus = popup.getByRole("button", { name: "افزایش تعداد بزرگسال" });
@@ -141,7 +141,7 @@ test("family picker rules, cancel, URL handoff and compact horizontal destinatio
 });
 
 test("flight details dialog, hover, count and passenger handoff", async ({ page }) => {
-  await page.goto("/flights?destination=کیش");
+  await page.goto("/flights?destination=کیش&results=1");
   const card = page.locator('article[aria-label^="پرواز"]');
   const border = await card.evaluate(element => getComputedStyle(element).borderColor);
   await card.hover();
@@ -214,12 +214,12 @@ test("passport form keeps data on failure and retries the same submission", asyn
 });
 
 test("admin currencies, international direct filter, passenger counter and selection", async ({ page }) => {
-  await page.goto("/flights");
+  await page.goto("/flights?results=1");
   await expect(page.getByRole("button", { name: "پرواز داخلی", exact: true })).toHaveAttribute("aria-pressed", "true");
   const cards = page.locator('article[aria-label^="پرواز"]');
   await expect(cards).toHaveCount(2);
   await expect(page.getByLabel("فقط پرواز مستقیم")).toHaveCount(0);
-  await page.getByRole("button", { name: /^تعداد مسافران:/ }).click();
+  await page.getByRole("button", { name: /^تعداد مسافران(?::|$)/ }).click();
   const increase = page.getByRole("button", { name: "افزایش تعداد بزرگسال" });
   const decrease = page.getByRole("button", { name: "کاهش تعداد بزرگسال" });
   await expect(decrease).toBeDisabled();
@@ -228,7 +228,7 @@ test("admin currencies, international direct filter, passenger counter and selec
   await expect(page.getByRole("dialog", { name: "هم‌سفرهای شما" })).toContainText("۹ مسافر");
   await page.getByRole("button", { name: "تأیید مسافران" }).click();
   await expect(page).toHaveURL(/travelers=9/);
-  await page.getByRole("button", { name: /^تعداد مسافران:/ }).click();
+  await page.getByRole("button", { name: /^تعداد مسافران(?::|$)/ }).click();
   for (let i = 9; i > 1; i--) await decrease.click();
   await page.getByRole("button", { name: "تأیید مسافران" }).click();
   await page.getByLabel("ساعت حرکت").focus();
@@ -265,13 +265,13 @@ test("admin currencies, international direct filter, passenger counter and selec
   await expect(cards).toContainText("۹۵ دلار");
   await page.getByRole("button", { name: "پاک‌کردن فیلترهای بیشتر" }).click();
   await expect(cards).toHaveCount(2);
-  await page.goto("/flights?scope=international&currency=USD");
+  await page.goto("/flights?scope=international&currency=USD&results=1");
   await expect(cards).toHaveCount(2);
   await expect(page).not.toHaveURL(/currency=/);
 });
 
 test("round-trip, empty states and mobile accessibility", async ({ page }) => {
-  await page.goto("/flights?scope=domestic&trip_type=round-trip");
+  await page.goto("/flights?scope=domestic&trip_type=round-trip&results=1");
   const cards = page.locator('article[aria-label^="پرواز"]');
   await expect(cards).toHaveCount(1);
   await expect(cards).toContainText("پرواز برگشت");
@@ -293,13 +293,13 @@ test("round-trip, empty states and mobile accessibility", async ({ page }) => {
   const search = page.getByRole("region", { name: "جست‌وجوی سفر", exact: true });
   await search.getByRole("button", { name: "داخلی", exact: true }).click();
   await search.getByRole("tab", { name: "پرواز", exact: true }).click();
-  await search.getByRole("button", { name: /^تعداد مسافران:/ }).click();
+  await search.getByRole("button", { name: /^تعداد مسافران(?::|$)/ }).click();
   await page.getByRole("dialog", { name: "هم‌سفرهای شما" }).getByRole("button", { name: "افزایش تعداد بزرگسال" }).click();
   await page.getByRole("dialog", { name: "هم‌سفرهای شما" }).getByRole("button", { name: "افزایش تعداد کودک" }).click();
   await page.getByRole("button", { name: "تأیید مسافران" }).click();
   await search.getByRole("button", { name: "مشاهده پروازها", exact: true }).click();
   await expect(page).toHaveURL(/travelers=3/);
-  await expect(page.getByRole("button", { name: /^تعداد مسافران:/ })).toContainText("۳ مسافر");
+  await expect(page.getByRole("button", { name: /^تعداد مسافران(?::|$)/ })).toContainText("۳ مسافر");
 });
 
 test("admin changes are reflected in flight offers and content", async ({ page }) => {
@@ -312,7 +312,7 @@ test("admin changes are reflected in flight offers and content", async ({ page }
   await page.locator('[name="monthly_installment"]').fill("800000");
   await expect(page.locator('[name="price"]')).toHaveValue("12600000");
   await page.getByRole("button", { name: "ذخیره محتوا" }).click();
-  await page.goto("/flights?scope=domestic&destination=کیش");
+  await page.goto("/flights?scope=domestic&destination=کیش&results=1");
   await expect(page.locator('article[aria-label^="پرواز"]')).toContainText("۸۰۰٬۰۰۰ تومان");
   await page.goto(origin + "/admin/catalog/flight-content");
   await page.locator('[name="placement"]').selectOption("faq");
@@ -320,7 +320,7 @@ test("admin changes are reflected in flight offers and content", async ({ page }
   await page.locator('[name="body"]').fill("پاسخ ثبت‌شده از پنل پرواز");
   await page.locator('[name="status"]').selectOption("published");
   await page.getByRole("button", { name: "ذخیره محتوا" }).click();
-  await page.goto("/flights");
+  await page.goto("/flights?results=1");
   await page.getByText("پرسش آزمایشی مدیریت پرواز", { exact: true }).click();
   await expect(page.getByText("پاسخ ثبت‌شده از پنل پرواز", { exact: true })).toBeVisible();
 });
