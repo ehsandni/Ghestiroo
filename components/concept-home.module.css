@@ -482,7 +482,7 @@
 .conceptSwitch { position: fixed; z-index: 80; top: 102px; left: 18px; display: grid; min-width: 205px; gap: 2px; padding: 14px; border-radius: 18px; color: #fff; background: rgb(7 29 58 / 92%); box-shadow: 0 16px 46px rgb(7 29 58 / 25%); backdrop-filter: blur(16px); }
 .conceptSwitch span { color: #b9c9da; font-size: 10px; font-weight: 600; }.conceptSwitch strong { font-size: 14px; }.conceptSwitch a { margin-top: 7px; color: #fff; font-size: 11px; font-weight: 700; }.conceptSwitch a:last-child { margin-top: 3px; color: #b9c9da; }
 
-.hero { composes: banner from "./hero-frame.module.css"; height: auto; background: var(--navy); }
+.hero {  height: auto; background: var(--navy); }
 /* Design previews retain their full opening; public artwork uses the compact frame. */
 .page[data-concept-home]:not([data-public-home]) .hero { width: 100%; min-height: 720px; height: auto; margin: 0; border-radius: 0; }
 .heroImage { z-index: -3; object-fit: cover; object-position: center; }
@@ -506,7 +506,7 @@
 .heroTrust { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 0; margin: 32px 0 0; color: var(--hero-muted); list-style: none; font-size: 12px; font-weight: 600; }
 .heroTrust li::before { margin-left: 7px; color: #72e1c0; content: "✓"; }.page[data-visual-theme="luxury-minimal"] .heroTrust li::before { color: var(--success); }
 
-.searchWrap { composes: frameWidth from "./hero-frame.module.css"; position: relative; z-index: 8; margin-top: -82px; }
+.searchWrap {  position: relative; z-index: 8; margin-top: -82px; }
 @media (min-width: 901px) {
   .page[data-concept-home]:not([data-public-home]) .searchWrap { width: min(1220px, calc(100% - 48px)); }
 }

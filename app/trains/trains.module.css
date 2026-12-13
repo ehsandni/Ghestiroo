@@ -1543,7 +1543,7 @@
   outline-offset: 3px;
 }
 .hero {
-  composes: banner from "../../components/hero-frame.module.css";
+  
 }
 .breadcrumb {
   display: flex;
