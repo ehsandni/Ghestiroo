@@ -458,7 +458,7 @@ export function TrainPassengerForm({
                 </section>
               )}
               <div className={s.submitActions}>
-                <button type="submit" className={s.secondary} disabled={busy || checking}>
+                <button type="submit" className={s.secondary} aria-busy={busy} disabled={busy || checking}>
                   {busy ? "در حال بررسی…" : "بررسی قیمت و شرایط"}
                 </button>
                 {journey && (

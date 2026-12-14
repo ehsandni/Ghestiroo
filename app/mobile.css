@@ -220,9 +220,6 @@
   [data-managed-search] [data-phone-fields] button[aria-haspopup=dialog]:active { background-color: var(--navy-50); }
   [data-phone-fields] [data-field-key=guests] > div > button[aria-haspopup] > span { color: inherit; font-size: 14px; font-weight: 540; }
   [data-service-search] [role=alert], [data-service-search] [role=status] { font-size: 13px; padding: 10px; margin: 10px 0 0; text-align: start; border-radius: 10px; line-height: 1.8; }
-  [data-public-home] [role=tabpanel][aria-busy=true] { position: relative; }
-  [data-public-home] [role=tabpanel][aria-busy=true]::before { content:""; position: absolute; top: 0; inset-inline: 14px; height: 2px; background: var(--pink); animation: serviceLoad 1.1s alternate infinite; }
-  @keyframes serviceLoad { from { transform: scaleX(.1); } to { transform: scaleX(.95); } }
 }
 
 @media screen and (max-width: 639px) {

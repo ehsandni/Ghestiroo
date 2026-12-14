@@ -39,12 +39,12 @@ export function HomeServiceResults({ service, scope, search, onSearch, visaSelec
     const request = ++currentRequest.current;
     const controller = new AbortController();
     setResult(null); setError(""); setExpanded(false);
-    fetch(`/api/home/discovery?${requestKey}`, { signal: controller.signal, cache: "no-store" }).then(async response => {
+    fetch(`/api/home/discovery?${requestKey}`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]), cache: "no-store" }).then(async response => {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "دریافت اطلاعات انجام نشد.");
       if (request === currentRequest.current && !controller.signal.aborted) setResult(data as HomeDiscovery);
     }).catch(reason => {
-      if (!controller.signal.aborted && request === currentRequest.current) setError(reason instanceof Error ? reason.message : "خطا در دریافت اطلاعات");
+      if (!controller.signal.aborted && request === currentRequest.current) setError(reason?.name === "TimeoutError" ? "دریافت اطلاعات بیش از حد طول کشید. دوباره تلاش کنید." : reason instanceof Error ? reason.message : "خطا در دریافت اطلاعات");
     });
     return () => controller.abort();
   }, [requestKey, retry]);

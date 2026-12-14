@@ -198,7 +198,7 @@ function DesktopAuthForm({ mode, returnTo, onSignedIn, initialIdentifier, agency
         <label className={styles.field}>نام خانوادگی<input name="lastName" autoComplete="family-name" required minLength={2} maxLength={40} /></label>
       </div>
       {error && <p role="alert" className={styles.error}>{error}</p>}
-      <button className={styles.submit} disabled={busy}>{busy ? "در حال ذخیره…" : "ذخیره و ادامه"}</button>
+      <button className={styles.submit} aria-busy={busy} disabled={busy}>{busy ? "در حال ذخیره…" : "ذخیره و ادامه"}</button>
     </form>
   );
 
@@ -229,7 +229,7 @@ function DesktopAuthForm({ mode, returnTo, onSignedIn, initialIdentifier, agency
       <div className={styles.codeActions}><span>اعتبار کد: {timeLeft}</span><button type="button" onClick={resend} disabled={busy || seconds > 0}>ارسال دوباره کد</button></div>
       {error ? <p id="auth-error" className={styles.error} role="alert">{error}</p> : null}
       {passenger && error.includes("ورود امن") && <Link className={styles.textButton} href="/login?secure=1">ادامه با ورود امن</Link>}
-      <button className={styles.submit} type="submit" disabled={busy}>{busy ? "در حال بررسی…" : mode === "reset" ? "تأیید" : "تأیید و ادامه"}</button>
+      <button className={styles.submit} type="submit" aria-busy={busy} disabled={busy}>{busy ? "در حال بررسی…" : mode === "reset" ? "تأیید" : "تأیید و ادامه"}</button>
       <button className={styles.textButton} type="button" onClick={() => { setStage("form"); setError(""); }}>ویرایش اطلاعات</button>
     </form>
   );

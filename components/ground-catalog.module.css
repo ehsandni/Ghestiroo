@@ -1,0 +1,13 @@
+.heading { margin: 24px 0 16px; color: var(--navy); }
+.heading h1 { margin: 0; font-size: clamp(21px, 5vw, 26px); line-height: 1.7; font-weight: 650; }
+.heading p, .empty p, .route small { margin: 6px 0 0; color: var(--muted); font-size: 13px; font-weight: 450; line-height: 2; }
+.list, .route { display: grid; min-width: 0; gap: 16px; color: var(--navy); }
+.list { margin: 28px 0; scroll-margin-top: 85px; }
+.route h2, .empty h2 { margin: 0; font-size: 16px; line-height: 1.9; }
+.route h2 { display: flex; justify-content: space-between; align-items: center; }
+.empty { padding: 24px 16px; text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; }
+.empty svg { width: 34px; height: 34px; margin: 0 auto 12px; color: var(--pink); }
+.empty p { max-width: 32ch; margin-inline: auto; }
+.empty a, .empty button { display: inline-flex; align-items: center; min-height: 44px; margin-top: 14px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--navy); color: white; font-size: 14px; }
+
+.heading + [data-managed-search] h2 { display: none; }

@@ -17,6 +17,7 @@ import { emptyVisaSearch } from "@/lib/visa-search";
 import { HomeServiceResults } from "./home-service-results";
 import { HomeTransportPicks } from "./home-transport-picks";
 import { ManagedSearchBox, SearchItem, useManagedSearch } from "./managed-search";
+import { LoadingPlaceholder } from "./loading-placeholder";
 import { useHomeSearchData } from "./use-home-search-data";
 
 import { HomeTourSearch } from "./home-tour-search";
@@ -117,7 +118,7 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
   const scope: TravelScope = !scopedService || management.isShown(`scope.${selectedScope}`) ? selectedScope : management.isShown("scope.international") ? "international" : "domestic";
   const [fallback] = useState(emptySearchData);
   const searchData = useHomeSearchData(product, lazySearch && showScopeSelector && management.enabled, serviceSearch);
-  const data = showScopeSelector && (lazySearch || serviceSearch) ? { ...fallback, ...searchData.data } : searchData.data;
+  const data = showScopeSelector && !lazySearch && serviceSearch ? { ...fallback, ...searchData.data } : searchData.data;
   const [destinations, setDestinations] = useState<Record<TravelScope, string>>({ international: "ترکیه", domestic: "مشهد" });
   const [busDestinations, setBusDestinations] = useState<Record<TravelScope, string>>({ international: "", domestic: "" });
   const [date, setDate] = useState("مهر ۱۴۰۵");
@@ -274,6 +275,7 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
         </div> : serviceTabs}
       </div>
       <div role="tabpanel" className={styles.phonePanel} aria-busy={searchData.pending} id={`${searchId}-panel`} aria-labelledby={`${searchId}-${product}`}>
+      {searchData.pending && <LoadingPlaceholder layout="search" service={product} label={`در حال دریافت گزینه‌های ${homeProductTypes.find(item => item.id === product)?.label}…`} />}
       {showScopeSelector && <>
       {data.tour && <div hidden={product !== "tour"} data-service-search="tour"><HomeTourSearch scope={product === "tour" ? scope : scopes.tour} data={data.tour} onStart={registerStart} onSearch={() => track("search_submitted", { variant, product: "tour", scope })} /></div>}
       {data.hotel && <div hidden={product !== "hotel"} data-service-search="hotel"><HomeHotelSearch scope="international" data={data.hotel} onStart={registerStart} onSearch={() => track("search_submitted", { variant, product: "hotel", scope })} /></div>}
@@ -298,7 +300,7 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
         (product === "bus" && data.bus && !data.bus.catalog.offers.length || product === "train" && data.train && !data.train.catalog.offers.length) &&
         <p className={styles.phoneUnavailable} role="status">فعلاً مسیری برای {product === "bus" ? "اتوبوس" : "قطار"} ثبت نشده است. <Link href="/contact">تماس با کارشناس</Link></p>}
       {lazySearch && searchData.error && <div role="alert"><p>{searchData.error}</p><button type="button" onClick={searchData.retry}>تلاش دوباره</button></div>}
-      {product === "visa" && showScopeSelector ? <VisaSearch embedded data={data.visa || emptyVisaSearch} onCountrySearch={country => setVisaSelection({ country })} /> : product === "smart" ? <HomeSmartSearch key={scope} scope={scope} /> : (!showScopeSelector || (!serviceSearch && !lazySearch)) && <>
+      {product === "visa" && showScopeSelector ? !searchData.pending && !searchData.error && <VisaSearch embedded data={data.visa || emptyVisaSearch} onCountrySearch={country => setVisaSelection({ country })} /> : product === "smart" ? <HomeSmartSearch key={scope} scope={scope} /> : (!showScopeSelector || (!serviceSearch && !lazySearch)) && <>
       <form className={`${styles.searchForm} ${product === "bus" ? styles.busSearchForm : ""}`} onFocus={registerStart} onSubmit={submit}>
         <label><span>{product === "bus" ? "شهر مقصد (اختیاری)" : "مقصد"}</span><input aria-label="مقصد" placeholder={product === "bus" ? "همه مقصدها" : undefined} maxLength={product === "bus" ? 120 : undefined} onChange={(e) => product === "bus" ? setBusDestinations({ ...busDestinations, [scope]: e.target.value }) : setDestinations({ ...destinations, [scope]: e.target.value })} value={destination} /></label>
         {product !== "bus" && <label><span>تاریخ سفر</span><select aria-label="تاریخ سفر" onChange={(e) => setDate(e.target.value)} value={date}><option>مهر ۱۴۰۵</option><option>آبان ۱۴۰۵</option><option>آذر ۱۴۰۵</option><option>تاریخ منعطف</option></select></label>}

@@ -417,6 +417,19 @@
   .page[data-public-home] .faqList details { border-radius: 14px; border: 1px solid var(--navy-100); background: white; }
   .page[data-public-home] .faqList summary { min-height: 52px; padding: 12px; font-size: 13px; line-height: 1.8; }
   .page[data-public-home] .faqList details[open] summary { color: var(--pink); }
+  .page[data-public-home] .faqList summary::after {
+    content: "";
+    background:
+      linear-gradient(var(--action), var(--action)) center / 11px 1px no-repeat,
+      linear-gradient(var(--action), var(--action)) center / 1px 11px no-repeat,
+      rgb(201 13 79 / 7%);
+  }
+  .page[data-public-home] .faqList details[open] summary::after {
+    content: "";
+    background:
+      linear-gradient(var(--action), var(--action)) center / 11px 1px no-repeat,
+      rgb(201 13 79 / 7%);
+  }
 }
 
 @media screen and (max-width: 639px) {

@@ -1,0 +1,90 @@
+.route-feedback {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 10000;
+  pointer-events: none;
+  overflow: hidden;
+}
+.route-feedback span {
+  display: block;
+  width: 100%;
+  height: 3px;
+  background: var(--pink-soft);
+  color: transparent;
+  animation: reveal-feedback 120ms 100ms both;
+}
+.route-feedback span::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: var(--pink);
+  animation: route-progress 1.15s ease-in-out infinite;
+}
+@keyframes reveal-feedback { from { opacity: 0; } to { opacity: 1; } }
+@keyframes route-progress { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
+
+.load-preview { width: 100%; min-width: 0; color: var(--muted); }
+.load-page.container { width: min(1180px, calc(100% - 32px)); padding: 32px 0; min-height: 65svh; }
+.load-label { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 13px; }
+.load-preview i {
+  display: block;
+  height: 12px;
+  border-radius: 8px;
+  background: var(--navy-100, #dfe9f3);
+  animation: load-pulse 1.4s ease-in-out infinite alternate;
+}
+@keyframes load-pulse { from { opacity: .46; } to { opacity: .9; } }
+.load-fields, .load-detail, .load-row { display: grid; gap: 12px; margin-top: 12px; }
+.load-fields { grid-template-columns: repeat(3, 1fr) .7fr; }
+.load-fields i { height: 50px; border-radius: 12px; }
+.load-fields i:last-child { background: var(--navy-200, #cad8ea); }
+.load-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.load-row > div { border: 1px solid var(--border); border-radius: 16px; overflow: hidden; padding-bottom: 20px; }
+.load-row i:first-child { height: 158px; border-radius: 0; }
+.load-row i + i { margin: 18px 14px 0; width: 58%; }
+.load-row i:last-child { width: 32%; }
+.load-detail i:first-child { height: clamp(180px, 52vw, 360px); border-radius: 16px; }
+.load-detail i:nth-child(2) { width: 52%; height: 24px; margin-block: 12px; }
+.load-detail i:last-child { width: 73%; }
+.load-preview[data-layout=routes] .load-row { display: grid; grid-template-columns: 1fr; }
+.load-preview[data-layout=routes] .load-row > div { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+.load-preview[data-layout=routes] .load-row i { margin: 0; width: 32%; }
+.load-preview[data-layout=routes] .load-row i:first-child { width: 32px; height: 32px; border-radius: 50%; }
+.load-preview[data-layout=routes] .load-row i:last-child { width: 18%; margin-inline-start: auto; }
+@media (max-width: 639px) {
+  .load-fields, .load-preview[data-layout=listing] .load-row { grid-template-columns: 1fr; }
+  .load-preview:is([data-service=hotel], [data-service=visa]) .load-fields i:first-child,
+  .load-preview[data-service=visa] .load-fields i:nth-child(2) { display: none; }
+  .load-preview[data-layout=cards] .load-row { display: flex; overflow: hidden; }
+  .load-preview[data-layout=cards] .load-row > div { flex: 0 0 min(82%, 320px); }
+  .load-preview[data-layout=listing] .load-row i:first-child { height: auto; aspect-ratio: 16/9; }
+}
+
+.load-label::before,
+button[aria-busy=true]:not([aria-haspopup=dialog])::before,
+[data-search-pending] [data-field-key=submit] button[type=submit]:not([aria-busy=true])::before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 1em;
+  height: 1em;
+  flex: none;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: load-spin .75s linear infinite;
+}
+button[aria-busy=true]:not([aria-haspopup=dialog])::before { margin-inline-end: .4em; }
+.load-label::before { color: var(--pink); }
+button[aria-busy=true], [data-search-pending] [data-field-key=submit] button[type=submit] { cursor: progress; }
+[data-search-pending] [data-field-key=submit] button[type=submit] > svg,
+button[aria-busy=true]:not([aria-haspopup=dialog]) > svg { display: none; }
+@keyframes load-spin { to { transform: rotate(360deg); } }
+@media (hover: none) {
+  :where(a[href], button:enabled, summary, [role=button]:not([aria-disabled=true])):active { opacity: .76; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-feedback span, .route-feedback span::before, .load-preview i, .load-label::before,
+  button[aria-busy=true]:not([aria-haspopup=dialog])::before,
+  [data-search-pending] [data-field-key=submit] button[type=submit]:not([aria-busy=true])::before { animation: none; }
+}

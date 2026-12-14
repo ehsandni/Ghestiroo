@@ -12,7 +12,7 @@ const topics = [
   { id: "account", title: "رزرو و حساب کاربری", text: "سفارش‌ها و اقساطتان را در داشبورد ببینید؛ برای پیگیری رزرو با پشتیبانی تماس بگیرید.", href: "/dashboard", link: "رفتن به داشبورد" }
 ] as const;
 
-type IconName = "chat" | "close" | "arrow" | "chevron" | "phone" | "mail" | "draft";
+type IconName = "chat" | "headset" | "close" | "arrow" | "chevron" | "phone" | "mail" | "draft";
 type Question = { kind: "guide"; topic: (typeof topics)[number] } | { kind: "draft"; text: string };
 type Entry = Question & { id: number };
 type Contact = { fullName: string; phone: string };
@@ -33,6 +33,7 @@ async function postSupport(action: "event" | "lead", data: Contact & { token?: s
 
 function SupportIcon({ name }: { name: IconName }) {
   const paths: Record<IconName, React.ReactNode> = {
+    headset: <><path d="M4 13v-2a8 8 0 0 1 16 0v6a4 4 0 0 1-4 4h-3" /><rect x="3" y="11" width="4" height="7" rx="2" /><rect x="17" y="11" width="4" height="7" rx="2" /><path d="M11 21h2" /></>,
     chat: <><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H8l-5 3V8.5A5.5 5.5 0 0 1 8.5 3h4A7.5 7.5 0 0 1 20 10.5Z" /><path d="M7.5 9h8M7.5 13h5" /></>,
     close: <path d="m6 6 12 12M18 6 6 18" />,
     arrow: <path d="M19 12H5m6-6-6 6 6 6" />,
@@ -173,7 +174,7 @@ export function SupportChat() {
   return (
     <>
       <button ref={launcherRef} type="button" className={`${styles.launcher} ${raised ? styles.raised : ""}`} aria-label="باز کردن گفت‌وگوی پشتیبانی" aria-haspopup="dialog" aria-expanded={open} aria-controls="support-chat" onClick={show}>
-        <SupportIcon name="chat" /><span>پشتیبانی</span>
+        <i className={styles.desktopIcon}><SupportIcon name="chat" /></i><i className={styles.mobileIcon}><SupportIcon name="headset" /></i><span>پشتیبانی</span>
       </button>
 
       <dialog ref={dialogRef} id="support-chat" className={styles.panel} aria-labelledby="support-title" aria-describedby="support-subtitle" onClose={() => { setOpen(false); launcherRef.current?.focus({ preventScroll: true }); }} onKeyDown={(event) => {

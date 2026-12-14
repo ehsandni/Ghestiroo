@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingPlaceholder } from "./loading-placeholder";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { avinaMoney } from "@/lib/avina-order-view";
@@ -32,7 +33,7 @@ function Results({ service, title, all, loading, error, retry, children }: Statu
     </header>
     {error ? <div role="alert" className={s.message}>
       <p>{error}</p><button type="button" onClick={retry}>تلاش دوباره</button>
-    </div> : loading ? <div className={s.loading} role="status" aria-label={`در حال دریافت اطلاعات ${homeServiceNames[service]}`} />
+    </div> : loading ? <LoadingPlaceholder layout={service === "bus" || service === "train" ? "routes" : "cards"} label={`در حال دریافت اطلاعات ${homeServiceNames[service]}…`} />
       : children}
   </section>;
 }

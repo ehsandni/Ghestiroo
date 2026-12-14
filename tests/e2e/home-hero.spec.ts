@@ -1,3 +1,4 @@
+import { mockHomeStaySearch } from "./helpers/home-search-data";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { resolve } from "node:path";
@@ -394,3 +395,5 @@ for (const width of [1440, 1024, 768, 390, 360]) {
     await page.screenshot({ path: testInfo.outputPath(`hero-tour-domestic-${width}.png`) });
   });
 }
+
+test.beforeEach(async ({ page }) => { await mockHomeStaySearch(page); });

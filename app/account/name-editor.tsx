@@ -34,7 +34,7 @@ export function NameEditor({ user, disabled }: { user: { id: string; name: strin
   return <form className={styles.form} onSubmit={save}>
     <label>نام<input autoComplete="given-name" required minLength={2} maxLength={40} value={firstName} onChange={e => { setFirst(e.target.value); setMessage(""); }} disabled={disabled || busy} /></label>
     <label>نام خانوادگی<input autoComplete="family-name" required minLength={2} maxLength={40} value={lastName} onChange={e => { setLast(e.target.value); setMessage(""); }} disabled={disabled || busy} /></label>
-    <button disabled={disabled || busy}>{busy ? "در حال ذخیره…" : "ذخیره نام"}</button>
+    <button aria-busy={busy} disabled={disabled || busy}>{busy ? "در حال ذخیره…" : "ذخیره نام"}</button>
     {message && <span role="status">{message}</span>}
   </form>;
 }

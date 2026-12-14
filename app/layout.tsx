@@ -3,6 +3,8 @@ import { siteOrigin } from "@/lib/seo";
 import localFont from "next/font/local";
 import "./globals.css";
 import "./mobile.css";
+import "./loading-feedback.css";
+import { NavigationFeedback } from "@/components/navigation-feedback";
 import { MobileTravelNav } from "@/components/mobile-travel-nav";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -75,6 +77,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script id="yektanet-bootstrap-LJ90SJYo" dangerouslySetInnerHTML={{ __html: yektanetBootstrap }} />
       </head>
       <body>
+        <NavigationFeedback />
         <YektanetTracking />
         <GoogleAnalytics />
         <SitePresenceHeartbeat />

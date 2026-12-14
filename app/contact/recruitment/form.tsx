@@ -188,7 +188,7 @@ export function RecruitmentForm({plans}: {plans: {id:string; title:string}[]}) {
       {error && <p role="alert" className="mt-4 text-red-700">{error}</p>}
       <footer className="mt-8 flex items-center justify-between gap-3 border-t border-border pt-5">
       {step > 0 && <button type="button" disabled={busy} onClick={() => { setError(""); navigate(step - 1); }} className="rounded-xl border border-border px-5 py-3 text-brand">مرحله قبل</button>}
-      <button type="submit" disabled={busy} className="ms-auto rounded-xl bg-brand px-6 py-3 font-bold text-white disabled:opacity-60">{busy ? "در حال ثبت…" : step === steps.length - 1 ? "ارسال درخواست همکاری" : "مرحله بعد"}</button>
+      <button type="submit" aria-busy={busy} disabled={busy} className="ms-auto rounded-xl bg-brand px-6 py-3 font-bold text-white disabled:opacity-60">{busy ? "در حال ثبت…" : step === steps.length - 1 ? "ارسال درخواست همکاری" : "مرحله بعد"}</button>
       </footer>
     </form>
   );

@@ -115,7 +115,7 @@ export function PurchaseAccess({ eligibility, returnTo }: { eligibility: Purchas
   const router = useRouter();
   useEffect(() => { show(eligibility, returnTo); }, [show, eligibility, returnTo]);
   return <section className="container page-section" dir="rtl"><h1>ادامهٔ انتخاب سفر</h1><p>برای ورود به این مرحله، حساب کاربری و اطلاعات پروفایل شما باید تکمیل باشد.</p>
-    <button type="button" className="primary-button" disabled={pending} onClick={() => void run(() => router.refresh(), { returnTo })}>{pending ? "در حال بررسی…" : "بررسی حساب و ادامه"}</button>
+    <button type="button" className="primary-button" aria-busy={pending} disabled={pending} onClick={() => void run(() => router.refresh(), { returnTo })}>{pending ? "در حال بررسی…" : "بررسی حساب و ادامه"}</button>
     <p><Link href={safePurchaseReturn(returnTo)?.startsWith("/trains") ? "/trains" : "/flights"}>بازگشت به مشاهدهٔ سفرها</Link></p>
   </section>;
 }

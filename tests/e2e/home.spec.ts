@@ -1,10 +1,11 @@
+import { mockHomeStaySearch } from "./helpers/home-search-data";
 import { observeHomeSearch, homeSearchQuery } from "../home-inline-search";
 import { expect, test } from "@playwright/test";
 import { HomePage } from "./pages/home.page";
 import { ToursPage } from "./pages/tours.page";
 import AxeBuilder from "@axe-core/playwright";
 
-test.beforeEach(({ page }) => observeHomeSearch(page));
+test.beforeEach(async ({ page }) => { observeHomeSearch(page); await mockHomeStaySearch(page); });
 
 test("home replaces sample tour and hotel shelves with the selected service catalog", async ({ page }) => {
   await page.route("**/api/home/discovery?**", route => route.fulfill({ json: { destinations: [], cards: [], total: 0, inventory: 0, page: 1, pages: 1 } }));

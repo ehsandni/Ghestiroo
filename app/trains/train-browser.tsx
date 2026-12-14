@@ -1,4 +1,7 @@
 "use client";
+
+import { GroundHeading, GroundCatalog } from "@/components/ground-catalog";
+import { usePhoneLayout } from "@/components/use-phone-layout";
 import { MobileFilters } from "@/components/mobile-filters";
 import { SearchOverview } from "@/components/search-overview";
 import { CheckboxFilter } from "@/components/checkbox-filter";
@@ -181,6 +184,31 @@ export function TrainBrowser({
     );
     return [...new Map(values.map((v) => [v[0], v[1]])).entries()];
   };
+  const phone = usePhoneLayout();
+  const allRoutes = phone && showResults && !regionId && browse && !returning;
+  const renderCard = (o: Offer) => (
+    <GroundTicketCard
+                  key={o.id} id={`train-offer-${o.id}`} label={`قطار ${o.vehicle.title} به ${o.destination.city}`}
+                  highlighted={o.id === highlightedOffer}
+                  carrier={{ title: o.carrier.title, logo: companyLogoUrl(o.carrier.image), details: `${o.vehicle.title} · قطار ${o.vehicle.number}` }}
+                  icon={<RailIcon />} status={stateLabels[o.availability]}
+                  departure={{ date: o.departure, label: displayDate(o.departure) }}
+                  origin={{ time: o.time, city: o.origin.city, station: o.origin.title }}
+                  destination={{ time: o.arrival, city: o.destination.city, station: o.destination.title, note: o.days > 0 ? `${fa(o.days)} روز بعد` : undefined }}
+                  duration={`${fa(Math.floor(o.duration_minutes / 60))} ساعت${o.duration_minutes % 60 ? ` و ${fa(o.duration_minutes % 60)} دقیقه` : ""}`}
+                  facts={[
+                    o.vehicle.wagon === "saloon" ? "واگن سالنی" : `کوپه ${fa(o.vehicle.beds || 0)} تخته`,
+                    ...[o.vehicle.grade, ...(o.vehicle.amenities || "").split("\n").filter(Boolean).slice(0, 2)].filter(Boolean),
+                    quotaLabels[o.quota], ...(applied.private ? ["درخواست دربست"] : []),
+                  ]}
+                  payment={{ cash: o.adult_quote?.principal, interestBps: o.interest_bps, currency: o.adult_quote?.currency,
+                    months: selectedMonths, upfront: o.adult_quote?.upfront_extras || 0,
+                    cashLabel: o.adult_quote ? `قیمت نقدی بلیط: ${money(o.adult_quote.principal)} · یک بزرگسال، یک مسیر` : undefined }}
+                  action={{ label: busy ? "در حال بررسی…" : o.availability === "on_request" ? "درخواست استعلام" : "انتخاب قطار",
+                    disabled: busy || ["sold_out", "closed"].includes(o.availability), select: () => void choose(o) }}
+                  details={{ label: "جزئیات و شرایط سفر", open: () => setDetail(o) }}
+                />
+  );
   return (
     <div className={s.page}>
       {!resultError && viewedDestination && <TravelViewTracker kind="ticket" transport="train" origin={viewedOrigin?.city || viewedOrigin?.title} destination={viewedDestination.city || viewedDestination.title} scope="domestic" />}
@@ -208,11 +236,12 @@ export function TrainBrowser({
         </div>
       </section>
       <div className={s.container}>
-        {showResults && <SearchOverview title={activeRegion?.name || "جست‌وجوی قطار"} origin={viewedOrigin?.city || viewedOrigin?.title}
+        {allRoutes && <GroundHeading service="train" offers={shown} unavailable={!!unavailable} />}
+      {showResults && !allRoutes && <SearchOverview title={activeRegion?.name || "جست‌وجوی قطار"} origin={viewedOrigin?.city || viewedOrigin?.title}
           destination={viewedDestination?.city || viewedDestination?.title} start={applied.date} end={applied.trip === "round" ? applied.return_date : ""}
           people={applied.counts.adults + applied.counts.children + applied.counts.infants} open={editing} onToggle={() => setEditing(current => !current)} />}
         <ManagedSearchBox service="train"><section
-          className={s.searchPanel}
+          className={s.searchPanel} data-catalog={allRoutes || undefined}
           aria-label="جست‌وجوی بلیط قطار"
         >
           <TrainSearchForm catalog={catalog} filters={filters} onChange={change} onError={setError} onSubmit={navigate} />
@@ -223,8 +252,9 @@ export function TrainBrowser({
           </p>
         )}
         {!showResults && <TravelDiscovery service="trains" scope="domestic" regions={regions} offers={discoveryOffers} unavailable={unavailable} />}
-        {showResults && <DestinationResultsHeading service="trains" scope="domestic" region={activeRegion} />}
-        {showResults && <>
+        {allRoutes && <GroundCatalog service="train" offers={shown} unavailable={!!unavailable} renderCard={renderCard} />}
+    {showResults && !allRoutes && <DestinationResultsHeading service="trains" scope="domestic" region={activeRegion} />}
+        {showResults && !allRoutes && <>
         {returning && outbound && (
           <section className={s.selectedOutbound} aria-label="رفت انتخاب‌شده">
             <div>
@@ -413,29 +443,7 @@ export function TrainBrowser({
                 </p>
               </div>
             ) : (
-              shown.map((o) => (
-                <GroundTicketCard
-                  key={o.id} id={`train-offer-${o.id}`} label={`قطار ${o.vehicle.title} به ${o.destination.city}`}
-                  highlighted={o.id === highlightedOffer}
-                  carrier={{ title: o.carrier.title, logo: companyLogoUrl(o.carrier.image), details: `${o.vehicle.title} · قطار ${o.vehicle.number}` }}
-                  icon={<RailIcon />} status={stateLabels[o.availability]}
-                  departure={{ date: o.departure, label: displayDate(o.departure) }}
-                  origin={{ time: o.time, city: o.origin.city, station: o.origin.title }}
-                  destination={{ time: o.arrival, city: o.destination.city, station: o.destination.title, note: o.days > 0 ? `${fa(o.days)} روز بعد` : undefined }}
-                  duration={`${fa(Math.floor(o.duration_minutes / 60))} ساعت${o.duration_minutes % 60 ? ` و ${fa(o.duration_minutes % 60)} دقیقه` : ""}`}
-                  facts={[
-                    o.vehicle.wagon === "saloon" ? "واگن سالنی" : `کوپه ${fa(o.vehicle.beds || 0)} تخته`,
-                    ...[o.vehicle.grade, ...(o.vehicle.amenities || "").split("\n").filter(Boolean).slice(0, 2)].filter(Boolean),
-                    quotaLabels[o.quota], ...(applied.private ? ["درخواست دربست"] : []),
-                  ]}
-                  payment={{ cash: o.adult_quote?.principal, interestBps: o.interest_bps, currency: o.adult_quote?.currency,
-                    months: selectedMonths, upfront: o.adult_quote?.upfront_extras || 0,
-                    cashLabel: o.adult_quote ? `قیمت نقدی بلیط: ${money(o.adult_quote.principal)} · یک بزرگسال، یک مسیر` : undefined }}
-                  action={{ label: busy ? "در حال بررسی…" : o.availability === "on_request" ? "درخواست استعلام" : "انتخاب قطار",
-                    disabled: busy || ["sold_out", "closed"].includes(o.availability), select: () => void choose(o) }}
-                  details={{ label: "جزئیات و شرایط سفر", open: () => setDetail(o) }}
-                />
-              ))
+              shown.map(renderCard)
             )}
           </section>
         </div>

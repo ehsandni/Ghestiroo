@@ -20,14 +20,18 @@ export function JourneyRequests({ selection }: { selection?: { id: string; kind:
   const { run, show, pending: checking } = usePurchaseGuard();
   const [requests, setRequests] = useState<TravelRequest[] | null>(null);
   const [error, setError] = useState(""), [notice, setNotice] = useState(""), [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [sendingTo, setSendingTo] = useState<string>();
   const submissionKey = useRef<string | null>(null);
   const reload = useCallback(async () => {
+    setRefreshing(true);
     try {
-      const response = await fetch("/api/finance/requests", { cache: "no-store" });
+      const response = await fetch("/api/finance/requests", { cache: "no-store", signal: AbortSignal.timeout(30000) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "دریافت درخواست‌ها انجام نشد.");
       setRequests(data.requests); setError("");
-    } catch (e) { setError(e instanceof Error ? e.message : "دریافت درخواست‌ها انجام نشد."); }
+    } catch (e) { setError(e instanceof Error && e.name !== "TimeoutError" ? e.message : "دریافت درخواست‌ها انجام نشد."); }
+    finally { setRefreshing(false); }
   }, []);
   useEffect(() => { void reload(); }, [reload]);
   async function send(event: FormEvent<HTMLFormElement>, requestId?: string) {
@@ -38,7 +42,7 @@ export function JourneyRequests({ selection }: { selection?: { id: string; kind:
     else await sendRequest();
   }
   async function sendEligible(form: HTMLFormElement, body: FormData, requestId?: string) {
-    setBusy(true); setError(""); setNotice("");
+    setSendingTo(requestId); setBusy(true); setError(""); setNotice("");
     try {
       if (!requestId) { submissionKey.current ||= createSubmissionKey(); body.set("submission_key", submissionKey.current); }
       const response = await fetch(requestId ? `/api/finance/requests/${requestId}/message` : "/api/finance/requests", { method: "POST", body });
@@ -65,18 +69,19 @@ export function JourneyRequests({ selection }: { selection?: { id: string; kind:
         <label>موضوع<input name="title" required maxLength={240} defaultValue={selection?.title ? `درخواست ${selection.title}` : ""} placeholder="مثلاً تور خانوادگی استانبول" /></label><label>مقصد<input name="destination" maxLength={160} /></label>
         <label>تاریخ پیشنهادی سفر<input type="date" name="travel_date" /></label><label>تعداد مسافران<input name="travelers" type="number" min="1" max="20" defaultValue="1" required /></label>
         <label>بودجه کل تقریبی به تومان (اختیاری)<input name="budget" type="number" min="0" /></label><label className={styles.fullWidth}>توضیحات<textarea name="body" rows={4} required maxLength={5000} defaultValue={selection?.title ? `درخواست بررسی شرایط خرید ${selection.title}` : ""} placeholder="زمان سفر، مقصد، شرایط موردنظر یا شماره پرونده‌ات را بنویس." /></label>
-        <button disabled={busy || checking}>ثبت درخواست در پنل</button>
+        <button disabled={busy || checking} aria-busy={busy && !sendingTo}>{busy && !sendingTo ? "در حال ثبت درخواست…" : "ثبت درخواست در پنل"}</button>
       </form>
     </details>
-    <div aria-live="polite">{error && <p role="alert" className={styles.error}>{error} <button onClick={reload}>تلاش دوباره</button></p>}{notice && <p className={styles.success}>{notice}</p>}</div>
-    {requests && requests.length > 0 && <div className={styles.heading}><h2>درخواست‌ها و گفت‌وگوهای من</h2><button onClick={reload} disabled={busy}>دریافت پاسخ‌های جدید</button></div>}
+    <div aria-live="polite">{error && <p role="alert" className={styles.error}>{error} <button onClick={reload} disabled={busy || refreshing}>تلاش دوباره</button></p>}{notice && <p className={styles.success}>{notice}</p>}</div>
+    {refreshing && !requests && <p className="load-label" role="status">در حال دریافت درخواست‌ها…</p>}
+    {requests && requests.length > 0 && <div className={styles.heading}><h2>درخواست‌ها و گفت‌وگوهای من</h2><button onClick={reload} disabled={busy || refreshing} aria-busy={refreshing}>{refreshing ? "در حال دریافت پاسخ‌ها…" : "دریافت پاسخ‌های جدید"}</button></div>}
     {requests?.map(item => <details className={styles.card} key={item.id} id={`request-${item.id}`}><summary>{item.title} · {item.status_label}</summary>
       <p>{item.destination}{item.travel_date && ` · ${new Date(item.travel_date).toLocaleDateString("fa-IR")}`} · {item.travelers.toLocaleString("fa-IR")} مسافر</p>
       {item.kind === "travel" && <p><Link href={checkoutPath(item.id)}>بررسی پیشنهاد و ادامهٔ خرید</Link></p>}
       {item.case_id && <p><Link href={`/dashboard/requests#case-${item.case_id}`}>مشاهده پرونده خرید</Link></p>}
       {!!item.passengers?.length && <section><h3>مسافران ثبت‌شدهٔ این درخواست</h3><p>مشخصات اولیه؛ تأیید مدارک و صدور هنوز جداگانه انجام می‌شود.</p><PassengerList passengers={item.passengers} /></section>}
       <div className={styles.conversation} aria-label={`گفت‌وگوی ${item.title}`}>{item.messages.map(message => <article className={message.author_kind === "customer" ? styles.customerMessage : styles.staffMessage} key={message.id}><strong>{message.author_kind === "customer" ? "شما" : message.author}</strong><p className={styles.terms}>{message.body}</p><time>{new Date(message.created_at).toLocaleString("fa-IR")}</time></article>)}</div>
-      <form className={styles.form} onSubmit={event => send(event, item.id)}><label className={styles.fullWidth}>پاسخ شما<textarea name="body" rows={3} required maxLength={5000} /></label><button disabled={busy}>ارسال پاسخ به کارشناس</button></form>
+      <form className={styles.form} onSubmit={event => send(event, item.id)}><label className={styles.fullWidth}>پاسخ شما<textarea name="body" rows={3} required maxLength={5000} /></label><button disabled={busy} aria-busy={busy && sendingTo === item.id}>{busy && sendingTo === item.id ? "در حال ارسال پاسخ…" : "ارسال پاسخ به کارشناس"}</button></form>
     </details>)}
   </section>;
 }

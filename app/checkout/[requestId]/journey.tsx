@@ -88,7 +88,7 @@ export function JourneyCheckout({ requestId, pageStep }: { requestId: string; pa
     {item&&step&&<CheckoutSteps cash={cash} step={step}/>}
     {error&&<div ref={errorRef} role="alert" tabIndex={-1} className={styles.error}><p>{error}</p><button type="button" disabled={busy} onClick={()=>void load()}>بررسی دوباره وضعیت</button></div>}
     {sessionLost&&<Link className={styles.primary} href={`/login?next=${encodeURIComponent(`/checkout/${requestId}/${pageStep}`)}`}>ورود دوباره</Link>}
-    {loading&&<p role="status" className={styles.loading}>در حال دریافت وضعیت معتبر خرید…</p>}
+    {loading&&<p role="status" className={`${styles.loading} load-label`}>در حال دریافت وضعیت معتبر خرید…</p>}
     {item&&<><PurchaseDetails snapshot={item.checkout_snapshot?.service||item.travel_snapshot} request={item.checkout_snapshot?.request} open/>
       {item.demo&&<p className={styles.error}>این خرید آزمایشی است؛ وجهی منتقل نشده و بلیط یا واچر واقعی صادر نمی‌شود.</p>}
       <div className={styles.layout}><section className={styles.card}>
@@ -97,7 +97,7 @@ export function JourneyCheckout({ requestId, pageStep }: { requestId: string; pa
           <h2>{cash?"پرداخت کامل و بدون اقساط":"پرداخت پیش‌پرداخت سفر"}</h2><p>مبلغ قابل پرداخت: <strong>{money(item.down_payment)}</strong></p>
           <p>پرداخت فقط پس از استعلام معتبر درگاه ثبت می‌شود. بازگشت از درگاه یا کلیک روی دکمه، تأیید پرداخت نیست.</p>
           {item.gateway?.status==="review"?<p className={styles.error}>نتیجه پرداخت نیازمند تطبیق مالی است؛ دوباره پرداخت نکنید و با پشتیبانی پیگیری کنید.</p>:item.gateway?.demo_available?<form onSubmit={event=>void submit(event,item.id,"demo-deposit")}><label className={styles.accept}><input type="checkbox" name="demo_accepted" value="yes" required disabled={busy}/>می‌دانم این پرداخت آزمایشی است و وجهی منتقل نمی‌شود.</label><button className={styles.primary} disabled={busy||!item.can_pay_deposit}>ثبت پرداخت آزمایشی</button></form>:
-            <form onSubmit={event=>void submit(event,item.id,"gateway")}><button className={styles.primary} disabled={busy||!item.gateway?.available||!item.can_pay_deposit}>{busy?"در حال اتصال…":"ورود به درگاه پرداخت"}</button>{!item.gateway?.available&&<p role="status">{item.gateway?.reason||"درگاه پرداخت هنوز فعال نشده است."}</p>}</form>}
+            <form onSubmit={event=>void submit(event,item.id,"gateway")}><button className={styles.primary} aria-busy={busy} disabled={busy||!item.gateway?.available||!item.can_pay_deposit}>{busy?"در حال اتصال…":"ورود به درگاه پرداخت"}</button>{!item.gateway?.available&&<p role="status">{item.gateway?.reason||"درگاه پرداخت هنوز فعال نشده است."}</p>}</form>}
         </>}
         {pageStep==="guarantee"&&!cash&&(step==="guarantee"||step==="review")&&<>
           <h2>{step==="review"?"چک برای بررسی مجموعه ارسال شد":"مشخصات و تصویر چک ضمانت"}</h2>
@@ -108,7 +108,7 @@ export function JourneyCheckout({ requestId, pageStep }: { requestId: string; pa
               <label>بانک<input name="bank" required maxLength={100}/></label><label>شناسه صیادی<input name="sayad" required inputMode="numeric" pattern="[0-9۰-۹٠-٩]{16}" maxLength={16}/></label>
               <label>مبلغ چک (تومان)<input name="amount" value={item.guarantee_amount} readOnly required/><small>{money(item.guarantee_amount)}</small></label><label>سررسید چک<input name="due" type="date" required/></label>
               <label>ذی‌نفع چک<input name="beneficiary" required maxLength={160}/></label><label>تصویر چک یا PDF<input name="file" type="file" required accept="image/png,image/jpeg,image/webp,application/pdf"/></label>
-            </fieldset><p>{item.original_required?"تحویل اصل چک طبق شرایط خرید الزامی است.":"تصویر و ثبت صیادی توسط مجموعه بررسی می‌شود."}</p><button className={styles.primary} disabled={busy}>{busy?"در حال بارگذاری…":"ارسال چک برای تأیید"}</button></form>}
+            </fieldset><p>{item.original_required?"تحویل اصل چک طبق شرایط خرید الزامی است.":"تصویر و ثبت صیادی توسط مجموعه بررسی می‌شود."}</p><button className={styles.primary} aria-busy={busy} disabled={busy}>{busy?"در حال بارگذاری…":"ارسال چک برای تأیید"}</button></form>}
         </>}
         {pageStep==="documents"&&<>{step==="cancelled"?<><h2>این خرید متوقف شده است</h2><p>وضعیت تعیین تکلیف وجه و پیام‌های پشتیبانی را در پرونده خرید ببینید.</p></>:<><IssuedDocuments issuance={item.passenger_submission?.issuance}/>{item.booking_state!=="issued"&&<div className={styles.waiting} role="status"><strong>در انتظار تکمیل بررسی و صدور توسط مجموعه</strong><p>{cash?"پرداخت و اطلاعات مسافران برای تأمین و صدور بررسی می‌شود.":"وضعیت چک و برنامه اقساط در پنل شما ثبت می‌شود؛ فایل‌های صادرشده پس از ثبت عملیات در دسترس‌اند."}</p></div>}</>}</>}
       </section><aside className={`${styles.card} ${styles.summary}`} aria-label="خلاصه خرید"><h2>خلاصه خرید</h2><dl>

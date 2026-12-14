@@ -8,7 +8,7 @@ import { DashboardIcon } from "../dashboard/dashboard-icon";
 import { LogoutButton } from "../dashboard/logout-button";
 import s from "./member-panel.module.css";
 
-const loading = () => <p role="status">در حال بارگذاری…</p>;
+const loading = () => <p className="load-label" role="status">در حال بارگذاری…</p>;
 const Finance = dynamic(() => import("../dashboard/requests/requests").then(m => m.FinanceRequests), { loading });
 const Requests = dynamic(() => import("../dashboard/requests/journey-requests").then(m => m.JourneyRequests), { loading });
 const Support = dynamic(() => import("../dashboard/support/support-conversation").then(m => m.SupportConversation), { loading });
