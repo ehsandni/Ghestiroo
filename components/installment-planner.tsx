@@ -53,8 +53,12 @@ export function InstallmentPlanner() {
         </article>
       </div>
 
-      <aside className="guarantee-card">
-        <div className="guarantee-icon" aria-hidden="true">✓</div>
+      <aside className="guarantee-card" aria-live="polite">
+        <div className="guarantee-icon" aria-hidden="true"><div className="desktop-only">✓</div>
+          <svg className="phone-only" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z M8 12l3 3 5-6"/>
+          </svg>
+        </div>
         <div>
           <span>تضمین موردنیاز</span>
           <strong>۱ فقره چک تضمین</strong>
@@ -70,7 +74,7 @@ export function InstallmentPlanner() {
       <div className="phone-only plan-actions">
         <p>مبلغ هر قسط به قیمت سفر و پیش‌پرداخت شما بستگی دارد. شرایط هر پیشنهاد را پیش از خرید بررسی کنید.</p>
         <Link href="/tours" prefetch={false} onClick={() => saveChoice({ mode: "installments", months })}>
-          ذخیرهٔ دوره و انتخاب تور
+          ذخیرهٔ دوره و انتخاب تور <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
         </Link>
         <Link href="/contact" prefetch={false}>مشاورهٔ خرید اقساطی</Link>
       </div>

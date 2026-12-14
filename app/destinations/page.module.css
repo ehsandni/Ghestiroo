@@ -101,3 +101,6 @@
 .guide ol li{display:flex;flex-direction:column;gap:6px;background:var(--navy-50);border-radius:13px;padding:12px;color:var(--navy);margin:0;line-height:1.75}
 .guide ol b{font-size:13px;color:var(--pink-dark)}
 }
+@media(max-width:639px){
+  .profile[data-kind=countries] .heading h1.destinationTitle { gap:4px; }
+}

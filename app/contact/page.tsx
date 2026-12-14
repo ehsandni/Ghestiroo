@@ -82,7 +82,7 @@ export default async function ContactPage() {
                 <div><span>ساعات کاری دفتر</span><strong>{contactDetails.hours}</strong></div>
               </div>
               <a className={styles.directions} href={contactDetails.mapHref} target="_blank" rel="noopener noreferrer" aria-label="باز کردن نقشه و مسیریابی دفتر قسطی روو (در پنجرهٔ جدید)">
-                <ContactIcon name="navigation" />باز کردن نقشه و مسیریابی<ContactIcon name="external" />
+                <ContactIcon name="navigation" />باز کردن نقشه و مسیریابی<span className="desktop-only"><ContactIcon name="external" /></span><span className="phone-only"><ContactIcon name="arrow" /></span>
               </a>
             </div>
             <div className={styles.mapPanel}>

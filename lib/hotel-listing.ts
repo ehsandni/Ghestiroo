@@ -9,7 +9,7 @@ export function hotelListing(catalog: HotelCatalog): HotelCatalog {
     district: hotel.district, address: hotel.address, stars: hotel.stars, summary: hotel.summary,
     image: hotel.image, discovery_image: hotel.discovery_image, alt: hotel.alt, featured: hotel.featured,
     rooms: hotel.rooms,
-    body: "", rules: "", refund_rules: "", amenities: "", gallery: [],
+    body: "", rules: "", refund_rules: "", amenities: hotel.amenities, extra_fields: hotel.extra_fields?.filter(f=>["service","avina_meal_services","hotel_category","category","hotel_type"].includes(f.key)), gallery: [],
     check_in: "", check_out: "", local_charges: "", entry_requirements: "",
     passport_notes: "", reception_documents: "",
   })) };

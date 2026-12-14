@@ -288,3 +288,22 @@
   .page .partner {justify-content:space-between;margin-bottom:20px}
   .page :is(a,button):focus-visible {outline:3px solid var(--pink);outline-offset:3px}
 }
+
+/* Mobile contact refinements. */
+@media (max-width:639px) {
+  .page .officeJump[href="/dashboard/requests#new-request"] > span:first-child,
+  .page .directions > svg:first-child {display:none}
+  .page .phoneCard {background:var(--navy);color:white;border-color:var(--navy)}
+  .page .phoneCard h2 {color:var(--navy-100)}
+  .page .phoneCard .phoneNumber {color:white}
+  .page .phoneCard .phoneIcon {background:var(--pink-soft);color:var(--pink)}
+  .page .phoneCard .phoneHours,
+  .page .phoneCard .phoneHours svg {color:var(--navy-100)}
+  .page .phoneCard .phoneActions {border-top-color:rgb(255 255 255 / 20%)}
+  .page .phoneCard .callButton {background:var(--pink);color:white;border-color:var(--pink)}
+  .page .phoneCard .copyButton {background:transparent;color:white;border-color:rgb(255 255 255 / 45%)}
+  .page .phoneCard .copyStatus {color:white}
+  .page .phoneCard .callButton:active {background:var(--pink-dark)}
+}
+
+@media (max-width:639px) { .page .directions > span:last-child {color:white;display:flex;align-items:center;margin-inline-start:auto} .page .directions > span:last-child svg {width:18px;height:18px;transform:none} }

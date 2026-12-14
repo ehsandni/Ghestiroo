@@ -40,9 +40,6 @@ export default async function DestinationPage({ params }: Props) {
 
   return <section className="page-section"><div className={["container",styles.profile,kind==="cities"?styles.city:""].join(" ")} data-kind={kind}>
     <header className={styles.heading}>
-      <nav aria-label="مسیر صفحه"><Link href="/destinations">مقصدهای سفر</Link>
-        {kind === "cities" && country && <> / <Link href={recordPath("destinations/countries", country.id, country.name, country.englishName)}>{country.name}</Link></>}
-      </nav>
       <h1 className={styles.destinationTitle}>{country?.flagImage && <img src={country.flagImage} alt={`پرچم ${country.name}`} />}{kind==="countries" && <span className={styles.prefix}>مقصدهای </span>}{destination.name}</h1>
       {destination.englishName && <p><bdi>{destination.englishName}</bdi></p>}
       {destination.summary && <p>{destination.summary}</p>}
