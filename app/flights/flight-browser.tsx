@@ -86,7 +86,7 @@ function FlightHeroImage({ src, alt }: { src?: string; alt?: string }) {
 }
 
 export function FlightBrowser({ offers, content, unavailable, avinaUnavailable = false, avinaOrders = false, initial, today, defaultMonths = 6, directory = emptyTravelDirectory, geography = [] }: { offers: SearchFlightOffer[]; content: FlightContent[]; unavailable: boolean; avinaUnavailable?: boolean; avinaOrders?: boolean; initial: Record<string, string>; today: string; defaultMonths?: FlightMonths; directory?: TravelDirectory; geography?: { id: string; cardImage?: string; province: string; country: string; featured: boolean }[] }) {
-  const [allFlights,setAllFlights]=useState(initial.view==="all" || (initial.results==="1" && !initial.origin && !initial.destination && !initial.departure && !initial.region));
+  const [allFlights,setAllFlights]=useState(initial.view==="all");
   const management = useManagedSearch("flight");
   const { run, pending: checkingAccount } = usePurchaseGuard();
   const [draftFilters, setFilters] = useState(() => {
