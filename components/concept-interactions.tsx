@@ -121,6 +121,20 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
   const [flightPassengers, setFlightPassengers] = useState(defaultPassengers);
   const destination = product === "bus" ? busDestinations[scope] : destinations[scope];
   const phone = usePhoneLayout();
+  // Keep the tablist inside its labelled search region, even over the footer.
+  useEffect(() => {
+    const section = searchSection.current;
+    if (!phone || !withHero || previewOnly || !section || management.editing) return;
+    const pinTabs = () => section.toggleAttribute("data-pinned", section.getBoundingClientRect().top <= 0);
+    pinTabs();
+    window.addEventListener("scroll", pinTabs, { passive: true });
+    window.addEventListener("resize", pinTabs);
+    return () => {
+      window.removeEventListener("scroll", pinTabs);
+      window.removeEventListener("resize", pinTabs);
+      section.removeAttribute("data-pinned");
+    };
+  }, [phone, withHero, previewOnly, management.enabled, management.editing]);
   const phoneOrder: ProductType[] = ["tour", "flight", "hotel", "bus", "train", "visa", "smart"];
   const services = phone && withHero ? [...homeProductTypes].sort((a,b) => phoneOrder.indexOf(a.id) - phoneOrder.indexOf(b.id)) : homeProductTypes;
   const visibleProducts = (showScopeSelector ? services : productTypes).filter(item => management.visible(`tab.${item.id}`));
@@ -203,7 +217,7 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
           role="tab"
           tabIndex={product === item.id ? 0 : -1}
           type="button"
-        >{showScopeSelector ? <HomeSearchIcon name={item.id} /> : null}{phone && withHero && item.id === "smart" ? "هوشمند" : item.label}</button></SearchItem>
+        >{showScopeSelector ? <HomeSearchIcon name={phone && withHero && item.id === "hotel" ? "hotel-building" : item.id} /> : null}{phone && withHero && item.id === "smart" ? "هوشمند" : item.label}</button></SearchItem>
       ))}
     </div>
   );

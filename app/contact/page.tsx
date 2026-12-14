@@ -55,7 +55,7 @@ export default async function ContactPage() {
           </div>
         </section>
 
-        <section className={styles.channels} aria-labelledby="channels-title">
+        <section className={contactDetails.whatsappHref || contactDetails.emailHref || contactDetails.instagram ? styles.channels : styles.channels+" desktop-only"} aria-labelledby="channels-title">
           <div className={styles.sectionHeading}>
             <div><span className={styles.kicker}>راه‌های ارتباطی</span><h2 id="channels-title">هرطور راحت‌ترید، در ارتباط باشیم.</h2></div>
             <p>راه ارتباط را شما انتخاب کنید.</p>
@@ -104,5 +104,5 @@ function ContactChannel({ icon, title, href, value, action, empty }: { icon: "wh
     <span className={styles.channelAction}>{href ? <>{action}<ContactIcon name="arrow" /></> : "بدون لینک فعال"}</span>
   </>;
   return href ? <a className={styles.channelCard} href={href} target={icon === "mail" ? undefined : "_blank"} rel={icon === "mail" ? undefined : "noopener noreferrer"}>{content}</a>
-    : <div className={`${styles.channelCard} ${styles.staticChannel}`} aria-disabled="true">{content}</div>;
+    : <div className={`${styles.channelCard} ${styles.staticChannel} desktop-only`} aria-disabled="true">{content}</div>;
 }

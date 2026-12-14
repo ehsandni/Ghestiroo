@@ -15,7 +15,7 @@ const route = (item: TourItem) => item.carrier || transports[item.transport] || 
 const switches = [["featured", "تورهای منتخب"], ["installments", "تورهای اقساطی"], ["available", "تورهای دارای ظرفیت"]] as const;
 const sorts = [["departure", "نزدیک‌ترین تاریخ"], ["price-low", "ارزان‌ترین"], ["price-high", "گران‌ترین"]] as const;
 
-function ListingRow({ item, travelers, ageQuery }: { item: TourItem; travelers: number; ageQuery:string }) {
+function ListingRow({ item, travelers, ageQuery, first }: { first: boolean; item: TourItem; travelers: number; ageQuery:string }) {
   const path = recordPath("tours", item.id, item.title, item.englishName);
   const href = `${path}?travelers=${travelers}&${ageQuery}`;
   const price = item.nativePrice?.length ? <>از {formattedTourPrice(item.nativePrice, mixedMoney)}</> : item.payment ? `از ${money(item.payment.cashPrice ?? item.payment.total, item.payment.currency)}` : "استعلام قیمت";
@@ -45,19 +45,19 @@ function ListingRow({ item, travelers, ageQuery }: { item: TourItem; travelers: 
   }
   const image = item.discoveryImage || item.image || item.gallery[0] || `/images/home-hero/hero-tour-${item.scope}.webp`;
   // Respect the catalog's card-summary setting. Scheduled dates belong to the selected offer.
+  const stops = item.itinerary.map(step => step.city && (step.city + (step.nights ? " (" + nights(step.nights) + ")" : ""))).filter(Boolean);
   const caption = item.showCardSummary !== false && item.summary
     ? item.summary
-    : dates.length > 1 ? `${fa(dates.length)} بازهٔ سفر · ${dates[0].label}`
-      : dates[0]?.label || "تاریخ سفر با هماهنگی کارشناس";
+    : [item.days && fa(item.days) + " روز سفر", item.origin && "حرکت از " + item.origin, stops.length ? stops.join(" ← ") : item.destination, route(item)].filter(Boolean).join("، ");
   return <article className={styles.card}>
-    <div className={styles.thumbnail}><TourPhoto src={image} alt="" thumbnail="result" /></div>
+    <div className={styles.thumbnail}><TourPhoto src={image} alt="" thumbnail="result" eager={first} /></div>
     <div><header><h2>{item.title}</h2>
       <div className={styles.badges}>{item.featured && <span>منتخب</span>}{item.payment && <span>اقساطی</span>}</div>
     </header>
     <p className={styles.phoneSummary}>{caption}</p>
     <div className={styles.facts}>
       <div className={styles.dates}>{dates[0] && <span>{dates[0].label}</span>}
-        <CountryTourDates title={item.title} dates={dates} href={href} summary={item.summary} />
+        <CountryTourDates logo={item.periodLogo || item.carrierLogo} title={item.title} dates={dates} href={href} summary={item.summary} />
       </div>
       <span>{dates[0]?.duration ?? nights(item.nights)}</span><span>{dates[0]?.carrier ?? route(item)}</span>
       <span className={styles.price}><bdi>{price}</bdi></span>
@@ -85,7 +85,7 @@ export function CountryTours({ name, regionId, flag, items, filters, unavailable
   const resetBase = tourUrl(filters, { featured: false, installments: false, available: false, sort: "departure", page: 1 });
   const allDates = tourUrl(filters, { date: "", until: "", page: 1 });
   const reset = `${resetBase}${resetBase.includes("?") ? "&" : "?"}${regionId ? `region=${encodeURIComponent(regionId)}` : "results=1"}`;
-  return <div className={styles.page} id="tour-results">
+  return <div className={styles.page} id="tour-results" data-country={regionId ? "true" : undefined}>
     <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/home">خانه</Link><span aria-hidden="true">‹</span><Link href={`/tours?type=${filters.type}`}>مقصدهای تور</Link><span aria-hidden="true">‹</span><span aria-current="page">{name}</span></nav>
     <div className={styles.layout}>
       {editor}
@@ -112,7 +112,7 @@ export function CountryTours({ name, regionId, flag, items, filters, unavailable
           {availableSorts.map(([value, label]) => <button key={value} form="country-tour-filters" type="submit" name="sort" value={value} aria-pressed={sort === value}>{label}</button>)}
         </div>
         {selection.issues.length > 0 && <div className={styles.empty} role="alert">{selection.issues.map(issue => <p key={issue}>{issue}</p>)}</div>}
-        {!unavailable && selection.items.map(item => <ListingRow key={item.id} item={item} travelers={filters.travelers} ageQuery={new URLSearchParams({
+        {!unavailable && selection.items.map((item,index) => <ListingRow first={index === 0} key={item.id} item={item} travelers={filters.travelers} ageQuery={new URLSearchParams({
           child_ages:filters.child_ages, children_under_six:String(filters.children_under_six),
           children_six_to_eleven:String(filters.children_six_to_eleven), infants:String(filters.infants),
           ...(filters.tour_rooms ? {tour_rooms:filters.tour_rooms} : {})

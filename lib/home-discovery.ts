@@ -5,7 +5,7 @@ export type HomeService = typeof homeServices[number];
 export const homeServiceNames: Record<HomeService, string> = { tour: "تور", hotel: "هتل", flight: "پرواز", train: "قطار", bus: "اتوبوس", visa: "ویزا" };
 export const homeServicePaths: Record<HomeService, string> = { tour: "/tours", hotel: "/hotels", flight: "/flights", train: "/trains", bus: "/buses", visa: "/visas" };
 export type HomeAmount = { amount: number; currency: string };
-export type HomeOffer = DiscoveryOffer & { amounts: HomeAmount[]; down?: string; monthly?: string; months?: number };
+export type HomeOffer = DiscoveryOffer & { amounts: HomeAmount[]; down?: string; monthly?: string; months?: number; visaType?: string };
 export type HomeDestination = { id: string; name: string; image: string; imageAlt?: string; flagImage?: string; cities: string[]; count: number; starting: HomeAmount[] };
 export type HomeDiscovery = { destinations: HomeDestination[]; cards: HomeOffer[]; total: number; inventory: number; page: number; pages: number; error?: string };
 export const homeMoney = ({ amount, currency }: HomeAmount) => `${amount.toLocaleString("fa-IR")} ${{ IRT: "تومان", USD: "دلار", EUR: "یورو", TRY: "لیر" }[currency] || currency}`;

@@ -1,0 +1,45 @@
+.heading {padding:26px 0 16px;color:var(--muted);font-size:12px}
+.heading h1 {font-size:clamp(22px,5.6vw,28px);font-weight:500;line-height:1.55;margin:0 0 8px;color:var(--navy)}
+.ticket,.guide {border:1px solid var(--border);border-radius:12px;overflow:hidden;color:var(--navy);font-size:14px;background:var(--surface);scroll-margin-top:88px}
+.ticket + .ticket {margin-top:16px}
+.ticket:has([aria-expanded=true]) {background:color-mix(in srgb,var(--navy-50) 60%,white)}
+.segment {padding:24px 16px;border-bottom:1px solid var(--border)}
+.segment + .segment {padding-top:34px}
+.top,.fare {display:flex;align-items:center;gap:10px}
+.top .logo {width:32px;height:32px;background:transparent;border:none}
+.top small {display:block;color:var(--muted);font-size:12px}
+.top button,.more {border:0;background:none;color:var(--navy-700);font:inherit;font-size:12px;min-height:44px;padding:0;margin-inline-start:auto;white-space:nowrap}
+.top button::after {content:"";display:inline-block;margin-inline-start:8px;vertical-align:middle;border:3px solid transparent;border-top-color:currentColor}
+.top button[aria-expanded=true]::after {transform:rotate(180deg) translateY(3px)}
+.route {margin-top:24px;display:grid;grid-template-columns:1fr 1.34fr 1fr;align-items:start;text-align:center;font-size:12px;line-height:20px}
+.route > div:not(.track) > bdi {display:block;font-size:24px;line-height:32px;margin-bottom:12px;direction:ltr}
+.route small {font-size:10px;color:var(--muted)}
+.track {color:var(--muted)}
+.track i {display:block;position:relative;height:1px;background:var(--navy-300);margin:11px 3px 12px}
+.track i::before,.track i::after {content:"";position:absolute;top:-2px;width:5px;height:5px;border:1px solid var(--navy-300);border-radius:50%;background:white;right:-2px}
+.track i::after {left:-2px;right:auto;background:var(--navy-300)}
+.segment dl {margin:20px 0 0;padding-top:10px;border-top:1px solid var(--border)}
+.segment dl div {display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;line-height:24px}
+.segment dt {color:var(--muted);flex-shrink:0}
+.segment dd {margin:0;text-align:left}
+.fare {padding:16px;justify-content:space-between;color:var(--muted);flex-wrap:wrap}
+.fare > div > strong {display:block;color:var(--navy);font-size:18px}
+.inquiry {
+  display:inline-flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:5px; width:165px; max-width:100%; min-height:96px; padding:9px 10px;
+  background:var(--navy); color:white; border-radius:8px; text-decoration:none;
+  text-align:center; font-size:12px; line-height:1.75;
+}
+.inquiry strong {font-size:13px;font-weight:800}
+.inquiry bdi {font-size:14px;font-weight:700;letter-spacing:1px}
+.inquiry:active {background:var(--navy-700)}
+@media(max-width:365px){.fare .inquiry {width:100%}}
+.more {width:100%}
+.guide {margin:38px 0;border-radius:18px}
+.guide h2 {display:flex;align-items:center;justify-content:space-between;margin:0;padding:16px 18px;font-size:18px;background:var(--navy);color:white}
+.guide svg {width:24%;color:var(--navy-100)}
+.guide ol {list-style:none;padding:0 18px;margin:0;counter-reset:step}
+.guide li {position:relative;counter-increment:step;padding:17px 46px 17px 0;line-height:1.95;color:var(--muted);font-size:13px}
+.guide li + li {border-top:1px solid var(--navy-100)}
+.guide li::before {content:counter(step,persian);position:absolute;right:0;background:var(--pink-soft);color:var(--pink-dark);width:32px;text-align:center;line-height:32px;border-radius:50%;font-weight:700}
+.guide strong {display:block;color:var(--navy);font-size:15px;margin-bottom:4px}

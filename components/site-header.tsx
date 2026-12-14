@@ -528,52 +528,8 @@ function PhoneSiteHeader() {
           {renderAccountAction()}
         </div>
 
-        <div className={styles.mobileActions}>
-          <Link aria-label={`کپی شماره پشتیبانی ${appConfig.supportPhoneDisplay} و رفتن به صفحه تماس با ما`} className={styles.mobilePhoneButton} href="/contact" onClick={copyPhoneAndOpenContact}>
-            <PhoneIcon />
-            <span dir="ltr">{appConfig.supportPhoneDisplay}</span>
-          </Link>
-          <button
-            aria-controls="mobile-navigation"
-            aria-expanded={isMobileMenuOpen}
-            aria-label={isMobileMenuOpen ? "بستن منو" : "باز کردن منو"}
-            className={styles.mobileMenuToggle}
-            onClick={() => setIsMobileMenuOpen((open) => !open)}
-            type="button"
-          >
-            <MenuIcon />
-          </button>
-        </div>
       </div>
 
-      {isMobileMenuOpen ? (
-        <>
-          <button aria-label="بستن منو" className={styles.backdrop} onClick={() => setIsMobileMenuOpen(false)} type="button" />
-          <aside aria-label="ناوبری موبایل" aria-modal="true" className={styles.mobileDrawer} id="mobile-navigation" ref={drawerRef} role="dialog">
-            <div className={styles.drawerHeader}>
-              <span>منوی سفر</span>
-              <button aria-label="بستن منو" className={styles.drawerCloseButton} data-drawer-autofocus onClick={() => setIsMobileMenuOpen(false)} type="button">
-                <CloseIcon />
-              </button>
-            </div>
-            <nav className={styles.mobileNav} aria-label="لینک‌های اصلی موبایل">
-              <Link aria-label={`کپی شماره پشتیبانی ${appConfig.supportPhoneDisplay} و رفتن به صفحه تماس با ما`} className={styles.mobilePhoneAction} href="/contact" onClick={copyPhoneAndOpenContact}>
-                <PhoneIcon />
-                <span dir="ltr">{appConfig.supportPhoneDisplay}</span>
-              </Link>
-              {renderMobileDropdown(dropdownMenus.tours)}
-              {renderMobileDropdown(dropdownMenus.tickets)}
-              <a className={isActive("/hotels") || isNavigationItemActive({ href: "/home?service=hotel", label: "هتل" }) ? styles.active : undefined} href="/home?service=hotel" onClick={() => setIsMobileMenuOpen(false)}>هتل</a>
-              <Link className={getNavigationLinkClassName(destinationsLink)} href={destinationsLink.href} onClick={() => setIsMobileMenuOpen(false)}>{destinationsLink.label}</Link>
-              {renderMobileDropdown(dropdownMenus.guide)}
-              <Link className="phone-only" href="/visas" onClick={() => setIsMobileMenuOpen(false)}>ویزا</Link>
-              <Link className="phone-only" href="/articles" onClick={() => setIsMobileMenuOpen(false)}>مجلهٔ سفر</Link>
-              <Link className="phone-only" href="/services" onClick={() => setIsMobileMenuOpen(false)}>همهٔ خدمات</Link>
-              {renderAccountAction(true)}
-            </nav>
-          </aside>
-        </>
-      ) : null}
       {accountDialogOpen ? <AccountDialog onClose={() => setAccountDialogOpen(false)} /> : null}
     </header>
   );

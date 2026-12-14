@@ -55,6 +55,7 @@
 .card { position:relative; display:grid; grid-template-columns:70px minmax(0,1fr); align-items:center; gap:12px; }
 .thumbnail { height:64px; overflow:hidden; border-radius:9px; }
 .thumbnail > div { position:relative; width:100%; height:100%; }
+.thumbnail picture { display:block; position:relative; width:100%; height:100%; }
 .dateButton { cursor:pointer; }
 .dateButton::after { content:""; position:absolute; inset:0; border-radius:12px; }
 .dateButton:focus-visible::after { outline:2px solid var(--pink); outline-offset:2px; }
@@ -66,6 +67,11 @@
 @media screen and (max-width: 639px) {
   .page { width: auto; margin: 0; padding: 18px var(--phone-gutter) 32px; }
   .breadcrumb { display: none; }
+  .page[data-country] { padding: 32px 16px; }
+  .page[data-country] :is([data-mobile-filter], .filters, .heading > span, .share, .sorts, .back) { display:none; }
+  .page[data-country] .layout { gap: 20px; }
+  .page[data-country] .heading h1 { font-size: clamp(22px,6vw,28px); font-weight: 780; gap: 12px; line-height: 1.4; }
+  .page[data-country] .heading img { width: 60px; height: 40px; }
   .layout { gap: 12px; }
   .results { display: contents; }
   .heading { order: -1; gap: 8px; align-items: center; }
@@ -80,21 +86,17 @@
   .sorts { padding: 4px; background: var(--navy-50); border-radius: 12px; gap: 3px; flex-wrap: nowrap; overflow-x: auto; }
   .sorts button { flex: 1 0 auto; padding: 5px 9px; border: 0; min-height: 43px; font-size: 12px; background: transparent; color: var(--muted); }
   .sorts button[aria-pressed=true] { background: white; color: var(--navy); box-shadow: var(--shadow-sm); }
-  .card { display: block; min-width: 0; padding: 0; border-radius: 18px; border: 1px solid var(--navy-100); background: white; box-shadow: var(--shadow-sm); overflow: clip; margin-bottom: 5px; }
+  .card { display: block; min-width: 0; padding: 0; border-radius: 18px; border: 1px solid var(--navy-100); background: white; box-shadow: var(--shadow-sm); overflow: clip; margin-bottom: 0; }
   .card .thumbnail { width: 100%; aspect-ratio: 16/9; height: auto; border-radius: 0; background: var(--navy-50); }
   .card .thumbnail img { object-fit: cover; }
-  .card > div > header { display: flex; justify-content: space-between; align-items: start; padding: 14px 14px 5px; gap: 8px; }
+  .card > div > header { display: flex; justify-content: space-between; align-items: start; padding: 15px 16px 0; gap: 8px; margin:0; }
   .card > div > header h2 { margin: 0; font-size: 16px; font-weight: 720; line-height: 1.8; }
-  .card .badges { position: absolute; top: 12px; right: 12px; }
-  .card .badges span { padding: 3px 9px; background: #fff; color: var(--pink); font-size: 11px; border-radius: 8px; box-shadow: var(--shadow-sm); }
-  .phoneSummary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; margin: 0 14px 10px; font-size: 13px; font-weight: 440; line-height: 2; color: var(--muted); }
-  .card .facts { display: flex; flex-wrap: wrap; margin: 0; align-items: center; gap: 6px 12px; line-height: 1.8; color: var(--muted); }
-  .card .facts > span { font-size: 12px; padding-inline-start: 14px; }
-  .card .facts > .price { color: var(--navy); font-size: 14px; font-weight: 720; padding: 2px 14px 5px; }
-  .card .dates { order: 2; display: block; width: 100%; margin-top: 5px; }
-  .card .dates > span { display: none; }
+  .card .badges, .card .facts > span, .card .dates > span { display: none; }
+  .phoneSummary { display: block; margin: 8px 16px 16px; font-size: 13px; line-height: 1.85; color: var(--muted); text-align: justify; overflow-wrap: anywhere; }
+  .card .facts, .card .dates { display: block; margin: 0; }
   .phoneDates summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; color: white; background: var(--navy); min-height: 54px; padding: 9px 15px; font-size: 14px; font-weight: 630; cursor: pointer; }
   .phoneDates summary::-webkit-details-marker { display:none; }
+  .phoneDates summary:focus-visible { outline:2px solid white; outline-offset:-4px; }
   .phoneDates summary::before { content: ""; position: absolute; inset: 0; z-index: 1; }
   .phoneDates summary svg { width: 32px; height: 32px; padding: 6px; border: 1px solid #ffffff44; border-radius: 50%; background: #ffffff10; }
   .phoneDates[open] summary svg { transform: rotate(180deg); }
@@ -104,11 +106,14 @@
   .phonePeriod { display: grid; background: white; border-radius: 15px; border: 1px solid var(--border); padding: 14px; gap: 12px; font-size: 14px; box-shadow: var(--shadow-sm); }
   .phonePeriod + .phonePeriod { margin-top: 10px; }
   .phonePeriod header, .phonePeriod > div, .phonePeriod footer { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
-  .phonePeriod header small { padding: 4px 8px; border-radius: 8px; background: var(--navy-50); white-space: nowrap; }
-  .phonePeriod > div { font-weight: 680; justify-content: space-evenly; text-align: center; border-bottom: 1px dashed var(--border); padding-bottom: 12px; }
+  .card .phonePeriod header { margin: 0; min-height: 46px; }
+  .phonePeriod header img { object-fit: contain; border-radius: 50%; border: 1px solid var(--navy-100); padding: 5px; }
+  .phonePeriod header small { display:inline-flex; align-items:center; gap: 5px; font-size: 12px; padding: 4px 8px; border-radius: 8px; background: var(--navy-50); white-space: nowrap; }
+  .phonePeriod > div { display:grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); font-size:18px; font-weight: 730; text-align: center; border-bottom: 1px dashed var(--border); padding-bottom: 12px; }
   .phonePeriod > div small { display: block; font-size: 12px; color: var(--muted); font-weight: 470; }
-  .phonePeriod i { font-style: normal; font-size: 17px; }
-  .phonePeriod > strong { color: var(--navy); line-height: 2; }
+  .phonePeriod > div > span:only-child { grid-column:1/-1; }
+  .phonePeriod i { font-style: normal; font-size: 20px; color:var(--muted); }
+  .phonePeriod > strong { font-size: 16px; color: var(--navy); line-height: 2; }
   .phonePeriod footer { padding: 8px 13px; background: var(--navy); color: white; border-radius: 10px; min-height: 46px; }
   .empty { border: 1px solid var(--border); background: var(--canvas); border-radius: 16px; padding: 20px; font-size: 14px; line-height: 2; }
   .empty a, .pagination a, .back { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; font-weight: 630; }

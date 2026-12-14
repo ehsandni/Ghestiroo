@@ -4,6 +4,7 @@ import { DesktopDatedTourBuilder } from "./desktop-dated-tour-builder";
 import { useEffect, useRef, useState } from "react";
 import { HotelPaymentDialog } from "./hotel-payment-dialog";
 import layout from "./hotel-packages.module.css";
+import { hotelParty } from "./hotel-party";
 import { TourPartySelector } from "./tour-party-selector";
 import { readTourRooms, tourGuests, roomPreferenceQuery } from "@/lib/tour-search-rooms";
 import { RequestedTourRooms } from "./requested-tour-rooms";
@@ -14,31 +15,13 @@ import { PurchaseButton } from "@/app/account/purchase-button";
 import { createSubmissionKey } from "@/lib/submission-key";
 import { checkoutPath } from "@/lib/checkout-path";
 import { formattedTourPrice } from "./tour-price";
-import { datedQuoteSchema, mixedMoney, partySchema, type DatedConfiguration, type DatedQuote, type Party, type FareGroup } from "@/lib/dated-tour";
+import { datedQuoteSchema, mixedMoney, partySchema, type DatedConfiguration, type DatedQuote, type Party } from "@/lib/dated-tour";
 import { money, type Query } from "./tour-model";
 import { DatedTourOptions, canChooseDate } from "./dated-tour-options";
 import styles from "./tour-detail.module.css";
 import datedStyles from "./dated-tour.module.css";
 
 const initialParty:Party={double:1,single:0,extra:0,child_bed:0,child_no_bed:0,infant:0};
-function hotelParty(party: Party, hotel: DatedConfiguration["hotels"][number]): Party {
-  const next = { ...party };
-  const available = (group: FareGroup) => hotel.categories.some(rate => rate.group === group);
-  for (const group of Object.keys(next) as FareGroup[]) {
-    if (!available(group)) next[group] = 0;
-  }
-  if (next.double % 2) {
-    next.double--;
-    if (available("single")) next.single++;
-    else if (Object.values(next).reduce((sum, count) => sum + count, 0) <= 7) next.double += 2;
-  }
-  if (!next.double && !next.single && !next.extra) {
-    if (available("single")) next.single = 1;
-    else if (available("extra")) next.extra = 1;
-    else if (available("double") && Object.values(next).reduce((sum,count) => sum + count, 0) <= 7) next.double = 2;
-  }
-  return next;
-}
 function PhoneDatedTourBuilder({configuration:c,initial}:{configuration:DatedConfiguration;initial:Query}) {
   const [showPayment,setShowPayment]=useState(Boolean(initial.hotel));
   const router=useRouter();
@@ -81,7 +64,7 @@ function PhoneDatedTourBuilder({configuration:c,initial}:{configuration:DatedCon
   const requestedRooms = readTourRooms(initial.tour_rooms, Number(initial.travelers));
   const returnTo = `${pathname}?${query}&payment_mode=${paymentMode}${roomPreferenceQuery(requestedRooms,travelers)}#choose-tour`;
   useEffect(() => {
-    if (departure) window.history.replaceState(null, "", returnTo);
+    if (departure) window.history.replaceState(null, "", returnTo.split("#")[0] + location.hash);
   }, [departure, returnTo]);
   const current=quote?.key===query?quote.value:null;
   useEffect(()=>{
@@ -123,7 +106,7 @@ function PhoneDatedTourBuilder({configuration:c,initial}:{configuration:DatedCon
       </div><div className={datedStyles.paymentModes}>{(["installments","cash"] as const).map(mode=><button type="button" key={mode} disabled={sending} aria-pressed={paymentMode===mode} onClick={()=>{setPaymentMode(mode);setAccepted("");}}>{mode==="cash"?"خرید نقدی":"خرید اقساطی"}</button>)}</div>{!cash&&<div className={styles.datedPeriods}>{c.months.map(m=><button key={m} type="button" aria-pressed={m===months} onClick={()=>setMonths(m)} disabled={sending}>{m.toLocaleString("fa-IR")} ماه</button>)}</div>}</div><div className={styles.summaryBody}>
       {!cash&&(quote?.value.settlement ? <DepositAmount cash={quote.value.settlement.cash} value={amount??quote.value.settlement.down_payment} disabled={sending} onValidityChange={setAmountValid} onChange={value=>{setAccepted("");remember({amount:value,cash:quote.value.settlement!.cash,months});setAmount(value);}}/> : <p>برای تعیین پیش‌پرداخت، ابتدا سفر را انتخاب کنید.</p>)}
       {loading&&<p role="status">محاسبه قیمت…</p>}{error&&<div className={styles.error} role="alert"><p>{error}</p><button type="button" onClick={()=>{setAmount(undefined);setRetry(v=>v+1);setAmountValid(true);}}>دریافت شرایط به‌روز</button></div>}
-      {current&&<><div className={datedStyles.finalPrice} data-tour-final-price aria-live="polite"><span>{current.settlement?(cash?"مبلغ نهایی خرید نقدی":"مبلغ نهایی خرید اقساطی"):"جمع قیمت سفر"}</span><strong><bdi>{current.settlement?money(cash?current.settlement.cash:current.settlement.total,"IRT"):formattedTourPrice(current.components, mixedMoney)}</bdi></strong><small>برای {travelers.toLocaleString("fa-IR")} مسافر{current.settlement&&!cash?` · ${months.toLocaleString("fa-IR")} قسط`:""}</small></div>{current.settlement&&<p className={datedStyles.sourceTotal}>قیمت پایه سفر: <bdi>{mixedMoney(current.components)}</bdi></p>}{current.lines.map(l=><p key={l.group}>{l.count.toLocaleString("fa-IR")} × {l.label}<br/><bdi>{mixedMoney(l.total)}</bdi></p>)}
+      {current&&<><div className={datedStyles.finalPrice} data-tour-final-price aria-live="polite"><span>{current.settlement?(cash?"مبلغ نهایی خرید نقدی":"مبلغ نهایی خرید اقساطی"):"جمع قیمت سفر"}</span><strong><bdi>{current.settlement?money(cash?current.settlement.cash:current.settlement.total,"IRT"):formattedTourPrice(current.components, mixedMoney)}</bdi></strong><small>برای {travelers.toLocaleString("fa-IR")} مسافر{current.settlement&&!cash?` · ${months.toLocaleString("fa-IR")} قسط`:""}</small></div>{current.settlement&&<p className={datedStyles.sourceTotal}>قیمت پایه سفر: <bdi>{formattedTourPrice(current.components, mixedMoney)}</bdi></p>}{current.lines.map(l=><p key={l.group}>{l.count.toLocaleString("fa-IR")} × {l.label}<br/><bdi>{formattedTourPrice(l.total, mixedMoney)}</bdi></p>)}
         {current.settlement?<dl><div><dt>معادل پایه قابل پرداخت</dt><dd>{money(current.settlement.cash,"IRT")}</dd></div>{cash?<><div><dt>سود خرید نقدی</dt><dd>صفر</dd></div><div><dt>پرداخت کامل</dt><dd>{money(current.settlement.cash,"IRT")}</dd></div></>:<><div><dt>پیش‌پرداخت</dt><dd>{money(current.settlement.down_payment,"IRT")}</dd></div><div><dt>جمع کل اقساطی</dt><dd>{money(current.settlement.total,"IRT")}</dd></div></>}</dl>:<p className={datedStyles.pendingPrice}>شرایط پرداخت نیازمند بررسی کارشناس است.</p>}
         <label className={styles.accept}><input type="checkbox" checked={accepted===current.fingerprint} onChange={e=>setAccepted(e.target.checked?current.fingerprint:"")}/>قیمت و ترکیب مسافران را بررسی کردم.</label></>}
       <PurchaseButton className={styles.primary} disabled={!current||accepted!==current.fingerprint||(!cash&&!amountValid)||sending||loading} returnTo={returnTo} onEligible={submit}>{sending?"ثبت درخواست…":"بررسی ظرفیت و ادامه خرید"}</PurchaseButton>

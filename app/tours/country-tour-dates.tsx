@@ -20,7 +20,12 @@ export function ShareCountryTours() {
   return <div className={styles.share}><button type="button" onClick={share}>کپی پیوند</button><span role="status">{message}</span></div>;
 }
 
-export function CountryTourDates({ title, dates, href, summary }: { title: string; href: string; summary: string; dates: CountryTourDate[] }) {
+function PeriodDay({label, value}: {label: string; value: string}) {
+  const match = /^(.+) ([۰-۹]{4})$/.exec(value);
+  return <span><small>{label}</small>{match?.[1] || value}{match && <small>{match[2]}</small>}</span>;
+}
+
+export function CountryTourDates({ title, dates, href, summary, logo }: { logo?: string; title: string; href: string; summary: string; dates: CountryTourDate[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
   const phone = usePhoneLayout();
@@ -36,8 +41,11 @@ export function CountryTourDates({ title, dates, href, summary }: { title: strin
         {dates.map(date => {
           const [outbound,inbound] = date.label.split(" تا ");
           return <Link key={date.href} href={date.href} prefetch={false} className={styles.phonePeriod}>
-            <header><span>{date.carrier}</span><small>{date.duration}</small></header>
-            <div><span><small>رفت</small>{outbound}</span>{inbound && <><i aria-hidden="true">←</i><span><small>برگشت</small>{inbound}</span></>}</div>
+            <header>
+              {logo && date.carrier ? <img src={logo} width="46" height="46" alt={date.carrier} title={date.carrier} loading="lazy"/> : <span>{date.carrier}</span>}
+              <small><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/></svg>{date.duration}</small>
+            </header>
+            <div><PeriodDay label="رفت" value={outbound}/>{inbound && <><i aria-hidden="true">←</i><PeriodDay label="برگشت" value={inbound}/></>}</div>
             <strong><bdi>{date.price}</bdi></strong>
             <footer>مشاهدهٔ تور و هتل‌ها <span aria-hidden="true">←</span></footer>
           </Link>;

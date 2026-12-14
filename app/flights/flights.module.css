@@ -406,3 +406,9 @@
 }
 
 
+
+@media (max-width:639px) {
+  .page .resultsSearch .searchTop h2 {display:none}
+  .page .resultsSearch, .page .resultsSearch + .container {padding-inline:14px}
+  .page .resultsSearch + .container .resultsSection {margin-top:38px}
+}

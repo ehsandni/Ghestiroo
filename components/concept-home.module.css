@@ -311,13 +311,14 @@
 
 @media screen and (max-width: 639px) {
   .page[data-public-home] {
-    --navy: #102a43; --pink: #c21d5b; --canvas: #f8fafd; --surface: #fff;
-    --surface-soft: #eef2f7; --surface-solid: #fff; --text: var(--navy);
+    /* Home replaces the desktop concept theme with the shared mobile palette. */
+    --navy: inherit; --pink: inherit; --canvas: inherit; --surface: inherit;
+    --surface-soft: inherit; --surface-solid: var(--surface); --text: var(--navy);
     --text-secondary: var(--navy-700); --text-muted: var(--muted);
-    --brand: var(--pink-brand); --success: #087a62;
+    --brand: var(--pink-brand); --success: inherit;
     --action: var(--pink); --action-hover: var(--pink-dark); --navy-ui: var(--navy);
     --section-space: 26px; --card-shadow: var(--shadow-sm); --soft-shadow: var(--shadow-sm);
-    min-width: 0; color: var(--navy); background: #fff;
+    min-width: 0; color: var(--navy); background: var(--surface); overflow: clip;
   }
   .page[data-public-home] > div { display: flex; flex-direction: column; min-width: 0; }
   .page[data-public-home] .container { width: calc(100% - var(--phone-gutter) * 2); }
@@ -333,6 +334,8 @@
   .page[data-public-home] .hero[data-home-hero] img { object-position: center; object-fit: cover; }
   .page[data-public-home] .searchShell[data-search-service] {
     width: 100%; display: block; position: static; padding: 0 0 10px; margin: 0;
+    /* A filtered ancestor would anchor the fixed tabs to the form. */
+    backdrop-filter: none;
     border-radius: 0; border: none; background: var(--navy-50); box-shadow: none;
   }
   .page[data-public-home] .searchShell[data-search-service] .searchTopline {
@@ -341,22 +344,29 @@
   .page[data-public-home] .searchControls { width: 100%; display: block; margin: 0; }
   .page[data-public-home] .searchTabs[data-managed-tabs] {
     width: 100%; max-width: none; position: relative; flex-wrap: nowrap;
-    gap: 0; background: white; margin: 0; border-bottom: 1px solid var(--navy-100);
+    gap: 0; background: var(--surface); margin: 0; border-bottom: 1px solid var(--navy-100);
     overflow-x: auto; scrollbar-width: none; overscroll-behavior-inline: contain; scroll-snap-type: x proximity;
     justify-content: flex-start !important;
   }
   .page[data-public-home] .searchTabs[data-managed-tabs] button[data-service],
   .page[data-public-home] .searchTabs[data-managed-tabs] button[data-service].activeTab {
-    flex: 1 0 46px; gap: 5px; height: 62px; min-height: 62px; padding: 6px 1px 9px;
-    margin: 0; background: white; border: 0; border-radius: 0; box-shadow: none;
+    flex: 1 0 46px; gap: 4px; height: 64px; min-height: 64px; padding: 7px 1px 6px;
+    margin: 0; background: var(--surface); border: 0; border-radius: 0; box-shadow: none;
     color: var(--muted); font-size: clamp(10px,2.85vw,12px); line-height: 1.6; font-weight: 510;
     transition: color .18s; transform: none; scroll-snap-align: start; white-space: nowrap;
   }
   .page[data-public-home] .searchTabs[data-managed-tabs] button[data-service="smart"] { flex-basis: 59px; }
   .page[data-public-home] .searchTabs[data-managed-tabs] button[data-service].activeTab { color: var(--navy); font-weight: 730; }
-  .page[data-public-home] .searchTabs button[data-service] svg { width: 22px; height: 22px; }
+  .page[data-public-home] .searchTabs button[data-service] svg { width: 24px; height: 24px; stroke-width: 1.4; }
+  .page[data-public-home] .searchShell[data-pinned] .searchControls::before {
+    display: block; content: ""; height: 65px;
+  }
+  .page[data-public-home] .searchShell[data-pinned] .searchTabs[data-managed-tabs] {
+    position: fixed; inset: 0 0 auto; z-index: 20;
+  }
+  .page[data-public-home] .searchWrap:has([data-pinned]) { z-index: 20; }
   .page[data-public-home] .searchTabs button[data-service]::after {
-    content: ""; position: absolute; inset: auto 8% 0; height: 3px; border-radius: 4px 4px 0 0;
+    content: ""; position: absolute; inset: auto 6% 0; height: 2px;
     background: var(--pink); transform: scaleX(0); transition: transform .18s;
   }
   .page[data-public-home] .searchTabs button[data-service][aria-selected="true"]::after { transform: scaleX(1); }
@@ -392,11 +402,9 @@
 }
 
 @media screen and (max-width: 639px) {
-  .page[data-public-home] .trustRail { display: grid; grid-template-columns: 1fr; gap: 0; order: 2; padding-block: 4px 20px; }
-  .page[data-public-home] .trustRail article { padding: 14px 0; border: 0; border-bottom: 1px solid var(--surface-soft); background: transparent; color: var(--navy); border-radius: 0; box-shadow: none; }
-  .page[data-public-home] .trustRail article > span { background: var(--navy-50); color: var(--navy); width: 40px; height: 40px; border-radius: 12px; }
-  .page[data-public-home] .trustRail strong { font-size: 14px; }
-  .page[data-public-home] .trustRail p { font-size: 12px; color: var(--muted); }
+  .page[data-public-home] .trustRail,
+  .page[data-public-home] .faqSection .sectionTitle > span { display: none; }
+  .page[data-public-home] .faqSection .sectionTitle h2 { margin-top: 0; }
   .page[data-public-home] .section.faqSection { order: 3; background: var(--canvas); }
   .page[data-public-home] .faqLayout { display: grid; gap: 16px; }
   .page[data-public-home] .faqLayout h2 { font-size: 19px; line-height: 1.7; }

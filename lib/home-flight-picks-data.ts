@@ -5,7 +5,7 @@ import { readPublicCatalog } from "./public-catalog";
 import { loadTravelDirectory } from "./travel-directory";
 import { flightToday, mapFlightOffers, type FlightScope } from "./flights";
 
-export async function loadHomeFlightPicks(scope: FlightScope) {
+export async function loadHomeFlightPicks(scope: FlightScope | "all") {
   const origin = process.env.ADMIN_API_ORIGIN;
   if (!origin) throw new Error("CATALOG_UNAVAILABLE");
   const [response, tickets, carriers, directory, erp] = await Promise.all([
@@ -15,5 +15,9 @@ export async function loadHomeFlightPicks(scope: FlightScope) {
   if (!response.ok) throw new Error("SETTINGS_UNAVAILABLE");
   const settings = await response.json() as FlightPickSettings;
   if (!settings || !Array.isArray(settings.groups)) throw new Error("SETTINGS_INVALID");
-  return addErpHomeFlightPicks(buildHomeFlightPicks(settings, mapFlightOffers(tickets, carriers.items, flightToday()), scope, directory), erp, scope, directory);
+  const offers = mapFlightOffers(tickets, carriers.items, flightToday());
+  const picks = (area: FlightScope) =>
+    addErpHomeFlightPicks(buildHomeFlightPicks(settings, offers, area, directory), erp, area, directory);
+  if (scope === "all") return { groups: [...picks("international").groups, ...picks("domestic").groups] };
+  return picks(scope);
 }

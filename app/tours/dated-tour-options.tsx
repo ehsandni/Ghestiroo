@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
+import { PhoneHotelFilters, emptyFilters, matchesStay } from "./phone-hotel-filters";
+import filterStyles from "./phone-hotel-filters.module.css";
 import Link from "next/link";
 import { isAvinaTourImage } from "@/lib/catalog-image";
 import { usePhoneLayout } from "@/components/use-phone-layout";
@@ -13,8 +15,13 @@ import layout from "./hotel-packages.module.css";
 import { type Party } from "@/lib/dated-tour";
 import { formattedTourPrice } from "./tour-price";
 import { avinaMoney, avinaRateLabel, type AvinaTourOptions } from "./avina-tour-model";
-import { media, normalizePersian, persianDate } from "./tour-model";
+import { media, persianDate } from "./tour-model";
 import { TourPhoto } from "./tour-interactions";
+import { PhoneTourFlight } from "./phone-tour-flight";
+import { TourSymbol } from "./tour-symbol";
+const emptyParty: Party = {double:0,single:0,extra:0,child_bed:0,child_no_bed:0,infant:0};
+import { TourPartySelector } from "./tour-party-selector";
+import phoneStyles from "./phone-tour.module.css";
 import { TourFlightTicket } from "./tour-flight-ticket";
 import { PublishedHotelBooking } from "./published-hotel-booking";
 import s from "./dated-tour.module.css";
@@ -33,27 +40,22 @@ export function DatedTourOptions({configuration:c,departure,hotel,party,onParty,
   const nights = selected ? Math.round((Date.parse(selected.return_date)-Date.parse(selected.date))/86400000) : undefined;
   const available=c.hotels.filter(h=>h.departure_id===departure);
   const members=(h:Hotel)=>h.stays||[h];
-  const term = normalizePersian(search);
+  const [mobileFilters,setMobileFilters] = useState(emptyFilters);
   const filtered = available.filter(h => {
-    const matches = !search || (phone
-      ? members(h).some(stay => normalizePersian(`${stay.title} ${stay.room} ${stay.location}`).includes(term))
-      : `${h.title} ${h.room}`.toLocaleLowerCase().includes(search.toLocaleLowerCase().trim()));
+    if (phone) return members(h).some(stay=>matchesStay(stay,mobileFilters));
+    const matches = !search || `${h.title} ${h.room}`.toLocaleLowerCase().includes(search.toLocaleLowerCase().trim());
     return matches && (!stars || members(h).some(stay => String(stay.stars) === stars))
       && (!board || members(h).some(stay => stay.board === board))
       && (!region || members(h).some(stay => stay.location === region));
   });
+  const [drafts,setDrafts] = useState<Record<string, Party>>({});
   function chooseHotel(h: Hotel) {
     if (readOnly) setViewHotel(h);
     else onHotel(h);
   }
-  function selectDate(id:string){onDate(id);setSearch("");setStars("");setBoard("");setRegion("");}
-  return <div className={s.options}>
-    <section className={s.section} aria-labelledby="dated-hotels-title">
-      <header className={s.heading}><div><h2 id="dated-hotels-title">هتل‌ها و قیمت این نوبت</h2><p>{selected?`${persianDate(selected.date)} تا ${persianDate(selected.return_date)} · قیمت هر نفر برای تمام شب‌های تور، همراه هزینه پرواز همان گروه` : "ابتدا تاریخ سفر را انتخاب کن."}</p></div></header>
-      <div className={layout.columns}><aside className={layout.sidebar}>
-        {selected?.transport && <div className={layout.flight}><TourFlightTicket departure={selected}/></div>}
-        {(!readOnly || available.length > 0) && <div className={layout.filters}>
-          {!readOnly && <label className={layout.departureFilter}>تاریخ برگزاری
+  function selectDate(id:string){onDate(id);setDrafts({});setSearch("");setStars("");setBoard("");setRegion("");setMobileFilters(emptyFilters);}
+  const dateField = <>
+          {!readOnly && (!phone || c.departures.length > 1 || !selected) && <label className={layout.departureFilter}>تاریخ برگزاری
             <select value={selected?.id ?? ""} disabled={disabled || !c.departures.some(d => canChooseDate(c, d.id))} onChange={event => selectDate(event.target.value)}>
               <option value="" disabled>{c.departures.length ? "انتخاب تاریخ سفر" : "تاریخی اعلام نشده است"}</option>
               {c.departures.map(d => {
@@ -65,27 +67,56 @@ export function DatedTourOptions({configuration:c,departure,hotel,party,onParty,
               })}
             </select>
           </label>}
+  </>;
+  const filters = <div className={layout.filters}>{dateField}
           {available.length > 0 && <>
-            <h3>فیلتر هتل‌ها</h3>
+            {!phone && <h3>فیلتر هتل‌ها</h3>}
         <label>جست‌وجوی هتل<input type="search" placeholder="نام هتل یا اتاق" value={search} onChange={e=>setSearch(e.target.value)}/></label>
-        <label>درجه هتل<select value={stars} onChange={e=>setStars(e.target.value)}><option value="">همه درجه‌ها</option>{[...new Set(available.flatMap(h=>members(h).map(s=>s.stars)))].sort().map(n=><option key={n} value={n}>{n?`${n.toLocaleString("fa-IR")} ستاره`:"درجه اعلام نشده"}</option>)}</select></label>
+        <label>درجه هتل<select value={stars} onChange={e=>setStars(e.target.value)}><option value="">همه درجه‌ها</option>{[...new Set(available.flatMap(h=>members(h).map(s=>s.stars)))].filter(n=>!phone || n>0).sort().map(n=><option key={n} value={n}>{n?`${n.toLocaleString("fa-IR")} ستاره`:"درجه اعلام نشده"}</option>)}</select></label>
         <label>خدمات<select value={board} onChange={e=>setBoard(e.target.value)}><option value="">همه خدمات</option>{[...new Set(available.flatMap(h=>members(h).map(s=>s.board)))].sort().map(b=><option key={b}>{b}</option>)}</select></label>
         <label>منطقه<select value={region} onChange={e=>setRegion(e.target.value)}><option value="">همه مناطق</option>{[...new Set(available.flatMap(h=>members(h).map(s=>s.location)).filter(Boolean))].sort().map(r=><option key={r}>{r}</option>)}</select></label>
           </>}
-        </div>}
-      </aside>
-      <div className={layout.results}><div data-tour-hotel-list className={s.hotels}>{filtered.map(h=>phone ?
+        </div>;
+  return <div className={s.options}>
+    <section className={s.section} aria-labelledby="dated-hotels-title">
+      {phone ? <>
+        {selected?.transport && <PhoneTourFlight departure={selected}/>}
+        <header className={phoneStyles.hotelHeading} id="tour-hotels" data-program>
+          <h2 id="dated-hotels-title">انتخاب هتل و اتاق</h2>
+          <p><TourSymbol name="calendar"/>{selected ? "تاریخ سفر: "+persianDate(selected.date)+" تا "+persianDate(selected.return_date) : "ابتدا تاریخ سفر را انتخاب کنید."}</p>
+        </header>
+      </> : <header className={s.heading}><div><h2 id="dated-hotels-title">هتل‌ها و قیمت این نوبت</h2><p>{selected?`${persianDate(selected.date)} تا ${persianDate(selected.return_date)} · قیمت هر نفر برای تمام شب‌های تور، همراه هزینه پرواز همان گروه` : "ابتدا تاریخ سفر را انتخاب کن."}</p></div></header>}
+      <div className={layout.columns}>{!phone ? <aside className={layout.sidebar}>
+        {selected?.transport && <div className={layout.flight}><TourFlightTicket departure={selected}/></div>}
+        {(!readOnly || available.length > 0) && filters}
+      </aside> : (available.length > 1 || (!readOnly && (c.departures.length > 1 || !selected))) &&
+        <details className={filterStyles.panel} open={!selected}>
+          <summary>{available.length > 1 ? "فیلتر هتل‌ها" : "انتخاب تاریخ سفر"}</summary>
+          {!readOnly && (c.departures.length > 1 || !selected) && <div className={layout.filters}>{dateField}</div>}
+          {available.length > 1 && <PhoneHotelFilters key={departure+JSON.stringify(mobileFilters)} stays={available.map(members).flat()}
+            applied={mobileFilters} apply={setMobileFilters}/>}
+        </details>}
+      <div className={layout.results}><div data-tour-hotel-list className={s.hotels}>{filtered.map(h=>{
+        const guests = !phone || readOnly || hotel === h.id ? party : drafts[h.id] ?? emptyParty;
+        return phone ?
         <MobileHotelPackage key={h.id} stays={h.stays || [{ ...h, nights }]} selected={h.id === hotel}
-          disabled={disabled} onSelect={() => chooseHotel(h)}>
-          <PublishedRates hotel={h}/>
+          passengers={readOnly ? undefined : Object.values(guests).reduce((a,b)=>a+b,0)} disabled={disabled} onSelect={() => readOnly ? chooseHotel(h) : onHotel(h, guests)}>
+          {readOnly ? <PublishedRates hotel={h}/> : <TourPartySelector inline hotel={h} party={guests} disabled={disabled}
+            onChange={next=>{
+              setDrafts(previous=>({...previous,[h.id]:next}));
+              if (hotel===h.id) {
+                if (next.double + next.single + next.extra) onParty(next);
+                else onDate(departure);
+              }
+            }}/>}
         </MobileHotelPackage> : <article key={h.id} className={s.hotel} data-selected={h.id===hotel}>
         {h.stays?<div className={s.combinedPackage}>{h.stays.map((stay,index)=><section key={`${stay.hotel_id}-${index}`} className={s.packageStay}><HotelOverview nights={stay.nights} hotel={{...h,...stay}}/></section>)}</div>:<HotelOverview nights={nights} hotel={h}/>}
         <PublishedRates hotel={h}/>
         <footer className={layout.actions}>
           <button type="button" disabled={disabled} onClick={() => chooseHotel(h)}>خرید</button>
         </footer>
-      </article>)}</div>
-      {departure&&!filtered.length&&<div className={s.empty}>{available.length?<>هتلی با این فیلترها پیدا نشد. <button type="button" onClick={()=>{setSearch("");setStars("");setBoard("");setRegion("");}}>پاک‌کردن فیلترها</button></>:"نرخ هتل منتشرشده‌ای برای این تاریخ موجود نیست."}</div>}
+      </article>;})}</div>
+      {departure&&!filtered.length&&<div className={s.empty}>{available.length?<>هتلی با این فیلترها پیدا نشد. <button type="button" onClick={()=>{setSearch("");setStars("");setBoard("");setRegion("");setMobileFilters(emptyFilters);}}>پاک‌کردن فیلترها</button></>:"نرخ هتل منتشرشده‌ای برای این تاریخ موجود نیست."}</div>}
       </div></div>
     </section>
     {viewHotel && <HotelPaymentDialog title={viewHotel.title} onClose={()=>setViewHotel(null)}>

@@ -18,6 +18,28 @@ test("destination mosaic precedes service countries and selections open their se
   await expect(page).toHaveURL(url => url.pathname === "/hotels" && !!url.searchParams.get("region"));
 });
 
+test("phone countries snap into view without shifting the page or losing the service bar", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 710 });
+  const destinations = ["لهستان", "فرانسه", "اسپانیا"].map(name => ({
+    id: "country:" + name, name, count: 1, image: "", cities: [], starting: [],
+  }));
+  await page.route("**/api/home/discovery?**", route => route.fulfill({ json: {
+    destinations, cards: [], inventory: 3, total: 3, page: 1, pages: 1,
+  } }));
+  await page.goto("/home");
+  const results = page.locator("#home-service-results");
+  const cards = results.getByRole("link");
+  await expect(cards).toHaveCount(3);
+  await results.scrollIntoViewIfNeeded();
+  await cards.first().focus();
+  await page.keyboard.press("Tab");
+  await expect(cards.nth(1)).toBeFocused();
+  await expect(cards.nth(1)).toBeInViewport({ ratio: 0.99 });
+  await expect.poll(() => results.evaluate(el => el.getBoundingClientRect().left)).toBe(0);
+  await expect.poll(() => page.getByRole("tablist").evaluate(el => el.getBoundingClientRect().top)).toBe(0);
+  await expect(cards.nth(1)).toHaveAttribute("href", /region=country%3A/);
+});
+
 test("rapid service changes discard stale responses; empty, retry and mobile keyboard work", async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   let flightFails = true;
@@ -45,7 +67,7 @@ test("rapid service changes discard stale responses; empty, retry and mobile key
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByRole("tab", { name: "هتل", exact: true }).click();
-  const card = results.getByRole("button", { name: /مقصد آزمایشی هتل/ });
+  const card = results.getByRole("link", { name: /مقصد آزمایشی هتل/ });
   await card.focus(); await expect(card).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.keyboard.press("Enter");

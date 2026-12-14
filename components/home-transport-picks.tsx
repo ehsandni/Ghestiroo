@@ -9,6 +9,8 @@ import { flightDate, type FlightScope } from "@/lib/flights";
 import type { HomeFlightPicks as Picks } from "@/lib/home-flight-picks";
 import { HomeSearchIcon } from "./home-search-icon";
 import s from "./home-transport-picks.module.css";
+import { usePhoneLayout } from "./use-phone-layout";
+import { PhoneRoutes } from "./phone-home-results";
 
 type PickService = "flight" | "train" | "bus";
 const labels = { flight: "پرواز", train: "قطار", bus: "اتوبوس" };
@@ -21,6 +23,8 @@ function RoutePhoto({ src, service }: { src: string; service: PickService }) {
 
 export function HomeTransportPicks({ scope, service }: { scope: FlightScope; service: PickService }) {
   const label = labels[service];
+  const phone = usePhoneLayout();
+  const pickScope = phone && service === "flight" ? "all" : scope;
   const heading = useId(), cards = useId();
   const [data, setData] = useState<Picks | null>(null);
   const [error, setError] = useState("");
@@ -29,13 +33,14 @@ export function HomeTransportPicks({ scope, service }: { scope: FlightScope; ser
   useEffect(() => {
     const controller = new AbortController();
     setData(null); setError(""); setExpanded(false);
-    fetch(`/api/home/${service}-picks?scope=${scope}`, { cache: "no-store", signal: controller.signal }).then(async response => {
+    fetch(`/api/home/${service}-picks?scope=${pickScope}`, { cache: "no-store", signal: controller.signal }).then(async response => {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || `دریافت مسیرهای ${label} انجام نشد.`);
       if (!controller.signal.aborted) setData(result);
     }).catch(reason => { if (!controller.signal.aborted) setError(reason instanceof TypeError ? "اتصال برقرار نشد؛ دوباره تلاش کنید." : reason.message); });
     return () => controller.abort();
-  }, [scope, service, label, retry]);
+  }, [pickScope, service, label, retry]);
+  if (phone) return <PhoneRoutes service={service} scope={scope} data={data} error={error} retry={() => setRetry(value => value + 1)} />;
   const groups = data?.groups.flatMap(group => service === "flight"
     ? group.routes.map(route => ({ ...group, id: JSON.stringify([group.id, route.destination, route.currency]), title: route.destination, image: route.image || "", code: route.destinationCode, subtitle: "", routes: [route] }))
     : [{ ...group, title: group.origin }]) ?? [];
