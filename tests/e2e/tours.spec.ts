@@ -96,9 +96,16 @@ for(const width of [1440,1024,768,390,360]){
       await expect(page.locator("details[open]")).toBeVisible();
       await expect(page.locator("details[open]").getByRole("link")).toHaveAttribute("href",/\/tours\//);
       await opener.press("Enter");
-      await page.getByRole("button",{name:"فیلتر تورها",exact:true}).click();
-      await expect(page.getByRole("dialog",{name:"فیلتر تورها",exact:true})).toBeVisible();
+      const search=page.getByRole("form",{name:"جست‌وجوی تور",exact:true});
+      await expect(search).toBeVisible();
+      await expect(search.getByRole("button",{name:"جست‌وجوی تور",exact:true})).toBeVisible();
+      const destination=search.getByRole("button",{name:/^مقصد(?::|$)/});
+      await destination.focus();
+      await destination.press("Enter");
+      await expect(page.getByRole("dialog",{name:"مقصد",exact:true})).toBeVisible();
       await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog",{name:"مقصد",exact:true})).not.toBeVisible();
+      await expect(destination).toBeFocused();
     }else{
       const dialog=page.getByRole("dialog");
       await expect(dialog).toBeVisible();
