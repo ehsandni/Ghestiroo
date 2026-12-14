@@ -31,7 +31,7 @@
 }
 .rail, .routes {
   padding-bottom: 16px;
-  scroll-snap-type: x mandatory;
+  direction: rtl; min-width: 0; max-width: 100%; scroll-snap-type: x mandatory;
   user-select: none;
 }
 :is(.rail, .routes)[data-dragging] {
@@ -39,7 +39,7 @@
   cursor: grabbing;
 }
 .card, .ticket {
-  flex: 0 0 min(256px, 88%);
+  flex: 0 0 min(320px, 82%);
   display: flex;
   flex-direction: column;
   border-radius: 14px;
@@ -81,7 +81,7 @@
 .filters button { color: var(--muted); min-height: 46px; padding: 7px 16px; border-bottom: 3px solid transparent; }
 .filters button[aria-pressed="true"] { border-color: var(--pink); color: var(--navy); font-weight: 600; }
 .routes { gap: 16px; padding-top: 22px; }
-.ticket { flex-basis: min(320px, 92%); border-radius: 16px; padding: 20px 16px; gap: 15px; }
+.ticket { border-radius: 16px; padding: 20px 16px; gap: 15px; }
 .journey { display: grid; grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); align-items: center; gap: 12px; text-align: center; }
 .journey > div, .fare { display: grid; gap: 4px; }
 .journey strong, .fare strong { font-size: 18px; font-weight: 450; line-height: 31px; }
@@ -95,7 +95,7 @@
 .message { color: var(--muted); margin: 0; padding-block: 12px; line-height: 1.8; }
 .message p { margin: 0; }
 .message button { padding: 8px 16px; min-height: 44px; border: 1px solid var(--navy-300); border-radius: 10px; color: var(--navy); margin-top: 12px; }
-.loading { height: 288px; background: var(--navy-50); border-radius: 14px; width: min(256px, 88%); }
+.loading { height: 288px; background: var(--navy-50); border-radius: 14px; width: min(320px, 82%); }
 .section:is([data-home-results="bus"], [data-home-results="train"]) .loading { height: 52px; width: 100%; }
 @media (max-width: 359px) {
   .heading h2 { font-size: 18px; }

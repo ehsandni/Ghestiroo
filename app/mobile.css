@@ -65,7 +65,7 @@
     margin-inline: auto;
     max-width: 480px;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0,1fr));
+    grid-template-columns: repeat(4, minmax(0,1fr));
     align-items: stretch;
     border-radius: 40px;
     padding: 4px;

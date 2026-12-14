@@ -94,3 +94,13 @@
 }
 
 
+
+.accountSwitch {width:100%;min-height:48px;background:white;border:1px solid var(--border);color:var(--navy);border-radius:13px;font-size:14px;font-weight:600}
+
+.eye {display:none}
+@media (max-width:639px) {
+  .form .passwordWrap button {display:grid;place-items:center;width:44px;padding:0;inset-block:50% auto;transform:translateY(-50%)}
+  .toggleText {display:none}
+  .eye {display:block}
+  .form .passwordWrap button:focus-visible {outline:2px solid var(--pink)}
+}

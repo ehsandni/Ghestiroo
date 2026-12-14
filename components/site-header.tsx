@@ -131,6 +131,62 @@ function CloseIcon() {
   );
 }
 
+const phoneRoots = new Set(["/", "/home", "/destinations", "/contact", "/account"]);
+const serviceParents: Record<string, string> = {
+  tours: "tour", hotels: "hotel", flights: "flight", visas: "visa", buses: "bus", trains: "train"
+};
+
+function phoneParent(path: string) {
+  const [, root, child, id] = path.split("/");
+  if (root === "dashboard") {
+    if (child === "orders") return "/dashboard?section=orders";
+    if (child === "avina-tours" && id) return "/dashboard/avina-tours";
+    return "/account";
+  }
+  if (root === "destinations") return "/destinations";
+  if (root === "checkout") return "/dashboard/requests";
+  if (serviceParents[root]) {
+    if (!child) return "/home?service=" + serviceParents[root];
+    if (root === "tours") return "/tours?view=all";
+    if (root === "hotels" || root === "flights") return "/" + root + "?view=all&results=1";
+    return "/" + root;
+  }
+  return "/home";
+}
+
+type BrowserEntries = {
+  currentEntry: { index: number } | null;
+  entries(): { url: string | null; sameDocument: boolean }[];
+};
+
+function phoneBack(path: string, replace: (target: string) => void) {
+  const modal = document.querySelector<HTMLElement>('dialog[open], [aria-modal="true"]');
+  if (modal) {
+    const close = modal.querySelector<HTMLElement>('button[aria-label^="بازگشت"],button[aria-label^="بستن"]');
+    if (close) close.click();
+    else if (modal instanceof HTMLDialogElement) {
+      if (modal.dispatchEvent(new Event("cancel", { cancelable: true }))) modal.close();
+    }
+    return;
+  }
+  const nav = (window as Window & { navigation?: BrowserEntries }).navigation;
+  // Only traverse contiguous entries in this document. Reloads start a new document.
+  if (nav?.currentEntry && !path.startsWith("/checkout/")) {
+    const entries = nav.entries();
+    const current = nav.currentEntry.index;
+    for (let i = current - 1; i >= 0; i--) {
+      const entry = entries[i];
+      if (!entry?.sameDocument || !entry.url) break;
+      const previous = new URL(entry.url);
+      if (previous.origin !== location.origin || /^\/(checkout|api|payment|login|register)(\/|$)|\/passengers(\/|$)|^\/tours\/application\//.test(previous.pathname)) break;
+      if (previous.pathname === location.pathname && previous.search === location.search) continue;
+      history.go(i - current);
+      return;
+    }
+  }
+  replace(phoneParent(path));
+}
+
 function PhoneSiteHeader() {
   const pathname = usePathname();
   const router = useRouter();
@@ -144,9 +200,6 @@ function PhoneSiteHeader() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [mobileExpanded, setMobileExpanded] = useState<MenuId | null>(null);
   const desktopNavigationRef = useRef<HTMLElement>(null);
-  const initialPath = useRef(pathname);
-  const navigated = useRef(false);
-  useEffect(() => { if (pathname !== initialPath.current) navigated.current = true; }, [pathname]);
   const drawerRef = useRef<HTMLElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const pendingDropdownFocusRef = useRef<{ menuId: MenuId; index: number } | null>(null);
@@ -502,9 +555,8 @@ function PhoneSiteHeader() {
     }}>
       <Suspense fallback={null}><NavigationLocation onChange={setNavigationLocation} /></Suspense>
       <div className={styles.inner}>
-        {pathname !== "/home" && pathname !== "/" && <button className={styles.phoneBack} type="button" aria-label="بازگشت به صفحه قبل" onClick={() => {
-          if (window.history.length > 1 && (document.referrer.startsWith(location.origin + "/") || navigated.current)) router.back();
-          else router.push("/home");
+        {!phoneRoots.has(pathname) && <button className={styles.phoneBack} type="button" aria-label="بازگشت به صفحه قبل" onClick={() => {
+          phoneBack(pathname, router.replace);
         }}>
           <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7" /></svg>
         </button>}

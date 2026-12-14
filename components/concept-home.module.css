@@ -343,6 +343,7 @@
   }
   .page[data-public-home] .searchControls { width: 100%; display: block; margin: 0; }
   .page[data-public-home] .searchTabs[data-managed-tabs] {
+    position: relative;
     width: 100%; max-width: none; position: relative; flex-wrap: nowrap;
     gap: 0; background: var(--surface); margin: 0; border-bottom: 1px solid var(--navy-100);
     overflow-x: auto; scrollbar-width: none; overscroll-behavior-inline: contain; scroll-snap-type: x proximity;
@@ -365,11 +366,14 @@
     position: fixed; inset: 0 0 auto; z-index: 20;
   }
   .page[data-public-home] .searchWrap:has([data-pinned]) { z-index: 20; }
-  .page[data-public-home] .searchTabs button[data-service]::after {
-    content: ""; position: absolute; inset: auto 6% 0; height: 2px;
-    background: var(--pink); transform: scaleX(0); transition: transform .18s;
+  .page[data-public-home] .searchTabs[data-managed-tabs]::after {
+    content: ""; position: absolute; left: 0; bottom: 0; height: 2px;
+    background: var(--pink); width: var(--tab-width, 0); pointer-events: none;
+    transform: translateX(var(--tab-x,0)); transition: transform 260ms ease, width 260ms ease;
   }
-  .page[data-public-home] .searchTabs button[data-service][aria-selected="true"]::after { transform: scaleX(1); }
+  @media (prefers-reduced-motion: reduce) {
+    .page[data-public-home] .searchTabs[data-managed-tabs]::after { transition: none; }
+  }
   .page[data-public-home] .searchTabs button:focus-visible { outline-offset: -3px; }
   .page[data-public-home] .searchShell .phonePanel {
     display: block; margin: 12px 12px 0; padding: 14px; border: 1px solid var(--navy-100);

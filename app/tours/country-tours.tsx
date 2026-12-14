@@ -65,8 +65,8 @@ export function ListingRow({ item, travelers, ageQuery, first }: { first: boolea
   </article>;
 }
 
-export function CountryTours({ name, regionId, flag, items, filters, unavailable, preview, editor }: {
-  editor?: React.ReactNode;
+export function CountryTours({ allTours = false, searchForm, name, regionId, flag, items, filters, unavailable, preview, editor }: {
+  searchForm?: React.ReactNode; allTours?: boolean; editor?: React.ReactNode;
   name: string; regionId: string; flag?: string; items: TourItem[]; filters: Filters; unavailable: boolean; preview: boolean;
 }) {
   const flagSrc = countryFlag(name, flag);
@@ -77,7 +77,7 @@ export function CountryTours({ name, regionId, flag, items, filters, unavailable
   const priceUnit = filters.currency || (units.size === 1 ? [...units][0] : "");
   const availableSorts = sorts.filter(([key]) => key === "departure" || priceUnit);
   const sort = availableSorts.some(([key]) => key === filters.sort) ? filters.sort : "departure";
-  const selection = selectTours(items, { ...filters, sort }, 9, priceUnit);
+  const selection = selectTours(items, { ...filters, sort }, allTours ? Math.max(1,items.length) : 9, priceUnit);
   const resultUrl = (page: number) => {
     const url = tourUrl(filters, { page });
     return `${url}${url.includes("?") ? "&" : "?"}${regionId ? `region=${encodeURIComponent(regionId)}` : "results=1"}`;
@@ -85,7 +85,7 @@ export function CountryTours({ name, regionId, flag, items, filters, unavailable
   const resetBase = tourUrl(filters, { featured: false, installments: false, available: false, sort: "departure", page: 1 });
   const allDates = tourUrl(filters, { date: "", until: "", page: 1 });
   const reset = `${resetBase}${resetBase.includes("?") ? "&" : "?"}${regionId ? `region=${encodeURIComponent(regionId)}` : "results=1"}`;
-  return <div className={styles.page} id="tour-results" data-country={regionId ? "true" : undefined}>
+  return <div className={styles.page} id="tour-results" data-country={regionId || allTours ? "true" : undefined}>
     <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/home">خانه</Link><span aria-hidden="true">‹</span><Link href={`/tours?type=${filters.type}`}>مقصدهای تور</Link><span aria-hidden="true">‹</span><span aria-current="page">{name}</span></nav>
     <div className={styles.layout}>
       {editor}
@@ -103,10 +103,13 @@ export function CountryTours({ name, regionId, flag, items, filters, unavailable
       </aside>
       </MobileFilters>
       <section className={styles.results} aria-labelledby="country-tours-title">
-        <header className={styles.heading}><h1 id="country-tours-title">{flagSrc && <img className="phone-only" width="46" height="32" src={flagSrc} alt="" />}تورهای {name}</h1>
-          <span>{unavailable ? "فهرست موقتاً در دسترس نیست" : `${fa(selection.total)} تور`}</span>
+        <header className={styles.heading}><h1 id="country-tours-title">{flagSrc && <img className="phone-only" width="46" height="32" src={flagSrc} alt="" />}{allTours ? "همه تورهای قسطی‌رو" : "تورهای "+name}</h1>
+          {allTours ? <p role="status" className={styles.allCount}>
+            {unavailable ? "فهرست موقتاً در دسترس نیست" : `${fa(selection.total)} تور در ${fa(new Set(selection.items.map(item => item.scope === "domestic" ? "ایران" : item.country.trim()).filter(Boolean)).size)} کشور`}
+          </p> : <span>{unavailable ? "فهرست موقتاً در دسترس نیست" : `${fa(selection.total)} تور`}</span>}
           <ShareCountryTours />
         </header>
+        {searchForm}
         {preview && <p className={styles.heading}>تورهای این صفحه نمونه‌اند.</p>}
         <div className={styles.sorts} role="group" aria-label="مرتب‌سازی تورها">
           {availableSorts.map(([value, label]) => <button key={value} form="country-tour-filters" type="submit" name="sort" value={value} aria-pressed={sort === value}>{label}</button>)}

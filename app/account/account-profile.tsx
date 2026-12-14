@@ -1,4 +1,6 @@
 "use client";
+import { MemberPanel, type MemberServices } from "./member-panel";
+import { PhoneAuthForm } from "@/components/phone-auth-form";
 import { DesktopAccountProfile } from "./desktop-account-profile";
 import { usePhoneLayout } from "@/components/use-phone-layout";
 
@@ -31,10 +33,10 @@ function Icon({ name }: { name: IconName }) {
 }
 const fa = (value: number) => value.toLocaleString("fa-IR");
 
-function PhoneAccountProfile({ user, initialProfile, loadError, returnTo, externalDashboard, today, embedded = false }: {
-  user: { id: string; name: string; email: string; firstName?: string; lastName?: string } | null;
+function PhoneAccountProfile({ user, initialProfile, loadError, returnTo, externalDashboard, today, services, embedded = false }: {
+  user: { id: string; name: string; email: string; phone?: string; firstName?: string; lastName?: string } | null;
   initialProfile: Profile; loadError: boolean; returnTo: string | null; externalDashboard: string | null;
-  today: string; embedded?: boolean;
+  today: string; services?: MemberServices; embedded?: boolean;
 }) {
   const [draft, setDraft] = useState<Profile>(initialProfile);
   const [saved, setSaved] = useState<Profile>(initialProfile);
@@ -116,12 +118,16 @@ function PhoneAccountProfile({ user, initialProfile, loadError, returnTo, extern
   const fieldProps = (field: ProfileField) => ({ id: `profile-${field}`, "aria-invalid": Boolean(errors[field]), "aria-describedby": `${field}-hint${errors[field] ? ` ${field}-error` : ""}` });
   function fieldError(field: ProfileField) { return <span className={styles.fieldError} id={`${field}-error`}>{errors[field] || ""}</span>; }
 
+  const mobile = usePhoneLayout();
+  const member = mobile && user && !embedded;
+  const phoneOnly = member && user.email.endsWith("@passenger.invalid");
+  const emailForm = user && <EmailEditor user={phoneOnly ? { id: user.id, email: "" } : user} disabled={blocked || pending} hasUnsavedProfile={dirty} onPendingChange={setEmailPending} onSignedOut={() => { leavingForLogin.current = true; setSessionExpired(true); setDraft({ ...EMPTY_PROFILE }); setSaved({ ...EMPTY_PROFILE }); setErrors({}); setNotice(null); }} />;
   const profileContent = (
-    <div className={styles.mainColumn}>
+    <div className={styles.mainColumn} data-member={member || undefined}>
           <section className={`${styles.readiness} ${completion.isComplete ? styles.ready : ""}`} aria-label="آمادگی برای رزرو"><span className={styles.readinessIcon}><Icon name={completion.isComplete ? "check" : "bag"} /></span><div><strong>{completion.isComplete ? "یک قدم نزدیک‌تر به سفر بعدی" : "پیش از رزرو، کمی بیشتر از شما بدانیم"}</strong><p>{completion.isComplete ? "اطلاعات لازم ذخیره شده است. به انتخابتان برگردید و دوباره اقدام کنید." : "مشاهدهٔ سفرها و قیمت‌ها آزاد است؛ برای اقدام به رزرو، این ۵ مورد را تکمیل کنید."}</p></div><span className={styles.readinessCount}>{fa(completion.completed)}<span> / {fa(completion.total)}</span></span></section>
-          <section className={styles.formCard} id="profile" aria-labelledby="profile-title">
+          <section className={styles.formCard} id={member ? "member-profile" : "profile"} aria-labelledby="profile-title">
             <div className={styles.formHeading}><div><span className={styles.eyebrow}>اطلاعات حساب</span><h2 id="profile-title">پروفایل کاربری</h2><p>اطلاعات هویتی را مطابق مدارک خود وارد کنید.</p></div><span className={`${styles.statusPill} ${completion.isComplete ? styles.completePill : ""}`}><span />{completion.isComplete ? "پروفایل تکمیل است" : "نیازمند تکمیل"}</span></div>
-            {user ? <><NameEditor key={user.id} user={user} disabled={blocked || pending || emailPending} /><EmailEditor user={user} disabled={blocked || pending} hasUnsavedProfile={dirty} onPendingChange={setEmailPending} onSignedOut={() => { leavingForLogin.current = true; setSessionExpired(true); setDraft({ ...EMPTY_PROFILE }); setSaved({ ...EMPTY_PROFILE }); setErrors({}); setNotice(null); }} /></> : <div className={styles.signInNotice}><Icon name="lock" /><p>برای ذخیرهٔ اطلاعات در پروفایل شخصی، ابتدا <Link href={`/login${authSuffix}`}>وارد حساب شوید</Link> یا <Link href={`/register${authSuffix}`}>ثبت‌نام کنید</Link>.</p></div>}
+            {user ? <><NameEditor key={user.id} user={user} disabled={blocked || pending || emailPending} />{emailForm && (phoneOnly ? <details className={styles.addEmail}><summary>افزودن ایمیل به حساب</summary><p>برای ثبت ایمیل، رمز عبور حساب لازم است. اگر رمز ندارید، از بخش امنیت رمز تعیین کنید.</p>{emailForm}</details> : emailForm)}</> : <div className={styles.signInNotice}><Icon name="lock" /><p>برای ذخیرهٔ اطلاعات در پروفایل شخصی، ابتدا <Link href={`/login${authSuffix}`}>وارد حساب شوید</Link> یا <Link href={`/register${authSuffix}`}>ثبت‌نام کنید</Link>.</p></div>}
             {loadError ? <div className={styles.loadError} role="alert">دریافت اطلاعات ممکن نشد. برای جلوگیری از جایگزینی اطلاعات قبلی، فرم موقتاً غیرفعال است. <a href="/account">بارگذاری دوباره</a></div> : null}
             <form ref={formRef} onSubmit={submit} noValidate aria-busy={pending || emailPending}>
               <fieldset className={styles.formFields} disabled={blocked || pending || emailPending}><legend className={styles.srOnly}>اطلاعات لازم برای رزرو</legend>
@@ -146,31 +152,42 @@ function PhoneAccountProfile({ user, initialProfile, loadError, returnTo, extern
           {returnTo ? <Link className={styles.returnLink} href={returnTo}><Icon name="arrow" />{completion.isComplete ? "بازگشت به انتخاب سفر و اقدام دوباره" : "بازگشت به انتخاب سفر"}</Link> : null}
         </div>
   );
+
   if (embedded) return profileContent;
+  if (member) return (
+    <MemberPanel user={user} services={services} completed={completion.completed} total={completion.total}
+      loadError={loadError} externalDashboard={externalDashboard}>
+      {profileContent}
+    </MemberPanel>
+  );
+  if (mobile && !user) return (
+    <div className={styles.access}>
+      <section aria-labelledby="access-title">
+        <header>
+          <div className={styles.accessIcon}><Icon name="user" /></div>
+          <h1 id="access-title">ورود یا ساخت حساب</h1>
+          <p>برای پیگیری سفرها و اقساط خود وارد قسطی رو شوید.</p>
+        </header>
+        <PhoneAuthForm mode="login" passenger account returnTo={accountReturn} />
+        <div className={styles.partner}>همکار آژانس هستید؟<Link href="/login?next=%2Fagency-registration">ورود همکاران <Icon name="arrow" /></Link></div>
+      </section>
+      <Link className={styles.track} href="/dashboard"><Icon name="bag" />پیگیری درخواست‌ها و رزروها<Icon name="arrow" /></Link>
+    </div>
+  );
   return (
     <div className={styles.page} data-guest={!user || undefined}><div className={styles.container}>
       <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/">خانه</Link><span aria-hidden="true">/</span><span aria-current="page">حساب کاربری</span></nav>
       <header className={styles.heading}><div><span className={styles.eyebrow}>همه‌چیز برای سفر بعدی شما</span><h1>حساب شما، <span>آمادهٔ سفر.</span></h1><p>اطلاعاتتان را یک‌بار کامل کنید؛ با خیال آسوده سفر بعدی را انتخاب کنید.</p></div><Link className={styles.explore} href="/tours"><Icon name="compass" />کشف سفرها<Icon name="arrow" /></Link></header>
       <div className={styles.layout}>
         <aside className={styles.sidebar} aria-label="حساب و وضعیت پروفایل">
-          {!user && <section className={`phone-only ${styles.guestWelcome}`} aria-labelledby="guest-title">
-            <div className={styles.avatar}><Icon name="user" /></div>
-            <h1 id="guest-title">حساب کاربری من</h1>
-            <p>برای دیدن سفرها، پیگیری درخواست‌ها و بررسی اقساط وارد شوید.</p>
-            <Link href={`/login${authSuffix}`}>ورود یا ثبت‌نام</Link>
-          </section>}
+
           <div className={styles.identityCard}><div className={styles.avatar}>{user ? user.name.trim().slice(0, 1) : <Icon name="user" />}</div><strong>{user ? user.name : "به قسطی رو خوش آمدید"}</strong><span>{user ? "همراه سفرهای شما" : "شروع یک سفر به‌یادماندنی"}</span><div className={styles.memberDetail}><Icon name="shield" /><span>{user ? "حساب شخصی شما" : "برای تکمیل پروفایل وارد شوید"}</span></div></div>
           <nav className={styles.accountNav} aria-label="بخش‌های حساب"><a href="#profile" aria-current="page"><Icon name="user" />پروفایل کاربری<span className={styles.navDot} /></a><Link href="/dashboard"><Icon name="bag" />سفرها و درخواست‌ها<Icon name="arrow" /></Link><Link href="/dashboard/security"><Icon name="lock" />امنیت حساب<Icon name="arrow" /></Link></nav>
           <section className={styles.checklist} aria-labelledby="completion-title"><div className={styles.checklistTitle}><h2 id="completion-title">وضعیت پروفایل</h2><span>{fa(completion.completed)} از {fa(completion.total)}</span></div><progress className={styles.progress} value={completion.completed} max={completion.total} aria-label="اطلاعات معتبر ذخیره‌شده" /><ul>{PROFILE_FIELDS.map(({ key, label }) => { const complete = !completion.missing.includes(key); return <li key={key}><span className={complete ? styles.doneMarker : styles.emptyMarker}>{complete ? <Icon name="check" /> : null}</span><span>{label}</span><span className={complete ? styles.doneLabel : styles.pendingLabel}>{complete ? "تکمیل" : "باقی مانده"}</span></li>; })}</ul><p>این وضعیت بر اساس اطلاعات ذخیره‌شدهٔ شماست.</p></section>
           {externalDashboard ? <a className={styles.externalLink} href={externalDashboard} target="_blank" rel="noreferrer">ورود به پنل متصل <span aria-hidden="true">↗</span></a> : null}
         </aside>
         {profileContent}
-        {!user && <nav className={`phone-only ${styles.guestLinks}`} aria-label="راهنما و پشتیبانی حساب">
-          <Link href="/installments">راهنمای خرید اقساطی<Icon name="arrow" /></Link>
-          <Link href="/faq">پرسش‌های متداول<Icon name="arrow" /></Link>
-          <Link href="/contact">ارتباط با پشتیبانی<Icon name="arrow" /></Link>
-          <Link href="/agency-registration">حساب آژانس<Icon name="arrow" /></Link>
-        </nav>}
+
       </div>
     </div></div>
   );

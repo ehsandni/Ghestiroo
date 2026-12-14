@@ -63,7 +63,7 @@ export function FooterContent() {
           {linkGroups.map((group) => (
             <nav className={styles.linkGroup} aria-label={group.title} key={group.title}>
               <h2>{group.title}</h2>
-              <ul>{group.links.map((link) => <li key={link.href} className={link.href === "/articles" ? "phone-only" : undefined}><Link href={link.href}>{link.label}</Link></li>)}</ul>
+              <ul>{group.links.map((link) => <li key={link.href} className={link.href === "/articles" ? "phone-only" : link.href === "/installments#installment-calculator" ? "desktop-only" : undefined}><Link href={link.href}>{link.label}</Link></li>)}</ul>
             </nav>
           ))}
         </div>

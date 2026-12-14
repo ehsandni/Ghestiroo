@@ -64,3 +64,33 @@
   .table table tbody tr td[data-label] + td { border-top: 1px solid var(--surface-soft); }
   .table table td[data-label]::before { content: attr(data-label); color: var(--muted); font-weight: 450; margin-inline-end: auto; font-size: 12px; }
 }
+
+@media screen and (max-width:639px) {
+  :global([data-member-panel]) .finance > .toolbar {
+    justify-content:space-between; gap:12px; margin:0 0 16px;
+  }
+  :global([data-member-panel]) .toolbar > p {flex:1 1 140px;margin:0}
+  :global([data-member-panel]) .finance > .card {padding:16px;margin-block:16px;border-radius:18px}
+  :global([data-member-panel]) .finance > article > .heading {
+    display:flex;flex-direction:row;align-items:center;justify-content:space-between;
+    padding-bottom:14px;border-bottom:1px solid var(--navy-100);gap:10px;
+  }
+  :global([data-member-panel]) .heading h2 {margin:4px 0 0}
+  :global([data-member-panel]) .heading small {display:block;direction:ltr;text-align:right;font-size:12px;letter-spacing:.5px}
+  :global([data-member-panel]) .heading > span {border-radius:16px;padding:5px 10px}
+  :global([data-member-panel]) .finance > article > .facts {
+    display:block;background:transparent;margin:12px 0;
+  }
+  :global([data-member-panel]) .finance > article > .facts p {
+    display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;background:none;padding:6px 0;
+  }
+  :global([data-member-panel]) .finance > article > .facts strong {margin:0;font-variant-numeric:tabular-nums}
+  :global([data-member-panel]) .finance > section > .facts p:nth-child(2) {background:var(--navy);color:var(--navy-100)}
+  :global([data-member-panel]) .finance > section > .facts p:nth-child(2) strong {color:white}
+  :global([data-member-panel]) .links a,:global([data-member-panel]) .finance .primary {
+    display:flex;align-items:center;justify-content:center;flex:1 1 145px;border-radius:12px;min-height:48px;
+    background:var(--navy);color:white;text-align:center;padding:10px;font-size:14px;
+  }
+  :global([data-member-panel]) .links a + a {background:var(--navy-50);color:var(--navy)}
+  :global([data-member-panel]) details.card[open] > summary::after {transform:rotate(135deg)}
+}

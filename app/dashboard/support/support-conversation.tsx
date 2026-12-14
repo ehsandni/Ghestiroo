@@ -24,10 +24,11 @@ export function SupportConversation() {
     const controller = new AbortController();
     fetch(endpoint, { cache: "no-store", signal: controller.signal })
       .then(async response => {
-        if (!response.ok) throw new Error();
-        if (!controller.signal.aborted) setConversation(await response.json());
-      }).catch(() => {
-        if (!controller.signal.aborted) setError("دریافت گفت‌وگو انجام نشد.");
+        const body = await response.json();
+        if (!response.ok) throw new Error(body?.detail || "دریافت گفت‌وگو انجام نشد.");
+        if (!controller.signal.aborted) setConversation(body);
+      }).catch((reason) => {
+        if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "دریافت گفت‌وگو انجام نشد.");
       });
     return () => controller.abort();
   }, []);

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePhoneLayout } from "./use-phone-layout";
-import { FormEvent, KeyboardEvent, ReactNode, useEffect, useId, useRef, useState } from "react";
+import { FormEvent, KeyboardEvent, ReactNode, useEffect, useLayoutEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { HomeVisualVariant } from "@/components/concept-home";
 import { PassengerCounter } from "./passenger-counter";
@@ -94,15 +94,20 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
   const searchSection = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!withHero || window.location.pathname !== "/home") return;
+    const restore = () => {
     const params = new URLSearchParams(window.location.search);
     const service = homeProductTypes.find(item => item.id === params.get("service"));
-    if (!service) return;
+    if (!service) { setProduct("tour"); return; }
     setProduct(service.id);
     const requestedScope = params.get("scope");
-    if (service.id === "tour" && (requestedScope === "domestic" || requestedScope === "international")) {
-      setScopes(current => ({ ...current, tour: requestedScope }));
+    if ((service.id === "tour" || service.id === "flight") && (requestedScope === "domestic" || requestedScope === "international")) {
+      setScopes(current => ({ ...current, [service.id]: requestedScope }));
     }
     if (!window.matchMedia("(max-width: 639px)").matches) searchSection.current?.scrollIntoView({ block: "start" });
+    };
+    restore();
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
   }, [withHero]);
   const availableProducts = (showScopeSelector ? homeProductTypes : productTypes).filter(item => management.isShown(`tab.${item.id}`));
   const product: ProductType = management.activeService && (management.editing || management.isShown(`tab.${management.activeService}`)) ? management.activeService : availableProducts.some(item => item.id === selectedProduct) ? selectedProduct : availableProducts[0]?.id || "tour";
@@ -146,8 +151,20 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
     track("search_started", { variant, product, ...(showScopeSelector ? { scope } : {}) });
   }
 
+  function updateService(service: ProductType, value?: TravelScope) {
+    if (!phone || !withHero || previewOnly || management.editing) return;
+    const url = new URL(location.href);
+    url.hash = "";
+    url.searchParams.set("service", service);
+    if (value) url.searchParams.set("scope", value);
+    else url.searchParams.delete("scope");
+    history.replaceState(null, "", url);
+  }
+
   function selectProduct(nextProduct: ProductType) {
     registerStart();
+    updateService(nextProduct, nextProduct === "tour" || nextProduct === "flight" ? scopes[nextProduct] : undefined);
+    if (phone && withHero && !previewOnly) window.scrollTo({top: 0, behavior: "instant"});
     setProduct(nextProduct);
     management.selectService?.(nextProduct);
     if (nextProduct === "visa") setBudget("ویزای توریستی");
@@ -157,6 +174,7 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
   function selectScope(nextScope: TravelScope) {
     if (!scopedService || scope === nextScope) return;
     registerStart();
+    updateService(product, nextScope);
     setScopes(current => ({ ...current, [scopedService]: nextScope }));
   }
 
@@ -189,6 +207,23 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
     track("search_submitted", { variant, product, destination, ...(showScopeSelector ? { scope } : {}) });
     router.push(`${productRoutes[product]}?${query.toString()}`);
   }
+
+  useLayoutEffect(() => {
+    if (!phone || !withHero) return;
+    const strip = searchSection.current?.querySelector<HTMLElement>('[role="tablist"]');
+    const active = strip?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!strip || !active) return;
+    const measure = () => {
+      const x = active.getBoundingClientRect().left - strip.getBoundingClientRect().left + strip.scrollLeft;
+      strip.style.setProperty("--tab-x", x + active.offsetWidth * .06 + "px");
+      strip.style.setProperty("--tab-width", active.offsetWidth * .88 + "px");
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(strip);
+    observer.observe(active);
+    return () => observer.disconnect();
+  }, [phone, product, withHero]);
 
   const serviceTabs = (
     <div className={styles.searchTabs} data-managed-tabs role="tablist" aria-label="نوع خدمت سفر">
@@ -278,10 +313,10 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
   if (previewOnly) return <div className={styles.page} data-public-home data-visual-theme={variant} data-search-preview-home>{search}</div>;
   // The public Hero reads these exact selections; search and form state stay mounted.
   return withHero ? <>
-    <HomeServiceHero product={product} scope={scope} />
+    <HomeServiceHero key={phone ? product + scope : "desktop"} product={product} scope={scope} />
     <div className={styles.searchWrap}>{search}</div>
     {beforeResults && <nav className="phone-shortcuts" aria-label="پیوندهای سریع سفر">
-      <Link href="/tours" prefetch={false}><HomeSearchIcon name="tour"/><span><strong>تورهای قسطی‌رو</strong><small>تورهای داخلی و خارجی</small></span></Link>
+      <Link href="/tours?view=all" prefetch={false}><HomeSearchIcon name="tour"/><span><strong>تورهای قسطی‌رو</strong><small>تورهای داخلی و خارجی</small></span></Link>
       <Link href="/installments#installment-calculator" prefetch={false}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h5"/></svg><span><strong>خرید اقساطی سفر</strong><small>انتخاب دورهٔ بازپرداخت</small></span></Link>
       <Link href="/contact" prefetch={false}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M4 13v-2a8 8 0 0 1 16 0v5c0 4-2 5-6 5M4 11h3v7H4zM17 11h3v7h-3z"/></svg><span><strong>مشاورهٔ سفر</strong><small>گفت‌وگو با کارشناسان</small></span></Link>
     </nav>}
