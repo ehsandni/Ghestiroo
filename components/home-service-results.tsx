@@ -17,8 +17,8 @@ function Photo({ src, service }: { src?: string; service: HomeService }) {
   return <Image src={catalogImage(!failed && src || fallback,640)} onError={() => setFailed(true)} alt="" fill loading="lazy" unoptimized sizes="(max-width: 640px) 100vw, (max-width: 1000px) 48vw, 350px" />;
 }
 
-export function HomeServiceResults({ service, scope, search, onSearch }: {
-  service: HomeService; scope: "domestic" | "international"; search?: string; onSearch: (href?: string) => void;
+export function HomeServiceResults({ service, scope, search, onSearch, visaSelection }: {
+  service: HomeService; scope: "domestic" | "international"; search?: string; visaSelection?: { country: string }; onSearch: (href?: string) => void;
 }) {
   const heading = useId();
   const phone = usePhoneLayout();
@@ -61,7 +61,7 @@ export function HomeServiceResults({ service, scope, search, onSearch }: {
   const tourDestinations = service === "tour" && !search;
   const activeDestination = result?.destinations.find(item => item.id === query.get("region"));
   if (phone && !search && (service === "tour" || service === "hotel" || service === "visa")) {
-    return <PhoneDestinations service={service} scope={scope} result={result} error={error} retry={() => setRetry(value => value + 1)} />;
+    return <PhoneDestinations service={service} scope={scope} result={result} visaSelection={visaSelection} error={error} retry={() => setRetry(value => value + 1)} />;
   }
   return <section id="home-service-results" tabIndex={-1} className={s.section} aria-labelledby={heading} data-home-results={service} aria-busy={!result && !error}>
     <header className={s.header}><div>{!tourDestinations && <span className={s.eyebrow}><HomeSearchIcon name={service} />{name} · {scope === "domestic" ? "داخلی" : "خارجی"}</span>}

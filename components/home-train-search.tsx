@@ -38,7 +38,7 @@ export function HomeTrainSearch({ scope, catalog, unavailable = false, onNavigat
           setError("");
         }}
         onError={setError}
-        onSubmit={(filters) => { const href = management.cleanHref(`/trains?${queryFor(filters)}`); if (onNavigate) onNavigate(href); else router.push(href); }}
+        onSubmit={(filters) => { const href = management.cleanHref(`/trains?${queryFor(filters)}${(window.matchMedia("(max-width: 639px)").matches ? "&results=1" : "")}`); if (onNavigate) onNavigate(href); else router.push(href); }}
         disabled={international}
       />
       {international ? (

@@ -15,7 +15,11 @@ function ScopedHotelSearch({ scope, data, onStart, onSearch, onNavigate }: {
   const [filters, setFilters] = useState(() => initialHotelFilters({ scope }));
   const [pending, startTransition] = useTransition();
   function search(stay: HotelStay) {
-    const href = management.cleanHref(`/hotels?${hotelQuery(filters, stay)}#hotel-results`);
+    const mobile = window.matchMedia("(max-width: 639px)").matches;
+    const browse = mobile && !filters.destination && !stay.checkin && !stay.checkout &&
+      stay.rooms === data.stay.rooms && stay.guests === data.stay.guests && !stay.roomGuests;
+    const query = browse ? "view=all" : hotelQuery(filters, stay);
+    const href = management.cleanHref(`/hotels?${query}${mobile ? "&results=1" : ""}#hotel-results`);
     onSearch?.(href);
     startTransition(() => onNavigate ? onNavigate(href) : router.push(href));
   }

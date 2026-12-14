@@ -90,6 +90,7 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
   const started = useRef(false);
   const [scopes, setScopes] = useState<Record<"flight" | "tour", TravelScope>>({ flight: "international", tour: "international" });
   const management = useManagedSearch("home");
+  const [visaSelection, setVisaSelection] = useState<{ country: string }>();
   const [selectedProduct, setProduct] = useState<ProductType>("tour");
   const searchSection = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -165,6 +166,7 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
     registerStart();
     updateService(nextProduct, nextProduct === "tour" || nextProduct === "flight" ? scopes[nextProduct] : undefined);
     if (phone && withHero && !previewOnly) window.scrollTo({top: 0, behavior: "instant"});
+    if (nextProduct !== product) setVisaSelection(undefined);
     setProduct(nextProduct);
     management.selectService?.(nextProduct);
     if (nextProduct === "visa") setBudget("ویزای توریستی");
@@ -296,7 +298,7 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
         (product === "bus" && data.bus && !data.bus.catalog.offers.length || product === "train" && data.train && !data.train.catalog.offers.length) &&
         <p className={styles.phoneUnavailable} role="status">فعلاً مسیری برای {product === "bus" ? "اتوبوس" : "قطار"} ثبت نشده است. <Link href="/contact">تماس با کارشناس</Link></p>}
       {lazySearch && searchData.error && <div role="alert"><p>{searchData.error}</p><button type="button" onClick={searchData.retry}>تلاش دوباره</button></div>}
-      {product === "visa" && showScopeSelector ? <VisaSearch embedded data={data.visa || emptyVisaSearch} /> : product === "smart" ? <HomeSmartSearch key={scope} scope={scope} /> : (!showScopeSelector || (!serviceSearch && !lazySearch)) && <>
+      {product === "visa" && showScopeSelector ? <VisaSearch embedded data={data.visa || emptyVisaSearch} onCountrySearch={country => setVisaSelection({ country })} /> : product === "smart" ? <HomeSmartSearch key={scope} scope={scope} /> : (!showScopeSelector || (!serviceSearch && !lazySearch)) && <>
       <form className={`${styles.searchForm} ${product === "bus" ? styles.busSearchForm : ""}`} onFocus={registerStart} onSubmit={submit}>
         <label><span>{product === "bus" ? "شهر مقصد (اختیاری)" : "مقصد"}</span><input aria-label="مقصد" placeholder={product === "bus" ? "همه مقصدها" : undefined} maxLength={product === "bus" ? 120 : undefined} onChange={(e) => product === "bus" ? setBusDestinations({ ...busDestinations, [scope]: e.target.value }) : setDestinations({ ...destinations, [scope]: e.target.value })} value={destination} /></label>
         {product !== "bus" && <label><span>تاریخ سفر</span><select aria-label="تاریخ سفر" onChange={(e) => setDate(e.target.value)} value={date}><option>مهر ۱۴۰۵</option><option>آبان ۱۴۰۵</option><option>آذر ۱۴۰۵</option><option>تاریخ منعطف</option></select></label>}
@@ -321,7 +323,7 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
       <Link href="/contact" prefetch={false}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M4 13v-2a8 8 0 0 1 16 0v5c0 4-2 5-6 5M4 11h3v7H4zM17 11h3v7h-3z"/></svg><span><strong>مشاورهٔ سفر</strong><small>گفت‌وگو با کارشناسان</small></span></Link>
     </nav>}
     {beforeResults}
-    {(product === "flight" || product === "train" || product === "bus") ? <HomeTransportPicks key={`${product}:${scope}`} scope={scope} service={product} /> : product !== "smart" && <HomeServiceResults key={`${product}:${scope}`} service={product} scope={scope} onSearch={href => { if (href) router.push(href); }} />}
+    {(product === "flight" || product === "train" || product === "bus") ? <HomeTransportPicks key={`${product}:${scope}`} scope={scope} service={product} /> : product !== "smart" && <HomeServiceResults key={`${product}:${scope}`} service={product} scope={scope} visaSelection={product === "visa" ? visaSelection : undefined} onSearch={href => { if (href) router.push(href); }} />}
   </> : search;
 }
 

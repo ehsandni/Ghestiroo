@@ -109,9 +109,14 @@
 }
 
 @media screen and (max-width: 639px) {
-  .resultSearch { min-width: 0; order: -2; }
-  .resultSearch .panel:not(.embedded) { margin-top: 6px; }
-  .resultSearch :global(button.search-overview[aria-expanded=false]) { margin-bottom: 0 !important; }
+  .resultSearch {
+    min-width: 0;
+    padding: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    margin-bottom: 4px;
+  }
 }
 
 

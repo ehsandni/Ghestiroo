@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { avinaMoney } from "@/lib/avina-order-view";
 import { homeMoney, homeServiceNames, homeServicePaths, type HomeDiscovery, type HomeService } from "@/lib/home-discovery";
 import type { HomeFlightPicks } from "@/lib/home-flight-picks";
 import type { FlightScope } from "@/lib/flights";
 import { visaTypeNames } from "@/lib/visa-search";
+import { normalizePlace } from "@/lib/travel-discovery";
 import { DestinationPhoto } from "./destination-photo";
 import { HomeSearchIcon } from "./home-search-icon";
 import s from "./phone-home-results.module.css";
@@ -89,22 +90,24 @@ function CardRow({ label, children, tickets = false }: { label: string; children
   </div>;
 }
 
-function VisaCards({ result }: { result: HomeDiscovery }) {
+function VisaCards({ result, country }: { result: HomeDiscovery; country?: string }) {
   const [selected, setSelected] = useState("tourist");
   const typeNames: Record<string, string> = visaTypeNames;
   const types = ["tourist", "business", ...new Set(result.cards.map(card => card.visaType || "other")
     .filter(type => type !== "tourist" && type !== "business"))];
-  const cards = result.cards.filter(card => (card.visaType || "other") === selected);
+  const cards = result.cards.filter(card => country
+    ? normalizePlace(card.country || card.title) === normalizePlace(country)
+    : (card.visaType || "other") === selected);
   const pictures = new Map(result.destinations.map(dest => [dest.name, dest.image]));
   return <>
-    <div role="group" aria-label="نوع ویزا" className={s.visaTabs}>
+    {!country && <div role="group" aria-label="نوع ویزا" className={s.visaTabs}>
       {types.map(type => <button key={type} type="button" aria-pressed={selected === type} onClick={() => setSelected(type)}>
         <HomeSearchIcon name={type === "tourist" ? "tour" : "visa"} />
         {type === "other" ? "سایر ویزاها" : `ویزای ${typeNames[type] || type}`}
       </button>)}
-    </div>
-    {!cards.length ? <p className={s.message} role="status">فعلاً ویزایی از این نوع موجود نیست.</p>
-      : <CardRow key={selected} label="ویزاهای کشورها">
+    </div>}
+    {!cards.length ? <p className={s.message} role="status">{country ? `فعلاً ویزایی برای ${country} موجود نیست.` : "فعلاً ویزایی از این نوع موجود نیست."}</p>
+      : <CardRow key={country || selected} label={country ? `ویزاهای ${country}` : "ویزاهای کشورها"}>
         {cards.map(card => {
           const country = card.country || card.title;
           return <Link key={card.id} href={card.href} prefetch={false} className={s.card}>
@@ -124,9 +127,19 @@ function VisaCards({ result }: { result: HomeDiscovery }) {
   </>;
 }
 
-export function PhoneDestinations({ service, scope, result, ...status }: Selection & {
-  service: "tour" | "hotel" | "visa"; result: HomeDiscovery | null;
+export function PhoneDestinations({ service, scope, result, visaSelection, ...status }: Selection & {
+  service: "tour" | "hotel" | "visa"; result: HomeDiscovery | null; visaSelection?: { country: string };
 }) {
+  useEffect(() => {
+    if (service !== "visa" || !visaSelection || (!result && !status.error)) return;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById("home-service-results")?.scrollIntoView({
+        block: "start",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [service, visaSelection, result, status.error]);
   const tour = service === "tour";
   const title = service === "visa" ? "هزینه و زمان بررسی ویزا" : !tour ? "هتل‌های کشورها"
     : scope === "domestic" ? "مقصد سفرتان را انتخاب کنید" : "کشور مقصد سفرتان را انتخاب کنید";
@@ -134,7 +147,7 @@ export function PhoneDestinations({ service, scope, result, ...status }: Selecti
   const query = { [tour ? "type" : "scope"]: scope };
   return <Results service={service} title={title} loading={!result && !status.error} {...status}
     all={tour ? { label: "همه تورها", href: "/tours?view=all" } : service === "hotel" ? { label: "همه هتل‌ها", href: "/hotels?view=all&results=1" } : undefined}>
-    {result && (service === "visa" ? <VisaCards result={result} />
+    {result && (service === "visa" ? <VisaCards result={result} country={visaSelection?.country} />
       : !result.destinations.length ? <p className={s.message} role="status">هنوز گزینه‌ای در این بخش ثبت نشده است</p>
       : <CardRow label={title}>
         {result.destinations.map(dest => <Link key={dest.id} className={s.card} prefetch={false}

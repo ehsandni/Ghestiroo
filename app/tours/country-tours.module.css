@@ -119,3 +119,9 @@
   .empty { border: 1px solid var(--border); background: var(--canvas); border-radius: 16px; padding: 20px; font-size: 14px; line-height: 2; }
   .empty a, .pagination a, .back { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; font-weight: 630; }
 }
+
+.searchCount { display: none; }
+@media screen and (max-width: 639px) {
+  .searchCount { display: block; flex-basis: 100%; margin: 0; font-size: 12px; color: var(--muted); }
+  .page[data-search] .clearFilters { display: none; }
+}
