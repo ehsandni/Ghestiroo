@@ -4,7 +4,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { AuthPage } from "./pages/auth.page";
 
 const launcherName = "باز کردن گفت‌وگوی پشتیبانی";
-const dialogName = "پشتیبانی قسطی روو";
+const dialogName = "پشتیبانی قسطی رو";
 const closeName = "بستن گفت‌وگوی پشتیبانی";
 
 // All support writes stay inside this disposable browser fixture.

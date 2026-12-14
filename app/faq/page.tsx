@@ -15,7 +15,12 @@ export default function FaqPage() {
         </nav>
         <header className={styles.hero}>
           <span className={styles.eyebrow}><FaqIcon name="chat" />پرسش‌های متداول</span>
-          <h1>سؤال شما، <span>یک قدم تا سفر.</span></h1>
+          <h1><span className={styles.desktopTitle}>سؤال شما، <span>یک قدم تا سفر.</span></span><span className={styles.phoneTitle}>چطور می‌توانیم کمک کنیم؟</span></h1>
+          <svg className={styles.flight} viewBox="0 0 110 86" fill="none" aria-hidden="true">
+            <path d="M1 71C60 94 82 44 51 46S37 91 89 26" stroke="#bfd3eb" strokeWidth="1.6" strokeDasharray="4 4"/>
+            <path d="M88 17 102 5Q111 1 106 11L94 24 96 45 90 49 84 31 73 39 72 46 68 48 65 39 56 36 58 32 66 31 74 23 54 16 59 12Z" fill="white"/>
+            <circle cx="7" cy="73" r="5" fill="var(--pink)"/>
+          </svg>
           <p>از انتخاب مقصد تا شناخت شرایط پرداخت؛<br className={styles.mobileBreak} /> پاسخ‌ها را ساده و روشن پیدا کنید.</p>
         </header>
         <FaqBrowser />

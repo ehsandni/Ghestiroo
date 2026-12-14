@@ -77,7 +77,7 @@ export default async function DashboardPage({ searchParams }: {
               <div className={styles.identity}>
                 <span className={styles.avatar} aria-hidden="true">{initials}</span>
                 <div className={styles.identityText}>
-                  <span className={styles.smallLabel}>همراه قسطی روو</span>
+                  <span className={styles.smallLabel}>همراه قسطی رو</span>
                   <h2><bdi>{user.name}</bdi></h2>
                   <span className={styles.email} dir="ltr">{user.email}</span>
                 </div>

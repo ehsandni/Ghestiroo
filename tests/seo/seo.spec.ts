@@ -47,7 +47,7 @@ test("preserves the selected hotel's full details and generates its own metadata
   const response = await request.get("/hotels/hotel-0");
   const html = await response.text();
   expect(response.status()).toBe(200);
-  expect(html).toContain("<title>هتل آزمون 0 | قسطی روو</title>");
+  expect(html).toContain("<title>هتل آزمون 0 | قسطی رو</title>");
   expect(html).toContain("توضیحات کامل هتل");
   expect(html).not.toContain('data-dgst=');
   expect(html).not.toContain("هتل آزمون 369");

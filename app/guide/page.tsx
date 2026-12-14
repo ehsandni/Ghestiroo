@@ -185,7 +185,7 @@ export default function GuidePage() {
 
         <section className={styles.hero} aria-labelledby="guide-title">
           <div className={styles.heroCopy}>
-            <span className={styles.eyebrow}>راهنمای سفر با قسطی روو</span>
+            <span className={styles.eyebrow}>راهنمای سفر با قسطی رو</span>
             <h1 id="guide-title">
               سفر خوب،{" "}
               <br />

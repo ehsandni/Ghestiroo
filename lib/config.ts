@@ -1,7 +1,7 @@
 const isProduction = process.env.NODE_ENV === "production";
 
 export const appConfig = {
-  name: "قسطی روو",
+  name: "قسطی رو",
   supportPhoneDisplay: "021-7207-5000",
   supportPhoneFooterDisplay: "۰۲۱-۷۲۰۷-۵۰۰۰",
   supportPhoneE164: "+982172075000",

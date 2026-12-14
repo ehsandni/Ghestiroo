@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-const footerName = "اطلاعات و پیوندهای قسطی روو";
+const footerName = "اطلاعات و پیوندهای قسطی رو";
 
 test("shared footer has working service, support and legal destinations", async ({ page }) => {
   await page.goto("/home");

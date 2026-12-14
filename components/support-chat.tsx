@@ -197,7 +197,7 @@ export function SupportChat() {
           <div className={styles.header}>
             <span className={styles.avatar}><SupportIcon name="chat" /></span>
             <div className={styles.heading}>
-              <h2 id="support-title" ref={headingRef} tabIndex={-1}>پشتیبانی قسطی روو</h2>
+              <h2 id="support-title" ref={headingRef} tabIndex={-1}>پشتیبانی قسطی رو</h2>
               <p id="support-subtitle">همراهِ انتخاب‌های سفرتان</p>
             </div>
             <button className={styles.close} type="button" onClick={close} aria-label="بستن گفت‌وگوی پشتیبانی"><SupportIcon name="close" /></button>
@@ -225,7 +225,7 @@ export function SupportChat() {
               </div> : <div className={styles.draft} key={entry.id}>
                 <span className={styles.messageLabel}><SupportIcon name="draft" />پیش‌نویس · ارسال نشده</span>
                 <p dir="auto">{entry.text}</p>
-                {contactDetails.email && <a href={`mailto:${encodeURIComponent(contactDetails.email)}?subject=${encodeURIComponent("درخواست راهنمایی از قسطی روو")}&body=${encodeURIComponent(entry.text)}`}><SupportIcon name="mail" />ادامه در ایمیل</a>}
+                {contactDetails.email && <a href={`mailto:${encodeURIComponent(contactDetails.email)}?subject=${encodeURIComponent("درخواست راهنمایی از قسطی رو")}&body=${encodeURIComponent(entry.text)}`}><SupportIcon name="mail" />ادامه در ایمیل</a>}
                 <small>متن در برنامهٔ ایمیل شما باز می‌شود؛ ارسال را آنجا تأیید کنید.</small>
               </div>)}
             </div></> : open && <form className={styles.intake} onSubmit={confirmContact}>

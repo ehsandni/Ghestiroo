@@ -61,8 +61,8 @@ const interExtended = localFont({
 
 export const metadata: Metadata = {
   title: {
-    default: "قسطی روو | سفرهای دنیا، قسطی مال شما",
-    template: "%s | قسطی روو"
+    default: "قسطی رو | سفرهای دنیا، قسطی مال شما",
+    template: "%s | قسطی رو"
   },
   description: "تورهای سفر با پرداخت شفاف و امکان خرید اقساطی.",
   metadataBase: new URL(siteOrigin())

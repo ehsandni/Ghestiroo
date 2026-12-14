@@ -35,6 +35,6 @@ export function MobileDirectory({ countries }: { countries: Country[] }) {
       </Link>)}
     </div>}
     {cities.length > 0 && <div className={s.cityList}>{cities.map(city => <Link key={city.href} href={city.href} prefetch={false}>{city.name}<small>{city.country}</small><span aria-hidden="true">←</span></Link>)}</div>}
-    {!q && <Link className={s.browseTours} href="/tours">مشاهدهٔ همهٔ تورها <span aria-hidden="true">←</span></Link>}
+
   </section>;
 }

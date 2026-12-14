@@ -53,7 +53,7 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
     await expect(hero.locator("img")).toHaveAttribute("alt", "");
     await expect(hero).toHaveText("");
     await expect(hero.locator("h1, a, button")).toHaveCount(0);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("قسطی روو؛ انتخاب سفر و پرداخت اقساطی");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("قسطی رو؛ انتخاب سفر و پرداخت اقساطی");
     const search = page.getByRole("region", { name: "جست‌وجوی سفر", exact: true });
     const searchBounds = (await search.boundingBox())!;
     const firstInput = width<640 ? search.getByRole("button", { name: /^مقصد(?::|$)/ }) : search.getByRole("combobox",{name:"مقصد",exact:true});
@@ -111,7 +111,7 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
     }
     const section = page.locator("#home-service-results");
     await expect(section).toBeVisible();
-    const trust = page.getByRole("region", { name: "اصول اعتماد قسطی روو" });
+    const trust = page.getByRole("region", { name: "اصول اعتماد قسطی رو" });
     if (width < 640) {
       await expect(trust).toBeHidden();
       await section.scrollIntoViewIfNeeded();
@@ -136,7 +136,7 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
 test("home photography uses WebP while the transparent header keeps its PNG source", async ({ page }) => {
   await page.goto("/home");
   await expect(page.getByRole("banner").getByRole("img")).toHaveCount(1);
-  await expect(page.getByRole("contentinfo", { name: "اطلاعات و پیوندهای قسطی روو" }).getByRole("img")).toHaveCount(1);
+  await expect(page.getByRole("contentinfo", { name: "اطلاعات و پیوندهای قسطی رو" }).getByRole("img")).toHaveCount(1);
   const sources = await page.locator("img").evaluateAll((images) => images.map((image) => {
     const url = new URL(image.getAttribute("src")!, window.location.href);
     const source = url.searchParams.get("url") ?? url.pathname;
@@ -150,7 +150,7 @@ test("/home renders the current home page", async ({ page }) => {
   await page.goto("/home");
 
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("قسطی روو؛ انتخاب سفر و پرداخت اقساطی");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("قسطی رو؛ انتخاب سفر و پرداخت اقساطی");
 });
 
 test("the root permanently redirects to /home", async ({ page, request }) => {

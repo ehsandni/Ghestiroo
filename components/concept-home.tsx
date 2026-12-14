@@ -50,7 +50,7 @@ export function ConceptHome({ variant, preview = true, serviceSearch, lazySearch
   const meta = variantMeta[variant];
   const alternate = variant === "premium-vibrant" ? "luxury-minimal" : "premium-vibrant";
 
-  const trustRail = (<section className={`${styles.container} ${styles.trustRail}`} aria-label="اصول اعتماد قسطی روو">
+  const trustRail = (<section className={`${styles.container} ${styles.trustRail}`} aria-label="اصول اعتماد قسطی رو">
           <article><span aria-hidden="true">{preview ? "۰۱" : <TrustSymbol step={1} />}</span><div><strong>اول، انتخاب آگاهانه</strong><p>جزئیات سفر را پیش از تصمیم مقایسه می‌کنی.</p></div></article>
           <article><span aria-hidden="true">{preview ? "۰۲" : <TrustSymbol step={2} />}</span><div><strong>بعد، پرداخت شفاف</strong><p>پیش‌پرداخت و اقساط پنهان نمی‌مانند.</p></div></article>
           <article><span aria-hidden="true">{preview ? "۰۳" : <TrustSymbol step={3} />}</span><div><strong>تا سفر، همراه تو</strong><p>مسیر رزرو و مدارک قابل پیگیری می‌ماند.</p></div></article>
@@ -68,7 +68,7 @@ export function ConceptHome({ variant, preview = true, serviceSearch, lazySearch
       ) : null}
 
       <div>
-        {!preview ? <h1 className={styles.pageTitle}>قسطی روو؛ انتخاب سفر و پرداخت اقساطی</h1> : null}
+        {!preview ? <h1 className={styles.pageTitle}>قسطی رو؛ انتخاب سفر و پرداخت اقساطی</h1> : null}
         {preview ? <><section className={styles.hero}>
           <Image quality={95} loading="lazy" alt="چشم‌انداز یک سفر بین‌المللی" className={styles.heroImage} fill sizes="100vw" src={preview ? meta.hero : meta.hero.replace(".png", ".webp")} />
           <div className={styles.heroScrim} />

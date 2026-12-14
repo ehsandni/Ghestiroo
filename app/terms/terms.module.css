@@ -281,7 +281,7 @@
   .statusNote > a { display: none; }
   .readingLayout { display: block; }
   .article { padding: 0; border: 0; }
-  .article::before { content: "شرایط استفاده از قسطی روو — آخرین بازبینی: ۱۱ مهر ۱۴۰۵"; display: block; margin-bottom: 12px; font-size: 10px; }
+  .article::before { content: "شرایط استفاده از قسطی رو — آخرین بازبینی: ۱۱ مهر ۱۴۰۵"; display: block; margin-bottom: 12px; font-size: 10px; }
   .articleHeading h2 { font-size: 20px; }
   .articleIntro { font-size: 11px; }
   .termSection { padding-top: 16px; margin-top: 16px; }

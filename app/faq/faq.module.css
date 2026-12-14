@@ -254,3 +254,42 @@ details[open] > summary .plus::after { transform: rotate(0deg); }
   .page .primaryLink { display: flex; align-items: center; justify-content: center; min-height: 48px; background: var(--navy); color: white; border-radius: 12px; font-size: 14px; }
   .page .endNote { margin-top: 16px; }
 }
+
+.phoneTitle,.flight { display:none; }
+@media screen and (max-width:639px) {
+  .page .hero {
+    position:relative;
+    margin-inline:calc(-1 * var(--phone-gutter));
+    padding:28px var(--phone-gutter) 52px;
+    background:linear-gradient(115deg,var(--navy-700),var(--navy) 62%);
+  }
+  .page .hero .eyebrow {color:var(--navy-100);gap:7px}
+  .page .hero .desktopTitle,.page .hero p {display:none}
+  .page .hero h1 .phoneTitle {display:block;color:white;font-size:clamp(16px,4.6vw,23px)}
+  .flight {display:block;position:absolute;left:4%;top:20px;width:21%;max-width:100px}
+  .page .searchArea {position:relative;margin:-30px 0 18px}
+  .page .searchField {background:white;box-shadow:0 6px 18px rgb(16 42 67 / 10%);border-radius:16px}
+  .page .searchButton {background:var(--pink);border-radius:12px}
+  .page .suggestions {flex-wrap:wrap;gap:6px 12px}
+  .page .suggestions button {min-height:44px;color:var(--navy-700);font-weight:550}
+  .page .topicTitle {margin-bottom:12px;font-size:16px}
+  .page .categories {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;padding:0;overflow:visible}
+  .page .categories button {flex-direction:column;white-space:normal;line-height:1.55;min-height:86px;padding:10px 3px;position:relative;text-align:center;font-size:clamp(11px,2.8vw,13px);border-radius:15px}
+  .page .categories button svg {width:23px;height:23px;flex-shrink:0}
+  .page .categories button small {position:absolute;left:7px;top:5px;font-size:11px;color:var(--muted)}
+  .page .categories button[aria-pressed=true] small {color:white}
+  .page .notice {background:var(--navy-50);border-inline-start:3px solid var(--pink);border-radius:10px}
+  .page .groupIcon {background:var(--pink-soft);color:var(--pink)}
+  .page .accordion {gap:0;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:white}
+  .page .accordion details,.page .accordion details[open] {border:none;border-radius:0;background:white}
+  .page .accordion details+details {border-top:1px solid var(--navy-100)}
+  .page .accordion summary {padding:15px;min-height:60px}
+  .page .accordion details[open] summary {background:var(--navy-50)}
+  .page .accordion .plus {flex:none;width:26px;height:26px;border-radius:50%;background:var(--pink-soft);color:var(--pink)}
+  .page .answer {padding:14px 16px}
+  .page .answer p {font-size:14px;line-height:2}
+  .page .support {padding:22px;background:var(--navy);border:none}
+  .page .supportCopy :is(h2,span) {color:white}
+  .page .supportCopy p {color:var(--navy-100)}
+  .page .primaryLink {background:white;color:var(--navy)}
+}
