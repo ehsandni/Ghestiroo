@@ -187,11 +187,12 @@ export default function GuidePage() {
           <div className={styles.heroCopy}>
             <span className={styles.eyebrow}>راهنمای سفر با قسطی رو</span>
             <h1 id="guide-title">
-              سفر خوب،{" "}
+              <span className={styles.phoneTitle}>از انتخاب مقصد<br />تا روز حرکت</span>
+              <span className={styles.fullTitle}>سفر خوب،{" "}
               <br />
               از <span>انتخاب آگاهانه</span>{" "}
               <br />
-              شروع می‌شود.
+              شروع می‌شود.</span>
             </h1>
             <p className={styles.lead}>
               از انتخاب مقصد تا آمادگی حرکت، قدم‌به‌قدم همراه این راهنما پیش
