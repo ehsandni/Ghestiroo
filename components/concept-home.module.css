@@ -367,7 +367,8 @@
   }
   .page[data-public-home] .searchWrap:has([data-pinned]) { z-index: 20; }
   .page[data-public-home] .searchTabs[data-managed-tabs]::after {
-    content: ""; position: absolute; left: 0; bottom: 0; height: 2px;
+    /* Keep the indicator inside the scrollport and above the tab buttons. */
+    content: ""; position: absolute; left: 0; bottom: 1px; z-index: 2; height: 2px;
     background: var(--pink); width: var(--tab-width, 0); pointer-events: none;
     transform: translateX(var(--tab-x,0)); transition: transform 260ms ease, width 260ms ease;
   }

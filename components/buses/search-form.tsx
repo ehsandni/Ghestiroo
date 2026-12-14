@@ -38,7 +38,8 @@ export function BusSearchForm({ catalog, filters: rawFilters, today, error, onCh
 
   return <ManagedSearchBox service="bus"><form aria-label={`جست‌وجوی اتوبوس ${filters.scope === "domestic" ? "داخلی" : "خارجی"}`} onSubmit={event => {
     event.preventDefault();
-    const problem = searchError(filters, today, { origin: !management.isShown("origin"), destination: !management.isShown("destination"), departure: !management.isShown("departure"), return_date: !management.isShown("return_date") });
+    const browse = phone && !filters.origin && !filters.destination && !filters.destinationText && !filters.date && !filters.return_date;
+    const problem = browse ? "" : searchError(filters, today, { origin: !management.isShown("origin"), destination: !management.isShown("destination"), departure: !management.isShown("departure"), return_date: !management.isShown("return_date") });
     onError(problem);
     if (!problem) onSubmit(filters);
   }}>

@@ -11,21 +11,14 @@ import { usePhoneLayout } from "@/components/use-phone-layout";
 import { TourDatePicker } from "./tour-date-picker";
 import styles from "./tour-search.module.css";
 import { ManagedSearchBox, SearchItem, useManagedSearch } from "@/components/managed-search";
-import { SearchOverview } from "@/components/search-overview";
-import { readTourRooms } from "@/lib/tour-search-rooms";
 
 export type TourSearchOptions = { destinations: string[]; origins: string[]; carriers: string[] };
 export function TourResultsSearch({filters, options, today}: {filters: Filters; options: TourSearchOptions; today: string}) {
-  const [open, setOpen] = useState(false);
   const management = useManagedSearch("tour");
-  if (!management.enabled) return null;
-  const showParty = management.isShown("passengers");
-  const roomCount = readTourRooms(filters.tour_rooms, filters.travelers)?.length ?? 1;
-  return <div className={`phone-only ${styles.resultSearch}`}>
-    <SearchOverview title="جست‌وجوی تور" origin={filters.origin} destination={filters.destination}
-      start={filters.date} end={filters.until} people={showParty ? filters.travelers : undefined}
-      rooms={showParty ? roomCount : undefined} open={open} onToggle={() => setOpen(value => !value)} />
-    {open && <TourSearch resultsMode filters={filters} title="ویرایش جست‌وجوی تور" today={today} options={options} onSearch={() => setOpen(false)} />}
+  const phone = usePhoneLayout();
+  if (!management.enabled || !phone) return null;
+  return <div className={styles.resultSearch}>
+    <TourSearch embedded resultsMode filters={filters} title="جست‌وجوی تور" today={today} options={options} />
   </div>;
 }
 const entries = (values: Record<string, string>): SearchChoice[] => Object.entries(values).map(([value, label]) => ({ value, label }));

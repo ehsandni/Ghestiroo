@@ -85,10 +85,9 @@ export function CountryTours({ allTours = false, searchForm, name, regionId, fla
   const resetBase = tourUrl(filters, { featured: false, installments: false, available: false, sort: "departure", page: 1 });
   const allDates = tourUrl(filters, { date: "", until: "", page: 1 });
   const reset = `${resetBase}${resetBase.includes("?") ? "&" : "?"}${regionId ? `region=${encodeURIComponent(regionId)}` : "results=1"}`;
-  return <div className={styles.page} id="tour-results" data-country={regionId || allTours ? "true" : undefined}>
+  return <div className={styles.page} id="tour-results" data-country={regionId || allTours || editor ? "true" : undefined} data-search={editor ? "true" : undefined}>
     <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/home">خانه</Link><span aria-hidden="true">‹</span><Link href={`/tours?type=${filters.type}`}>مقصدهای تور</Link><span aria-hidden="true">‹</span><span aria-current="page">{name}</span></nav>
     <div className={styles.layout}>
-      {editor}
       <MobileFilters title="فیلتر تورها">
       <aside className={styles.filters} aria-label="فیلتر تورها">
         <form action="/tours" id="country-tour-filters">
@@ -107,8 +106,10 @@ export function CountryTours({ allTours = false, searchForm, name, regionId, fla
           {allTours ? <p role="status" className={styles.allCount}>
             {unavailable ? "فهرست موقتاً در دسترس نیست" : `${fa(selection.total)} تور در ${fa(new Set(selection.items.map(item => item.scope === "domestic" ? "ایران" : item.country.trim()).filter(Boolean)).size)} کشور`}
           </p> : <span>{unavailable ? "فهرست موقتاً در دسترس نیست" : `${fa(selection.total)} تور`}</span>}
+          {editor && !unavailable && <p className={styles.searchCount} role="status">{fa(selection.total)} تور منتشرشده</p>}
           <ShareCountryTours />
         </header>
+        {editor}
         {searchForm}
         {preview && <p className={styles.heading}>تورهای این صفحه نمونه‌اند.</p>}
         <div className={styles.sorts} role="group" aria-label="مرتب‌سازی تورها">
@@ -123,7 +124,7 @@ export function CountryTours({ allTours = false, searchForm, name, regionId, fla
         {(unavailable || (!selection.items.length && !selection.issues.length)) && <div className={styles.empty}>
           <p>{unavailable ? "دریافت فهرست تورها انجام نشد." : "توری برای این انتخاب پیدا نشد."}</p>
           {!unavailable && (filters.date || filters.until) && <Link className="phone-only" href={`${allDates}${allDates.includes("?") ? "&" : "?"}${regionId ? `region=${encodeURIComponent(regionId)}` : "results=1"}`}>مشاهدهٔ همهٔ تاریخ‌های این مقصد</Link>}
-          <Link href={unavailable ? resultUrl(selection.page) : reset}>{unavailable ? "تلاش دوباره" : "پاک‌کردن پالایش‌ها"}</Link>
+          <Link className={unavailable ? undefined : styles.clearFilters} href={unavailable ? resultUrl(selection.page) : reset}>{unavailable ? "تلاش دوباره" : "پاک‌کردن پالایش‌ها"}</Link>
         </div>}
         {selection.pages > 1 && <nav className={styles.pagination} aria-label="صفحه‌بندی تورها">
           {selection.page > 1 && <Link href={resultUrl(selection.page - 1)}>قبلی</Link>}

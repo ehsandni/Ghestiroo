@@ -39,7 +39,12 @@ export function HomeFlightSearch({ scope, data, draft, onChange, passengers, onP
     }
     if (!validPassengers(effective.passengers)) { setError("ترکیب مسافران را بررسی کن."); return; }
     setError("");
-    onSubmit(management.cleanHref(homeFlightSearchHref(effective.scope, effective, effective.passengers, data.defaultMonths)));
+    const mobile = window.matchMedia("(max-width: 639px)").matches;
+    const { adults, children, infants } = effective.passengers;
+    const browse = mobile && !effective.origin && !effective.destination && !effective.departure &&
+      !effective.returnDate && effective.tripType === "one-way" && adults === 1 && !children && !infants;
+    const href = homeFlightSearchHref(effective.scope, effective, effective.passengers, data.defaultMonths);
+    onSubmit(management.cleanHref(browse ? "/flights?view=all&results=1" : href + (mobile ? "&results=1" : "")));
   }
 
   return <>

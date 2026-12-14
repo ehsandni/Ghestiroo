@@ -66,7 +66,8 @@ export function TrainSearchForm({
       onSubmit={(event) => {
         event.preventDefault();
         if (disabled) return;
-        const message = searchError(filters, today, { return_date: !management.isShown("return_date") });
+        const browse = phone && !filters.origin && !filters.destination && !filters.date && !filters.return_date;
+        const message = browse ? "" : searchError(filters, today, { return_date: !management.isShown("return_date") });
         onError(message);
         if (!message) onSubmit({ ...filters, outbound: "" });
       }}

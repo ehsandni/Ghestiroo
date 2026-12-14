@@ -1494,3 +1494,5 @@
 }
 
 
+
+@media (max-width:639px) { .searchForm .settings .segments button { justify-content:center; text-align:center; align-items:center; } }

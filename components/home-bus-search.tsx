@@ -26,7 +26,7 @@ export function HomeBusSearch({ scope, catalog, today, unavailable = false, onNa
     <BusSearchForm catalog={catalog} filters={filters} today={today} error={errors[scope]}
       onChange={next => setDrafts(current => ({ ...current, [scope]: { ...next, scope, outbound: "" } }))}
       onError={message => setErrors(current => ({ ...current, [scope]: message }))}
-      onSubmit={next => { const href = management.cleanHref(`/buses?${new URLSearchParams(Object.entries(next).filter(([, value]) => !!value))}`); if (onNavigate) onNavigate(href); else router.push(href); }}/>
+      onSubmit={next => { const href = management.cleanHref(`/buses?${new URLSearchParams(Object.entries(next).filter(([, value]) => !!value))}${(window.matchMedia("(max-width: 639px)").matches ? "&results=1" : "")}`); if (onNavigate) onNavigate(href); else router.push(href); }}/>
     {unavailable && <p className={s.note} role="status">فهرست مسیرهای اتوبوس فعلاً در دسترس نیست. کمی بعد دوباره تلاش کنید.</p>}
   </>;
 }

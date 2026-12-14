@@ -81,7 +81,8 @@ export function TrainBrowser({
     () => cleanTrainValues(management, { ...filtersFrom(JSON.parse(initialKey) as Record<string, string>), months: selectedMonths }),
     [initialKey, selectedMonths, management.settings],
   );
-  const resultError = searchError(applied, today, { return_date: !management.isShown("return_date") });
+  const browse = initial.results === "1" && !applied.origin && !applied.destination && !applied.date && !applied.return_date;
+  const resultError = browse ? "" : searchError(applied, today, { return_date: !management.isShown("return_date") });
   const discoveryOffers = offers.filter(offer => !["closed", "sold_out"].includes(offer.availability)).map(offer => ({ id: offer.id, cardImage: discoveryImage(offer.discovery_image), title: `${offer.origin.city} به ${offer.destination.city}`, city: offer.destination.city, province: offer.destination.province, scope: "domestic" as const, featured: offer.featured, image: offer.image ? `/api/catalog/media/${offer.image}` : "", href: `/trains?${queryFor({ ...filtersFrom({}), origin: offer.origin.id, destination: offer.destination.id, date: offer.departure, months: selectedMonths })}#train-results`, description: `${offer.carrier.title} · ${offer.vehicle.title}` }));
   const regions = buildTravelRegions(discoveryOffers, directory);
   const regionId = initial.region || "";
