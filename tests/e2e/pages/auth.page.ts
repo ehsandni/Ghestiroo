@@ -15,6 +15,7 @@ export class AuthPage {
   }
 
   async register(firstName: string, lastName: string, phone: string, email: string, password: string) {
+    await expect(this.page.getByRole("button", { name: "ساخت حساب و دریافت کد" })).toBeEnabled();
     await this.page.getByLabel("نام", { exact: true }).fill(firstName);
     await this.page.getByLabel("نام خانوادگی").fill(lastName);
     await this.page.getByLabel("شماره موبایل").fill(phone);

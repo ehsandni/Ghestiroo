@@ -1,10 +1,11 @@
+import { mockHomeStaySearch } from "./helpers/home-search-data";
 import { observeHomeSearch, homeSearchQuery } from "../home-inline-search";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { HotelSearchPopups } from "../hotels/search-popups.page";
 import {chooseMobileJourney} from "../helpers/mobile-journey";
 
-test.beforeEach(({ page }) => observeHomeSearch(page));
+test.beforeEach(async ({ page }) => { observeHomeSearch(page); await mockHomeStaySearch(page); });
 
 const domesticServices = ["پرواز", "تور", "قطار", "اتوبوس", "هتل", "ویزا", "پیشنهاد هوشمند"];
 const internationalServices = ["پرواز", "تور", "قطار", "اتوبوس", "هتل", "ویزا", "پیشنهاد هوشمند"];

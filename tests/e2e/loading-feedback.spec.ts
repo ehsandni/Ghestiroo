@@ -1,3 +1,4 @@
+import { mockHomeStaySearch } from "./helpers/home-search-data";
 import { expect, test } from "@playwright/test";
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
@@ -49,3 +50,5 @@ test("only the submitted search stays busy until navigation commits", async ({ p
   await expect(page).toHaveURL(/\/tours\?view=all/);
   await expect(page.locator(".route-feedback span, [data-search-pending]")).toHaveCount(0);
 });
+
+test.beforeEach(async ({ page }) => { await mockHomeStaySearch(page); });
