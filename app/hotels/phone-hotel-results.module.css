@@ -22,3 +22,5 @@
 .content a:active {background:var(--pink-soft)}
 .rail:focus-visible {outline:2px solid var(--pink);outline-offset:3px}
 @media(max-width:365px){.title h1{font-size:24px}.card{height:330px}.city{padding:12px}.content h3{font-size:18px}}
+
+.groups .card .content h3 {color:white!important;text-shadow:0 1px 5px var(--navy-2);}

@@ -1,0 +1,64 @@
+@media screen and (max-width: 639px) {
+  main .installment-page {
+    padding-top: 0;
+    background: var(--navy-50);
+  }
+  main .installment-page .installment-intro { display: none; }
+  .installment-page .plan-cover {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 5vw 46px;
+    background: radial-gradient(ellipse at left top, var(--navy-700), var(--navy) 72%);
+    color: white;
+  }
+  .plan-cover svg { width: 28vw; max-width: 130px; flex: none; }
+  .plan-cover span { font-size: 12px; font-weight: 600; }
+  .plan-cover span::before {
+    content: "";
+    display: inline-block;
+    width: 20px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--pink);
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+  .installment-page .plan-cover h1 { font-size: clamp(20px,5.6vw,27px); color: white; margin: 6px 0; line-height: 1.5; }
+  .installment-page .plan-cover p { color: var(--navy-100); font-size: clamp(11px,3vw,14px); margin: 0; }
+  main .installment-page .installment-planner {
+    margin-top: -32px;
+    border: 0;
+    border-radius: 22px;
+    box-shadow: 0 10px 32px rgb(16 42 67 / 9%);
+  }
+  .installment-page #duration-label { font-size: 16px; font-weight: 750; color: var(--navy); }
+  .installment-page .duration-options button[aria-pressed=true] {
+    box-shadow: inset 0 -4px var(--pink), 0 5px 12px rgb(16 42 67 / 14%);
+  }
+  .installment-page .plan-preview { background: transparent; padding: 0 0 16px; border-bottom: 1px solid var(--border); }
+  .installment-page .plan-preview span:first-child { color: var(--pink); }
+  .installment-page .plan-ticks i { height: 5px; }
+  main .installment-page .payment-structure article { background: transparent; position: relative; border: 0; padding-block: 10px; }
+  .installment-page .payment-structure article:first-child::before {
+    content: "";
+    position: absolute;
+    right: 15px;
+    top: 44px;
+    bottom: -8px;
+    border-right: 2px dotted var(--border);
+  }
+  .installment-page .payment-structure .structure-index { align-self: start; color: var(--pink); background: var(--pink-soft); }
+  main .installment-page .guarantee-card {
+    border: 1px solid var(--border);
+    background: var(--navy-50);
+    align-items: center;
+  }
+  .installment-page .guarantee-card span { display: none; }
+  main .installment-page .guarantee-icon { background: white; color: var(--navy); }
+  .installment-page .plan-actions a:first-of-type { display: flex; justify-content: center; gap: 12px; }
+  .installment-page .plan-actions a:last-child { color: var(--pink); }
+  main .installment-page .duration-options button { transition: box-shadow 150ms ease; }
+  main .installment-page .duration-options button[aria-pressed="true"] { background: var(--navy); color: white; }
+  .installment-page .plan-preview { border-radius: 0; }
+}

@@ -75,7 +75,12 @@ export function HotelDetail({ hotel, catalog, initial, publishedTours, resumeRoo
   const gallery = [...new Set([hotel.image, ...(Array.isArray(hotel.gallery) ? hotel.gallery : [])].filter(Boolean))];
   const amenities = phone ? [...new Set(hotel.amenities.split(/[،,؛;•\n]+/).map(displayValue).filter(Boolean))] : hotel.amenities.split(/\r?\n/).filter(Boolean);
   const address=[...new Set([hotel.country,hotel.province,hotel.city,hotel.address].map(displayValue).filter(Boolean))].join("، ");
-  const information=<><section className={phone?m.info:styles.infoSection} id="hotel-about">{!phone && <span className={styles.eyebrow}>بیشتر آشنا شو</span>}<h2>{phone?"درباره هتل":"دربارهٔ "+hotel.title}</h2><p>{hotel.body || hotel.summary || "برای اطلاعات تکمیلی این هتل با کارشناس سفر در ارتباط باش."}</p>{Boolean(hotel.extra_fields?.length) && <dl className={styles.extraFields}>{hotel.extra_fields!.map(field => <div key={field.key}><dt>{field.label}</dt><dd>{typeof field.value === "number" ? fa(field.value) : field.value}</dd></div>)}</dl>}</section>
+  const description=hotel.body || hotel.summary || "برای اطلاعات تکمیلی این هتل با کارشناس سفر در ارتباط باش.";
+  const locationHeading=/(?:^|\n)[ \t]*موقعیت\s*(?:و\s*)?دسترسی[ \t]*[:：]?[ \t]*(?:\r?\n|$)/;
+  const marker=locationHeading.exec(description);
+  const about=marker ? description.slice(0,marker.index).trim() : description;
+  const locationDescription=marker ? description.slice(marker.index+marker[0].length).trim() : "";
+  const information=<><section className={phone?m.info:styles.infoSection} id="hotel-about">{!phone && <span className={styles.eyebrow}>بیشتر آشنا شو</span>}<h2>{phone?"درباره هتل":"دربارهٔ "+hotel.title}</h2><p>{phone ? about : description}</p>{Boolean(hotel.extra_fields?.length) && <dl className={styles.extraFields}>{hotel.extra_fields!.map(field => <div key={field.key}><dt>{field.label}</dt><dd>{typeof field.value === "number" ? fa(field.value) : field.value}</dd></div>)}</dl>}</section>
     {(!phone || amenities.length>0) && <section className={phone?m.info:styles.infoSection} id="hotel-amenities"><h2>امکانات هتل</h2>{amenities.length ? <ul className={phone?undefined:styles.amenities}>{amenities.map((item, index) => <li key={index}><span aria-hidden="true">✓</span>{item}</li>)}</ul> : <p>امکانات تکمیلی هنگام بررسی اقامت اعلام می‌شود.</p>}</section>}</>;
   return <div className={`${styles.page} ${styles.detailPage} ${phone?m.page:""}`}><div className={styles.container}>
     <nav className={styles.breadcrumb} aria-label="مسیر صفحه"><Link href="/home">خانه</Link><span aria-hidden="true">/</span><Link href={`/hotels?${hotelQuery(filters, catalog.stay)}`}>هتل‌ها</Link><span aria-hidden="true">/</span><span><bdi>{hotel.title}</bdi></span></nav>
@@ -88,10 +93,10 @@ export function HotelDetail({ hotel, catalog, initial, publishedTours, resumeRoo
         
         {id:"hotel-about",label:"درباره هتل"},
         ...(amenities.length?[{id:"hotel-amenities",label:"امکانات"}]:[]),
-        ...(address?[{id:"hotel-location",label:"موقعیت"}]:[]),publishedTours ? {id:"linked-tours",label:"تورهای هتل"} : {id:"hotel-book",label:"رزرو هتل"}
+        ...((address || locationDescription)?[{id:"hotel-location",label:"موقعیت"}]:[]),publishedTours ? {id:"linked-tours",label:"تورهای هتل"} : {id:"hotel-book",label:"رزرو هتل"}
       ]}/>
       {information}
-      {address && <section className={m.info} id="hotel-location"><h2>موقعیت و دسترسی</h2><p dir="auto">{address}</p><a href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(hotel.title+" "+address)} target="_blank" rel="noopener noreferrer"><HotelIcon kind="pin"/>نمایش روی نقشه</a></section>}
+      {(address || locationDescription) && <section className={m.info} id="hotel-location"><h2>موقعیت و دسترسی</h2>{locationDescription && <p>{locationDescription}</p>}{address && <><p dir="auto">{address}</p><a href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(hotel.title+" "+address)} target="_blank" rel="noopener noreferrer"><HotelIcon kind="pin"/>نمایش روی نقشه</a></>}</section>}
     </> : <SectionNavigation className={styles.detailNav} label="بخش‌های هتل" sections={[
       publishedTours ? { id: "linked-tours", label: "تورهای این هتل" } : { id: "rooms", label: "اتاق‌ها و قیمت" },
       { id: "hotel-about", label: "دربارهٔ هتل" },

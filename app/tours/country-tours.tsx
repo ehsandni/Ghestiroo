@@ -15,7 +15,7 @@ const route = (item: TourItem) => item.carrier || transports[item.transport] || 
 const switches = [["featured", "تورهای منتخب"], ["installments", "تورهای اقساطی"], ["available", "تورهای دارای ظرفیت"]] as const;
 const sorts = [["departure", "نزدیک‌ترین تاریخ"], ["price-low", "ارزان‌ترین"], ["price-high", "گران‌ترین"]] as const;
 
-function ListingRow({ item, travelers, ageQuery, first }: { first: boolean; item: TourItem; travelers: number; ageQuery:string }) {
+export function ListingRow({ item, travelers, ageQuery, first }: { first: boolean; item: TourItem; travelers: number; ageQuery:string }) {
   const path = recordPath("tours", item.id, item.title, item.englishName);
   const href = `${path}?travelers=${travelers}&${ageQuery}`;
   const price = item.nativePrice?.length ? <>از {formattedTourPrice(item.nativePrice, mixedMoney)}</> : item.payment ? `از ${money(item.payment.cashPrice ?? item.payment.total, item.payment.currency)}` : "استعلام قیمت";
