@@ -1,3 +1,4 @@
+import { AllTourSearch } from "./all-tour-search";
 import { loadSearchSettings } from "@/lib/search-box-settings";
 import { cleanSearchQuery } from "@/lib/search-box-filters";
 import { SearchSettingsPage } from "@/components/search-settings-page";
@@ -27,7 +28,8 @@ function unique(items: TourItem[], key: "origin" | "carrier" | "destination") { 
 export default async function ToursPage({ searchParams }: { searchParams: Promise<Query> }) {
   const [rawQuery, data, directory, settings] = await Promise.all([searchParams, loadTours(), loadTravelDirectory(), loadSearchSettings("tours")]);
   const query = cleanSearchQuery({ surface: "tours", settings }, "tour", rawQuery);
-  const filters = filtersFrom(query);
+  const allTours = rawQuery.view === "all";
+  const filters = filtersFrom(allTours ? {} : query);
   const travelerQuery = filters.travelers === 1 ? "" : `?travelers=${filters.travelers}`;
   const discoveryOffers = data.items.map(item => ({ id: item.id, title: item.title, city: item.destination, country: item.country, province: item.province, scope: item.scope, image: item.image, cardImage: item.discoveryImage, featured: item.featured, href: `${recordPath("tours", item.id, item.title, item.englishName)}${travelerQuery}`, description: item.summary }));
   const regions = buildTravelRegions(discoveryOffers, directory);
@@ -36,6 +38,7 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
   const activeRegion = regions.find(region => region.id === regionId && (filters.type === "all" || region.scope === filters.type));
   const destinationResults = /^(country|province|city):/.test(regionId);
   const choices = data.items.filter(item => filters.type === "all" || item.scope === filters.type);
+  if (allTours) return <CountryTours searchForm={<SearchSettingsProvider surface="tours" settings={settings}><AllTourSearch/></SearchSettingsProvider>} allTours name="قسطی‌رو" regionId="" items={data.items} filters={{...filters,type:"all"}} unavailable={data.unavailable} preview={data.preview}/>;
   if (destinationResults || showResults) return <CountryTours name={activeRegion?.name || filters.destination || (destinationResults ? regionId.slice(regionId.indexOf(":") + 1) : filters.type === "domestic" ? "داخلی" : filters.type === "international" ? "خارجی" : "همهٔ مقصدها")}
     regionId={regionId} flag={activeRegion?.flagImage} items={destinationResults ? data.items.filter(item => activeRegion?.offerIds.includes(item.id)) : data.items} filters={filters}
     unavailable={Boolean(data.unavailable)} preview={data.preview}

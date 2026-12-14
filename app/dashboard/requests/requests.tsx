@@ -24,7 +24,7 @@ const messages: Record<FinanceView, { title: string; description: string }> = {
   orders: { title: "خرید قبلی برای نمایش ندارید", description: "سوابق خریدهای صادرشده، تسویه‌شده و لغوشده در این بخش نگهداری می‌شود." },
 };
 
-export function FinanceRequests({ view = "all", flights = false }: { view?: FinanceView; flights?: boolean }) {
+export function FinanceRequests({ view = "all", flights = false, memberPanel = false }: { view?: FinanceView; flights?: boolean; memberPanel?: boolean }) {
   const [flightCount, setFlightCount] = useState<number | null>(null);
   const { run, show, pending: checking } = usePurchaseGuard();
   const [data, setData] = useState<Data | null>(null), [error, setError] = useState(""), [message, setMessage] = useState(""), [busy, setBusy] = useState(false);
@@ -97,7 +97,8 @@ export function FinanceRequests({ view = "all", flights = false }: { view?: Fina
     {sessionRequired && <p><Link href={`/login?next=${encodeURIComponent(view === "all" ? "/dashboard/requests" : `/dashboard?section=${view}`)}`}>ورود دوباره برای مشاهدهٔ پرونده‌ها</Link></p>}
     {!data && !error && <p role="status">در حال دریافت پرونده‌ها…</p>}
     {flights && !sessionRequired && <AvinaOrders unpaid={view === "unpaid"} onCount={setFlightCount} />}
-    {cases?.length === 0 && (!flights || flightCount === 0) && <section className={styles.card}><h2>{messages[view].title}</h2><p>{messages[view].description}</p><div className={styles.links}><Link href="/tours">انتخاب سفر تازه ←</Link><Link href={view === "unpaid" ? "/dashboard?section=installments" : "/dashboard?section=unpaid"}>{view === "unpaid" ? "مشاهدهٔ اقساط من" : "مشاهدهٔ پرداخت‌نشده‌ها"}</Link></div></section>}
+    {cases?.length === 0 && (!flights || flightCount === 0) && <section className={styles.card}><h2>{messages[view].title}</h2><p>{messages[view].description}</p><div className={styles.links}><Link href="/tours">انتخاب سفر تازه ←</Link>
+      {memberPanel ? <Link href={view === "unpaid" ? "/account?panel=installments" : "/account?panel=orders&filter=unpaid"}>{view === "unpaid" ? "مشاهدهٔ اقساط من" : "مشاهدهٔ پرداخت‌نشده‌ها"}</Link> : (<Link href={view === "unpaid" ? "/dashboard?section=installments" : "/dashboard?section=unpaid"}>{view === "unpaid" ? "مشاهدهٔ اقساط من" : "مشاهدهٔ پرداخت‌نشده‌ها"}</Link>)}</div></section>}
     {data?.summary && view !== "unpaid" && <section className={styles.card} aria-label="خلاصه وضعیت مالی"><h2>خلاصه وضعیت مالی حساب</h2><div className={styles.facts}><p>خرید با قرارداد پذیرفته‌شده<strong>{data.summary.purchases.toLocaleString("fa-IR")}</strong></p><p>ماندهٔ اقساط<strong>{money(data.summary.outstanding)}</strong></p><p>اقساط سررسیدگذشته<strong>{money(data.summary.overdue)}</strong></p><p>کل پرداخت تأییدشده<strong>{money(data.summary.paid)}</strong></p><p>رسید در انتظار بررسی<strong>{money(data.summary.pending_payments)}</strong></p><p>استرداد انجام‌شده<strong>{money(data.summary.refunded)}</strong></p><p>استرداد در انتظار تکمیل<strong>{money(data.summary.pending_refunds)}</strong></p></div><p className={styles.notice}>این خلاصه مربوط به کل حساب است. مانده فقط از پرداخت‌های تأییدشده محاسبه می‌شود؛ مبلغ سررسیدگذشته بخشی از همان مانده است.</p></section>}
     {cases?.map(item => {
       const cash = item.payment_mode === "cash";

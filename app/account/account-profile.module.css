@@ -267,3 +267,64 @@
   .mainColumn .fieldError { font-size: 12px; line-height: 1.8; color: var(--danger); }
   .mainColumn .fieldError:empty { display: none; }
 }
+
+
+@media (max-width:639px) {
+  .access {padding:22px var(--phone-gutter) 50px;min-height:calc(100svh - var(--phone-header) - 78px);background:var(--navy-50);color:var(--navy)}
+  .access section,.track {border-radius:22px;background:white;border:1px solid var(--navy-100);box-shadow:0 6px 24px rgb(16 42 67 / 6%)}
+  .access section {padding:0 18px}
+  .access header {margin:0 -18px 22px;padding:24px 18px;background:radial-gradient(circle at 5% 0%,var(--navy-700),var(--navy) 62%);border-radius:21px 21px 0 0;display:grid;grid-template-columns:48px 1fr;gap:12px;align-items:center}
+  .accessIcon {display:grid;place-items:center;background:#ffffff16;border:1px solid #ffffff44;width:48px;height:48px;border-radius:16px;color:white;position:relative}
+  .accessIcon:after {content:"";position:absolute;left:-3px;bottom:-3px;width:13px;height:13px;border-radius:50%;background:var(--pink);border:2px solid white}
+  .accessIcon svg {width:26px;height:26px}
+  .access header h1 {font-size:clamp(18px,4.8vw,23px);color:white;margin:0}
+  .access header p {grid-column:1/-1;color:var(--navy-100);font-size:14px;line-height:1.9;margin:0}
+  .access form {gap:12px}
+  .access form input[name=phone] {min-height:54px;font-size:18px;letter-spacing:2px;background:var(--navy-50);border-radius:13px}
+  .access form button[type=submit] {background:var(--navy);border-radius:13px;min-height:52px;color:white}
+  .partner,.partner a,.track {display:flex;align-items:center;gap:8px}
+  .partner {border-top:1px solid var(--navy-100);margin-top:20px;justify-content:space-between;flex-wrap:wrap;padding:10px 0;color:var(--muted);font-size:13px}
+  .partner a {min-height:44px;color:var(--pink);font-weight:650}
+  .partner svg,.track svg {width:20px;height:20px;flex:none}
+  .track {padding:14px 16px;margin-top:16px;border-radius:16px;font-size:14px;font-weight:620;color:var(--navy)}
+  .track svg:first-child {width:38px;height:38px;padding:9px;background:var(--navy-50);border-radius:12px}
+  .track svg:last-child {margin-inline-start:auto}
+}
+
+@media screen and (max-width:639px) {
+  .mainColumn[data-member] .readiness,.mainColumn[data-member] .formHeading :is(.eyebrow,.statusPill),.mainColumn[data-member] .sectionNumber {display:none}
+  .mainColumn[data-member] .formCard {padding:0;border:0;background:transparent;box-shadow:none;scroll-margin-top:155px}
+  .mainColumn[data-member] .formHeading {margin:0;padding:16px 16px 0;background:white;border:1px solid var(--navy-100);border-bottom:0;border-radius:18px 18px 0 0}
+  .mainColumn[data-member] .formHeading h2 {font-size:16px}
+  .mainColumn[data-member] .formHeading p {font-size:13px}
+  .mainColumn[data-member] .formCard > form:first-of-type {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px 16px 16px;margin:0 0 14px;
+    background:white;border:1px solid var(--navy-100);border-top:0;border-radius:0 0 18px 18px
+  }
+  .mainColumn[data-member] .formCard > form:first-of-type :is(button,span) {grid-column:1/-1}
+  .mainColumn[data-member] .formCard > form:first-of-type button {background:var(--navy);color:white;font-weight:650;font-size:14px}
+  .mainColumn[data-member] .formCard > form:first-of-type input {padding:8px 10px}
+  .mainColumn[data-member] .emailCard,.mainColumn[data-member] .formCard > form:last-of-type {padding:16px;background:white;border-radius:18px;border:1px solid var(--navy-100);margin-bottom:14px}
+  .mainColumn[data-member] .sectionTitle {margin:0 0 16px}
+  .mainColumn[data-member] .sectionIcon,.mainColumn[data-member] .emailSymbol {display:grid;place-items:center;width:39px;height:39px;border-radius:12px;color:var(--pink);background:var(--pink-soft);border:none}
+  .mainColumn[data-member] .addressTitle {border-top:1px solid var(--navy-100);margin-top:20px;padding-top:20px}
+  .mainColumn[data-member] .field small {font-size:12px;color:var(--muted);line-height:1.9}
+  .mainColumn[data-member] .genderGroup label {min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px}
+  .mainColumn[data-member] .formFooter {margin-inline:0;padding:16px 0 0;gap:12px;background:transparent;border-radius:0}
+  .mainColumn[data-member] .formFooter .saveButton {box-sizing:border-box;width:100%;height:48px;min-height:48px;padding:0 16px;border-radius:12px;font-size:14px;line-height:1.5;gap:8px}
+  .mainColumn[data-member] .formFooter .saveButton svg {width:18px;height:18px;flex:none}
+  .mainColumn[data-member] .privacyNote {margin:0}
+  .mainColumn[data-member] .addressNote {background:var(--navy-50);color:var(--navy-700);border:none}
+  .mainColumn[data-member] .saveButton:disabled {background:var(--navy-100);color:var(--muted);opacity:1}
+}
+
+@media screen and (max-width:639px) {
+  .addEmail {background:white;border:1px solid var(--navy-100);border-radius:16px;margin-bottom:14px;padding:0 16px}
+  .addEmail summary {display:flex;align-items:center;justify-content:space-between;min-height:54px;font-size:14px;font-weight:600;cursor:pointer;list-style:none}
+  .addEmail summary::-webkit-details-marker {display:none}
+  .addEmail summary::after {content:"";width:8px;height:8px;border:solid var(--pink);border-width:0 0 2px 2px;transform:rotate(-45deg)}
+  .addEmail[open] summary::after {transform:rotate(135deg)}
+  .addEmail > p {font-size:13px;color:var(--muted);line-height:2;margin:0}
+  .mainColumn[data-member] .addEmail .emailCard {padding:8px 0 0;border:none}
+  .addEmail .emailHeading {display:none}
+}

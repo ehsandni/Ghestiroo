@@ -45,6 +45,7 @@ function Cover({ src, name }: { src?: string; name: string }) {
 // Touch and trackpad scrolling stay native. A mouse can also drag the row.
 function CardRow({ label, children, tickets = false }: { label: string; children: ReactNode; tickets?: boolean }) {
   const start = useRef<{ x: number; left: number } | null>(null);
+  const touchX = useRef(0);
   const dragged = useRef(false);
   return <div className={tickets ? s.routes : s.rail} role="group" aria-label={label}
     onFocus={event => {
@@ -54,6 +55,8 @@ function CardRow({ label, children, tickets = false }: { label: string; children
         row.scrollBy({ left: offset, behavior: "instant" });
       }
     }}
+    onTouchStart={event => { touchX.current = event.touches[0].clientX; dragged.current = false; }}
+    onTouchEnd={event => { if (Math.abs(event.changedTouches[0].clientX - touchX.current) > 10) dragged.current = true; }}
     onDragStart={event => event.preventDefault()}
     onPointerDown={event => {
       dragged.current = false;
@@ -130,7 +133,7 @@ export function PhoneDestinations({ service, scope, result, ...status }: Selecti
   const base = homeServicePaths[service];
   const query = { [tour ? "type" : "scope"]: scope };
   return <Results service={service} title={title} loading={!result && !status.error} {...status}
-    all={tour ? { label: "همه تورها", href: `${base}?${new URLSearchParams(query)}` } : service === "hotel" ? { label: "همه کشورها", href: base } : undefined}>
+    all={tour ? { label: "همه تورها", href: "/tours?view=all" } : service === "hotel" ? { label: "همه هتل‌ها", href: "/hotels?view=all&results=1" } : undefined}>
     {result && (service === "visa" ? <VisaCards result={result} />
       : !result.destinations.length ? <p className={s.message} role="status">هنوز گزینه‌ای در این بخش ثبت نشده است</p>
       : <CardRow label={title}>
@@ -157,7 +160,7 @@ export function PhoneRoutes({ service, scope, data, ...status }: Selection & {
   const title = flight ? "قیمت بلیط هواپیما بر اساس مسیر" : service === "bus" ? "سرویس‌های اتوبوس" : "قطارهای موجود";
   const all = {
     label: flight ? "همه پروازها" : service === "bus" ? "همه اتوبوس‌ها" : "همه قطارها",
-    href: `${homeServicePaths[service]}?scope=${flight && filter !== "all" ? filter : scope}&results=1`,
+    href: flight ? "/flights?view=all&results=1" : `${homeServicePaths[service]}?scope=${scope}&results=1`,
   };
   const routes = data?.groups.filter(group => filter === "all" || group.scope === filter)
     .flatMap(group => group.routes.flatMap(route => route.amount && route.href

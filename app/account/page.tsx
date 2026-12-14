@@ -20,5 +20,10 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const returnTo = safePurchaseReturn(query.returnTo);
   const dashboardUrl = process.env.NEXT_PUBLIC_DASHBOARD_URL;
   const externalDashboard = dashboardUrl && /^https?:\/\//.test(dashboardUrl) ? dashboardUrl : null;
-  return <AccountProfile key={user?.id ?? "guest"} user={user ? { id: user.id, name: accountName(user.name), firstName: user.firstName, lastName: user.lastName, email: user.email } : null} initialProfile={profile} loadError={loadError} returnTo={returnTo} externalDashboard={externalDashboard} today={todayInTehran()} />;
+  return <AccountProfile key={user?.id ?? "guest"} user={user ? { id: user.id, name: accountName(user.name), firstName: user.firstName, lastName: user.lastName, phone: user.phone, email: user.email } : null} services={{
+    connected: Boolean(process.env.ADMIN_API_ORIGIN && process.env.ADMIN_BRIDGE_SECRET),
+    support: process.env.AVINA_SUPPORT_SYNC_ENABLED === "true",
+    flights: process.env.AVINA_FLIGHT_ORDERS_ENABLED === "true",
+    tours: process.env.AVINA_TOUR_APPLICATIONS_ENABLED === "true"
+  }} initialProfile={profile} loadError={loadError} returnTo={returnTo} externalDashboard={externalDashboard} today={todayInTehran()} />;
 }

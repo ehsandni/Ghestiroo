@@ -14,11 +14,12 @@ export function AvinaOrders({ unpaid, onCount }: { unpaid: boolean; onCount: (co
   useEffect(() => {
     const controller = new AbortController();
     void fetch("/api/flights/avina/recent", { signal: controller.signal, cache: "no-store" })
-      .then(response => {
-        if (!response.ok) throw new Error();
-        return response.json() as Promise<AvinaOrder[]>;
-      }).then(setOrders).catch(() => {
-        if (!controller.signal.aborted) setError("دریافت سفارش‌های پرواز انجام نشد.");
+      .then(async response => {
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.detail || "دریافت سفارش‌های پرواز انجام نشد.");
+        return body as AvinaOrder[];
+      }).then(setOrders).catch((reason) => {
+        if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "دریافت سفارش‌های پرواز انجام نشد.");
       });
     return () => controller.abort();
   }, []);

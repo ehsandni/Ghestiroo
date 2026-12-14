@@ -492,7 +492,7 @@ export default function GuidePage() {
           </div>
         </div>
 
-        <section className={styles.closing} aria-labelledby="closing-title">
+        <section className={`desktop-only ${styles.closing}`} aria-labelledby="closing-title">
           <div>
             <span className={styles.closingLabel}>قدم بعدی، انتخاب شماست</span>
             <h2 id="closing-title">حالا با دید روشن‌تری انتخاب کنید.</h2>

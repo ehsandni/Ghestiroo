@@ -17,6 +17,7 @@
 .heading { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .heading h1 { margin: 0; font-size: clamp(22px, 2.8vw, 31px); }
 .heading span { font-size: 12px; color: var(--muted); }
+.allCount { flex-basis: 100%; margin: 0; font-size: 12px; color: var(--muted); }
 .share { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
 .share button { padding: 4px 8px; border: 1px solid #efd5e0; border-radius: 8px; background: #fffbfd; color: var(--pink-dark); font-size: 11px; }
 .sorts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 2px; }

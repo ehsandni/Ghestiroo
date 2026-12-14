@@ -7,8 +7,17 @@ import { fa, hotelQuery, type Hotel, type HotelFilters, type HotelStay } from ".
 import { HotelIcon, HotelImage } from "./hotel-ui";
 import s from "./phone-hotel-results.module.css";
 
-export function PhoneHotelResults({ hotels, filters, stay }: { hotels: Hotel[]; filters: HotelFilters; stay: HotelStay }) {
+export function PhoneHotelResults({ hotels, filters, stay, byCountry=false }: { byCountry?: boolean; hotels: Hotel[]; filters: HotelFilters; stay: HotelStay }) {
   const id = useId();
+  if(byCountry) {
+    const countries=[...new Set(hotels.map(h=>h.country || (h.scope==="domestic"?"ایران":"سایر کشورها")))].sort((a,b)=>a.localeCompare(b,"fa"));
+    return <div className={s.groups}>{countries.map(country=>{
+      const items=hotels.filter(h=>(h.country || (h.scope==="domestic"?"ایران":"سایر کشورها"))===country);
+      return <section key={country} aria-label={"هتل‌های "+country}><header className={s.countryHeading}><h2>{country}</h2><span>{fa(items.length)} هتل</span></header>
+        <PhoneHotelResults hotels={items} filters={filters} stay={stay}/>
+      </section>;
+    })}</div>;
+  }
   const groups = new Map<string, {name:string;items:Hotel[]}>();
   for (const hotel of hotels) {
     const name=hotel.city || hotel.province || hotel.country || "سایر هتل‌ها";
