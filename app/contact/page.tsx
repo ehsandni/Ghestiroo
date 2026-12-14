@@ -23,9 +23,9 @@ export default async function ContactPage() {
         <section className={styles.hero} aria-labelledby="contact-title">
           <div className={styles.intro}>
             <span className={styles.eyebrow}><span aria-hidden="true" />تماس با ما</span>
-            <h1 id="contact-title">هر سفر، <br />با یک <span>گفت‌وگو</span><br className={styles.mobileBreak} /> شروع می‌شود.</h1>
+            <h1 id="contact-title"><span className="phone-only">تماس با قسطی‌رو</span><span className="desktop-only">هر سفر، <br />با یک <span>گفت‌وگو</span><br className={styles.mobileBreak} /> شروع می‌شود.</span></h1>
             <p>یک تماس، یک پیام یا دیداری از نزدیک.<br />راه‌های ارتباط با دفتر قسطی روو را اینجا پیدا کنید.</p>
-            <Link className={styles.officeJump} href="/dashboard/requests#new-request"><span>ثبت درخواست سفر و پیگیری آنلاین</span><ContactIcon name="arrow-down" /></Link>
+            <Link className={styles.officeJump} href="/dashboard/requests#new-request"><span className="phone-only"><ContactIcon name="external" /></span><span>ثبت درخواست سفر و پیگیری آنلاین</span><ContactIcon name="arrow-down" /></Link>
             <a className={styles.officeJump} href="#office">
               <span className={styles.smallIcon}><ContactIcon name="pin" /></span>
               <span>{contactDetails.locationLabel}<span className={styles.jumpCaption}>نشانی و موقعیت دفتر</span></span>
@@ -57,7 +57,7 @@ export default async function ContactPage() {
 
         <section className={contactDetails.whatsappHref || contactDetails.emailHref || contactDetails.instagram ? styles.channels : styles.channels+" desktop-only"} aria-labelledby="channels-title">
           <div className={styles.sectionHeading}>
-            <div><span className={styles.kicker}>راه‌های ارتباطی</span><h2 id="channels-title">هرطور راحت‌ترید، در ارتباط باشیم.</h2></div>
+            <div><span className={styles.kicker}>راه‌های ارتباطی</span><h2 id="channels-title"><span className="phone-only">ارتباط آنلاین</span><span className="desktop-only">هرطور راحت‌ترید، در ارتباط باشیم.</span></h2></div>
             <p>راه ارتباط را شما انتخاب کنید.</p>
           </div>
           <div className={styles.channelGrid}>
@@ -69,7 +69,7 @@ export default async function ContactPage() {
 
         <section className={styles.officeSection} id="office" aria-labelledby="office-title">
           <div className={styles.sectionHeading}>
-            <div><span className={styles.kicker}>دیدار از نزدیک</span><h2 id="office-title">نشانی ما، برای قدم بعدی شما.</h2></div>
+            <div><span className={styles.kicker}>دیدار از نزدیک</span><h2 id="office-title"><span className="phone-only">نشانی دفتر</span><span className="desktop-only">نشانی ما، برای قدم بعدی شما.</span></h2></div>
             <span className={styles.cityTag}><ContactIcon name="pin" />{contactDetails.locationLabel}</span>
           </div>
           <div className={styles.officePanel}>
@@ -91,7 +91,7 @@ export default async function ContactPage() {
             </div>
           </div>
         </section>
-        <a href="/contactus">فرم درخواست همکاری</a>
+        <a className={styles.partner} href="/contactus">فرم درخواست همکاری<span className="phone-only"><ContactIcon name="arrow" /></span></a>
       </div></div>);
 }
 

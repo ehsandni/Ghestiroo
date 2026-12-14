@@ -253,3 +253,38 @@
 }
 
 
+
+@media (max-width:639px) {
+  .page .hero {gap:14px;padding:0}
+  .page .hero .eyebrow,.page .kicker,.page .hero .callHint,.page .intro a[href="#office"],.page .cityTag,.page .sectionHeading p {display:none}
+  .page .intro h1 {font-size:24px;margin:2px 0 4px}
+  .page .phoneCard {background:var(--navy-50);color:var(--navy);padding:20px;border:1px solid var(--navy-100);border-radius:22px}
+  .page .phoneCard h2 {color:var(--navy-700);font-size:15px;font-weight:600}
+  .page .phoneHeader {inset:18px auto auto 18px}
+  .page .phoneIcon {background:var(--surface);color:var(--pink);border-radius:50%}
+  .page .phoneCard .phoneNumber {color:var(--navy);font-size:clamp(23px,6.4vw,30px);margin:7px 0;letter-spacing:0}
+  .page .phoneHours,.page .phoneHours svg,.page .copyStatus {color:var(--navy-700);font-size:13px}
+  .page .phoneActions {border-top:1px solid var(--border);padding-top:16px}
+  .page .callButton {background:var(--navy);color:white}
+  .page .copyButton {background:white;color:var(--navy);border-color:var(--border)}
+  .page .officeJump,.page .partner {display:flex;align-items:center;gap:12px;border:0;border-bottom:1px solid var(--navy-100);padding:10px 4px 16px;border-radius:0;color:var(--navy);font-size:14px;font-weight:600;min-height:54px}
+  .page .officeJump span svg,.page .partner svg {display:block;width:20px;height:20px;color:var(--pink)}
+  .page .officeJump > svg {transform:rotate(90deg)}
+  .page .channels,.page .officeSection {margin:24px 0}
+  .page .channelGrid {gap:0;border:1px solid var(--border);border-radius:18px;padding:0 14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+  .page .channelCard {grid-template-columns:42px minmax(0,1fr) 20px;gap:2px 12px;border:0;box-shadow:none;padding:15px 0;border-radius:0;min-width:0;position:relative}
+  .page .channelCard:has(~ a) {border-bottom:1px solid var(--navy-100)}
+  .page .channelCard .channelTop {position:static;grid-area:1/1/3/2}
+  .page .channelCard h3,.page .channelCard p {position:static;grid-column:2;min-width:0;width:auto;max-width:none;padding:0;text-align:right}
+  .page .channelCard h3 {grid-row:1;font-size:15px}
+  .page .channelCard p {grid-row:2;font-size:13px}
+  .page .channelCard .channelAction {position:static;grid-area:1/3/3/4;font-size:0;gap:0;width:auto}
+  .page .channelAction svg {width:18px;height:18px}
+  .page .officePanel {background:var(--navy-50);border-radius:20px;box-shadow:none}
+  .page .officeDetails {padding:20px}
+  .page .officeDetails h3 {display:flex;gap:8px;align-items:center;color:var(--navy)}
+  .page .officeHours {border-color:var(--border);color:var(--navy-700)}
+  .page .mapPanel .map {height:230px;display:block}
+  .page .partner {justify-content:space-between;margin-bottom:20px}
+  .page :is(a,button):focus-visible {outline:3px solid var(--pink);outline-offset:3px}
+}

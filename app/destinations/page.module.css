@@ -59,3 +59,45 @@
   .country[aria-labelledby="destination-gallery"] .grid { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; }
   .country[aria-labelledby="destination-gallery"] .card { flex: 0 0 82%; scroll-snap-align: start; }
 }
+
+.guide,.more,.prefix,.mobileTours{display:none}
+@media(max-width:639px){
+:global(.page-section):has(.directory),:global(.page-section):has(.profile){padding-top:14px;background:white}
+:global(.container):has(>.directory),.profile:global(.container){width:100%;padding-inline:16px}
+.directory h1{margin-bottom:14px;font-weight:750}
+.lookup input{height:48px;border-radius:12px}
+.countryTiles a{min-height:138px;gap:10px;padding:16px 3px 12px;border-radius:16px;box-shadow:0 2px 3px var(--navy-100)}
+.countryTiles a::before{content:"";position:absolute;top:16px;inline-size:var(--diameter);aspect-ratio:1;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse 52% 38% at 36% 12%,#ffffffa8,transparent 85%),linear-gradient(transparent 62%,rgb(5 26 51 / 20%));box-shadow:inset 0 0 0 1px rgb(16 42 67 / 12%);z-index:1}
+.countryTiles a{position:relative;--diameter:clamp(58px,19vw,72px)}
+.countryTiles img,.countryTiles svg{width:var(--diameter);height:var(--diameter);box-shadow:0 2px 3px rgb(16 42 67 / 22%)}
+.profile:global(.container){padding-inline:12px}
+.profile[data-kind=countries] .heading nav,.profile[data-kind=countries] .heading img,.cities>h2,.cities .body p,.desktopTours,.city .destinationBody,.profile[data-kind=countries] .heading>p:empty{display:none}
+.prefix,.more{display:inline}
+.profile[data-kind=countries] .heading h1{font-size:19px;margin:0;font-weight:730}
+.profile .cities{margin-top:18px}
+.cities .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cities .card{border-color:var(--border);box-shadow:0 2px 3px var(--navy-100)}
+.cities .card .photo{aspect-ratio:1.7}
+.cities .body{padding:10px 12px 12px}
+.cities .body h3{font-size:14px;font-weight:550;line-height:1.8}
+.cities .more{display:block;font-size:12px;margin-top:8px;font-weight:450}
+.cities .card:active{background:var(--navy-50)}
+.mobileTours{display:grid;gap:18px}
+.profile .tripLink{display:flex;justify-content:center;align-items:center;min-height:48px;margin:22px 0;border-radius:12px;border:1px solid var(--border);color:var(--navy);font-size:14px}
+.city .heading nav{font-size:13px;color:var(--muted)}
+.city .heading h1{font-size:27px;font-weight:770;margin:10px 0}
+.city .heading p,.guide p,.guide li{font-size:15px;line-height:2.05;color:var(--muted);margin:0 0 14px}
+.city .destinationPhoto{aspect-ratio:1.75}
+.guide{display:block;padding-inline:4px}
+.guide nav{display:flex;gap:8px;overflow:auto;padding:16px 0;position:sticky;top:72px;background:white;z-index:3;scrollbar-width:none}
+.guide nav a{white-space:nowrap;display:grid;place-items:center;min-height:44px;background:var(--navy-50);color:var(--navy);border-radius:11px;padding:0 12px;font-size:13px}
+.guide nav a:active,.guide nav a:focus-visible{background:var(--navy);color:white}
+.guide section{scroll-margin-top:155px;border-top:1px solid var(--border);margin-top:22px;padding-top:20px}
+.guide h2{font-size:19px;color:var(--navy);margin:0 0 14px}
+.guide ul{margin:0;padding-inline-start:20px}
+.guide li{margin:6px 0;font-size:14px}
+.guide li::marker{color:var(--pink)}
+.guide ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;padding:0;gap:10px}
+.guide ol li{display:flex;flex-direction:column;gap:6px;background:var(--navy-50);border-radius:13px;padding:12px;color:var(--navy);margin:0;line-height:1.75}
+.guide ol b{font-size:13px;color:var(--pink-dark)}
+}
