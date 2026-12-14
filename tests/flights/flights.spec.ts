@@ -134,8 +134,10 @@ test("family picker rules, cancel, URL handoff and compact horizontal destinatio
   if(await page.getByRole("dialog").count()) await page.keyboard.press("Escape");
   await page.getByRole("button",{name:/^(مشاهده پروازها|جست‌وجوی پرواز)$/}).click();
   await expect(page).toHaveURL(url=>url.searchParams.get("travelers")==="3");
-  await page.locator('.search-overview[aria-expanded="false"]').click();
+  await expect(page.locator('.search-overview')).toHaveCount(0);
   await expect(picker).toContainText("۳ مسافر");
+  await expect(page.getByRole("link", { name: /تماس برای استعلام پرواز/ }).first()).toHaveAttribute("href", "tel:+982172075000");
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole("button", { name: "انتخاب پرواز", exact: true }).click();
   await expect(page.getByRole("dialog")).toContainText("۳ مسافر");
   await page.getByRole("button", { name: /ادامه و تکمیل اطلاعات مسافران/ }).click();

@@ -15,7 +15,7 @@ import { allHotelSearchOptions, hotelDestinationScope } from "@/lib/home-stay-se
 import { useHotelFilters } from "./use-hotel-filters";
 import { HotelSearchForm } from "./hotel-search-form";
 import { currencyLabels, fa, filterHotels, hotelDestinations, hotelQuery, roomPlan, startingRoom, type Hotel, type HotelCatalog, type HotelContent, type HotelFilters, type HotelSearch, type HotelStay } from "./hotel-model";
-import { CatalogError, HotelIcon, HotelImage, HotelStars, PaymentSummary } from "./hotel-ui";
+import { CatalogError, HotelIcon, HotelImage, HotelStars, InstallmentPicker, PaymentSummary } from "./hotel-ui";
 import styles from "./hotels.module.css";
 import cityStyles from "./hotel-city.module.css";
 import { normalizePlace } from "@/lib/travel-discovery";
@@ -78,7 +78,7 @@ export function HotelBrowser({ catalog, content, initial, directory = emptyTrave
       })}</div>{!cityGroups.length && <p role="status">هنوز هتلی برای این محدوده منتشر نشده است.</p>}</section>}
       {showResults && !phone && <div className={cityStyles.heading}><h2>{selectedCity ? `هتل‌های ${selectedCity}` : activeRegion ? `هتل‌های ${activeRegion.name}` : "نتایج جستجوی هتل"}</h2><Link href={`/hotels?scope=${filters.scope}`}>شهرهای دیگر ←</Link></div>}
       {showResults && <section className={styles.resultsSection} aria-labelledby="hotel-results"><div className={styles.sectionHeading}><div><span className={styles.eyebrow}>{filters.scope === "domestic" ? "هتل‌های داخلی" : "هتل‌های خارجی"}</span><h2 id="hotel-results" tabIndex={-1}>اقامت دلخواهت را پیدا کن</h2><p>اتاق، خدمات و شرایط پرداخت را کنار هم ببین.</p></div></div>
-        <div className={styles.resultsLayout}><MobileFilters title="فیلتر هتل‌ها" count={results.length} live><aside className={styles.sidebar} aria-label="فیلتر هتل‌ها">
+        <div className={styles.resultsLayout}><MobileFilters title="فیلتر هتل‌ها" count={results.length} live><aside className={styles.sidebar} aria-label={phone ? "فیلتر هتل‌ها" : "اقساط و فیلتر هتل‌ها"}>{!phone && <InstallmentPicker months={filters.months} onChange={months => setFilters(current => ({ ...current, months, maxMonthly: "" }))} />}
           <details className={styles.filterPanel} open><summary>فیلتر هتل‌ها</summary><div className={styles.filterBody}>
             <label>نام هتل یا منطقه<input value={filters.query} placeholder="جست‌وجو در هتل‌ها" onChange={event => set("query", event.target.value)} /></label>
             <label>درجه هتل<select value={filters.stars} onChange={event => set("stars", event.target.value)}><option value="">همه درجه‌ها</option>{[5, 4, 3, 2, 1].map(value => <option key={value} value={value}>{fa(value)} ستاره</option>)}</select></label>

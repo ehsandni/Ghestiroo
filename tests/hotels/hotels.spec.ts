@@ -101,8 +101,8 @@ for (const width of [1440, 1024, 768, 390, 360]) test(`hotel listing and rooms f
   for (const path of [listing, detail]) {
     await page.goto(path); await page.evaluate(() => document.fonts.ready);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    if(width<640 && path===listing) await page.getByRole("button",{name:"فیلتر و شرایط پرداخت هتل",exact:true}).click();
-    await expect(page.getByRole("group", { name: "تعداد اقساط", exact: true }).getByRole("button", { name: "۱۲ ماه", exact: true })).toBeVisible();
+    if(width<640 && path===listing) await page.getByRole("button",{name:"فیلتر هتل‌ها",exact:true}).click();
+    if(width>=640) await expect(page.getByRole("group", { name: "تعداد اقساط", exact: true }).getByRole("button", { name: "۱۲ ماه", exact: true })).toBeVisible();
     if(width<640 && path===listing) await page.keyboard.press("Escape");
     if (path === listing) {
       const cards = page.locator("article[aria-label]");
