@@ -22,7 +22,7 @@
 .page .nav{display:flex;align-items:center;gap:12px;position:sticky;top:var(--header-height,72px);z-index:8;background:white;border-bottom:1px solid var(--border);padding:0;margin:0;overflow-x:auto;scrollbar-width:none}
 .page .nav a{white-space:nowrap;display:grid;place-items:center;min-height:48px;color:var(--navy);font-size:12px;border-bottom:2px solid transparent}
 .page .nav a[aria-current]{border-color:var(--navy)}
-.page .nav a:first-child{flex:1;min-width:94px;min-height:38px;background:var(--navy);color:white;border-radius:8px;font-weight:650}
+.page .nav a:last-child{order:-1;flex:1;min-width:94px;min-height:38px;background:var(--navy);color:white;border-radius:8px;font-weight:650}
 .page .info,.page .booking,.page .rooms{scroll-margin-top:135px}
 .page .info{padding:22px 5px;margin:0;border:0;border-bottom:1px solid var(--border);border-radius:0;box-shadow:none;background:white}
 .page .info h2,.page .rooms h2{color:var(--navy);font-size:17px;margin:0 0 14px}

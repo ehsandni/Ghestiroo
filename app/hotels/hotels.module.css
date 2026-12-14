@@ -462,7 +462,7 @@
 
 @media (max-width:639px) {
   .listingPage .searchPanel .searchTop {display:none}
-  .listingPage .searchPanel {margin:0 14px;border-radius:16px;box-shadow:none;padding:14px;border:1px solid var(--navy-100);background:var(--surface)}
+  .listingPage .searchPanel {width:calc(100% - 28px);margin:0 14px;border-radius:16px;box-shadow:none;padding:14px;border:1px solid var(--navy-100);background:var(--surface)}
   .listingPage .resultsLayout {gap:16px}
   .listingPage .resultsSection {margin-top:24px}
   .listingPage [data-mobile-filter] > button {min-height:50px;border-radius:16px;box-shadow:0 1px 3px #102a4314}

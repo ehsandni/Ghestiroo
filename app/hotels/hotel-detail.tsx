@@ -85,10 +85,10 @@ export function HotelDetail({ hotel, catalog, initial, publishedTours, resumeRoo
     </>}
     {phone ? <>
       <SectionNavigation className={m.nav} label="بخش‌های هتل" sections={[
-        publishedTours ? {id:"linked-tours",label:"تورهای هتل"} : {id:"hotel-book",label:"رزرو هتل"},
+        
         {id:"hotel-about",label:"درباره هتل"},
         ...(amenities.length?[{id:"hotel-amenities",label:"امکانات"}]:[]),
-        ...(address?[{id:"hotel-location",label:"موقعیت"}]:[])
+        ...(address?[{id:"hotel-location",label:"موقعیت"}]:[]),publishedTours ? {id:"linked-tours",label:"تورهای هتل"} : {id:"hotel-book",label:"رزرو هتل"}
       ]}/>
       {information}
       {address && <section className={m.info} id="hotel-location"><h2>موقعیت و دسترسی</h2><p dir="auto">{address}</p><a href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(hotel.title+" "+address)} target="_blank" rel="noopener noreferrer"><HotelIcon kind="pin"/>نمایش روی نقشه</a></section>}

@@ -15,7 +15,7 @@ import { allHotelSearchOptions, hotelDestinationScope } from "@/lib/home-stay-se
 import { useHotelFilters } from "./use-hotel-filters";
 import { HotelSearchForm } from "./hotel-search-form";
 import { currencyLabels, fa, filterHotels, hotelDestinations, hotelQuery, roomPlan, startingRoom, type Hotel, type HotelCatalog, type HotelContent, type HotelFilters, type HotelSearch, type HotelStay } from "./hotel-model";
-import { CatalogError, HotelIcon, HotelImage, HotelStars, InstallmentPicker, PaymentSummary } from "./hotel-ui";
+import { CatalogError, HotelIcon, HotelImage, HotelStars, PaymentSummary } from "./hotel-ui";
 import styles from "./hotels.module.css";
 import cityStyles from "./hotel-city.module.css";
 import { normalizePlace } from "@/lib/travel-discovery";
