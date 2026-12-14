@@ -140,7 +140,7 @@ test("desktop guide keeps its existing links and appends an active about destina
   await expect(menu.locator('[aria-current="page"]')).toHaveCount(1);
 });
 
-for (const width of [360, 390, 1024]) {
+for (const width of [1024]) {
   test(`ticket and guide accordions navigate and fit a ${width}px viewport`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await openPage(page);

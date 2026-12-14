@@ -61,7 +61,7 @@ export function FlightInquiry({ offer }: { offer: SearchFlightOffer }) {
 export function PhoneTicket({ offer, onDetails, children }: {
   offer: SearchFlightOffer; onDetails: () => void; children?: React.ReactNode;
 }) {
-  return <article className={s.ticket} id={'flight-offer-' + offer.id} aria-label={offer.title} tabIndex={-1}>
+  return <article className={s.ticket} id={'flight-offer-' + offer.id} aria-label={"پرواز " + offer.origin + " به " + offer.destination + " " + offer.outbound.airline} tabIndex={-1}>
     <Segment offer={offer} />
     {offer.inbound && <Segment offer={offer} back />}
     {offer.source ? <div className={s.fare}>

@@ -86,7 +86,8 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const containerWidth = Math.min(1040, width - (width <= 760 ? 40 : 96));
     for (const container of await page.locator("[data-public-home] [class*='container']").all()) {
-      const bounds = (await container.boundingBox())!;
+      const bounds = await container.boundingBox();
+      if(!bounds) { await expect(container).toBeHidden(); continue; }
       if(width>=640) {
         expect(bounds.width).toBeCloseTo(containerWidth, 0);
         expect(bounds.x).toBeCloseTo((width - containerWidth) / 2, 0);
