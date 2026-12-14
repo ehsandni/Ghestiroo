@@ -18,7 +18,7 @@ export class SearchBoxPage {
     await this.page.evaluate(() => document.fonts.ready);
   }
   async expectHotelContent() {
-    await expect(this.panel.getByRole("heading", { name: "کجا اقامت کنیم؟" })).toBeVisible();
+    if(this.page.viewportSize()!.width>=640) await expect(this.panel.getByRole("heading", { name: "کجا اقامت کنیم؟" })).toBeVisible();
     await expect(this.panel.getByRole("button", { name: /^مقصد اقامت(?::|$)/ })).toBeVisible();
     if(this.page.viewportSize()!.width>=640) await expect(this.panel.getByRole("button", { name: /^تاریخ خروج:/ })).toBeVisible();
     await expect(this.panel).toContainText("مهمانان و اتاق‌ها");
@@ -26,7 +26,7 @@ export class SearchBoxPage {
     // The discovery page has no payment sidebar; it preserves a supplied period for the next search.
     await this.page.goto("/hotels?months=3");
     await expect(this.date).toBeEnabled();
-    await expect(this.panel).toContainText("پیش‌پرداخت + ۳ قسط");
+    if(this.page.viewportSize()!.width>=640) await expect(this.panel).toContainText("پیش‌پرداخت + ۳ قسط");
   }
   async expectUsableGeometry() {
     const panel = await this.panel.boundingBox();

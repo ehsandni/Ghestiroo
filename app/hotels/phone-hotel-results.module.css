@@ -1,0 +1,24 @@
+
+.heading {padding:30px 14px 20px; color:var(--navy)}
+.title {display:flex;align-items:center;gap:12px}
+.title h1 {margin:0;font-size:28px;font-weight:750;line-height:1.55}
+.title img {width:58px;height:40px;border-radius:6px;object-fit:cover;box-shadow:0 2px 4px #102a4314}
+.heading p {font-size:12px;color:var(--muted);margin:8px 0 0}
+.groups {display:grid;gap:38px;margin-block:8px 30px}
+.city {padding:16px;border:1px solid var(--navy-100);border-radius:28px;background:var(--surface);box-shadow:0 1px 3px #102a4312;min-width:0}
+.city header {display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:12px}
+.city h2 {margin:0;display:flex;align-items:center;gap:5px;font-size:20px;font-weight:500}
+.city h2 svg {width:17px;height:17px}
+.city header > span {color:var(--muted);font-size:12px}
+.rail {display:grid;grid-auto-flow:column;grid-auto-columns:calc(100% - 32px);overflow-x:auto;gap:12px;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;scrollbar-width:none;border-radius:22px}
+.rail::-webkit-scrollbar {display:none}
+.card {position:relative;isolation:isolate;min-width:0;height:368px;overflow:hidden;border-radius:22px;scroll-snap-align:start}
+.card .image {position:absolute;inset:0;height:100%;width:100%;border-radius:0}
+.card .image img {object-fit:cover}
+.content {position:absolute;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:16px;color:white;background:linear-gradient(180deg,transparent 28%,#102a4326 42%,#081d35d9 73%,#081d35 100%)}
+.stars {color:#ffd26e;font-size:19px;letter-spacing:2px;line-height:1.4}
+.content h3 {align-self:stretch;text-align:right;font-size:20px;font-weight:750;line-height:1.45;margin:4px 0 14px;overflow-wrap:anywhere}
+.content a {display:flex;align-items:center;gap:14px;min-height:44px;background:white;color:var(--navy);padding:8px 14px;border-radius:10px;font-size:14px;font-weight:700;text-decoration:none}
+.content a:active {background:var(--pink-soft)}
+.rail:focus-visible {outline:2px solid var(--pink);outline-offset:3px}
+@media(max-width:365px){.title h1{font-size:24px}.card{height:330px}.city{padding:12px}.content h3{font-size:18px}}

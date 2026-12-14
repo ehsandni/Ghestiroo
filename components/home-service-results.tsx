@@ -8,6 +8,8 @@ import { homeMoney, homeServiceNames, homeServicePaths, type HomeDiscovery, type
 import { HomeSearchIcon } from "./home-search-icon";
 import s from "./home-service-results.module.css";
 import { DestinationPhoto } from "./destination-photo";
+import { usePhoneLayout } from "./use-phone-layout";
+import { PhoneDestinations } from "./phone-home-results";
 
 function Photo({ src, service }: { src?: string; service: HomeService }) {
   const [failed, setFailed] = useState(false);
@@ -19,6 +21,7 @@ export function HomeServiceResults({ service, scope, search, onSearch }: {
   service: HomeService; scope: "domestic" | "international"; search?: string; onSearch: (href?: string) => void;
 }) {
   const heading = useId();
+  const phone = usePhoneLayout();
   const [result, setResult] = useState<HomeDiscovery | null>(null);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -29,6 +32,7 @@ export function HomeServiceResults({ service, scope, search, onSearch }: {
   const query = new URLSearchParams(search?.split("?")[1]?.split("#")[0] || "");
   query.set(service === "tour" ? "type" : "scope", scope);
   const apiQuery = new URLSearchParams(query);
+  if (phone && service === "visa" && !search) apiQuery.set("view", "visas");
   apiQuery.set("service", service); apiQuery.set("scope", scope); apiQuery.set("searched", search ? "1" : "0");
   const requestKey = apiQuery.toString();
   useEffect(() => {
@@ -56,6 +60,9 @@ export function HomeServiceResults({ service, scope, search, onSearch }: {
   function page(value: number) { const next = new URLSearchParams(query); next.set("page", String(value)); onSearch(`${base}?${next}`); }
   const tourDestinations = service === "tour" && !search;
   const activeDestination = result?.destinations.find(item => item.id === query.get("region"));
+  if (phone && !search && (service === "tour" || service === "hotel" || service === "visa")) {
+    return <PhoneDestinations service={service} scope={scope} result={result} error={error} retry={() => setRetry(value => value + 1)} />;
+  }
   return <section id="home-service-results" tabIndex={-1} className={s.section} aria-labelledby={heading} data-home-results={service} aria-busy={!result && !error}>
     <header className={s.header}><div>{!tourDestinations && <span className={s.eyebrow}><HomeSearchIcon name={service} />{name} · {scope === "domestic" ? "داخلی" : "خارجی"}</span>}
       <h2 id={heading}>{search ? activeDestination ? `${name}های ${activeDestination.name}` : `نتایج جست‌وجوی ${name}` : `${name}های ${scope === "domestic" ? "مقصدهای ایران" : "کشورهای جهان"}`}</h2>

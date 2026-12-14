@@ -30,3 +30,31 @@ describe("tour passenger selection",()=>{
     expect(html).toContain("پیش از تأیید خرید دوباره بررسی");
   });
 });
+
+it("enables priced child and infant rows only with an adult and preserves the last accompanying adult",()=>{
+  const familyHotel = {...hotel,categories:[...hotel.categories,...(["child_bed","child_no_bed","infant"] as const).map(group=>({...hotel.categories[0],group}))]};
+  const render = (double:number, infant=0)=>renderToStaticMarkup(createElement(TourPartySelector,{
+    hotel:familyHotel,inline:true,party:{...party,double,infant},disabled:false,onChange:()=>{}
+  }));
+  for (const label of ["کودک با تخت","کودک بدون تخت","نوزاد"]) {
+    const blocked=new RegExp('aria-label="افزودن '+label+'"[^>]*disabled');
+    expect(render(0)).toMatch(blocked);
+    expect(render(2)).not.toMatch(blocked);
+    expect(render(8,1)).toMatch(blocked);
+  }
+  expect(render(2)).not.toMatch(/aria-label="کم کردن یک اتاق دوتخته"[^>]*disabled/);
+  expect(render(2,1)).toMatch(/aria-label="کم کردن یک اتاق دوتخته"[^>]*disabled/);
+  expect(render(8)).toMatch(/aria-label="افزودن یک اتاق دوتخته"[^>]*disabled/);
+});
+
+it("keeps all five mobile rows visible when only adult fares are published",()=>{
+  const html=renderToStaticMarkup(createElement(TourPartySelector,{hotel,inline:true,party:{...party,double:2},onChange:()=>{},disabled:false}));
+  expect(html.match(/role="group"/g)).toHaveLength(5);
+  for(const label of ["کودک با تخت","کودک بدون تخت","نوزاد"]) {
+    expect(html).toContain("<strong>"+label+(label==="نوزاد" ? " (زیر ۲ سال)" : label==="کودک با تخت" ? " (۶ تا ۱۲ سال)" : " (۲ تا ۶ سال)")+"</strong>");
+    for(const action of ["افزودن","کم کردن"]) {
+      expect(html).toMatch(new RegExp('aria-label="'+action+' '+label+'"[^>]*disabled'));
+    }
+  }
+  expect(html.match(/به‌دلیل نبود نرخ، قابل انتخاب نیست/g)).toHaveLength(3);
+});

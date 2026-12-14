@@ -110,13 +110,14 @@
 }
 
 @media screen and (max-width: 639px) {
-  .phone-shortcuts { display: grid; padding: 16px var(--phone-gutter) 0; gap: 8px; }
-  .phone-shortcuts a { display: grid; grid-template-columns: 38px 1fr 16px; align-items: center; color: #fff; min-height: 60px; padding: 7px 12px; gap: 10px; border-radius: 13px; background: var(--navy); }
-  .phone-shortcuts a:nth-child(2) { background: var(--pink-soft); color: var(--pink-dark); }
-  .phone-shortcuts a:nth-child(3) { background: var(--navy-50); color: var(--navy); }
-  .phone-shortcuts svg { box-sizing: border-box; width: 38px; height: 38px; padding: 8px; border-radius: 11px; background: rgb(255 255 255 / 54%); }
-  [data-public-home] .phone-shortcuts a:first-child { color: #fff; }
-  .phone-shortcuts a:first-child svg { background: rgb(255 255 255 / 13%); }
+  .phone-shortcuts { display: grid; padding: 12px 14px 0; gap: 7px; }
+  .phone-shortcuts a { display: grid; grid-template-columns: 36px 1fr 16px; align-items: center; color: var(--surface); min-height: 56px; padding: 6px 13px; gap: 10px; border: 1px solid var(--navy); border-radius: 13px; background: var(--navy); }
+  .phone-shortcuts a:nth-child(2) { background: var(--pink-soft); color: var(--pink-dark); border-color: var(--pink-100); }
+  .phone-shortcuts a:nth-child(3) { background: var(--navy-50); color: var(--navy); border-color: var(--border); }
+  .phone-shortcuts svg { box-sizing: border-box; width: 36px; height: 36px; padding: 9px; border-radius: 9px; background: var(--navy-100); }
+  .phone-shortcuts a:nth-child(2) svg { background: var(--pink-100); }
+  [data-public-home] .phone-shortcuts a:first-child { color: var(--surface); }
+  .phone-shortcuts a:first-child svg { background: color-mix(in srgb, var(--surface) 13%, transparent); }
   .phone-shortcuts a::after { content: ""; width: 8px; height: 8px; transform: rotate(45deg); border: solid currentColor; border-width: 0 0 1.6px 1.6px; }
   .phone-shortcuts strong, .phone-shortcuts small { display: block; font-size: 14px; font-weight: 690; line-height: 1.6; }
   .phone-shortcuts small { font-size: 12px; font-weight: 450; }

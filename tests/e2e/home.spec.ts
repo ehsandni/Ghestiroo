@@ -72,7 +72,7 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
     }
     expect(await search.getByRole("tablist").evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
     await expect(page.locator("[data-public-home] h2:visible")).toHaveText([
-      "تورهای کشورهای جهان",
+      width < 640 ? "کشور مقصد سفرتان را انتخاب کنید" : "تورهای کشورهای جهان",
       "جواب‌ها، قبل از شروع روشن‌اند"
     ]);
     const captions = page.locator("[data-public-home] [class*='sectionTitle'] > span");
@@ -80,12 +80,14 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
       "سؤال‌های رایج"
     ]);
     for (const caption of await captions.all()) {
+      if (width < 640) await expect(caption).toBeHidden();
       if(width>=640) expect(await caption.evaluate((element) => getComputedStyle(element).color)).toBe("rgb(181, 22, 77)");
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const containerWidth = Math.min(1040, width - (width <= 760 ? 40 : 96));
     for (const container of await page.locator("[data-public-home] [class*='container']").all()) {
-      const bounds = (await container.boundingBox())!;
+      const bounds = await container.boundingBox();
+      if(!bounds) { await expect(container).toBeHidden(); continue; }
       if(width>=640) {
         expect(bounds.width).toBeCloseTo(containerWidth, 0);
         expect(bounds.x).toBeCloseTo((width - containerWidth) / 2, 0);
@@ -109,6 +111,14 @@ for (const width of [1904, 1440, 1024, 768, 390, 360]) {
     }
     const section = page.locator("#home-service-results");
     await expect(section).toBeVisible();
+    const trust = page.getByRole("region", { name: "اصول اعتماد قسطی روو" });
+    if (width < 640) {
+      await expect(trust).toBeHidden();
+      await section.scrollIntoViewIfNeeded();
+      await expect.poll(() => search.getByRole("tablist").evaluate(tabs => tabs.getBoundingClientRect().top)).toBe(0);
+    } else {
+      await expect(trust).toBeVisible();
+    }
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await page.screenshot({ path: testInfo.outputPath(`home-${width}.png`), fullPage: true });
     await section.screenshot({ path: testInfo.outputPath(`tours-${width}.png`), style: "body > header, .skip-link { visibility: hidden !important; }" });

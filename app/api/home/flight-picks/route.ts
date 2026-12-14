@@ -3,7 +3,8 @@ import { loadHomeFlightPicks } from "@/lib/home-flight-picks-data";
 
 export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
-  const scope = new URL(request.url).searchParams.get("scope") === "domestic" ? "domestic" : "international";
+  const value = new URL(request.url).searchParams.get("scope");
+  const scope = value === "domestic" || value === "all" ? value : "international";
   try {
     return NextResponse.json(await loadHomeFlightPicks(scope), { headers: { "Cache-Control": "no-store" } });
   } catch {

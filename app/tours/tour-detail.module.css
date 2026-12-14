@@ -1,3 +1,4 @@
+.desktopStory { display: contents; }
 .page { padding: 24px 0 70px; color: var(--navy); background: var(--page-background); }
 .container { width: min(1360px, calc(100% - 64px)); margin-inline: auto; }
 .breadcrumb { display: flex; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size:13px; margin-bottom: 22px; }
@@ -186,7 +187,16 @@
 
 @media screen and (max-width: 639px) {
   .page { padding: 0 0 22px; background: #fff; color: var(--navy); }
-  .page .container { width: auto; margin: 0; padding-inline: var(--phone-gutter); }
+  .page .container { width: auto; margin: 0; padding: 22px 14px 0; }
+  .desktopStory, .page .heroCopy > :not(h1) { display:none; }
+  .page .container .hero { margin: 0; }
+  .page .container .heroImage { aspect-ratio: 16/9; overflow:hidden; border-radius: 16px; max-height:none; }
+  .page .container .heroCopy { padding: 22px 0 10px; }
+  .page .container .heroCopy h1 { margin:0; font-size:clamp(19px,4.7vw,22px); font-weight:650; }
+  .page .container .anchorNav { margin: 0 0 22px; padding: 0; gap: 22px; }
+  .page .container .anchorNav a { min-height: 54px; gap: 7px; border-bottom-width: 3px; }
+  .page .container .anchorNav a[aria-current] { border-color: var(--navy); }
+  .page .container :is(div,fieldset,header)[id] { scroll-margin-top: 60px; }
   .page .breadcrumb { display: none; }
   .page .hero { display: flex; flex-direction: column; min-height: 0; padding: 0; margin-inline: calc(-1 * var(--phone-gutter)); border-radius: 0; border: 0; background: white; box-shadow: none; }
   .page .heroImage { order: -1; width: 100%; aspect-ratio: 1.86; height: auto; min-height: 0; max-height: 304px; border-radius: 0; }

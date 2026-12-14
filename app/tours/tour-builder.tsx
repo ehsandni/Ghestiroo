@@ -143,7 +143,7 @@ function PhoneTourBuilder({ configuration: config, tour, initial }: { configurat
         </label>)}</div>
         {selection.departure && !travelOptions.length && <p className={styles.notice}>رفت‌وبرگشت قابل انتخاب برای این نوبت ثبت نشده است.</p>}
       </fieldset>
-      <fieldset className={styles.panel} disabled={sending || !!success || !selection.transport}>
+      <fieldset id="tour-hotels" className={styles.panel} disabled={sending || !!success || !selection.transport}>
         <legend>۳. هتل و اتاق</legend><p className={styles.hint}>{selection.transport ? "مبلغ اقامت برای هر نفر و تمام شب‌های درج‌شده است." : "ابتدا گزینهٔ رفت‌وبرگشت را انتخاب کن."}</p>
         {selection.transport && <div className={layout.columns}><aside className={layout.filters}><h3>فیلتر هتل‌ها</h3><label>جست‌وجوی هتل<input type="search" value={hotelSearch} onChange={e => setHotelSearch(e.target.value)} placeholder="نام هتل یا اتاق" /></label><label>درجه هتل<select value={stars} onChange={e => setStars(e.target.value)}><option value="">همه هتل‌ها</option>{[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n.toLocaleString("fa-IR")} ستاره</option>)}</select></label></aside><div>
           <div data-tour-hotel-list className={styles.hotelList}>{visibleHotels.map(h => phone ?

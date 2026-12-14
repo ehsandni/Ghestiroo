@@ -118,6 +118,7 @@ export async function loadHomeDiscovery(service: HomeService, scope: TravelScope
     all = scope === "domestic" ? [] : data.items.map(item => {
       const place = countryByReference.get(text(item.details.country))?.name || text(item.details.country) || text(item.details.destination_text) || text(item.details.city);
       return { id: item.id, title: item.title, city: place || "سایر مقصدها", country: place, scope: "international", image: media(item.details.image),
+        visaType: text(item.details.visa_type) || "other",
         href: recordPath("visas", item.id, item.title, item.details.english_name), description: text(item.details.processing), amounts: amount(item.price, item.currency) };
     });
     matches = all.filter(item => !q.destination || normalizePlace(`${item.title} ${item.city}`).includes(normalizePlace(q.destination))).map(item => item.id);
@@ -129,5 +130,7 @@ export async function loadHomeDiscovery(service: HomeService, scope: TravelScope
   const ordered = searched ? [...new Set(matches)].flatMap(id => byId.has(id) ? [byId.get(id)!] : []) : all;
   const found = error ? [] : ordered.filter(item => !query.region || regionIds.has(item.id));
   const pages = Math.max(1, Math.ceil(found.length / 9)), page = Math.max(1, Math.min(pages, Math.floor(Number(query.page)) || 1));
-  return { destinations: homeDestinations(all, directory, scope, regions), cards: searched ? found.slice((page - 1) * 9, page * 9) : [], total: found.length, inventory: all.length, page, pages, ...(error ? { error } : {}) };
+  const cards = searched ? found.slice((page - 1) * 9, page * 9)
+    : service === "visa" && query.view === "visas" ? found : [];
+  return { destinations: homeDestinations(all, directory, scope, regions), cards, total: found.length, inventory: all.length, page, pages, ...(error ? { error } : {}) };
 }

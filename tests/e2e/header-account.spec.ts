@@ -119,10 +119,8 @@ test("loading and long account names retain desktop width and fit mobile", async
   await expect(account.locator("span")).toHaveCSS("text-overflow", "ellipsis");
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 844 });
-    await page.locator("header").getByRole("button", { name: "باز کردن منو", exact: true }).click();
-    const mobile = page.getByRole("dialog").getByRole("link", { name: `داشبورد ${name}`, exact: true });
-    await expect(mobile).toHaveAttribute("href", "/dashboard");
+    await expect(page.locator("header").getByRole("button", { name: "باز کردن منو", exact: true })).toHaveCount(0);
+    await expect(page.locator(".mobile-travel-nav").getByRole("link", { name: "حساب", exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.getByRole("dialog").getByRole("button", { name: "بستن منو", exact: true }).click();
   }
 });

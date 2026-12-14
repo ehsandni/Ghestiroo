@@ -126,10 +126,10 @@ test("profile read error does not allow selection and dialogs fit mobile with ac
   await account(page, "broken"); await openServicePage(page, "/flights"); await page.getByRole("button", { name: "انتخاب پرواز", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "بررسی اطلاعات انجام نشد" })).toBeVisible();
   await page.context().clearCookies(); await page.reload(); await page.setViewportSize({ width: 360, height: 800 });
-  await page.getByRole("button", { name: "انتخاب پرواز", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "برای ادامه وارد حساب شوید" }); await expect(dialog).toBeVisible();
-  const box = await dialog.boundingBox(); expect(box!.x).toBeGreaterThanOrEqual(0); expect(box!.x + box!.width).toBeLessThanOrEqual(360);
-  const axe = await new AxeBuilder({ page }).include('dialog[open], [role="dialog"]').analyze(); expect(axe.violations.filter(v => ["critical", "serious"].includes(v.impact || ""))).toEqual([]);
+  const inquiry = page.getByRole("link", { name: /تماس برای استعلام پرواز/ }).first();
+  await expect(inquiry).toHaveAttribute("href", "tel:+982172075000");
+  await expect(page.getByRole("button", { name: "انتخاب پرواز", exact: true })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test("selection inside a details modal is gated without closing public details", async ({ page }) => {

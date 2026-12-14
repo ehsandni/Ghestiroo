@@ -1,0 +1,84 @@
+.tracked { display:contents; }
+.intro, .story { display: none; }
+@media screen and (max-width: 639px) {
+  .tracked { display:block; margin-bottom:24px; }
+  .intro, .story { display: block; color: var(--navy); font-size: 14px; line-height: 1.85; overflow-wrap: anywhere; }
+  .intro, .note, .route, .faq details, .ticket {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 15px; padding: 15px; box-shadow: var(--shadow-sm);
+  }
+  .intro, .note { --accent: var(--navy); position: relative; overflow: hidden; }
+  .intro::before, .note::before {
+    content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: 7px;
+    background: linear-gradient(var(--accent),var(--pink));
+  }
+  .intro { margin-bottom: 24px; }
+  .intro h2, .story h2, .air h2, .hotelHeading h2 { margin: 0; font-size: 18px; font-weight: 650; color: var(--navy); }
+  .intro h2, .story header, .faq summary, .actions button, .hotelHeading p { display:flex; align-items:center; gap:9px; }
+  .intro h2, .note header { padding-bottom: 9px; border-bottom: 1px dashed var(--border); }
+  .intro i, .story i { display:grid; place-items:center; width: 34px; height: 34px; border-radius: 10px; background:var(--navy-100); flex:none; }
+  .intro i, .note i { background:var(--accent); color:var(--surface); }
+  .intro i { width: 29px; height: 29px; border-radius: 8px; background:linear-gradient(140deg,var(--navy-700),var(--navy-2)); }
+  .intro p, .story p, .note ul { margin: 9px 0 0; white-space: pre-line; color:var(--muted); }
+  .actions { display: grid; gap: 12px; margin-top: 20px; }
+  .actions button { justify-content:center; min-height:48px; background:var(--navy); color: white; font-size:14px; border: 1px solid var(--navy); border-radius:10px; font-weight:640; }
+  .actions button + button { color:var(--navy); background:white; font-weight:500; }
+  .actions button:active { background:var(--navy-700); color:white; }
+  .actions [role=status]:empty { display:none; }
+  .actions input { min-width:0; width:100%; padding:10px; }
+  .story, .rules { display:grid; gap: 24px; }
+  .story header small { font-size:12px; }
+  .story h3 { font-size:15px; margin:8px 0; }
+  .route header { border-bottom:1px solid var(--border); padding-bottom:15px; }
+  .route small { margin-inline-start:auto; color:var(--muted); }
+  .route ol { list-style:none; margin:22px 10px 0 0; padding:0; }
+  .route li { position:relative; border-inline-start:1px solid var(--border); padding: 0 28px 20px 0; }
+  .route li:last-child { padding-bottom:0; }
+  .route li > span { position:absolute; inset-inline-start:-12px; top:0; width:24px; height:24px; background:white; border:1px solid var(--border); border-radius:50%; display:grid; place-items:center; font-size:12px; }
+  .route li > div { display:flex; align-items:center; gap:8px; }
+  .route dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:14px; border-radius:10px; background:var(--navy-50); }
+  .route dt { color:var(--muted); font-size:12px; }
+  .route dd { margin:0; }
+  .rules { gap:12px; }
+  .note { border-color:color-mix(in srgb,var(--accent) 25%,white); background:radial-gradient(circle at 9% 12%,color-mix(in srgb,var(--accent) 7%,white) 0 21%,white 23%); }
+  .note[data-tone=file] { --accent:var(--warning); }
+  .note[data-tone=shield], .note[data-tone=no] { --accent:var(--pink-dark); }
+  .note[data-tone=yes] { --accent:var(--success); }
+  .note:is([data-tone=yes],[data-tone=no]) { background:white; margin-top:14px; }
+  .note:is([data-tone=yes],[data-tone=no])::before { content:none; }
+  .note h2,.note small { color:var(--accent); }
+  .note ul { padding:0; list-style:none; }
+  .note li { display:flex; gap:10px; padding:6px; align-items:baseline; }
+  .note li::before { content:"✓"; color:var(--accent); }
+  .note[data-tone=no] li::before { content:"−"; }
+  .faq h2 { text-align:center; font-size:22px; margin: 16px 0 24px; }
+  .faq details { margin-bottom:16px; padding:0; box-shadow:var(--shadow-md); }
+  .faq summary { cursor:pointer; padding:16px; list-style:none; font-weight:600; }
+  .faq summary::-webkit-details-marker { display:none; }
+  .faq summary i { width:48px; height:48px; border-radius:13px; }
+  .faq summary > svg { margin-inline-start:auto; flex:none; }
+  .faq [open] summary > svg { transform:rotate(180deg); }
+  .faq details p { padding:0 16px 16px; margin:0; }
+  .faq a { color:var(--pink-dark); text-decoration:underline; }
+  .air { margin-bottom:24px; }
+  .air h2 { margin-bottom:20px; }
+  .ticket { padding:0; }
+  .leg { padding:18px 14px; font-size:13px; }
+  .leg + .leg { border-top:1px solid var(--border); }
+  .leg header { display:flex; align-items:center; gap:9px; }
+  .leg header img { object-fit:contain; }
+  .leg header div { min-width:0; overflow-wrap:anywhere; }
+  .leg small { display:block; font-size:12px; color:var(--muted); }
+  .leg button { display:flex; align-items:center; gap:4px; background:none; border:none; padding:0; color:var(--navy-700); min-height:44px; margin-inline-start:auto; font-size:12px; flex:none; }
+  .leg button[aria-expanded=true] svg { transform:rotate(180deg); }
+  .times { display:grid; grid-template-columns: 1fr 1.25fr 1fr; text-align:center; align-items:center; margin:20px 0 4px; gap:6px; font-size:13px; }
+  .times bdi { display:block; overflow-wrap:anywhere; font-size:21px; font-weight:650; }
+  .track { font-size:12px; color:var(--muted); }
+  .track::before { content:""; display:block; margin:15px 0 10px; height:5px; background: radial-gradient(circle at 3px center,var(--navy-300) 2px,transparent 3px),radial-gradient(circle at calc(100% - 3px) center,var(--navy-300) 2px,transparent 3px),linear-gradient(var(--navy-300),var(--navy-300)) center / calc(100% - 8px) 1px no-repeat; }
+  .leg dl { border-top:1px solid var(--border); margin:18px 0 0; padding-top:10px; }
+  .leg dl div { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:6px 0; }
+  .leg dt { color:var(--muted); flex:none; }
+  .leg dd { margin:0; text-align:end; }
+  .filters summary { padding: 10px 0; min-height:44px; cursor:pointer; font-size:14px; }
+  .hotelHeading { padding-top:18px; border-top:1px solid var(--border); }
+  .hotelHeading p { margin:10px 0; color:var(--muted); font-size:13px; }
+}

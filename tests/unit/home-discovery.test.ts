@@ -122,6 +122,20 @@ describe("home destination inventory", () => {
     expect((await loadHomeDiscovery("visa", "domestic", {}, false)).inventory).toBe(0);
   });
 
+  it("returns all visa types and processing details only for the visa carousel, keeping search paginated", async () => {
+    const visas = Array.from({ length: 10 }, (_, index) => ({
+      id: `visa-${index}`, title: "ویزای سنگاپور", price: index ? 100 : 0, currency: "USD",
+      details: { country: "سنگاپور", processing: "۱۰ روز کاری", visa_type: index ? "tourist" : "business" }
+    }));
+    mocks.catalog.mockResolvedValue({ items: visas, fields: [] });
+    const cards = await loadHomeDiscovery("visa", "international", { view: "visas" }, false);
+    expect(cards.cards).toHaveLength(10);
+    expect(cards.cards[0]).toMatchObject({ visaType: "business", description: "۱۰ روز کاری", amounts: [] });
+    expect(cards.cards[9]).toMatchObject({ visaType: "tourist", amounts: [{ amount: 100, currency: "USD" }] });
+    expect((await loadHomeDiscovery("visa", "international", {}, false)).cards).toEqual([]);
+    expect((await loadHomeDiscovery("visa", "international", { view: "visas" }, true)).cards).toHaveLength(9);
+  });
+
   it("keeps missing inventory distinct from an upstream error", async () => {
     const empty = await GET(new Request("http://localhost/api/home/discovery?service=bus&scope=domestic"));
     expect(empty.status).toBe(200); expect(await empty.json()).toMatchObject({ inventory: 0 });

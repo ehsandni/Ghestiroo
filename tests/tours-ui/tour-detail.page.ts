@@ -35,8 +35,15 @@ export class TourDetailPage {
   async chooseHotel(title: string, room?: string) {
     await this.closePayment();
     const card = this.hotels.locator("article").filter({hasText:title}).filter(room ? {hasText:room} : {});
-    if (await card.getByRole("button", {name:"مشاهدهٔ قیمت و انتخاب مسافر",exact:true}).count()) await card.getByRole("button", {name:"مشاهدهٔ قیمت و انتخاب مسافر",exact:true}).click();
-    await card.getByRole("button", {name:/^(خرید|انتخاب مسافران و بررسی قیمت)$/}).click();
+    const toggle=card.getByRole("button",{name:"مشاهده قیمت و انتخاب مسافر",exact:true});
+    if (await toggle.count() && await toggle.getAttribute("aria-expanded")==="false") await toggle.click();
+    const proceed=card.getByRole("button",{name:/^(خرید|انتخاب مسافران و بررسی قیمت|بررسی قیمت برای [۰-۹]+ نفر)$/});
+    if (await toggle.count() && !await proceed.count()) {
+      const single=card.getByRole("button",{name:"افزودن اتاق یک‌تخته"});
+      if (await single.count()) await single.click();
+      else await card.getByRole("button",{name:"افزودن یک اتاق دوتخته"}).click();
+    }
+    await proceed.click();
   }
 
   async closePayment() {

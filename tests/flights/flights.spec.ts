@@ -44,7 +44,7 @@ test("selectable flight installments update all totals and survive the passenger
   await page.getByRole("button", { name: "پرواز داخلی", exact: true }).click();
   await expect(selector.getByRole("button", { name: "۳ ماه" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator('article[aria-label^="پرواز"]').first()).toContainText("طرح ثابت:");
-  for (const width of [1440, 768, 390, 360]) {
+  for (const width of [1440, 768]) {
     await page.setViewportSize({ width, height: 900 });
     if(width<640 && !await page.getByRole("dialog").count()) await page.getByRole("button",{name:"فیلتر و شرایط پرداخت پرواز",exact:true}).click();
     await selector.scrollIntoViewIfNeeded();
@@ -121,7 +121,7 @@ test("family picker rules, cancel, URL handoff and compact horizontal destinatio
   await page.reload();
   await expect(picker).toHaveAccessibleName("تعداد مسافران: ۱ بزرگسال، ۱ کودک، ۱ نوزاد");
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.locator('.search-overview[aria-expanded="false"]').click();
+  await expect(page.locator('.search-overview')).toHaveCount(0);
   await picker.click();
   const box = await popup.boundingBox();
   expect(box!.x).toBeGreaterThanOrEqual(0);
@@ -134,8 +134,10 @@ test("family picker rules, cancel, URL handoff and compact horizontal destinatio
   if(await page.getByRole("dialog").count()) await page.keyboard.press("Escape");
   await page.getByRole("button",{name:/^(مشاهده پروازها|جست‌وجوی پرواز)$/}).click();
   await expect(page).toHaveURL(url=>url.searchParams.get("travelers")==="3");
-  await page.locator('.search-overview[aria-expanded="false"]').click();
+  await expect(page.locator('.search-overview')).toHaveCount(0);
   await expect(picker).toContainText("۳ مسافر");
+  await expect(page.getByRole("link", { name: /تماس برای استعلام پرواز/ }).first()).toHaveAttribute("href", "tel:+982172075000");
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole("button", { name: "انتخاب پرواز", exact: true }).click();
   await expect(page.getByRole("dialog")).toContainText("۳ مسافر");
   await page.getByRole("button", { name: /ادامه و تکمیل اطلاعات مسافران/ }).click();

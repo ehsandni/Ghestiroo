@@ -572,7 +572,7 @@
     backdrop-filter: none;
     color: var(--navy);
   }
-  .header:has(+ main [data-public-home]) { border-bottom-color: transparent; }
+  .header:has(+ main [data-public-home]) { position: relative; border-bottom-color: transparent; }
   .header .inner { display: grid; grid-template-columns: 44px 1fr 44px; height: 100%; min-height: 0; width: 100%; max-width: none; gap: 6px; padding: 0 12px; align-items: center; }
   .header .brand { display: block; justify-self: center; width: min(158px,47vw); grid-area: 1 / 2; }
   .header .brand img { width: 100%; height: 55px; object-fit: contain; object-position: center; }
