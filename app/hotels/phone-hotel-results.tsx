@@ -24,7 +24,7 @@ export function PhoneHotelResults({ hotels, filters, stay }: { hotels: Hotel[]; 
         <div className={s.content}>
           {hotel.stars > 0 && <span className={s.stars} role="img" aria-label={fa(hotel.stars)+" ستاره"}><span aria-hidden="true">{"★".repeat(Math.min(5,hotel.stars))}</span></span>}
           <h3 dir="auto">{hotel.title || hotel.latin_title}</h3>
-          <Link href={recordPath("hotels",hotel.id,hotel.title,hotel.latin_title)+"?"+hotelQuery(filters,stay)} aria-label={"مشاهده هتل "+hotel.title}>مشاهده هتل <span aria-hidden="true">←</span></Link>
+          <Link href={recordPath("hotels",hotel.id,hotel.title,hotel.latin_title)+"?"+hotelQuery(filters,stay)} aria-label={"مشاهده "+hotel.title}>مشاهده هتل <span aria-hidden="true">←</span></Link>
         </div>
       </article>)}
     </div>
