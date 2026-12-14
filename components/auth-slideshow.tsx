@@ -54,7 +54,7 @@ export function AuthSlideshow() {
       ))}
       <div className={styles.shade} />
       <div className={styles.copy}>
-        <span>قسطی روو · همراه سفر شما</span>
+        <span>قسطی رو · همراه سفر شما</span>
         <h2>دورتر بروید،<br />آرام‌تر برنامه‌ریزی کنید.</h2>
         <p>مسیر سفر از انتخاب‌های روشن شروع می‌شود.</p>
       </div>

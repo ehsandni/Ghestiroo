@@ -7,7 +7,7 @@ import { loadVisaSearch } from "@/lib/visa-search-data";
 import { detailMetadata } from "@/lib/seo";
 export async function generateMetadata({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const query = await searchParams;
-  return detailMetadata("/visas", "خدمات ویزای سفر", "انواع خدمات ویزای سفر، مدارک، زمان بررسی و شرایط هر خدمت را پیش از ثبت درخواست در قسطی روو بررسی کنید.",
+  return detailMetadata("/visas", "خدمات ویزای سفر", "انواع خدمات ویزای سفر، مدارک، زمان بررسی و شرایط هر خدمت را پیش از ثبت درخواست در قسطی رو بررسی کنید.",
     !["country", "destination", "query", "visa_type"].some(key => Boolean(query[key])));
 }
 export const dynamic = "force-dynamic";

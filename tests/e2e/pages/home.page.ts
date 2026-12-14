@@ -6,7 +6,7 @@ export class HomePage {
 
   async open() {
     await this.page.goto("/home");
-    await expect(this.page.getByRole("heading", { level: 1 })).toHaveText("قسطی روو؛ انتخاب سفر و پرداخت اقساطی");
+    await expect(this.page.getByRole("heading", { level: 1 })).toHaveText("قسطی رو؛ انتخاب سفر و پرداخت اقساطی");
   }
 
   async searchHotels(scope: "domestic" | "international" = "international") {

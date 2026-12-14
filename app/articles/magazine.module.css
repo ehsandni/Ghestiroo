@@ -1,0 +1,34 @@
+@media (max-width:639px) {
+  main .intro.intro {background:white;padding:23px 0 15px;margin:0;min-height:0;border:none}
+  .intro.intro div {display:block;text-align:center;padding:0}
+  .intro.intro div > span,.intro.intro p {display:none}
+  .intro.intro h1 {font-size:27px;line-height:1.55;margin:0;color:var(--navy)}
+  .intro h1 b {color:var(--pink)}
+  .magazine {padding:0 var(--phone-gutter) 40px;background:white;color:var(--navy);overflow-wrap:anywhere}
+  .search {display:flex;align-items:center;gap:10px;padding:0 15px;border:1px solid var(--border);background:var(--navy-50);color:var(--muted);border-radius:15px;margin-bottom:20px}
+  .search:focus-within {outline:2px solid var(--navy)}
+  .search input {min-width:0;flex:1;background:none;border:none;outline:none;font:inherit;font-size:16px;height:50px;color:var(--navy)}
+  .search input::placeholder {font-size:14px;color:var(--muted)}
+  .story {position:relative;overflow:hidden;border:1px solid var(--navy-100);border-radius:20px;box-shadow:0 8px 26px rgb(16 42 67 / 8%);margin-bottom:20px}
+  .cover {aspect-ratio:1.85;background:var(--navy) url(/auth/amalfi-terrace.webp) center 55% / cover;padding:15px}
+  .cover span {display:inline-flex;align-items:center;gap:7px;background:white;color:var(--navy);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:650}
+  .cover span:before,.guides h2:before {content:"";background:var(--pink);border-radius:6px;width:7px;height:7px}
+  .copy {padding:18px}
+  .copy time {font-size:12px;color:var(--muted)}
+  .magazine h2 {font-size:19px;line-height:1.75;color:var(--navy);margin:5px 0 10px}
+  .copy a {color:inherit}
+  .copy a:after {content:"";position:absolute;inset:0}
+  .story:focus-within {outline:2px solid var(--pink)}
+  .copy p {font-size:14px;line-height:2;color:var(--muted);margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .copy strong {display:flex;align-items:center;justify-content:space-between;color:var(--pink);font-size:14px;margin-top:14px}
+  .copy strong span {background:var(--pink-soft);width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:20px}
+  .guides h2 {display:flex;align-items:center;gap:9px;margin-top:30px}
+  .guides h2:before {width:4px;height:20px}
+  .guides a {display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--navy-100);font-weight:600;font-size:15px;color:var(--navy)}
+  .guides a:before {content:"";width:76px;height:60px;border-radius:12px;background:center/cover url(/concepts/destination-istanbul.webp)}
+  .guides a:nth-of-type(2):before {background-image:url(/concepts/destination-phuket.webp)}
+  .guides a:nth-of-type(3):before {background-image:url(/auth/swiss-lake-terrace.webp)}
+  .guides a:after {content:"←";margin-inline-start:auto}
+  .empty {padding:32px 0;text-align:center}
+  .empty button {display:block;margin:12px auto;color:white;background:var(--navy);padding:12px;border-radius:12px}
+}

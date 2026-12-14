@@ -24,7 +24,7 @@ const sections: { id: string; headingId?: string; title: string; content: ReactN
   {
     id: "scope", title: "دربارهٔ این شرایط",
     content: <>
-      <p>قسطی روو برای کشف و مقایسهٔ خدمات سفر و آشنایی با روش‌های پرداخت طراحی شده است. این صفحه چارچوب استفاده از سایت و نکاتی را توضیح می‌دهد که برای انتخاب آگاهانهٔ سفر باید بدانید.</p>
+      <p>قسطی رو برای کشف و مقایسهٔ خدمات سفر و آشنایی با روش‌های پرداخت طراحی شده است. این صفحه چارچوب استفاده از سایت و نکاتی را توضیح می‌دهد که برای انتخاب آگاهانهٔ سفر باید بدانید.</p>
       <p>منظور از «کاربر»، بازدیدکننده یا دارندهٔ حساب در سایت و منظور از «تأمین‌کننده»، ارائه‌دهندهٔ مشخص خدماتی مانند پرواز، هتل، تور یا خدمات مالی است. نقش و مشخصات هر ارائه‌دهنده باید در پیشنهاد واقعی همان خدمت روشن باشد.</p>
       <p>این شرایط عمومی، قرارداد خرید یک سفر مشخص نیست. صرف بازدید از سایت، ساخت حساب یا استفاده از ابزارهای برآورد، به‌معنای قبول یک قرارداد مالی یا ایجاد تعهد پرداخت نیست.</p>
     </>
@@ -32,7 +32,7 @@ const sections: { id: string; headingId?: string; title: string; content: ReactN
   {
     id: "current-services", title: "وضعیت فعلی خدمات",
     content: <>
-      <p>نسخهٔ فعلی قسطی روو برای آشنایی با خدمات و تجربهٔ انتخاب سفر ارائه شده است. کاتالوگ تور، هتل، پرواز، قیمت‌ها و برنامه‌های پرداخت، نمونه‌اند و به موجودی زندهٔ خدمات سفر متصل نیستند.</p>
+      <p>نسخهٔ فعلی قسطی رو برای آشنایی با خدمات و تجربهٔ انتخاب سفر ارائه شده است. کاتالوگ تور، هتل، پرواز، قیمت‌ها و برنامه‌های پرداخت، نمونه‌اند و به موجودی زندهٔ خدمات سفر متصل نیستند.</p>
       <ul>
         <li>رزرو قطعی، صدور بلیت یا واچر و دریافت وجه بابت سفر در این نسخه فعال نیست.</li>
         <li>نتیجهٔ جست‌وجو، ظرفیت، مبلغ یا وضعیت نمایشی در حساب کاربری، سند رزرو یا پرداخت نیست.</li>
@@ -115,7 +115,7 @@ const sections: { id: string; headingId?: string; title: string; content: ReactN
     id: "responsible-use", title: "استفادهٔ مجاز و حقوق محتوا",
     content: <>
       <p>از سایت در چارچوب امکانات اعلام‌شده و با رعایت حقوق دیگران استفاده کنید. دسترسی بدون اجازه به حساب یا اطلاعات دیگران، ایجاد اختلال، ارسال فایل مخرب، جعل هویت و استفادهٔ متقلبانه از خدمات مجاز نیست.</p>
-      <p>حقوق نام و نشان قسطی روو و محتوای متعلق به آن محفوظ است؛ محتوای متعلق به اشخاص دیگر نیز تابع حقوق صاحبان آن است. استفادهٔ تجاری یا بازنشر محتوا باید با رعایت مجوز مربوط انجام شود. قیمت‌ها و تصاویر نمونه را به‌عنوان پیشنهاد فروش تأییدشده بازنشر نکنید.</p>
+      <p>حقوق نام و نشان قسطی رو و محتوای متعلق به آن محفوظ است؛ محتوای متعلق به اشخاص دیگر نیز تابع حقوق صاحبان آن است. استفادهٔ تجاری یا بازنشر محتوا باید با رعایت مجوز مربوط انجام شود. قیمت‌ها و تصاویر نمونه را به‌عنوان پیشنهاد فروش تأییدشده بازنشر نکنید.</p>
     </>
   },
   {
@@ -153,7 +153,7 @@ export default function TermsPage() {
         <header className={styles.hero}>
           <div className={styles.heroCopy}>
             <span className={styles.eyebrow}><span />همراهِ یک انتخاب آگاهانه</span>
-            <h1>شرایط استفاده<br />از <span>قسطی روو</span></h1>
+            <h1>شرایط استفاده<br />از <span>قسطی رو</span></h1>
             <p className={styles.heroLead}>سفر خوب، از شفافیت شروع می‌شود.</p>
             <p className={styles.heroDescription}>هر آنچه دربارهٔ استفاده از سایت، هزینه‌های سفر و شرایط پرداخت باید بدانید؛ روشن، دسته‌بندی‌شده و در دسترس شما.</p>
             <div className={styles.heroActions}>
@@ -172,14 +172,14 @@ export default function TermsPage() {
                 <li><span><Icon name="check" /></span>کل هزینه را بررسی کنید.</li>
                 <li><span><Icon name="check" /></span>شرایط تغییر را بدانید.</li>
               </ul>
-              <div className={styles.documentFooter}><span>قسطی روو</span><span>انتخاب آگاهانه، سفر آسوده‌تر</span></div>
+              <div className={styles.documentFooter}><span>قسطی رو</span><span>انتخاب آگاهانه، سفر آسوده‌تر</span></div>
             </div>
             <div className={styles.visualCaption}><Icon name="compass" /><span>شفافیت، در تمام مسیر.</span></div>
           </div>
         </header>
         <aside className={styles.statusNote} aria-labelledby="status-title">
           <span className={styles.statusIcon}><Icon name="info" /></span>
-          <div><h2 id="status-title">دربارهٔ نسخهٔ فعلی قسطی روو</h2><p>اطلاعات سفر و مبالغ سایت نمونه‌اند. رزرو و پرداخت واقعی هنوز فعال نیست؛ مرور سایت یا ایجاد حساب، تعهد خرید یا پرداخت ایجاد نمی‌کند.</p></div>
+          <div><h2 id="status-title">دربارهٔ نسخهٔ فعلی قسطی رو</h2><p>اطلاعات سفر و مبالغ سایت نمونه‌اند. رزرو و پرداخت واقعی هنوز فعال نیست؛ مرور سایت یا ایجاد حساب، تعهد خرید یا پرداخت ایجاد نمی‌کند.</p></div>
           <a href="#current-services">جزئیات بیشتر<Icon name="arrow" /></a>
         </aside>
         <section className={styles.summary} aria-labelledby="summary-title">
@@ -207,7 +207,7 @@ export default function TermsPage() {
           <div className={styles.faqList}>{questions.map(({ question, answer }) => <details key={question}><summary>{question}<span aria-hidden="true" className={styles.plus} /></summary><p>{answer}</p></details>)}</div>
         </section>
         <section className={styles.closing} aria-labelledby="closing-title"><span className={styles.closingIcon}><Icon name="compass" /></span><div><h2 id="closing-title">آگاهی بیشتر، انتخاب مطمئن‌تر</h2><p>پیش از تصمیم برای سفر، مسیر انتخاب خدمات و روش‌های پرداخت را بشناسید.</p></div><Link href="/guide" className={styles.guideLink}>راهنمای انتخاب سفر<Icon name="arrow" /></Link></section>
-        <div className={styles.endNote}><span>شرایط استفاده از قسطی روو · بازبینی ۱۱ مهر ۱۴۰۵</span><a href="#terms-top">بازگشت به بالای صفحه <span aria-hidden="true">↑</span></a></div>
+        <div className={styles.endNote}><span>شرایط استفاده از قسطی رو · بازبینی ۱۱ مهر ۱۴۰۵</span><a href="#terms-top">بازگشت به بالای صفحه <span aria-hidden="true">↑</span></a></div>
       </div>
     </div>
   );

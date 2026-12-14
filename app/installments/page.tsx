@@ -33,7 +33,7 @@ export default function InstallmentsPage() {
         <div className="page-heading">
           <span className="eyebrow">خرید اقساطی</span>
           <h1>ساده، روشن و فقط با یک پیش‌پرداخت</h1>
-          <p>روش پرداخت قسطی روو یک ساختار مشخص دارد: ابتدا یک پیش‌پرداخت، سپس اقساط ماهانه و تنها یک فقره چک تضمین.</p>
+          <p>روش پرداخت قسطی رو یک ساختار مشخص دارد: ابتدا یک پیش‌پرداخت، سپس اقساط ماهانه و تنها یک فقره چک تضمین.</p>
           <div className="intro-actions">
             <Link className="primary-button" href="/tours">انتخاب تور</Link>
             <span>دوره‌های قابل انتخاب: {installmentDurationLabel} ماهه</span>

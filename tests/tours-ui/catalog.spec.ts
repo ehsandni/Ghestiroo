@@ -102,6 +102,6 @@ test("broken catalog photos have a visible branded fallback", async ({ page }) =
   await page.goto("/tours?results=1");
   const card = page.locator("#tour-results article").first();
   await card.scrollIntoViewIfNeeded();
-  await expect(card.getByText("قسطی روو", { exact: true })).toBeVisible();
+  await expect(card.getByText("قسطی رو", { exact: true })).toBeVisible();
   await expect(card.locator("img")).toHaveCount(0);
 });

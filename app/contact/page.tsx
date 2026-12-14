@@ -24,7 +24,7 @@ export default async function ContactPage() {
           <div className={styles.intro}>
             <span className={styles.eyebrow}><span aria-hidden="true" />تماس با ما</span>
             <h1 id="contact-title"><span className="phone-only">تماس با قسطی‌رو</span><span className="desktop-only">هر سفر، <br />با یک <span>گفت‌وگو</span><br className={styles.mobileBreak} /> شروع می‌شود.</span></h1>
-            <p>یک تماس، یک پیام یا دیداری از نزدیک.<br />راه‌های ارتباط با دفتر قسطی روو را اینجا پیدا کنید.</p>
+            <p>یک تماس، یک پیام یا دیداری از نزدیک.<br />راه‌های ارتباط با دفتر قسطی رو را اینجا پیدا کنید.</p>
             <Link className={styles.officeJump} href="/dashboard/requests#new-request"><span className="phone-only"><ContactIcon name="external" /></span><span>ثبت درخواست سفر و پیگیری آنلاین</span><ContactIcon name="arrow-down" /></Link>
             <a className={styles.officeJump} href="#office">
               <span className={styles.smallIcon}><ContactIcon name="pin" /></span>
@@ -81,12 +81,12 @@ export default async function ContactPage() {
                 <ContactIcon name="clock" />
                 <div><span>ساعات کاری دفتر</span><strong>{contactDetails.hours}</strong></div>
               </div>
-              <a className={styles.directions} href={contactDetails.mapHref} target="_blank" rel="noopener noreferrer" aria-label="باز کردن نقشه و مسیریابی دفتر قسطی روو (در پنجرهٔ جدید)">
+              <a className={styles.directions} href={contactDetails.mapHref} target="_blank" rel="noopener noreferrer" aria-label="باز کردن نقشه و مسیریابی دفتر قسطی رو (در پنجرهٔ جدید)">
                 <ContactIcon name="navigation" />باز کردن نقشه و مسیریابی<span className="desktop-only"><ContactIcon name="external" /></span><span className="phone-only"><ContactIcon name="arrow" /></span>
               </a>
             </div>
             <div className={styles.mapPanel}>
-              <iframe className={styles.map} src={contactDetails.mapEmbed} title="موقعیت دفتر قسطی روو روی نقشه" loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
+              <iframe className={styles.map} src={contactDetails.mapEmbed} title="موقعیت دفتر قسطی رو روی نقشه" loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
               <div className={styles.mapCaption}><ContactIcon name="pin" /><span>موقعیت {contactDetails.officeName}</span><span dir="ltr">Google Maps</span></div>
             </div>
           </div>

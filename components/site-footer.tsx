@@ -24,7 +24,8 @@ const linkGroups = [
       { href: "/guide", label: "راهنمای انتخاب تور" },
       { href: "/installments", label: "شرایط خرید اقساطی" },
       { href: "/installments#installment-calculator", label: "محاسبه‌گر اقساط" },
-      { href: "/faq", label: "پرسش‌های متداول" }
+      { href: "/faq", label: "پرسش‌های متداول" },
+      { href: "/articles", label: "مجله گردشگری" }
     ]
   }
 ] as const;
@@ -45,12 +46,12 @@ export function FooterContent() {
   }
 
   return (
-    <footer className={styles.footer} aria-label="اطلاعات و پیوندهای قسطی روو">
+    <footer className={styles.footer} aria-label="اطلاعات و پیوندهای قسطی رو">
       <div className={styles.container}>
         <div className={styles.grid}>
           <div className={styles.brandColumn}>
-            <Link className={styles.brand} href="/home" aria-label="قسطی روو؛ صفحهٔ خانه">
-              <Image loading="lazy" alt="قسطی روو" sizes="208px" src={logo} />
+            <Link className={styles.brand} href="/home" aria-label="قسطی رو؛ صفحهٔ خانه">
+              <Image loading="lazy" alt="قسطی رو" sizes="208px" src={logo} />
             </Link>
             <p className={styles.description}>سفرهای دنیا، با انتخاب آگاهانه و پرداخت شفاف.</p>
             <Link className={styles.phone} href="/contact" onClick={handlePhoneClick} aria-label={`کپی شمارهٔ ${contactDetails.phoneDisplay} و رفتن به تماس با ما`}>
@@ -62,13 +63,13 @@ export function FooterContent() {
           {linkGroups.map((group) => (
             <nav className={styles.linkGroup} aria-label={group.title} key={group.title}>
               <h2>{group.title}</h2>
-              <ul>{group.links.map((link) => <li key={link.href}><Link href={link.href}>{link.label}</Link></li>)}</ul>
+              <ul>{group.links.map((link) => <li key={link.href} className={link.href === "/articles" ? "phone-only" : undefined}><Link href={link.href}>{link.label}</Link></li>)}</ul>
             </nav>
           ))}
         </div>
 
         <div className={styles.bottom}>
-          <p>© قسطی روو؛ تمامی حقوق محفوظ است.</p>
+          <p>© قسطی رو؛ تمامی حقوق محفوظ است.</p>
           <nav aria-label="درباره، تماس و قوانین" className={styles.legal}>
             <Link href="/about">درباره ما</Link>
             <Link href="/contact">تماس با ما</Link>

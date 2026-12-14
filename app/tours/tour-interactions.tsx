@@ -26,7 +26,7 @@ export function TourPhoto({ src, alt, hero = false, thumbnail = false, eager = f
       <source media="(max-width: 639px)" sizes="92vw" srcSet={phoneSources} />
       {image}
     </picture> : image
-      : <span className={styles.photoFallback}><svg viewBox="0 0 80 80" fill="none" aria-hidden="true"><path d="M6 65 27 29 42 48 53 34 74 65H6Z" stroke="currentColor" strokeWidth="1.5"/><circle cx="53" cy="18" r="7" stroke="currentColor" strokeWidth="1.5"/></svg><span>قسطی روو</span></span>}
+      : <span className={styles.photoFallback}><svg viewBox="0 0 80 80" fill="none" aria-hidden="true"><path d="M6 65 27 29 42 48 53 34 74 65H6Z" stroke="currentColor" strokeWidth="1.5"/><circle cx="53" cy="18" r="7" stroke="currentColor" strokeWidth="1.5"/></svg><span>قسطی رو</span></span>}
   </div>;
 }
 

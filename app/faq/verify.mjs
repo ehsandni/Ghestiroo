@@ -17,7 +17,7 @@ try {
   page.on("pageerror", (error) => errors.push(error.message));
   const response = await page.goto(`${baseURL}/faq`);
   assert.equal(response.status(), 200);
-  await expect(page).toHaveTitle("پرسش‌های متداول | قسطی روو");
+  await expect(page).toHaveTitle("پرسش‌های متداول | قسطی رو");
   const search = page.getByRole("searchbox", { name: "جست‌وجو در پرسش‌ها و پاسخ‌ها" });
   await expect(search).toBeEnabled();
   await page.evaluate(() => document.fonts.ready);

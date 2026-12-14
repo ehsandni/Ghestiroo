@@ -85,7 +85,7 @@ export function GhestirooHome() {
 
       <HomeSearchWidget />
 
-      <section className={`${styles.container} ${styles.trustRail}`} aria-label="مزیت‌های قسطی روو">
+      <section className={`${styles.container} ${styles.trustRail}`} aria-label="مزیت‌های قسطی رو">
         <article><b aria-hidden="true">✓</b><div><strong>پکیج کامل سفر</strong><span>پرواز، هتل و خدمات در یک انتخاب</span></div></article>
         <article><b aria-hidden="true">✓</b><div><strong>هزینهٔ قابل‌فهم</strong><span>قیمت کل و امکان پرداخت ماهانه کنار هم</span></div></article>
         <article><b aria-hidden="true">✓</b><div><strong>همراهی انسانی</strong><span>از انتخاب تا زمان سفر در کنار تو</span></div></article>
@@ -164,7 +164,7 @@ export function GhestirooHome() {
       </section>
 
       <section className={`${styles.container} ${styles.section}`}>
-        <div className={styles.sectionHead}><div><span className={styles.eyebrow}>چرا قسطی روو؟</span><h2>سفر باید هیجان‌انگیز باشد، نه پیچیده</h2></div></div>
+        <div className={styles.sectionHead}><div><span className={styles.eyebrow}>چرا قسطی رو؟</span><h2>سفر باید هیجان‌انگیز باشد، نه پیچیده</h2></div></div>
         <div className={styles.reasonGrid}>
           <article><b>۱</b><h3>پرداخت شفاف</h3><p>هر عدد در جای درست خود نمایش داده می‌شود؛ قیمت کل، پیش‌پرداخت و ماهانه.</p></article>
           <article><b>۲</b><h3>رزرو مطمئن</h3><p>وضعیت مدارک، پرداخت و رزرو را در مسیر مشخص پیگیری می‌کنی.</p></article>
