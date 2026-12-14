@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, startTransition, useContext, useOptimistic, type ReactNode } from "react";
 import { usePhoneLayout } from "./use-phone-layout";
 import { defaultSearchSettings, searchControlKey, searchControls, searchFieldVisible, type SearchService, type SearchSettings, type SearchSurface } from "@/lib/search-boxes";
 import s from "./managed-search.module.css";
@@ -19,9 +19,17 @@ export function useManagedSearch(service: SearchService | "home") {
 export function ManagedSearchBox({ service, children, className = "" }: { service: SearchService | "home"; children: ReactNode; className?: string }) {
   const config = useManagedSearch(service);
   const phone = usePhoneLayout();
+  const [pending, setPending] = useOptimistic(false);
   if (!config.managed) return <>{children}</>;
   if (!config.enabled) return null;
-  return <div className={`${s.box} ${className}`} data-managed-search={service} data-search-surface={config.surface} data-phone-ready={phone || undefined} data-search-editing={config.editing || undefined}>{children}</div>;
+  return <div className={`${s.box} ${className}`} data-managed-search={service}
+    data-search-pending={pending || undefined} aria-busy={pending || undefined}
+    onSubmitCapture={pending ? event => { event.preventDefault(); event.stopPropagation(); } : undefined}
+    onSubmit={service === "home" || config.editing ? undefined : () => {
+      // Join the navigation started by the form. Validation-only submissions settle immediately.
+      startTransition(() => setPending(true));
+    }}
+    data-search-surface={config.surface} data-phone-ready={phone || undefined} data-search-editing={config.editing || undefined}>{children}</div>;
 }
 export function SearchItem({ service, field, children }: { service: SearchService | "home"; field: string; children: ReactNode }) {
   const config = useManagedSearch(service);

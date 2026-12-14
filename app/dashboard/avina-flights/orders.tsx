@@ -48,7 +48,7 @@ export function AvinaOrders({ unpaid, onCount }: { unpaid: boolean; onCount: (co
   useEffect(() => { if (count !== undefined) onCount(count); }, [count, onCount]);
   return <>
     {error && <p role="alert">{error}</p>}
-    {!error && !orders && <p role="status">در حال دریافت سفارش‌ها…</p>}
+    {!error && !orders && <p className="load-label" role="status">در حال دریافت سفارش‌ها…</p>}
 
     {visible?.map(order => <article className={styles.card} key={order.id}>
       <h2>{order.route}</h2>
@@ -57,7 +57,7 @@ export function AvinaOrders({ unpaid, onCount }: { unpaid: boolean; onCount: (co
       {order.contractNumber && <p>شمارهٔ پیگیری آوینا <bdi>{order.contractNumber}</bdi></p>}
       <div className={styles.flightActions}>
         {order.paymentStatus !== "paid" && !["CANCELLED", "rejected"].includes(order.status) && <Link href={`/dashboard/orders/flight/${order.id}`}>ادامهٔ خرید</Link>}
-        <button type="button" disabled={Boolean(busy)} onClick={() => void refresh(order)}>به‌روزرسانی وضعیت</button>
+        <button type="button" disabled={Boolean(busy)} aria-busy={busy === order.id} onClick={() => void refresh(order)}>{busy === order.id ? "در حال پیگیری…" : "به‌روزرسانی وضعیت"}</button>
       </div>
     </article>)}
   </>;

@@ -1,3 +1,4 @@
+import { AgencySubmit } from "./agency-submit";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
@@ -91,7 +92,7 @@ export default async function AgencyRegistration({ searchParams }: { searchParam
         ] as const).map(([key, label, maxLength]) => <p key={key}>
           <label>{label} <input name={key} maxLength={maxLength} minLength={key === "legalName" ? 2 : undefined} required={key === "legalName"} /></label>
         </p>)}
-        <button className={styles.primary} type="submit">ثبت اطلاعات آژانس</button>
+        <AgencySubmit className={styles.primary} />
       </form>
     </section>}
   </main>;

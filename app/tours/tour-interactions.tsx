@@ -32,7 +32,7 @@ export function TourPhoto({ src, alt, hero = false, thumbnail = false, eager = f
 
 export function SearchButton({ className = styles.primary }: { className?: string }) {
   const { pending } = useFormStatus();
-  return <button aria-label="جست‌وجوی تور" type="submit" className={className} disabled={pending}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></svg>{pending ? "در حال جست‌وجو…" : <><span className="desktop-only">جستجو</span><span className="phone-only">جست‌وجوی تور</span></>}</button>;
+  return <button aria-label="جست‌وجوی تور" type="submit" className={className} aria-busy={pending} disabled={pending}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></svg>{pending ? "در حال جست‌وجو…" : <><span className="desktop-only">جستجو</span><span className="phone-only">جست‌وجوی تور</span></>}</button>;
 }
 
 export function TourPreview({ title, id, children }: { title: string; id: string; children: ReactNode }) {

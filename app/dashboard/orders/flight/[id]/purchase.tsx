@@ -35,8 +35,8 @@ export function FlightPurchase({ id }: { id: string }) {
       {order.paymentStatus === "paid" ? <p>پرداخت تکمیل شده است.</p> :
         !["pending", "CANCELLED", "rejected"].includes(order.status) && <p>در انتظار اتصال درگاه پرداخت. سفارش شما ثبت شده است.</p>}</>}
     {error && <p role="alert">{error}</p>}
-    <button type="button" disabled={busy} onClick={() => void load(order?.status === "pending")}>
-      {busy ? "درحال ارتباط" : order?.status === "pending" ? "تکمیل ثبت همین سفارش" : "بررسی وضعیت سفارش"}
+    <button type="button" disabled={busy} aria-busy={busy} onClick={() => void load(order?.status === "pending")}>
+      {busy ? "در حال ارتباط…" : order?.status === "pending" ? "تکمیل ثبت همین سفارش" : "بررسی وضعیت سفارش"}
     </button>
   </section>;
 }

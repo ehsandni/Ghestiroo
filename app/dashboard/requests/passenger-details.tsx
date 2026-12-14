@@ -7,9 +7,9 @@ import { PassengerList } from "./passenger-list";
 export type PassengerSubmission = { count: number; passport_required: boolean; revision: number; status: string; note: string; passengers: Record<string, string>[];
   can_edit_before_payment?: boolean;
   issuance?: { issued: boolean; reference: string; issued_at?: string; supplementary?: { kind: string; reference: string; file_id: string | null }[]; documents: { passenger_index: number; passenger: Record<string, string>; reference: string; file_id: string | null; shared: boolean }[] } };
-type Props = { id: string; state: string; bookingState: string; data: PassengerSubmission; busy: boolean; checkout?: boolean; submissionError?: string; submit: (event: FormEvent<HTMLFormElement>, id: string, action: string) => Promise<void> };
+type Props = { id: string; state: string; bookingState: string; data: PassengerSubmission; busy: boolean; pending?: boolean; checkout?: boolean; submissionError?: string; submit: (event: FormEvent<HTMLFormElement>, id: string, action: string) => Promise<void> };
 
-export function PassengerDetails({ id, state, bookingState, data, busy, checkout, submissionError, submit }: Props) {
+export function PassengerDetails({ id, state, bookingState, data, busy, pending = busy, checkout, submissionError, submit }: Props) {
   const [dateError, setDateError] = useState("");
   const canEdit = (data.can_edit_before_payment || ["approved", "contracted", "settled"].includes(state)) && bookingState === "pending" && ["missing", "correction"].includes(data.status);
   const labels: Record<string, string> = { missing: "اطلاعات هنوز ثبت نشده", saved: "مشخصات مسافران در این خرید ثبت شد", pending: "منتظر بررسی واحد عملیات", approved: "اطلاعات مسافران تأیید شد", correction: "نیازمند اصلاح اطلاعات" };
@@ -42,7 +42,7 @@ export function PassengerDetails({ id, state, bookingState, data, busy, checkout
         <PassengerDateField name={`expiry_${i}`} id={`${id}-expiry_${i}`} value={person.expiry} expiry disabled={busy} required={data.passport_required} /><label>تصویر مدرک یا PDF<input type="file" name={`document_${i}`} accept="image/png,image/jpeg,image/webp,application/pdf" required={!person.file_id} /></label>
         <input type="hidden" name={`file_id_${i}`} value={person.file_id || ""} />{person.file_id && <a href={`/api/finance/files/${person.file_id}`}>مشاهده مدرک قبلی این مسافر</a>}
       </div></fieldset>; })}{submissionError && <p role="alert" className={styles.error}>{submissionError}</p>}
-    <button disabled={busy}>{checkout && busy ? "در حال ثبت مسافران و بارگذاری مدارک…" : checkout && submissionError ? "تلاش دوباره برای ثبت مسافران" : checkout ? "ثبت مسافران و ادامه به پرداخت" : data.can_edit_before_payment ? "ثبت اطلاعات مسافران" : "ارسال اطلاعات مسافران برای بررسی"}</button>
+    <button aria-busy={pending} disabled={busy}>{pending ? "در حال ثبت مسافران و بارگذاری مدارک…" : checkout && submissionError ? "تلاش دوباره برای ثبت مسافران" : checkout ? "ثبت مسافران و ادامه به پرداخت" : data.can_edit_before_payment ? "ثبت اطلاعات مسافران" : "ارسال اطلاعات مسافران برای بررسی"}</button>
     {dateError && <p className={styles.error} role="alert">{dateError}</p>}
     </form></details> : <p>{data.status === "missing" ? "پس از تأیید نهایی پیش‌پرداخت و ضمانت، این مرحله برایت باز می‌شود." : data.issuance?.issued ? "اسناد بالا بر اساس مشخصات تأییدشدهٔ مسافران همین خرید ثبت شده‌اند." : data.status === "saved" ? "مشخصات ثبت‌شده برای صدور اسناد همین خرید استفاده می‌شود." : "صدور سفر پس از پذیرش قرارداد و تأیید اطلاعات تمام مسافران انجام می‌شود."}</p>}
   </section>;

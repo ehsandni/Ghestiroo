@@ -1,6 +1,8 @@
 "use client";
 
 import Form from "next/form";
+import { useRouter } from "next/navigation";
+import { encodeTourRooms } from "@/lib/tour-search-rooms";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { boards, filtersFrom, tourUrl, transports, type Filters } from "./tour-model";
@@ -31,6 +33,7 @@ export function TourSearch({ filters: sourceFilters, title, options, today, embe
   const headingId = useId();
   const management = useManagedSearch("tour");
   const { editing } = management;
+  const router = useRouter();
   const phone = usePhoneLayout();
   const filters = filtersFrom(management.cleanQuery(Object.fromEntries(new URL(tourUrl(sourceFilters), "http://search.local").searchParams)));
   const [range, setRange] = useState({ date: filters.date, until: filters.until });
@@ -52,6 +55,18 @@ export function TourSearch({ filters: sourceFilters, title, options, today, embe
       if (onNavigate) event.preventDefault();
       const query = new URLSearchParams();
       new FormData(event.currentTarget).forEach((value, name) => { if (typeof value === "string") query.append(name, value); });
+      const rooms = query.get("tour_rooms");
+      const browse = phone && embedded && !resultsMode && !editing &&
+        !fields.origin && !fields.destination && !range.date && !range.until &&
+        (!rooms || rooms === encodeTourRooms([{ adults: 2, ages: [], infants: 0 }]));
+      if (browse) {
+        event.preventDefault();
+        const allTours = "/tours?view=all";
+        onSearch?.(allTours);
+        if (onNavigate) onNavigate(allTours);
+        else router.push(allTours);
+        return;
+      }
       const href = management.cleanHref(`/tours?${query}`);
       onSearch?.(href);
       onNavigate?.(href);

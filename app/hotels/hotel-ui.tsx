@@ -65,7 +65,7 @@ function StaySearchForm({ stay, today, destination, onApply, pending, idPrefix }
       <SearchItem service="hotel" field="checkout"><HotelDatePicker label="تاریخ خروج" value={draft.checkout} min={hotelDayAfter(draft.checkin || today, 1)} max={draft.checkin ? hotelDayAfter(draft.checkin, 30) : undefined} onChange={checkout => setDraft(current => ({ ...current, checkout }))} /></SearchItem>
       </>}
       <SearchItem service="hotel" field="guests"><HotelGuestPicker guests={draft.guests} rooms={draft.rooms} roomGuests={draft.roomGuests} onChange={selection => setDraft(current => ({ ...current, ...selection }))} /></SearchItem>
-      <SearchItem service="hotel" field="submit"><button aria-label={phone ? "جست‌وجوی هتل" : "جست‌وجوی اقامت"} className={styles.primary} type="submit" disabled={pending}><HotelIcon kind="search" />{pending ? "در حال جست‌وجو…" : <><span className="desktop-only">جستجو</span><span className="phone-only">جست‌وجوی هتل</span></>}</button></SearchItem>
+      <SearchItem service="hotel" field="submit"><button aria-label={phone ? "جست‌وجوی هتل" : "جست‌وجوی اقامت"} className={styles.primary} type="submit" aria-busy={pending} disabled={pending}><HotelIcon kind="search" />{pending ? "در حال جست‌وجو…" : <><span className="desktop-only">جستجو</span><span className="phone-only">جست‌وجوی هتل</span></>}</button></SearchItem>
     </fieldset>{error && <p className={styles.error} role="alert">{error}</p>}
   </form>;
 }

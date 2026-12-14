@@ -21,6 +21,13 @@
 
 .launcher:hover { background: var(--pink-dark); transform: translateY(-2px); }
 .launcher svg { width: 25px; height: 25px; }
+.desktopIcon { display: inline-flex; }
+.mobileIcon { display: none; }
+
+@media (max-width: 639px) {
+  .launcher .desktopIcon { display: none; }
+  .launcher .mobileIcon { display: inline-flex; color: #fff; }
+}
 
 .panel {
   position: fixed;
@@ -132,7 +139,7 @@
 @media print { .launcher, .panel { display: none !important; } }
 
 @media screen and (max-width: 639px) {
-  .launcher { inset-inline: auto max(12px,env(safe-area-inset-left)); bottom: calc(var(--phone-bottom) + 7px); z-index: 35; width: 46px; height: 46px; min-height: 46px; border-radius: 50%; border: 1px solid var(--navy); background: #fff; color: var(--navy); box-shadow: 0 4px 16px rgb(16 42 67 / 12%); }
+  .launcher { inset-inline: auto max(12px,env(safe-area-inset-left)); bottom: calc(var(--phone-bottom) + 7px); z-index: 35; width: 46px; height: 46px; min-height: 46px; border-radius: 50%; border: 1px solid var(--navy); background: var(--navy); color: #fff; box-shadow: 0 4px 16px rgb(16 42 67 / 12%); }
   .launcher svg { width: 24px; height: 24px; color: inherit; }
   @media (max-height: 750px) {
     :global(body:has(.mobile-travel-nav)) .launcher {

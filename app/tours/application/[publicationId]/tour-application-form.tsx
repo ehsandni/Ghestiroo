@@ -132,7 +132,7 @@ export function TourApplicationForm({ offer, buyer, nationalities, initialRoom, 
           <p>هنگام ثبت پیش‌فاکتور، هویت مسافران در آوینا بررسی می‌شود.</p>
         </section>}
         {error && <p role="alert">{error}</p>}
-        <button className={styles.primary} disabled={busy}>{busy ? "در حال بررسی…" : quote ? "تأیید و ثبت درخواست" : "مرور اطلاعات و نرخ تور"}</button>
+        <button className={styles.primary} aria-busy={busy} disabled={busy}>{busy ? "در حال بررسی…" : quote ? "تأیید و ثبت درخواست" : "مرور اطلاعات و نرخ تور"}</button>
         <Link href="/dashboard/avina-tours">پیگیری درخواست‌های تور</Link>
       </fieldset>
     </form>

@@ -43,7 +43,7 @@ export function TourActions({ title }: { title: string }) {
     } finally { setBusy(false); }
   }
   return <div className={s.actions}>
-    <button type="button" disabled={busy} onClick={download}><TourSymbol name="download"/>{busy?"در حال آماده‌سازی…":"دریافت برنامه تور (PDF)"}</button>
+    <button type="button" aria-busy={busy} disabled={busy} onClick={download}><TourSymbol name="download"/>{busy?"در حال آماده‌سازی…":"دریافت برنامه تور (PDF)"}</button>
     <button type="button" onClick={share}><TourSymbol name="share"/>اشتراک‌گذاری تور</button>
     <span role="status">{message}</span>
     {link && <input readOnly dir="ltr" value={link} aria-label="پیوند تور" onFocus={e=>e.target.select()}/>}

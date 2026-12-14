@@ -33,11 +33,11 @@ export function HomeTransportPicks({ scope, service }: { scope: FlightScope; ser
   useEffect(() => {
     const controller = new AbortController();
     setData(null); setError(""); setExpanded(false);
-    fetch(`/api/home/${service}-picks?scope=${pickScope}`, { cache: "no-store", signal: controller.signal }).then(async response => {
+    fetch(`/api/home/${service}-picks?scope=${pickScope}`, { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) }).then(async response => {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || `دریافت مسیرهای ${label} انجام نشد.`);
       if (!controller.signal.aborted) setData(result);
-    }).catch(reason => { if (!controller.signal.aborted) setError(reason instanceof TypeError ? "اتصال برقرار نشد؛ دوباره تلاش کنید." : reason.message); });
+    }).catch(reason => { if (!controller.signal.aborted) setError(reason?.name === "TimeoutError" ? "دریافت اطلاعات بیش از حد طول کشید. دوباره تلاش کنید." : reason instanceof TypeError ? "اتصال برقرار نشد؛ دوباره تلاش کنید." : reason.message); });
     return () => controller.abort();
   }, [pickScope, service, label, retry]);
   if (phone) return <PhoneRoutes service={service} scope={scope} data={data} error={error} retry={() => setRetry(value => value + 1)} />;

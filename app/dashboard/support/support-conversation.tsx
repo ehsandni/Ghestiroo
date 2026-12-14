@@ -16,20 +16,21 @@ export function SupportConversation() {
   const [text, setText] = useState("");
   const [topic, setTopic] = useState("");
   const [sendKey, setSendKey] = useState("");
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const endpoint = "/api/support/avina";
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch(endpoint, { cache: "no-store", signal: controller.signal })
+    fetch(endpoint, { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]) })
       .then(async response => {
         const body = await response.json();
         if (!response.ok) throw new Error(body?.detail || "دریافت گفت‌وگو انجام نشد.");
         if (!controller.signal.aborted) setConversation(body);
       }).catch((reason) => {
-        if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "دریافت گفت‌وگو انجام نشد.");
-      });
+        if (!controller.signal.aborted) setError(reason instanceof Error && reason.name !== "TimeoutError" ? reason.message : "دریافت گفت‌وگو انجام نشد.");
+      }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, []);
 
@@ -57,6 +58,7 @@ export function SupportConversation() {
   }
 
   return <section>
+    {loading && <p className="load-label" role="status">در حال دریافت گفت‌وگو…</p>}
     {error && <p role="alert">{error}</p>}
     {conversation && <p>
       کد پیگیری <bdi>{conversation.trackingNumber}</bdi> · {["CLOSED", "RESOLVED"].includes(conversation.status) ? "رسیدگی شده" : "در حال پیگیری"}
@@ -77,7 +79,7 @@ export function SupportConversation() {
         <textarea required minLength={2} maxLength={1960} rows={4}
           disabled={busy} value={text} onChange={event => {setText(event.target.value); setSendKey("");}} />
       </label>
-      <button className={styles.navItem} disabled={busy || text.trim().length < 2} type="submit">
+      <button className={styles.navItem} aria-busy={busy} disabled={busy || loading || text.trim().length < 2} type="submit">
         {busy ? "در حال ارسال…" : "ارسال پیام"}
       </button>
     </form>

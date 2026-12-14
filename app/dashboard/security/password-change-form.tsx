@@ -100,7 +100,7 @@ export function PasswordChangeForm({ userId }: { userId: string }) {
       </fieldset>
       <p id="password-logout-notice" className={styles.notice}>پس از تغییر رمز، از حساب در همهٔ دستگاه‌ها خارج می‌شوید و برای ورود دوباره به صفحهٔ ورود می‌روید.</p>
       {error && <p id="password-change-error" className={styles.error} role="alert">{error}</p>}
-      <button className={styles.submit} type="submit" disabled={isPending} aria-describedby="password-logout-notice">
+      <button className={styles.submit} type="submit" aria-busy={isPending} disabled={isPending} aria-describedby="password-logout-notice">
         {isPending ? "در حال تغییر رمز و خروج…" : "تغییر رمز و خروج"}
       </button>
     </form>
