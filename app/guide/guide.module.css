@@ -1754,3 +1754,49 @@
   .page .heroVisual .imageCaption small { margin: 0; font-size: 11px; color: white; }
   .page .heroVisual .imageCaption strong { font-size: 15px; color: white; line-height: 1.75; margin-top: 3px; }
 }
+
+.heroCopy h1 .fullTitle {display:contents;color:inherit}
+.phoneTitle {display:none}
+@media screen and (max-width:639px) {
+  .page .hero {display:grid;grid-template-columns:1fr;gap:14px;padding:0;margin:16px 0 18px}
+  .page .heroCopy {display:contents}
+  .page .hero .heroVisual {grid-area:1/1;aspect-ratio:1.75;position:relative;border-radius:20px;background:var(--navy)}
+  .page .hero .heroVisual::after {content:"";position:absolute;inset:0;background:linear-gradient(260deg,rgba(8,29,53,.86),rgba(8,29,53,.08)),linear-gradient(transparent 45%,rgba(8,29,53,.52))}
+  .page .hero .heroCopy .eyebrow,.page .hero .heroCopy h1 {grid-area:1/1;position:relative;z-index:1;align-self:start;justify-self:start;margin:0 20px;color:white;text-align:right}
+  .page .hero .heroCopy .eyebrow {margin-top:20px;font-size:13px}
+  .page .hero .heroCopy h1 {align-self:end;margin-bottom:18px;font-size:clamp(23px,6.6vw,32px);line-height:1.55}
+  .page .hero h1 .phoneTitle {display:block;color:white}
+  .page .hero h1 .phoneTitle br {display:block}
+  .page .hero h1 .fullTitle,.page .hero .lead,.page .hero .heroMeta,.page .hero .imageCaption,.page .introStrip {display:none}
+  .page .hero .heroActions {display:grid;grid-template-columns:1.1fr 1fr;gap:8px;margin:0}
+  .page .heroActions :is(.primaryButton,.secondaryLink) {min-height:50px;padding:6px;gap:6px;border-radius:14px;font-size:clamp(12px,3vw,14px)}
+  .page .heroActions .secondaryLink {background:var(--pink-soft);color:var(--pink-dark);border:1px solid var(--pink-100)}
+  .page .sidebar .toc ol {gap:8px;padding-block:8px}
+  .page .sidebar .toc ol a {min-height:44px;padding:0 12px;border:0;border-radius:12px;background:var(--navy-50)}
+  .page .sidebar .toc ol a[aria-current] {background:var(--navy);color:white}
+  .page .section {scroll-margin-top:54px;padding:30px 0;border-color:var(--navy-100)}
+  .page .sectionHeader {margin-bottom:20px}
+  .page .sectionHeader h2 {font-size:21px;line-height:1.65}
+  .page .sectionHeader p {font-size:14px;line-height:2;color:var(--muted)}
+  .page .journeyStep {position:relative}
+  .page .journeyStep:not(:last-child)::after {content:"";position:absolute;right:17px;top:43px;bottom:-6px;border-right:2px dotted var(--border)}
+  .page .stepOutcome,.page .budgetNote,.page .note {border-inline-start:3px solid var(--pink);border-radius:10px}
+  .page .comparisonCard,.page .costPanel,.page .checklistPanel {padding:18px;border-radius:20px;border-color:var(--border);box-shadow:0 5px 20px rgb(16 42 67 / 5%)}
+  .page .comparisonCard h3,.page .costPanel h3 {color:var(--navy);font-size:16px;line-height:1.8}
+  .page .costRow {border-color:var(--navy-100);padding:15px 0}
+  .page .checklistTop {background:var(--navy);margin:-18px -18px 0;padding:18px 16px 26px;border-radius:19px 19px 0 0;color:white}
+  .page .checklistTop :is(strong,span,p) {color:white}
+  .page .progressTrack {position:relative;margin:-15px 16px 30px;background:var(--navy-700);height:6px}
+  .page .progressFill {background:var(--pink)}
+  .page .checklistGroup legend {color:var(--navy);font-size:16px}
+  .page .checklistItem {padding:14px 8px;min-height:48px;border-color:var(--navy-100)}
+  .page .checklistItem:has(:checked) {background:var(--navy-50);border-radius:12px}
+  .page .checklistItem:has(:checked) strong {color:var(--navy)}
+  .page .faqList details {border-bottom:1px solid var(--border)}
+  .page .faqList summary {padding:14px 8px}
+  .page .faqList details[open] {background:var(--navy-50);border-radius:14px;padding:4px 10px 12px}
+  .page .closing {background:var(--navy);padding:22px;border-radius:20px}
+  .page .closing :is(h2,p,.closingLabel) {color:white}
+  .page .closing .primaryButton {background:white;color:var(--navy)}
+  .page .closing .secondaryLink {color:white}
+}
