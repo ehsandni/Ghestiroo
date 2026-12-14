@@ -28,7 +28,7 @@ test("phone countries snap into view without shifting the page or losing the ser
   } }));
   await page.goto("/home");
   const results = page.locator("#home-service-results");
-  const cards = results.getByRole("link").filter({ hasText: "مشاهدهٔ تورها" });
+  const cards = results.getByRole("link").filter({ hasText: "مشاهده تورها" });
   await expect(cards).toHaveCount(3);
   await results.scrollIntoViewIfNeeded();
   await cards.first().focus();
