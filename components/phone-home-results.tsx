@@ -51,9 +51,7 @@ function CardRow({ label, children, tickets = false }: { label: string; children
   return <div className={tickets ? s.routes : s.rail} role="group" aria-label={label}
     onFocus={event => {
       if (event.target.matches("a:focus-visible")) {
-        const row = event.currentTarget;
-        const offset = event.target.getBoundingClientRect().right - row.getBoundingClientRect().right;
-        row.scrollBy({ left: offset, behavior: "instant" });
+        event.target.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" });
       }
     }}
     onTouchStart={event => { touchX.current = event.touches[0].clientX; dragged.current = false; }}
