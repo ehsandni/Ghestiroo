@@ -378,7 +378,7 @@ export function FlightCard({ offer, onSelect, onDetails, canOrder, highlighted }
   const route = `${offer.origin} به ${offer.destination}`;
   const installment = "plans" in offer;
   return <article id={`flight-offer-${offer.id}`} tabIndex={-1} data-highlighted={highlighted || undefined}
-    className={`${styles.card} ${styles.boardingCard}`} aria-label={route}>
+    className={`${styles.card} ${styles.boardingCard}`} aria-label={`پرواز ${route}`}>
     <div className={styles.cardMain}>
       <div data-ticket-journey className={styles.flightInfo}>
         <div className={styles.carrierRow}><h3>{route}</h3><span className={styles.tripBadge}>{offer.inbound ? "رفت‌وبرگشت" : "یک‌طرفه"}</span></div>
