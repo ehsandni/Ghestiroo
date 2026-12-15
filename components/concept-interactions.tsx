@@ -28,7 +28,7 @@ import { HomeBusSearch } from "./home-bus-search";
 import { VisaSearch } from "./visa-search";
 import { HomeSmartSearch } from "./home-smart-search";
 import { flightToday } from "@/lib/flights";
-import { homeTourSearchData, homeHotelSearchData } from "@/lib/home-stay-search";
+import { homeTourSearchData, homeHotelSearchData, homeHotelScope } from "@/lib/home-stay-search";
 
 function emptySearchData(): HomeServiceSearchData {
   const today = flightToday();
@@ -114,11 +114,13 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
   const availableProducts = (showScopeSelector ? homeProductTypes : productTypes).filter(item => management.isShown(`tab.${item.id}`));
   const product: ProductType = management.activeService && (management.editing || management.isShown(`tab.${management.activeService}`)) ? management.activeService : availableProducts.some(item => item.id === selectedProduct) ? selectedProduct : availableProducts[0]?.id || "tour";
   const scopedService = product === "flight" || product === "tour" ? product : null;
-  const selectedScope = scopedService ? scopes[scopedService] : product === "train" || product === "bus" ? "domestic" : "international";
-  const scope: TravelScope = !scopedService || management.isShown(`scope.${selectedScope}`) ? selectedScope : management.isShown("scope.international") ? "international" : "domestic";
   const [fallback] = useState(emptySearchData);
   const searchData = useHomeSearchData(product, lazySearch && showScopeSelector && management.enabled, serviceSearch);
   const data = showScopeSelector && !lazySearch && serviceSearch ? { ...fallback, ...searchData.data } : searchData.data;
+  const hotelScope = homeHotelScope(data.hotel);
+  const selectedScope = scopedService ? scopes[scopedService] : product === "hotel" ? hotelScope
+    : product === "train" || product === "bus" ? "domestic" : "international";
+  const scope: TravelScope = !scopedService || management.isShown(`scope.${selectedScope}`) ? selectedScope : management.isShown("scope.international") ? "international" : "domestic";
   const [destinations, setDestinations] = useState<Record<TravelScope, string>>({ international: "ترکیه", domestic: "مشهد" });
   const [busDestinations, setBusDestinations] = useState<Record<TravelScope, string>>({ international: "", domestic: "" });
   const [date, setDate] = useState("مهر ۱۴۰۵");
@@ -278,7 +280,7 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
       {searchData.pending && <LoadingPlaceholder layout="search" service={product} label={`در حال دریافت گزینه‌های ${homeProductTypes.find(item => item.id === product)?.label}…`} />}
       {showScopeSelector && <>
       {data.tour && <div hidden={product !== "tour"} data-service-search="tour"><HomeTourSearch scope={product === "tour" ? scope : scopes.tour} data={data.tour} onStart={registerStart} onSearch={() => track("search_submitted", { variant, product: "tour", scope })} /></div>}
-      {data.hotel && <div hidden={product !== "hotel"} data-service-search="hotel"><HomeHotelSearch scope="international" data={data.hotel} onStart={registerStart} onSearch={() => track("search_submitted", { variant, product: "hotel", scope })} /></div>}
+      {data.hotel && <div hidden={product !== "hotel"} data-service-search="hotel"><HomeHotelSearch scope={hotelScope} data={data.hotel} onStart={registerStart} onSearch={() => track("search_submitted", { variant, product: "hotel", scope })} /></div>}
       {data.train && <div hidden={product !== "train"} data-service-search="train"><HomeTrainSearch scope="domestic" {...data.train} /></div>}
       {data.bus && <div hidden={product !== "bus"} data-service-search="bus"><HomeBusSearch scope="domestic" {...data.bus} /></div>}
       {data.flight && <div hidden={product !== "flight"} data-service-search="flight"><HomeFlightSearch
@@ -325,7 +327,7 @@ export function ConceptSearch({ variant, showScopeSelector = false, withHero = f
       <Link href="/contact" prefetch={false}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M4 13v-2a8 8 0 0 1 16 0v5c0 4-2 5-6 5M4 11h3v7H4zM17 11h3v7h-3z"/></svg><span><strong>مشاورهٔ سفر</strong><small>گفت‌وگو با کارشناسان</small></span></Link>
     </nav>}
     {beforeResults}
-    {(product === "flight" || product === "train" || product === "bus") ? <HomeTransportPicks key={`${product}:${scope}`} scope={scope} service={product} /> : product !== "smart" && <HomeServiceResults key={`${product}:${scope}`} service={product} scope={scope} visaSelection={product === "visa" ? visaSelection : undefined} onSearch={href => { if (href) router.push(href); }} />}
+    {(product === "flight" || product === "train" || product === "bus") ? <HomeTransportPicks key={`${product}:${scope}`} scope={scope} service={product} /> : product !== "smart" && <HomeServiceResults onStaySearch={lazySearch && management.enabled ? searchData.refreshStay : undefined} key={`${product}:${scope}`} service={product} scope={scope} visaSelection={product === "visa" ? visaSelection : undefined} onSearch={href => { if (href) router.push(href); }} />}
   </> : search;
 }
 

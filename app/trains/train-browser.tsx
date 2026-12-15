@@ -38,7 +38,9 @@ import {
   type Filters,
   type Journey,
   type Offer,
+  durationLabel, wagonLabel,
 } from "./train-model";
+import { homeMoney } from "@/lib/home-discovery";
 import s from "./trains.module.css";
 import { TravelDiscovery, DestinationResultsHeading, DestinationGuide } from "@/components/travel-discovery";
 import { discoveryImage, buildTravelRegions, emptyTravelDirectory, hasTravelSearch, type TravelDirectory } from "@/lib/travel-discovery";
@@ -86,16 +88,18 @@ export function TrainBrowser({
   );
   const browse = initial.results === "1" && !applied.origin && !applied.destination && !applied.date && !applied.return_date;
   const resultError = browse ? "" : searchError(applied, today, { return_date: !management.isShown("return_date") });
-  const discoveryOffers = offers.filter(offer => !["closed", "sold_out"].includes(offer.availability)).map(offer => ({ id: offer.id, cardImage: discoveryImage(offer.discovery_image), title: `${offer.origin.city} به ${offer.destination.city}`, city: offer.destination.city, province: offer.destination.province, scope: "domestic" as const, featured: offer.featured, image: offer.image ? `/api/catalog/media/${offer.image}` : "", href: `/trains?${queryFor({ ...filtersFrom({}), origin: offer.origin.id, destination: offer.destination.id, date: offer.departure, months: selectedMonths })}#train-results`, description: `${offer.carrier.title} · ${offer.vehicle.title}` }));
+  const discoveryOffers = offers.filter(offer => !["closed", "sold_out"].includes(offer.availability)).map(offer => ({ id: offer.id, cardImage: discoveryImage(offer.discovery_image), title: `${offer.origin.city} به ${offer.destination.city}`, city: offer.destination.city, province: offer.destination.province, scope: offer.scope ?? "domestic" as const, country: offer.country, featured: offer.featured, image: offer.image ? `/api/catalog/media/${offer.image}` : "", href: `/trains?${queryFor({ ...filtersFrom({}), origin: offer.origin.id, destination: offer.destination.id, date: offer.departure, months: selectedMonths })}#train-results`, description: `${offer.carrier.title} · ${offer.vehicle.title}` }));
   const regions = buildTravelRegions(discoveryOffers, directory);
   const regionId = initial.region || "";
   const activeRegion = regions.find(region => region.id === regionId);
+  const scope = activeRegion?.scope ?? offers.find(o => o.origin.id === applied.origin && o.destination.id === applied.destination)?.scope ?? "domestic";
+  const discoveryScope = regions.some(region => region.scope === "international") ? "all" : "domestic";
   const showResults = hasTravelSearch(initial);
   const [editing, setEditing] = useState(Boolean(resultError));
   const shown = resultError ? [] : filterOffers(regionId ? offers.filter(offer => activeRegion?.offerIds.includes(offer.id)) : offers, applied);
   const highlightedOffer = showResults && shown.some(offer => offer.id === initial.home_offer) ? initial.home_offer : "";
   useHomeOfferHighlight("train", highlightedOffer);
-  const outbound = offers.find((o) => o.id === applied.outbound),
+  const outbound = offers.find((o) => !o.inquiry && o.id === applied.outbound),
     returning = applied.trip === "round" && Boolean(outbound);
   const intro = content.find((c) => c.placement === "intro");
   const stations = [...new Map(offers.flatMap((offer) => [offer.origin, offer.destination]).map((station) => [station.id, station])).values()];
@@ -113,6 +117,7 @@ export function TrainBrowser({
     router.push(`/trains?${query}#train-results`, { scroll: false });
   }
   async function choose(o: Offer) {
+    if (o.inquiry) { setDetail(o); return; }
     const query = queryFor(applied);
     query.set("legs", returning ? `${outbound!.id},${o.id}` : o.id);
     const returnTo = applied.trip === "round" && !returning
@@ -182,7 +187,7 @@ export function TrainBrowser({
                 ? [[o.vehicle.grade, o.vehicle.grade]]
                 : [],
     );
-    return [...new Map(values.map((v) => [v[0], v[1]])).entries()];
+    return [...new Map(values.filter(v => v[0]).map((v) => [v[0], v[1]])).entries()];
   };
   const phone = usePhoneLayout();
   const allRoutes = phone && showResults && !regionId && browse && !returning;
@@ -190,28 +195,28 @@ export function TrainBrowser({
     <GroundTicketCard
                   key={o.id} id={`train-offer-${o.id}`} label={`قطار ${o.vehicle.title} به ${o.destination.city}`}
                   highlighted={o.id === highlightedOffer}
-                  carrier={{ title: o.carrier.title, logo: companyLogoUrl(o.carrier.image), details: `${o.vehicle.title} · قطار ${o.vehicle.number}` }}
+                  carrier={{ title: o.carrier.title, logo: companyLogoUrl(o.carrier.image), details: [o.vehicle.title !== o.carrier.title && o.vehicle.title, o.vehicle.number && `قطار ${o.vehicle.number}`].filter(Boolean).join(" · ") }}
                   icon={<RailIcon />} status={stateLabels[o.availability]}
                   departure={{ date: o.departure, label: displayDate(o.departure) }}
                   origin={{ time: o.time, city: o.origin.city, station: o.origin.title }}
                   destination={{ time: o.arrival, city: o.destination.city, station: o.destination.title, note: o.days > 0 ? `${fa(o.days)} روز بعد` : undefined }}
-                  duration={`${fa(Math.floor(o.duration_minutes / 60))} ساعت${o.duration_minutes % 60 ? ` و ${fa(o.duration_minutes % 60)} دقیقه` : ""}`}
+                  duration={durationLabel(o.duration_minutes)}
                   facts={[
-                    o.vehicle.wagon === "saloon" ? "واگن سالنی" : `کوپه ${fa(o.vehicle.beds || 0)} تخته`,
+                    wagonLabel(o.vehicle),
                     ...[o.vehicle.grade, ...(o.vehicle.amenities || "").split("\n").filter(Boolean).slice(0, 2)].filter(Boolean),
-                    quotaLabels[o.quota], ...(applied.private ? ["درخواست دربست"] : []),
-                  ]}
+                    !o.inquiry ? quotaLabels[o.quota] : "", ...(applied.private ? ["درخواست دربست"] : []),
+                  ].filter(Boolean)}
                   payment={{ cash: o.adult_quote?.principal, interestBps: o.interest_bps, currency: o.adult_quote?.currency,
                     months: selectedMonths, upfront: o.adult_quote?.upfront_extras || 0,
-                    cashLabel: o.adult_quote ? `قیمت نقدی بلیط: ${money(o.adult_quote.principal)} · یک بزرگسال، یک مسیر` : undefined }}
-                  action={{ label: busy ? "در حال بررسی…" : o.availability === "on_request" ? "درخواست استعلام" : "انتخاب قطار",
+                    cashLabel: o.inquiry?.amount ? `قیمت پایه بلیط: ${homeMoney({ amount: o.inquiry.amount, currency: o.inquiry.currency })}` : o.adult_quote ? `قیمت نقدی بلیط: ${money(o.adult_quote.principal)} · یک بزرگسال، یک مسیر` : undefined }}
+                  action={{ inquiryOnly: !!o.inquiry, label: busy ? "در حال بررسی…" : o.availability === "on_request" ? "درخواست استعلام" : "انتخاب قطار",
                     disabled: busy || ["sold_out", "closed"].includes(o.availability), select: () => void choose(o) }}
                   details={{ label: "جزئیات و شرایط سفر", open: () => setDetail(o) }}
                 />
   );
   return (
     <div className={s.page}>
-      {!resultError && viewedDestination && <TravelViewTracker kind="ticket" transport="train" origin={viewedOrigin?.city || viewedOrigin?.title} destination={viewedDestination.city || viewedDestination.title} scope="domestic" />}
+      {!resultError && viewedDestination && <TravelViewTracker kind="ticket" transport="train" origin={viewedOrigin?.city || viewedOrigin?.title} destination={viewedDestination.city || viewedDestination.title} scope={scope} />}
       <section className={s.hero} data-page-hero="trains" data-results={showResults || undefined}>
         <div className={s.heroImage}>
           <HeroArtwork loading="lazy"
@@ -251,9 +256,9 @@ export function TrainBrowser({
             {error || resultError}
           </p>
         )}
-        {!showResults && <TravelDiscovery service="trains" scope="domestic" regions={regions} offers={discoveryOffers} unavailable={unavailable} />}
+        {!showResults && <TravelDiscovery service="trains" scope={discoveryScope} regions={regions} offers={discoveryOffers} unavailable={unavailable} />}
         {allRoutes && <GroundCatalog service="train" offers={shown} unavailable={!!unavailable} renderCard={renderCard} />}
-    {showResults && !allRoutes && <DestinationResultsHeading service="trains" scope="domestic" region={activeRegion} />}
+    {showResults && !allRoutes && <DestinationResultsHeading service="trains" scope={scope} region={activeRegion} />}
         {showResults && !allRoutes && <>
         {returning && outbound && (
           <section className={s.selectedOutbound} aria-label="رفت انتخاب‌شده">

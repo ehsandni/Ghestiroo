@@ -6,7 +6,7 @@ import type { FlightPickSettings } from "./home-flight-picks";
 import { buildHomeGroundPicks, trainPickFares, busPickFares, type GroundService } from "./home-ground-picks";
 import { loadTravelDirectory } from "./travel-directory";
 
-export async function loadHomeGroundPicks(service: GroundService, scope: FlightScope) {
+export async function loadHomeGroundPicks(service: GroundService, scope: FlightScope | "all") {
   const origin = process.env.ADMIN_API_ORIGIN;
   if (!origin) throw new Error("CATALOG_UNAVAILABLE");
   const [response, fares, directory] = await Promise.all([
@@ -17,5 +17,6 @@ export async function loadHomeGroundPicks(service: GroundService, scope: FlightS
   if (!response.ok) throw new Error("SETTINGS_UNAVAILABLE");
   const settings = await response.json() as FlightPickSettings;
   if (!settings || !Array.isArray(settings.groups)) throw new Error("SETTINGS_INVALID");
-  return buildHomeGroundPicks(service, settings, fares, scope, directory);
+  const picks = (area: FlightScope) => buildHomeGroundPicks(service, settings, fares, area, directory);
+  return scope === "all" ? { groups: [...picks("domestic").groups, ...picks("international").groups] } : picks(scope);
 }

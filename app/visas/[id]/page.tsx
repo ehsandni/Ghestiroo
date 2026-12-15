@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { PurchaseButton } from "@/app/account/purchase-button";
-import { readPublicCatalog } from "@/lib/public-catalog";
+import { loadVisaCatalog } from "@/lib/visa-catalog";
 import { detailMetadata } from "@/lib/seo";
 import { recordId, recordPath } from "@/lib/readable-record-path";
 import { visaTypeNames } from "@/lib/visa-search";
@@ -15,9 +15,9 @@ const catalogId = /^[a-f0-9]{32}$/;
 const currencyNames: Record<string, string> = { IRT: "تومان", USD: "دلار آمریکا", EUR: "یورو", TRY: "لیر ترکیه" };
 const loadVisa = cache(async (segment: string) => {
   const id = recordId(segment);
-  if (!id || !catalogId.test(id)) return undefined;
-  const catalog = await readPublicCatalog("visas", "", "", "", id);
-  return catalog.items[0];
+  if (!id) return undefined;
+  const catalog = await loadVisaCatalog(id);
+  return catalog.items.find(item => item.id === id);
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -43,10 +43,8 @@ export default async function VisaProfilePage({ params }: Props) {
   const validity = details.reference_validity_mode === "PASSPORT_EXPIRY" ? "بر اساس تاریخ انقضای گذرنامه"
     : typeof details.reference_validity_days === "number" && details.reference_validity_days > 0
       ? `${details.reference_validity_days.toLocaleString("fa-IR")} روز` : "";
-  const countries = typeof details.country === "string" && catalogId.test(details.country)
-    ? await readPublicCatalog("countries", "", "", "", details.country).catch(() => null) : null;
   const facts = [
-    ["کشور مقصد", countries?.items[0]?.title],
+    ["کشور مقصد", visa.countryName],
     ["نوع ویزا", type],
     ["اعتبار مرجع", validity],
     ["زمان تقریبی پردازش", typeof details.processing === "string" ? details.processing : ""],

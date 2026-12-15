@@ -46,6 +46,9 @@ export type Extra = {
   conditions: string;
 };
 export type Offer = {
+  inquiry?: { amount?: number; currency: string; instant: number };
+  scope?: "domestic" | "international";
+  country?: string;
   interest_bps?: number;
   discovery_image?: string;
   featured?: boolean;
@@ -175,6 +178,14 @@ export const quotaLabels: Record<string, string> = {
   men: "ویژه آقایان",
 };
 export const fa = (n: number) => n.toLocaleString("fa-IR");
+export function wagonLabel(vehicle: Offer["vehicle"]) {
+  if (vehicle.wagon === "saloon") return "واگن سالنی";
+  return vehicle.beds ? `کوپه ${fa(vehicle.beds)} تخته` : vehicle.wagon ? "کوپه‌ای" : "";
+}
+export function durationLabel(minutes: number) {
+  if (!minutes) return "سفر ریلی";
+  return `${fa(Math.floor(minutes / 60))} ساعت${minutes % 60 ? ` و ${fa(minutes % 60)} دقیقه` : ""}`;
+}
 export const money = (n: number) => `${fa(n)} تومان`;
 export const normalize = (s: string) =>
   s
@@ -279,7 +290,7 @@ export function offerForPassengers(o: Offer, counts: Counts, privateCompartment:
   return missingFare ? { ...o, availability: "on_request", adult_quote: null } : o;
 }
 export function filterOffers(offers: Offer[], f: Filters) {
-  const outbound = offers.find((o) => o.id === f.outbound);
+  const outbound = offers.find((o) => o.id === f.outbound && !o.inquiry);
   const returning = f.trip === "round" && Boolean(outbound);
   const items = offers.map((o) => offerForPassengers(offerForMonths(o, f.months), f.counts, f.private)).filter(
     (o) =>
@@ -298,8 +309,8 @@ export function filterOffers(offers: Offer[], f: Filters) {
       matchesFilter(f.grade, o.vehicle.grade) &&
       matchesAnyFilter(f.amenity, (o.vehicle.amenities || "").split("\n")) &&
       (!f.departure_after || o.time >= f.departure_after) &&
-      (!f.arrival_before || o.arrival <= f.arrival_before) &&
-      (!f.max_duration || o.duration_minutes <= Number(f.max_duration)) &&
+      (!f.arrival_before || (o.arrival && o.arrival <= f.arrival_before)) &&
+      (!f.max_duration || (o.duration_minutes > 0 && o.duration_minutes <= Number(f.max_duration))) &&
       (!f.budget ||
         (o.adult_quote &&
           o.adult_quote.monthly_installment <= Number(f.budget))),

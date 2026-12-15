@@ -3,7 +3,6 @@
 import { LoadingPlaceholder } from "./loading-placeholder";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { avinaMoney } from "@/lib/avina-order-view";
 import { homeMoney, homeServiceNames, homeServicePaths, type HomeDiscovery, type HomeService } from "@/lib/home-discovery";
 import type { HomeFlightPicks } from "@/lib/home-flight-picks";
 import type { FlightScope } from "@/lib/flights";
@@ -92,16 +91,17 @@ function CardRow({ label, children, tickets = false }: { label: string; children
 }
 
 function VisaCards({ result, country }: { result: HomeDiscovery; country?: string }) {
-  const [selected, setSelected] = useState("tourist");
+  const [choice, setSelected] = useState<string>();
   const typeNames: Record<string, string> = visaTypeNames;
-  const types = ["tourist", "business", ...new Set(result.cards.map(card => card.visaType || "other")
-    .filter(type => type !== "tourist" && type !== "business"))];
+  const available = new Set(result.cards.map(card => card.visaType || "other"));
+  const types = [...new Set(["tourist", "business", ...available])].filter(type => available.has(type));
+  const selected = choice && available.has(choice) ? choice : types[0];
   const cards = result.cards.filter(card => country
     ? normalizePlace(card.country || card.title) === normalizePlace(country)
     : (card.visaType || "other") === selected);
   const pictures = new Map(result.destinations.map(dest => [dest.name, dest.image]));
   return <>
-    {!country && <div role="group" aria-label="نوع ویزا" className={s.visaTabs}>
+    {!country && types.length > 0 && <div role="group" aria-label="نوع ویزا" className={s.visaTabs}>
       {types.map(type => <button key={type} type="button" aria-pressed={selected === type} onClick={() => setSelected(type)}>
         <HomeSearchIcon name={type === "tourist" ? "tour" : "visa"} />
         {type === "other" ? "سایر ویزاها" : `ویزای ${typeNames[type] || type}`}
@@ -142,7 +142,7 @@ export function PhoneDestinations({ service, scope, result, visaSelection, ...st
     return () => cancelAnimationFrame(frame);
   }, [service, visaSelection, result, status.error]);
   const tour = service === "tour";
-  const title = service === "visa" ? "هزینه و زمان بررسی ویزا" : !tour ? "هتل‌های کشورها"
+  const title = service === "visa" ? "هزینه و زمان بررسی ویزا" : !tour ? scope === "domestic" ? "هتل‌های ایران" : "هتل‌های کشورها"
     : scope === "domestic" ? "مقصد سفرتان را انتخاب کنید" : "کشور مقصد سفرتان را انتخاب کنید";
   const base = homeServicePaths[service];
   const query = { [tour ? "type" : "scope"]: scope };
@@ -193,7 +193,7 @@ export function PhoneRoutes({ service, scope, data, ...status }: Selection & {
               <div><small>مقصد</small><strong>{route.destination}</strong>{route.destinationCode && <bdi>{route.destinationCode}</bdi>}</div>
             </div>
             {route.detail && <small>{route.detail}</small>}
-            <div className={s.fare}><small>شروع قیمت از</small><strong>{avinaMoney(String(amount), route.currency)}</strong></div>
+            <div className={s.fare}><small>شروع قیمت از</small><strong>{homeMoney({ amount, currency: route.currency })}</strong></div>
             <span className={s.cta}>جست‌وجوی {homeServiceNames[service]} <Arrow /></span>
           </Link>)}
       </CardRow>}

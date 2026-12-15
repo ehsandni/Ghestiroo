@@ -24,6 +24,7 @@
 .segment dd {margin:0;text-align:left}
 .fare {padding:16px;justify-content:space-between;color:var(--muted);flex-wrap:wrap}
 .fare > div > strong {display:block;color:var(--navy);font-size:18px}
+.fare > div > small {display:block;font-size:12px;line-height:1.75}
 .inquiry {
   display:inline-flex; flex-direction:column; align-items:center; justify-content:center;
   gap:5px; width:165px; max-width:100%; min-height:96px; padding:9px 10px;
@@ -34,7 +35,10 @@
 .inquiry bdi {font-size:14px;font-weight:700;letter-spacing:1px}
 .inquiry:active {background:var(--navy-700)}
 @media(max-width:365px){.fare .inquiry {width:100%}}
-.more {width:100%}
+.more {width:100%;margin-top:12px;min-height:44px;background:var(--navy-50);color:var(--navy);border:1px solid var(--border);border-radius:10px;font:inherit}
+.ticket,.guide {overflow-wrap:anywhere;min-width:0}
+.guide li {white-space:pre-line}
+.guide li img {display:block;width:100%;height:auto;border-radius:10px;margin-bottom:8px}
 .guide {margin:38px 0;border-radius:18px}
 .guide h2 {display:flex;align-items:center;justify-content:space-between;margin:0;padding:16px 18px;font-size:18px;background:var(--navy);color:white}
 .guide svg {width:24%;color:var(--navy-100)}

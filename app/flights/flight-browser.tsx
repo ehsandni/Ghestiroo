@@ -16,12 +16,11 @@ import { CompanyLogo } from "@/components/company-logo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { canCompareFlightTotals, defaultFlightFilters, displayFare, exactComparableAmount, filterFlights, flightComparisonCurrency, flightCurrencyLabels, flightDate, flightMoney, flightWithPlan, parseFlightMonths, type FlightMonths, type FlightContent, type FlightFilters, type FlightLeg, type FlightOffer, type FlightScope, type SearchFlightOffer } from "@/lib/flights";
+import { canCompareFlightTotals, defaultFlightFilters, displayFare, exactComparableAmount, filterFlights, flightComparisonCurrency, flightCurrencyLabels, flightDate, flightMoney, flightWithPlan, parseFlightMonths, type FlightMonths, type FlightContent, type FlightFilters, flightSegment, type FlightOffer, type FlightScope, type SearchFlightOffer } from "@/lib/flights";
 import { avinaMoney } from "@/lib/avina-order-view";
 import { defaultPassengers, parsePassengers, passengerQuery, passengerTotal } from "@/lib/flight-passengers";
 import { FlightSearchPanel } from "./flight-search-panel";
 import { FlightDetails } from "./flight-details";
-import { AvinaFlightCard, AvinaFlightDetails } from "./avina-flight-card";
 import { durations, FlightDistribution, timePeriods } from "./flight-distribution";
 import { FlightRequest } from "./flight-request";
 import { recordTravelView, TravelViewTracker } from "@/components/travel-view-tracker";
@@ -85,14 +84,19 @@ function FlightHeroImage({ src, alt }: { src?: string; alt?: string }) {
   return <HeroArtwork className={styles.heroImage} src={custom ? src! : "/images/home-hero/hero-flight.webp"} alt={custom ? alt || "" : ""} fill sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 1168px) calc(100vw - 48px), 1120px" loading="lazy" unoptimized={custom} onError={custom ? () => setFailed(true) : undefined} />;
 }
 
-export function FlightBrowser({ offers, content, unavailable, avinaUnavailable = false, avinaOrders = false, initial, today, defaultMonths = 6, directory = emptyTravelDirectory, geography = [] }: { offers: SearchFlightOffer[]; content: FlightContent[]; unavailable: boolean; avinaUnavailable?: boolean; avinaOrders?: boolean; initial: Record<string, string>; today: string; defaultMonths?: FlightMonths; directory?: TravelDirectory; geography?: { id: string; cardImage?: string; province: string; country: string; featured: boolean }[] }) {
+export function FlightBrowser({ offers, content, unavailable, incomplete = false, avinaOrders = false, initial, today, defaultMonths = 6, directory = emptyTravelDirectory, geography = [] }: { offers: SearchFlightOffer[]; content: FlightContent[]; unavailable: boolean; incomplete?: boolean; avinaOrders?: boolean; initial: Record<string, string>; today: string; defaultMonths?: FlightMonths; directory?: TravelDirectory; geography?: { id: string; cardImage?: string; province: string; country: string; featured: boolean }[] }) {
   const [allFlights,setAllFlights]=useState(initial.view==="all");
   const management = useManagedSearch("flight");
   const { run, pending: checkingAccount } = usePurchaseGuard();
+  const geographyById = useMemo(() => new Map(geography.map(place => [place.id, place])), [geography]);
+  const regions = useMemo(() => buildTravelRegions(offers.map(offer => ({
+    ...geographyById.get(offer.id), id: offer.id, title: offer.title, city: offer.destination,
+    scope: offer.scope, image: offer.image, href: "",
+  })), directory), [offers, geographyById, directory]);
   const [draftFilters, setFilters] = useState(() => {
-    const regions = buildTravelRegions(offers.map(offer => ({ ...geography.find(item => item.id === offer.id), id: offer.id, title: offer.title, city: offer.destination, scope: offer.scope, href: "" })), directory);
     const region = regions.find(item => item.id === initial.region && item.scope === (initial.scope === "international" ? "international" : "domestic"));
-    const onlyRoundTrip = region && offers.filter(offer => region.offerIds.includes(offer.id)).every(offer => offer.tripType === "round-trip");
+    const members = new Set(region?.offerIds);
+    const onlyRoundTrip = members.size && offers.every(offer => !members.has(offer.id) || offer.tripType === "round-trip");
     return initialFilters({ ...initial, trip_type: initial.trip_type || (onlyRoundTrip ? "round-trip" : "one-way") }, defaultMonths);
   });
   const filters = cleanFlightValues(management, draftFilters);
@@ -113,19 +117,44 @@ export function FlightBrowser({ offers, content, unavailable, avinaUnavailable =
   }
   const set = <K extends keyof FlightFilters>(key: K, value: FlightFilters[K]) => setFilters(current => ({ ...current, [key]: value }));
   const scoped = offers.filter(offer => offer.scope === filters.scope);
-  const hasNative = scoped.some(offer => !offer.source);
-  const hasAvina = scoped.some(offer => offer.source);
+  const hasPlans = scoped.some(offer => "plans" in offer);
+  const hasStops = scoped.some(offer => offer.outbound.stops != null);
+  const hasArrival = scoped.some(offer => offer.outbound.arrival);
+  const hasDuration = scoped.some(offer => offer.outbound.duration > 0);
+  const hasReturn = scoped.some(offer => offer.inbound);
   const options = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, "fa"));
   const comparisonCurrency = flightComparisonCurrency(offers, filters.scope);
-  const discoveryOffers = offers.map(offer => ({ ...geography.find(item => item.id === offer.id), id: offer.id, title: `${offer.origin} به ${offer.destination}`, city: offer.destination, scope: offer.scope, image: offer.image, href: `/flights?${new URLSearchParams({ scope: offer.scope, destination: offer.destination, origin: offer.origin, departure: offer.outbound.date, trip_type: offer.tripType, return_date: offer.inbound?.date || "", months: String(filters.months) })}#flight-results-title`, description: `${offer.outbound.airline} · ${flightDate(offer.outbound.date)}` }));
-  const regions = buildTravelRegions(discoveryOffers, directory);
+  const discoveryOffers = offers.map(offer => ({ ...geographyById.get(offer.id), id: offer.id, title: `${offer.origin} به ${offer.destination}`, city: offer.destination, scope: offer.scope, image: offer.image, href: `/flights?${new URLSearchParams({ scope: offer.scope, destination: offer.destination, origin: offer.origin, departure: offer.outbound.date, trip_type: offer.tripType, return_date: offer.inbound?.date || "", months: String(filters.months) })}#flight-results-title`, description: `${offer.outbound.airline} · ${flightDate(offer.outbound.date)}` }));
   const activeRegion = regions.find(region => region.id === regionId && region.scope === filters.scope);
-  const regionOffers = regionId ? offers.filter(offer => activeRegion?.offerIds.includes(offer.id)) : offers;
+  const regionOffers = useMemo(() => {
+    if (!regionId) return offers;
+    const members = new Set(activeRegion?.offerIds);
+    return offers.filter(offer => members.has(offer.id));
+  }, [activeRegion, regionId, offers]);
+  const allFlightGroups = useMemo(() => {
+    if (!allFlights) return [];
+    const countries = new Map<string, string>();
+    for (const region of regions) {
+      if (region.kind === "country") for (const id of region.offerIds) countries.set(id, region.name);
+    }
+    return (["domestic", "international"] as const).map(scope => {
+      const byCountry = new Map<string, SearchFlightOffer[]>();
+      for (const offer of offers) {
+        if (offer.scope !== scope) continue;
+        const country = scope === "domestic" ? "ایران" : countries.get(offer.id)
+          || (offer.destinationCode === "DXB" ? "امارات متحده عربی" : "");
+        const group = byCountry.get(country) ?? [];
+        group.push(offer);
+        byCountry.set(country, group);
+      }
+      return { scope, groups: [...byCountry] };
+    });
+  }, [allFlights, offers, regions]);
   const results = useMemo(() => (allFlights ? offers : filterFlights(regionOffers, filters, { allTripTypes: !management.isShown("trip.one") && !management.isShown("trip.round") })), [regionOffers, filters, management.settings, allFlights, offers]);
   const airlineResults = filterFlights(regionOffers, { ...filters, airline: "" });
   const carrierOptions = options([...airlineResults.map(offer => offer.outbound.airline), ...scoped.map(offer => offer.outbound.airline)]).map(name => {
     const fares = airlineResults.filter(offer => offer.outbound.airline === name);
-    if (!hasAvina || !canCompareFlightTotals(fares)) return [name, name] as const;
+    if (!canCompareFlightTotals(fares)) return [name, name] as const;
     const best = fares.reduce((previous, offer) => exactComparableAmount(offer) < exactComparableAmount(previous) ? offer : previous);
     const fare = displayFare(best);
     return [name, `${name} · از ${avinaMoney(fare.amount, fare.currency)}`] as const;
@@ -136,7 +165,7 @@ export function FlightBrowser({ offers, content, unavailable, avinaUnavailable =
     const fares = new Map<string, Map<string, SearchFlightOffer>>();
     const matching = filterFlights(regionOffers, { ...filters, departure: "" }, { allTripTypes: !management.isShown("trip.one") && !management.isShown("trip.round") });
     for (const offer of matching) {
-      if (!offer.source && offer.availability === "on_request") continue;
+      if ("availability" in offer && offer.availability === "on_request") continue;
       const day = offer.outbound.date;
       const currencies = fares.get(day) ?? new Map<string, SearchFlightOffer>();
       const currency = offer.currency === "IRR" ? "IRT" : offer.currency;
@@ -156,6 +185,13 @@ export function FlightBrowser({ offers, content, unavailable, avinaUnavailable =
     });
     return () => cancelAnimationFrame(frame);
   }, [highlightedOffer, showResults]);
+  const renderOffer = (offer: SearchFlightOffer) => {
+    const onDetails = () => setDetailOffer(offer);
+    return phone
+      ? <PhoneTicket key={offer.id} offer={offer} onDetails={onDetails} />
+      : <FlightCard key={offer.id} offer={offer} highlighted={offer.id === highlightedOffer}
+          canOrder={avinaOrders} onSelect={selectFlight} onDetails={onDetails} />;
+  };
   const pageContent = content.filter(item => !item.scope || item.scope === filters.scope);
   const section = (placement: FlightContent["placement"]) => pageContent.find(item => item.placement === placement && item.scope === filters.scope) || pageContent.find(item => item.placement === placement);
   const intro = section("intro"), resultsCopy = section("results");
@@ -248,89 +284,123 @@ export function FlightBrowser({ offers, content, unavailable, avinaUnavailable =
         </div>}
         <div className={styles.resultsLayout}>
           {!phone && <MobileFilters title="فیلتر و شرایط پرداخت پرواز" count={results.length} live onReset={hasExtra ? resetExtra : undefined}><aside className={styles.filters} aria-label="فیلترهای پرواز">
-            {hasNative && <PaymentChoiceBox months={filters.months} onMonthsChange={months => setFilters(current => ({ ...current, months: months as FlightMonths, maxMonthly: "" }))} />}
+            {hasPlans && <PaymentChoiceBox months={filters.months} onMonthsChange={months => setFilters(current => ({ ...current, months: months as FlightMonths, maxMonthly: "" }))} />}
             <details open={filtersOpen} onToggle={event => setFiltersOpen(event.currentTarget.open)}><summary><span><FlightIcon kind="filter" />فیلتر پروازها</span><span className={styles.filterChevron} aria-hidden="true">⌄</span></summary><div className={styles.filterBody}>
             {comparisonCurrency && <label>حداکثر مبلغ هر قسط<small> ({flightCurrencyLabels[comparisonCurrency]})</small><input type="number" min="0" step="1" inputMode="numeric" placeholder="بدون محدودیت" value={filters.maxMonthly} onChange={event => set("maxMonthly", event.target.value)} /></label>}
-            <CheckboxFilter label="شرکت هواپیمایی" value={filters.airline} onChange={value=>set("airline",value)} options={carrierOptions} search={hasAvina}/>
+            <CheckboxFilter label="شرکت هواپیمایی" value={filters.airline} onChange={value=>set("airline",value)} options={carrierOptions} search/>
             <CheckboxFilter label="ساعت حرکت" value={filters.period} onChange={value=>set("period",value)} options={[["0","بامداد · ۰۰ تا ۰۶"],["1","صبح · ۰۶ تا ۱۲"],["2","بعدازظهر · ۱۲ تا ۱۸"],["3","شب · ۱۸ تا ۲۴"]]}/>
             <CheckboxFilter label="کلاس پرواز" value={filters.cabin} onChange={value=>set("cabin",value)} options={options(scoped.map(offer=>offer.outbound.cabin)).map(name=>[name,name])}/>
             <CheckboxFilter label="حداقل بار مجاز" multiple={false} value={filters.luggage ? String(filters.luggage) : ""} onChange={value=>set("luggage",Number(value))} options={[15,20,25,30].map(n=>[String(n),`${n.toLocaleString("fa-IR")} کیلوگرم`])}/>
-            {hasAvina && <CheckboxFilter label="ساعت رسیدن" value={filters.arrivalPeriod || ""} onChange={value=>set("arrivalPeriod",value)} options={timePeriods}/>}
-            {hasAvina && <CheckboxFilter label="مدت پرواز رفت" value={filters.durationRange || ""} onChange={value=>set("durationRange",value)} options={durations}/>}
-            {hasAvina && originAirports.length > 0 && <CheckboxFilter label="فرودگاه مبدأ" value={filters.originAirport || ""} onChange={value=>set("originAirport",value)} options={originAirports.map(code=>[code,code])}/>}
-            {hasAvina && destinationAirports.length > 0 && <CheckboxFilter label="فرودگاه مقصد" value={filters.destinationAirport || ""} onChange={value=>set("destinationAirport",value)} options={destinationAirports.map(code=>[code,code])}/>}
-            {hasAvina && filters.tripType === "round-trip" && <label className={styles.checkbox}><input type="checkbox" checked={filters.sameAirline || false} onChange={event => set("sameAirline", event.target.checked)} />یک ایرلاین برای رفت و برگشت</label>}
-            {filters.scope === "international" && hasNative && <label className={styles.checkbox}><input type="checkbox" checked={filters.direct} onChange={event => set("direct", event.target.checked)} />فقط پرواز مستقیم</label>}
+            {hasArrival && <CheckboxFilter label="ساعت رسیدن" value={filters.arrivalPeriod || ""} onChange={value=>set("arrivalPeriod",value)} options={timePeriods}/>}
+            {hasDuration && <CheckboxFilter label="مدت پرواز رفت" value={filters.durationRange || ""} onChange={value=>set("durationRange",value)} options={durations}/>}
+            {originAirports.length > 0 && <CheckboxFilter label="فرودگاه مبدأ" value={filters.originAirport || ""} onChange={value=>set("originAirport",value)} options={originAirports.map(code=>[code,code])}/>}
+            {destinationAirports.length > 0 && <CheckboxFilter label="فرودگاه مقصد" value={filters.destinationAirport || ""} onChange={value=>set("destinationAirport",value)} options={destinationAirports.map(code=>[code,code])}/>}
+            {hasReturn && filters.tripType === "round-trip" && <label className={styles.checkbox}><input type="checkbox" checked={filters.sameAirline || false} onChange={event => set("sameAirline", event.target.checked)} />یک ایرلاین برای رفت و برگشت</label>}
+            {filters.scope === "international" && hasStops && <label className={styles.checkbox}><input type="checkbox" checked={filters.direct} onChange={event => set("direct", event.target.checked)} />فقط پرواز مستقیم</label>}
             {hasExtra && <button className={styles.textButton} onClick={resetExtra}>پاک‌کردن فیلترهای بیشتر</button>}
           </div></details></aside></MobileFilters>}
           <div className={styles.resultList}>
-            {(!phone || results.length > 1) && <div className={styles.resultsToolbar}>{!phone && <span role="status" aria-live="polite">{results.length.toLocaleString("fa-IR")} پرواز مطابق انتخاب شما</span>}<label>مرتب‌سازی<select value={filters.sort} onChange={event => set("sort", event.target.value as FlightFilters["sort"])}><option value="recommended">پیشنهاد قسطی‌رو</option><option value="departure">زودترین حرکت</option><option value="monthly" disabled={!comparisonCurrency}>کمترین مبلغ قسط</option><option value="total" disabled={!canCompareFlightTotals(scoped)}>{hasAvina ? "کمترین نرخ نمایش‌داده‌شده" : "کمترین مبلغ کل"}</option></select></label></div>}
-            {!phone && hasAvina && <FlightDays selected={filters.departure} today={today} faresByDay={faresByDay} onChange={day => set("departure", day)} />}
-            {!phone && hasAvina && <FlightDistribution offers={results} />}
-            {(unavailable || avinaUnavailable) && <div role="alert" className={styles.empty}>
-              <p>{unavailable && avinaUnavailable ? "دریافت پروازها انجام نشد." : avinaUnavailable ? "دریافت پروازهای آوینا انجام نشد." : "دریافت پروازهای قسطی‌رو انجام نشد."}</p>
+            {(!phone || results.length > 1) && <div className={styles.resultsToolbar}>{!phone && <span role="status" aria-live="polite">{results.length.toLocaleString("fa-IR")} پرواز مطابق انتخاب شما</span>}<label>مرتب‌سازی<select value={filters.sort} onChange={event => set("sort", event.target.value as FlightFilters["sort"])}><option value="recommended">پیشنهاد قسطی‌رو</option><option value="departure">زودترین حرکت</option><option value="monthly" disabled={!comparisonCurrency}>کمترین مبلغ قسط</option><option value="total" disabled={!canCompareFlightTotals(scoped)}>کمترین نرخ نمایش‌داده‌شده</option></select></label></div>}
+            {!phone && !allFlights && scoped.length > 0 && <FlightDays selected={filters.departure} today={today} faresByDay={faresByDay} onChange={day => set("departure", day)} />}
+            {!phone && <FlightDistribution offers={results} />}
+            {(unavailable || incomplete) && <div role="alert" className={styles.empty}>
+              <p>{unavailable ? "دریافت پروازها انجام نشد." : "بخشی از پروازها دریافت نشد. نتایج موجود را می‌بینید."}</p>
               <button className={styles.primary} onClick={() => router.refresh()}>تلاش دوباره</button>
             </div>}
-            {results.length === 0 && !unavailable && !avinaUnavailable && <div className={styles.empty}><FlightIcon /><h3>{scoped.length ? "برای این انتخاب پروازی پیدا نشد" : "پروازهای این بخش به‌زودی اینجا قرار می‌گیرند"}</h3><p>{scoped.length ? "تاریخ یا مسیر دیگری را انتخاب کن، یا فیلترها را بردار." : "برای بررسی مسیر و تاریخ دلخواهت، با کارشناس سفر در ارتباط باش."}</p>{scoped.length > 0 && <button className={styles.primary} onClick={() => changeScope(filters.scope)}>نمایش همه پروازهای این بخش</button>}<Link className={styles.textButton} href="/contact?product=flight">مشاوره برای انتخاب پرواز <FlightIcon kind="arrow" /></Link></div>}
-            {allFlights && (["domestic","international"] as const).map(scope=>{
-              const list=results.filter(offer=>offer.scope===scope);
-              const countryOf=(offer:SearchFlightOffer)=>{
-                const city=offer.destination;
-                const known=geography.find(g=>g.id===offer.id)?.country || directory.countries.find(c=>c.id===directory.cities.find(c=>c.name===city)?.country)?.name;
-                const country=scope==="domestic"?"ایران":known || (/دبی|دبي|Dubai/i.test(city) || offer.destinationCode==="DXB" ? "امارات متحده عربی" : "");
-                return country ? "پروازهای به "+country : "پروازهای با کشور مقصد نامشخص";
-              };
-              return list.length>0 && <section key={scope}><h2>{scope==="domestic"?"پروازهای داخلی":"پروازهای خارجی"}</h2>
-                {[...new Set(list.map(countryOf))].map(country=><section key={country} style={{display:"grid",gap:16,marginBlock:24}}><h3>{country}</h3>
-                  {list.filter(o=>countryOf(o)===country).map(offer=>offer.source ? phone ? <PhoneTicket key={offer.id} offer={offer} onDetails={()=>setDetailOffer(offer)}/> : <AvinaFlightCard key={offer.id} offer={offer} canOrder={avinaOrders} onDetails={()=>setDetailOffer(offer)}/> : <FlightCard key={offer.id} offer={offer} highlighted={false} onSelect={()=>selectFlight(offer)} onDetails={()=>setDetailOffer(offer)}/>)}
-                </section>)}
-              </section>;
-            })}
-            {!allFlights && results.map(offer => phone && offer.source
-              ? <PhoneTicket key={offer.id} offer={offer} onDetails={() => setDetailOffer(offer)} />
-              : offer.source
-              ? <AvinaFlightCard key={offer.id} offer={offer} canOrder={avinaOrders} onDetails={() => setDetailOffer(offer)} />
-              : <FlightCard key={offer.id} offer={offer} highlighted={offer.id === highlightedOffer} onSelect={() => selectFlight(offer)} onDetails={() => setDetailOffer(offer)} />)}
+            {results.length === 0 && !unavailable && !incomplete && <div className={styles.empty}><FlightIcon /><h3>{scoped.length ? "برای این انتخاب پروازی پیدا نشد" : "پروازهای این بخش به‌زودی اینجا قرار می‌گیرند"}</h3><p>{scoped.length ? "تاریخ یا مسیر دیگری را انتخاب کن، یا فیلترها را بردار." : "برای بررسی مسیر و تاریخ دلخواهت، با کارشناس سفر در ارتباط باش."}</p>{scoped.length > 0 && <button className={styles.primary} onClick={() => changeScope(filters.scope)}>نمایش همه پروازهای این بخش</button>}<Link className={styles.textButton} href="/contact?product=flight">مشاوره برای انتخاب پرواز <FlightIcon kind="arrow" /></Link></div>}
+            {allFlightGroups.map(({ scope, groups }) => groups.length > 0 && <section key={scope}>
+              <h2>{scope === "domestic" ? "پروازهای داخلی" : "پروازهای خارجی"}</h2>
+              {groups.map(([country, list]) => <section key={country} style={{ display: "grid", gap: 16, marginBlock: 24 }}>
+                <h3>{country ? "پروازهای به " + country : "پروازهای با کشور مقصد نامشخص"}</h3>
+                {list.map(renderOffer)}
+              </section>)}
+            </section>)}
+            {!allFlights && results.map(renderOffer)}
             {resultsCopy?.body && <p className={styles.muted}>{resultsCopy.body}</p>}
           </div>
         </div>
       </section>}
-      {phone && showResults ? <FlightGuide /> : <DestinationGuide service="flights" region={activeRegion} />}
+      {phone && showResults ? <FlightGuide items={guides} /> : <DestinationGuide service="flights" region={activeRegion} />}
 
-      {guides.length > 0 && <section className={styles.guideSection} aria-label="راهنمای پرواز"><div className={styles.guideGrid}>{guides.map((item, index) => <article key={item.id}><span className={styles.guideNumber}>{(index + 1).toLocaleString("fa-IR").padStart(2, "۰")}</span>{item.image && <Image loading="lazy" src={item.image} alt={item.alt} width={360} height={190} className={styles.contentImage} unoptimized />}<h2>{item.title}</h2><p>{item.summary}</p><p>{item.body}</p></article>)}</div></section>}
+      {!(phone && showResults) && guides.length > 0 && <section className={styles.guideSection} aria-label="راهنمای پرواز"><div className={styles.guideGrid}>{guides.map((item, index) => <article key={item.id}><span className={styles.guideNumber}>{(index + 1).toLocaleString("fa-IR").padStart(2, "۰")}</span>{item.image && <Image loading="lazy" src={item.image} alt={item.alt} width={360} height={190} className={styles.contentImage} unoptimized />}<h2>{item.title}</h2><p>{item.summary}</p><p>{item.body}</p></article>)}</div></section>}
       {questions.length > 0 && <section className={styles.faq} aria-label="پرسش‌های پرواز">{questions.map(item => <details key={item.id}><summary>{item.title}</summary><p>{item.summary}</p><p>{item.body}</p></details>)}</section>}
     </div>
-    {detailOffer && (detailOffer.source
-      ? <AvinaFlightDetails offer={detailOffer} onClose={() => setDetailOffer(null)} onSelect={avinaOrders ? () => {
+    {detailOffer && <FlightDetails offer={detailOffer} onClose={() => setDetailOffer(null)} pending={checkingAccount}
+      inquiry={phone ? <FlightInquiry offer={detailOffer} /> : undefined}
+      onSelect={detailOffer.source ? avinaOrders ? () => {
         const back = window.location.pathname + window.location.search + window.location.hash;
         const href = `/flights/${detailOffer.id}/passengers?${passengerQuery(filters.passengers)}&back=${encodeURIComponent(back)}`;
         void run(() => router.push(href), { returnTo: href });
-      } : undefined} />
-      : <FlightDetails inquiry={phone ? <FlightInquiry offer={detailOffer} /> : undefined} offer={detailOffer} onClose={() => setDetailOffer(null)} onSelect={() => selectFlight(detailOffer)} />)}
+      } : undefined : () => selectFlight(detailOffer)}
+    />}
     {selected && <FlightRequest offer={selected} passengers={filters.passengers} onClose={() => setSelected(null)} />}
   </div>;
 }
 
-function Leg({ offer, leg, returning = false }: { offer: FlightOffer; leg: FlightLeg; returning?: boolean }) {
-  return <div className={styles.leg}><div className={styles.legHeading}><span>{returning ? "پرواز برگشت" : "پرواز رفت"}</span><time dateTime={leg.date}>{flightDate(leg.date)}</time></div><div className={styles.route}>
-    <div><strong dir="ltr">{leg.time || "—"}</strong><span>{returning ? offer.destination : offer.origin}</span><small dir="ltr">{returning ? offer.destinationCode : offer.originCode}</small></div>
-    <div className={styles.routePath}><small>{leg.duration ? `${Math.floor(leg.duration / 60).toLocaleString("fa-IR")} ساعت${leg.duration % 60 ? ` و ${(leg.duration % 60).toLocaleString("fa-IR")} دقیقه` : ""}` : ""}</small><span aria-hidden="true"><i /><FlightIcon /><i /></span><small>{leg.stops ? `${leg.stops.toLocaleString("fa-IR")} توقف` : "مستقیم"}</small></div>
-    <div><strong dir="ltr">{leg.arrival || "—"}</strong><span>{returning ? offer.origin : offer.destination}</span><small dir="ltr">{returning ? offer.originCode : offer.destinationCode}</small>{leg.arrivalDate && leg.arrivalDate !== leg.date && <small>{flightDate(leg.arrivalDate)}</small>}</div>
-  </div>{returning && <p className={styles.returnCarrier}><CompanyLogo src={leg.logo} name={leg.airline} fallback={<FlightIcon />} />{leg.airline}{leg.cabin && ` · ${leg.cabin}`} · بار {leg.luggage.toLocaleString("fa-IR")} کیلوگرم</p>}</div>;
+function Leg({ offer, returning = false }: { offer: SearchFlightOffer; returning?: boolean }) {
+  const leg = flightSegment(offer, returning);
+  if (!leg) return null;
+  return <section className={styles.leg}>
+    <div className={styles.legHeading}>
+      <span>{returning ? "پرواز برگشت" : "پرواز رفت"}</span><time dateTime={leg.date}>{flightDate(leg.date)}</time>
+    </div>
+    <div className={styles.route}>
+      <div>
+        <strong dir="ltr">{leg.time || "—"}</strong><span>{leg.origin}</span>
+        {leg.originCode && <small dir="ltr">{leg.originCode}</small>}
+        {leg.originAirport && <small>{leg.originAirport}</small>}
+      </div>
+      <div className={styles.routePath}>
+        <small>{leg.durationText}</small><span aria-hidden="true"><i /><FlightIcon /><i /></span>
+        {leg.stopsText && <small>{leg.stopsText}</small>}
+      </div>
+      <div>
+        <strong dir="ltr">{leg.arrival || "—"}</strong><span>{leg.destination}</span>
+        {leg.destinationCode && <small dir="ltr">{leg.destinationCode}</small>}
+        {leg.destinationAirport && <small>{leg.destinationAirport}</small>}
+        {leg.arrivalDate && leg.arrivalDate !== leg.date && <small>{flightDate(leg.arrivalDate)}</small>}
+      </div>
+    </div>
+    <div className={styles.flightFacts}>
+      <CompanyLogo src={leg.logo} name={leg.airline} fallback={<FlightIcon />} />
+      <span>{leg.airline}</span>
+      {leg.cabin && <span>{leg.cabin}</span>}
+      {leg.number && <span>شمارهٔ پرواز <bdi>{leg.number}</bdi></span>}
+      {leg.baggageText && <span><FlightIcon kind="bag" />{leg.baggageText} بار</span>}
+      {"aircraft" in offer && offer.aircraft && <span>{offer.aircraft}</span>}
+    </div>
+  </section>;
 }
 
-function FlightCard({ offer, onSelect, onDetails, highlighted = false }: { offer: FlightOffer; onSelect: () => void; onDetails: () => void; highlighted?: boolean }) {
-  const phone = usePhoneLayout();
-  const payment = <div className={styles.payment}>{offer.cashPrice && <small className={styles.cashFare}>قیمت نقدی بلیط: {flightMoney(offer.cashPrice, offer.currency)}</small>}<PaymentEstimate fixed={{total:offer.price,down:offer.downPayment,monthly:offer.monthly}} cash={offer.cashPrice} interestBps={offer.interestBps} currency={offer.currency} months={offer.months} variant="ticket" action={phone ? <FlightInquiry offer={offer} /> : <button className={styles.primary} onClick={onSelect}>انتخاب پرواز <FlightIcon kind="arrow" /></button>} />{offer.validity && <small>اعتبار قیمت تا {flightDate(offer.validity)}</small>}</div>;
-  if (phone) return <PhoneTicket offer={offer} onDetails={onDetails}>{payment}</PhoneTicket>;
-  return <article id={`flight-offer-${offer.id}`} tabIndex={-1} data-highlighted={highlighted || undefined} className={styles.card} aria-label={`پرواز ${offer.origin} به ${offer.destination} ${offer.outbound.airline}`}>
+export function FlightCard({ offer, onSelect, onDetails, canOrder, highlighted }: {
+  offer: SearchFlightOffer; onSelect: (offer: FlightOffer) => void; onDetails: () => void; canOrder: boolean; highlighted: boolean;
+}) {
+  const route = `${offer.origin} به ${offer.destination}`;
+  const installment = "plans" in offer;
+  return <article id={`flight-offer-${offer.id}`} tabIndex={-1} data-highlighted={highlighted || undefined}
+    className={`${styles.card} ${styles.boardingCard}`} aria-label={route}>
     <div className={styles.cardMain}>
-      <div data-ticket-journey className={styles.flightInfo}><div className={styles.carrierRow}><div className={styles.carrier}><CompanyLogo src={offer.outbound.logo} name={offer.outbound.airline} className={styles.carrierIcon} fallback={<FlightIcon />} /><div><h3>{offer.outbound.airline}</h3><span>{[offer.aircraft, offer.outbound.cabin].filter(Boolean).join(" · ")}</span></div></div><span className={styles.tripBadge}>{offer.tripType === "round-trip" ? "رفت‌وبرگشت" : "یک‌طرفه"}</span></div>
-        <Leg offer={offer} leg={offer.outbound} />{offer.inbound && <Leg offer={offer} leg={offer.inbound} returning />}
-        <div className={styles.flightFacts}><span><FlightIcon kind="bag" />{offer.outbound.luggage.toLocaleString("fa-IR")} کیلوگرم بار</span>{offer.outbound.number && <span>شماره پرواز <bdi>{offer.outbound.number}</bdi></span>}{offer.availability === "on_request" && <span>نیازمند استعلام ظرفیت</span>}</div>
+      <div data-ticket-journey className={styles.flightInfo}>
+        <div className={styles.carrierRow}><h3>{route}</h3><span className={styles.tripBadge}>{offer.inbound ? "رفت‌وبرگشت" : "یک‌طرفه"}</span></div>
+        <Leg offer={offer} />
+        {offer.inbound && <Leg offer={offer} returning />}
       </div>
-      {payment}
+      <div className={styles.payment}>
+        {installment ? <>
+          {offer.cashPrice && <small className={styles.cashFare}>قیمت نقدی بلیط: {flightMoney(offer.cashPrice, offer.currency)}</small>}
+          <PaymentEstimate fixed={{ total: offer.price, down: offer.downPayment, monthly: offer.monthly }} cash={offer.cashPrice}
+            interestBps={offer.interestBps} currency={offer.currency} months={offer.months} variant="ticket"
+            action={<button className={styles.primary} onClick={() => onSelect(offer)}>انتخاب پرواز <FlightIcon kind="arrow" /></button>} />
+          {offer.validity && <small>اعتبار قیمت تا {flightDate(offer.validity)}</small>}
+          {offer.availability === "on_request" && <small>نیازمند استعلام ظرفیت</small>}
+        </> : <>
+          <small>نرخ هر بزرگسال</small><strong>{avinaMoney(offer.amount, offer.currency)}</strong>
+          <small>{offer.capacity.toLocaleString("fa-IR")} صندلی</small>
+        </>}
+        <button className={styles.ticketAction} type="button" aria-haspopup="dialog" onClick={onDetails}>
+          {installment ? "جزئیات پرواز و شرایط پرداخت" : canOrder ? "مشاهده و خرید بلیت" : "جزئیات پرواز"}
+        </button>
+      </div>
     </div>
-    <button className={styles.cardDetails} type="button" aria-haspopup="dialog" onClick={onDetails}><span>جزئیات پرواز و شرایط پرداخت</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
   </article>;
 }

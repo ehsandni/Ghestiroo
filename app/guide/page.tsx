@@ -1,4 +1,6 @@
 import { publicPageMetadata } from "@/lib/seo";
+import { connection } from "next/server";
+import { readEditorial } from "@/lib/editorial";
 import Image from "next/image";
 import Link from "next/link";
 import { installmentDurationLabel } from "@/lib/installment-options";
@@ -173,7 +175,12 @@ const questions = [
 const number = (value: number) =>
   value.toLocaleString("fa-IR", { minimumIntegerDigits: 2 });
 
-export default function GuidePage() {
+export default async function GuidePage() {
+  await connection();
+  const published = await readEditorial("guide");
+  const journey = published.length ? published.map(item => ({
+    title: item.title, description: item.body || item.summary, outcome: item.body ? item.summary : "", href: "", link: "",
+  })) : steps;
   return (
     <div className={styles.page}>
       <div className={styles.container}>
@@ -209,7 +216,7 @@ export default function GuidePage() {
             </div>
             <ul className={styles.heroMeta} aria-label="محتوای راهنما">
               <li>
-                <GuideIcon name="compass" />۵ گام روشن
+                <GuideIcon name="compass" />{journey.length.toLocaleString("fa-IR")} گام روشن
               </li>
               <li>
                 <GuideIcon name="wallet" />
@@ -298,27 +305,27 @@ export default function GuidePage() {
             >
               <header className={styles.sectionHeader}>
                 <span className={styles.eyebrow}>از کجا شروع کنیم؟</span>
-                <h2 id="journey-title">مسیر شما، در پنج گام</h2>
+                <h2 id="journey-title">{published.length ? "راهنمای گام‌به‌گام سفر" : "مسیر شما، در پنج گام"}</h2>
                 <p>
                   هر مرحله، یک تصمیم روشن‌تر؛ از ایدهٔ سفر تا آماده‌شدن برای
                   حرکت.
                 </p>
               </header>
               <ol className={styles.journey}>
-                {steps.map((step, index) => (
-                  <li className={styles.journeyStep} key={step.title}>
+                {journey.map((step, index) => (
+                  <li className={styles.journeyStep} key={published[index]?.id || step.title}>
                     <span className={styles.stepNumber} aria-hidden="true">
                       {number(index + 1)}
                     </span>
                     <div className={styles.stepContent}>
                       <h3>{step.title}</h3>
-                      <p>{step.description}</p>
-                      <div className={styles.stepOutcome}>
+                      {step.description.split(/\r?\n/).filter(Boolean).map((text, line) => <p key={line}>{text}</p>)}
+                      {step.outcome && <div className={styles.stepOutcome}>
                         <div>
-                          <small>نتیجهٔ این گام</small>
+                          <small>{published.length ? "در یک نگاه" : "نتیجهٔ این گام"}</small>
                           <strong>{step.outcome}</strong>
                         </div>
-                        {step.href.startsWith("#") ? (
+                        {step.href && (step.href.startsWith("#") ? (
                           <a className={styles.stepLink} href={step.href}>
                             {step.link}
                             <GuideIcon name="arrow" />
@@ -328,8 +335,8 @@ export default function GuidePage() {
                             {step.link}
                             <GuideIcon name="arrow" />
                           </Link>
-                        )}
-                      </div>
+                        ))}
+                      </div>}
                     </div>
                   </li>
                 ))}

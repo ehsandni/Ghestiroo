@@ -97,7 +97,7 @@ export function paymentFor(record: PublishedRecord, today: string): Payment | nu
   if (!down || !monthly || !total || total !== down + 12 * monthly || !validUntil || validUntil < today || !text(d.price_basis)) return null;
   return { down, monthly, total, currency: record.currency as Currency, basis: text(d.price_basis), validUntil };
 }
-export function normalizeTours(catalog: PublishedCatalog, related: PublishedRecord[], today: string): TourItem[] {
+export function normalizeTours<T extends Pick<PublishedRecord, "id" | "title" | "details">>(catalog: PublishedCatalog, related: T[], today: string): TourItem[] {
   const names = new Map(related.map((item) => [item.id, item.title]));
   const logos = new Map(related.map(item => [item.id, media(item.details.image)]));
   const name = (value: unknown) => names.get(text(value)) || "";

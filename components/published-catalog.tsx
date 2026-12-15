@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { recordPath } from "@/lib/readable-record-path";
+import { loadVisaCatalog } from "@/lib/visa-catalog";
 import { matchVisa } from "@/lib/visa-search";
 import { PurchaseButton } from "@/app/account/purchase-button";
 import { readPublicCatalog, type PublicCatalogKind, type PublishedField, type PublishedRecord } from "@/lib/public-catalog";
@@ -19,7 +20,13 @@ function display(record: PublishedRecord, field: PublishedField, isVisa: boolean
 
 export async function PublishedCatalog({ kind, transport = "", query = "", featured = false, country = "", visaType = "" }: { country?: string; visaType?: string; kind: PublicCatalogKind; transport?: string; query?: string; featured?: boolean }) {
   let catalog;
-  try { catalog = await readPublicCatalog(kind, "", transport); }
+  try {
+    if (kind === "visas") {
+      const visas = await loadVisaCatalog();
+      catalog = visas;
+      country = visas.lookup(country)?.id || country;
+    } else catalog = await readPublicCatalog(kind, "", transport);
+  }
   catch { return <p className={styles.empty} role="status">اطلاعات خدمات موقتاً در دسترس نیست. کمی بعد دوباره بررسی کنید.</p>; }
   const items = catalog.items.filter((item) => (!featured || item.details.featured) && (kind !== "visas" || matchVisa(item, {country, visa_type: visaType, query})) && (kind === "visas" || !query || `${item.title} ${item.details.city || ""} ${item.details.origin || ""} ${item.details.destination_text || ""}`.includes(query)));
   if (!items.length) return <p className={styles.empty}>هنوز خدمتی برای این انتخاب منتشر نشده است.</p>;

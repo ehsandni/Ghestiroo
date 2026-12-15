@@ -2,6 +2,8 @@
 import { PaymentEstimate } from "@/components/payment-choice";
 import {
   displayDate,
+  durationLabel,
+  wagonLabel,
   fa,
   money,
   quotaLabels,
@@ -10,6 +12,7 @@ import {
   type Offer,
 } from "./train-model";
 import { RailDialog, RailIcon } from "./train-controls";
+import { appConfig } from "@/lib/config";
 import { TravelViewTracker } from "@/components/travel-view-tracker";
 import s from "./trains.module.css";
 export function PriceSummary({
@@ -33,10 +36,7 @@ export function RouteLine({ offer: o }: { offer: Offer }) {
       </div>
       <div className={s.routeMiddle}>
         <small>
-          {fa(Math.floor(o.duration_minutes / 60))} ساعت
-          {o.duration_minutes % 60
-            ? ` و ${fa(o.duration_minutes % 60)} دقیقه`
-            : ""}
+          {durationLabel(o.duration_minutes)}
         </small>
         <div>
           <i />
@@ -48,7 +48,7 @@ export function RouteLine({ offer: o }: { offer: Offer }) {
         <small>{displayDate(o.departure)}</small>
       </div>
       <div>
-        <strong>{o.arrival}</strong>
+        <strong>{o.arrival || "—"}</strong>
         <b>{o.destination.city}</b>
         <small>{o.destination.title}</small>
         {o.days > 0 && <em>{fa(o.days)} روز بعد</em>}
@@ -81,19 +81,16 @@ export function TrainDetails({
         <RailIcon />
         <div>
           <h3>
-            {o.vehicle.title} · {o.carrier.title}
+            {[...new Set([o.vehicle.title, o.carrier.title])].filter(Boolean).join(" · ")}
           </h3>
           <p>
-            قطار {o.vehicle.number} · {o.vehicle.grade} ·{" "}
-            {o.vehicle.wagon === "saloon"
-              ? "سالنی"
-              : `کوپه ${fa(o.vehicle.beds || 0)} تخته`}
+            {[o.vehicle.number && `قطار ${o.vehicle.number}`, o.vehicle.grade, wagonLabel(o.vehicle)].filter(Boolean).join(" · ")}
           </p>
         </div>
       </div>
       <RouteLine offer={o} />
       <p className={s.note}>
-        رسیدن: {displayDate(o.arrival_date)} · سهمیه {quotaLabels[o.quota]} ·{" "}
+        {o.arrival_date && `رسیدن: ${displayDate(o.arrival_date)} · `}{!o.inquiry && `سهمیه ${quotaLabels[o.quota]} · `}
         {stateLabels[o.availability]}
       </p>
       {o.vehicle.amenities && (
@@ -142,11 +139,11 @@ export function TrainDetails({
           <small> · بررسی {displayDate(o.policy.reviewed_on)}</small>
         </section>
       )}
-      <p className={s.note}>
+      {!o.inquiry && <p className={s.note}>
         تخصیص شماره کوپه و هم‌کوپه بودن پس از بررسی عملیات مشخص می‌شود. انتخاب
         در این صفحه، درخواست بررسی سفر است.
-      </p>
-      {onSelect && (
+      </p>}
+      {o.inquiry ? <a className={s.primary} href={"tel:" + appConfig.supportPhoneE164}>تماس برای استعلام</a> : onSelect && (
         <button
           className={s.primary}
           type="button"

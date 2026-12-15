@@ -14,7 +14,8 @@
 .topics details+details{border-top:1px solid var(--navy-100)}
 .topics svg{width:21px;height:21px;flex-shrink:0;color:var(--pink-dark)}
 .topics h3{margin:0;color:var(--navy);font-size:15px;font-weight:600;line-height:1.9}
-.topics p{margin:0;padding:0 31px 18px 0;color:var(--muted);font-size:14px;line-height:2.1}
+.topics p{margin:0;padding:0 31px 18px 0;color:var(--muted);font-size:14px;line-height:2.1;white-space:pre-line}
+.guide{overflow-wrap:anywhere}
 .topics details[open] summary>span{font-size:0}
 .topics details[open] summary>span::after{content:"−";font-size:22px}
 .guide summary:focus-visible,.guide a:focus-visible{outline:2px solid var(--pink);outline-offset:3px;border-radius:4px}

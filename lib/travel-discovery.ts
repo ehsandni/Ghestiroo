@@ -1,3 +1,4 @@
+import { isAvinaTourImage } from "./catalog-image";
 /** Shared, serializable discovery model. Counts always come from published inventory. */
 export type TravelScope = "domestic" | "international";
 export type TravelService = "flights" | "tours" | "hotels" | "trains" | "buses";
@@ -10,7 +11,11 @@ export type DiscoveryOffer = { id: string; title: string; city: string; cityId?:
 export type TravelRegion = RegionDefinition & { kind: "province" | "country" | "city"; offerIds: string[]; cities: string[] };
 export const serviceNames: Record<TravelService, string> = { flights: "پرواز", tours: "تور", hotels: "هتل", trains: "قطار", buses: "اتوبوس" };
 /** Resolve only managed artwork IDs; raw URLs are not introduced by card settings. */
-export const discoveryImage = (value: unknown) => typeof value === "string" && /^[a-f0-9]{32}$/.test(value) ? `/api/catalog/media/${value}` : "";
+export function discoveryImage(value: unknown) {
+  if (typeof value !== "string") return "";
+  if (isAvinaTourImage(value)) return value;
+  return /^[a-f0-9]{32}$/.test(value) ? `/api/catalog/media/${value}` : "";
+}
 export const normalizePlace = (value: string) => value.normalize("NFKC").replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/[\s\u200c\u200d]+/g, "").toLocaleLowerCase("fa");
 
 // Conservative defaults for established city/province pairs. CMS definitions override these.
@@ -50,6 +55,13 @@ export function buildTravelRegions(offers: DiscoveryOffer[], directory: TravelDi
     first(countryRanks, country.name, index);
     for (const key of [country.id, country.name, country.code]) if (key) first(countryKeys, normalizePlace(key), index);
   });
+  // Imported labels can be in English. A published primary name or ID always wins.
+  directory.cities.forEach((city, index) => {
+    if (city.englishName) first(cityNames, normalizePlace(city.englishName), index);
+  });
+  directory.countries.forEach((country, index) => {
+    if (country.englishName) first(countryKeys, normalizePlace(country.englishName), index);
+  });
   const seenOffers = new Map<string, Set<string>>(), seenCities = new Map<string, Set<string>>();
   for (const offer of offers) {
     const normalizedCity = normalizePlace(offer.city);
@@ -72,7 +84,7 @@ export function buildTravelRegions(offers: DiscoveryOffer[], directory: TravelDi
     if (!name) continue;
     const id = configured?.id || `${kind}:${normalizePlace(name)}`;
     const key = `${offer.scope}:${id}`;
-    const group = groups.get(key) || { id, name, scope: offer.scope, kind, image: configured?.image || country?.image || city?.image || "", imageAlt: configured?.imageAlt || country?.imageAlt || city?.imageAlt || name, flagImage: country?.flagImage, summary: configured?.summary || city?.summary || "", body: configured?.body || city?.body || "", cities: [], offerIds: [] };
+    const group = groups.get(key) || { id, name, scope: offer.scope, kind, image: configured?.image || country?.image || city?.image || "", imageAlt: configured?.imageAlt || country?.imageAlt || city?.imageAlt || name, flagImage: country?.flagImage, summary: configured?.summary || country?.summary || city?.summary || "", body: configured?.body || country?.body || city?.body || "", cities: [], offerIds: [] };
     const offerIds = seenOffers.get(key) || new Set<string>(), cityValues = seenCities.get(key) || new Set<string>();
     if (!offerIds.has(offer.id)) { offerIds.add(offer.id); group.offerIds.push(offer.id); }
     if (offer.city && !cityValues.has(offer.city)) { cityValues.add(offer.city); group.cities.push(offer.city); }

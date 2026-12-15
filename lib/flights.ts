@@ -12,16 +12,16 @@ export const parseFlightMonths = (value: unknown, fallback: FlightMonths = FLIGH
   FLIGHT_PERIODS.find(months => value === months || value === String(months)) ?? fallback;
 export type FlightPlan = { months: number; price: number; downPayment: number; monthly: number };
 export type FlightLeg = {
-  date: string; time: string; arrivalDate: string; arrival: string; number: string;
-  airline: string; logo: string; duration: number; stops: number; stopDescription: string;
-  cabin: string; luggage: number;
+  date: string; time: string; timezone?: string; arrivalDate: string; arrival: string; number: string;
+  airline: string; logo: string; duration: number; stops: number | null; stopDescription: string;
+  cabin: string; luggage: number | null;
 };
 export type FlightOffer = {
   source?: undefined;
   cashPrice?: number; interestBps?: number;
   id: string; version: number; title: string; scope: FlightScope; tripType: "one-way" | "round-trip";
   origin: string; destination: string; originCode: string; destinationCode: string;
-  outbound: FlightLeg; inbound: FlightLeg | null; aircraft: string; cabinBaggage: number;
+  outbound: FlightLeg; inbound: FlightLeg | null; aircraft: string; cabinBaggage: number | null;
   price: number; currency: FlightCurrency; downPayment: number; monthly: number; months: number; plans: FlightPlan[];
   availability: "available" | "on_request"; capacity: number; validity: string;
   refund: string; changes: string; terms: string; body: string; documents: string; entry: string;
@@ -36,6 +36,27 @@ export type AvinaFlightOffer = Pick<FlightOffer, "id" | "title" | "scope" | "tri
   source: "avina"; outbound: AvinaFlightLeg; inbound: AvinaFlightLeg | null; amount: string; currency: string;
 };
 export type SearchFlightOffer = FlightOffer | AvinaFlightOffer;
+
+/** Project actual leg endpoints. A return flight may use a different airport. */
+export function flightSegment(offer: SearchFlightOffer, returning = false) {
+  const leg = returning ? offer.inbound : offer.outbound;
+  if (!leg) return null;
+  const route = "origin" in leg ? leg : returning ? {
+    origin: offer.destination, destination: offer.origin, originCode: offer.destinationCode, destinationCode: offer.originCode,
+  } : offer;
+  const hours = Math.floor(leg.duration / 60);
+  const minutes = leg.duration % 60;
+  return {
+    ...leg, origin: route.origin, destination: route.destination,
+    originCode: route.originCode, destinationCode: route.destinationCode,
+    originAirport: "originAirport" in leg ? leg.originAirport : "",
+    destinationAirport: "destinationAirport" in leg ? leg.destinationAirport : "",
+    durationText: [hours && hours.toLocaleString("fa-IR") + " ساعت", minutes && minutes.toLocaleString("fa-IR") + " دقیقه"].filter(Boolean).join(" و "),
+    stopsText: leg.stops == null ? "" : leg.stops === 0 ? "مستقیم" : leg.stops.toLocaleString("fa-IR") + " توقف",
+    baggageText: leg.luggage == null ? "" : leg.luggage.toLocaleString("fa-IR") + " کیلوگرم",
+  };
+}
+
 export type FlightContent = {
   id: string; placement: "intro" | "destinations" | "results" | "guide" | "faq";
   scope: FlightScope | ""; title: string; summary: string; body: string; image: string; alt: string;
@@ -48,14 +69,16 @@ export type FlightFilters = {
   sort: "recommended" | "departure" | "monthly" | "total";
 };
 const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
-const number = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0;
+const optionalNumber = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
+const number = (value: unknown) => optionalNumber(value) ?? 0;
 export const normalizeFlightText = (value: string) => value.replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/[\u200c\u200e\u200f]/g, "").trim().toLocaleLowerCase("fa");
 export const flightMedia = (value: unknown) => typeof value === "string" && /^[a-zA-Z0-9-]{1,80}$/.test(value) ? `/api/catalog/media/${value}` : "";
 export const flightMoney = (value: number, currency: FlightCurrency) => `${value.toLocaleString("fa-IR")} ${flightCurrencyLabels[currency]}`;
 export function flightDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
   const date = new Date(`${value}T12:00:00Z`);
-  return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat("fa-IR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(date) : "";
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
+    ? new Intl.DateTimeFormat("fa-IR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(date) : "";
 }
 export function flightToday() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -87,11 +110,12 @@ export function mapFlightOffers(catalog: PublishedCatalog, airlines: PublishedRe
       const airline = carriers.get(text(returning ? d.return_airline || d.airline : d.airline));
       return {
         date: text(returning ? d.return_date : d.departure), time: text(returning ? d.return_time : d.time),
+        timezone: text(returning ? d.destination_timezone : d.origin_timezone) || undefined,
         arrivalDate: text(returning ? d.return_arrival_date : d.arrival_date), arrival: text(returning ? d.return_arrival : d.arrival),
         number: text(returning ? d.return_flight_number : d.flight_number), airline: airline?.title || "ایرلاین در اطلاعات تکمیلی",
         logo: flightMedia(airline?.details.image), duration: number(returning ? d.return_duration_minutes : d.duration_minutes),
-        stops: number(returning ? d.return_stops : d.stops), stopDescription: text(returning ? d.return_stop_description : d.stop_description),
-        cabin: text(returning ? d.return_class : d.class), luggage: number(returning ? d.return_luggage : d.luggage),
+        stops: optionalNumber(returning ? d.return_stops : d.stops), stopDescription: text(returning ? d.return_stop_description : d.stop_description),
+        cabin: text(returning ? d.return_class : d.class), luggage: optionalNumber(returning ? d.return_luggage : d.luggage),
       };
     };
     const tripType = d.trip_type === "round-trip" ? "round-trip" : "one-way";
@@ -104,7 +128,7 @@ export function mapFlightOffers(catalog: PublishedCatalog, airlines: PublishedRe
     });
     return [{ id: item.id, version: number(item.version), title: item.title, scope: d.scope, tripType, origin: text(d.origin), destination: text(d.destination_text),
       originCode: text(d.origin_airport), destinationCode: text(d.destination_airport), outbound: leg(false), inbound: tripType === "round-trip" ? leg(true) : null,
-      aircraft: text(d.vehicle), cabinBaggage: number(d.cabin_baggage), cashPrice: number(d.cash_price) || undefined, interestBps: typeof d.monthly_interest_percent === "number" ? d.monthly_interest_percent * 100 : d.cash_price ? 600 : undefined, price: item.price, currency, downPayment, monthly, months: baseMonths, plans,
+      aircraft: text(d.vehicle), cabinBaggage: optionalNumber(d.cabin_baggage), cashPrice: number(d.cash_price) || undefined, interestBps: typeof d.monthly_interest_percent === "number" ? d.monthly_interest_percent * 100 : d.cash_price ? 600 : undefined, price: item.price, currency, downPayment, monthly, months: baseMonths, plans,
       availability: d.availability === "on_request" ? "on_request" : "available", capacity: number(d.capacity), validity: text(d.price_valid_until),
       refund: text(d.refund_rules), changes: text(d.change_rules), terms: text(d.installment_terms), body: text(d.body),
       documents: text(d.passport_notes), entry: text(d.entry_requirements), image: flightMedia(d.image), imageAlt: text(d.alt), custom }];

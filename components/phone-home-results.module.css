@@ -103,3 +103,30 @@
   .visaTabs button { padding-inline: 10px; }
 }
 
+
+/* Distinct tour and hotel country cards on the phone home page. */
+@media screen and (max-width: 639px) {
+  .section:is([data-home-results="tour"], [data-home-results="hotel"]) { background:var(--navy-50); padding-top:24px; }
+  .section:is([data-home-results="tour"], [data-home-results="hotel"]) .heading { margin-bottom:18px; gap:16px; }
+  .section:is([data-home-results="tour"], [data-home-results="hotel"]) .heading h2 { font-weight:650; font-size:19px; line-height:1.75; }
+  .section:is([data-home-results="tour"], [data-home-results="hotel"]) .rail { gap:18px; padding:4px 3px 20px; scroll-padding-inline:3px; }
+  .section:is([data-home-results="tour"], [data-home-results="hotel"]) .card {
+    flex-basis:min(300px,82%); background:var(--surface); border:1px solid var(--navy-300);
+    border-radius:20px; box-shadow:0 5px 14px rgb(16 42 67 / 10%);
+  }
+  .section:is([data-home-results="tour"], [data-home-results="hotel"]) .cover { height:auto; aspect-ratio:16/10; }
+  .section:is([data-home-results="tour"], [data-home-results="hotel"]) .body {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:16px 10px; padding:16px;
+  }
+  .section:is([data-home-results="tour"], [data-home-results="hotel"]) .body h3 { font-size:20px; font-weight:750; line-height:1.6; }
+  .section:is([data-home-results="tour"], [data-home-results="hotel"]) .count {
+    padding:4px 10px; border-radius:8px; background:var(--navy-50); color:var(--navy-700);
+    font-size:13px; font-weight:600; white-space:nowrap;
+  }
+  .section:is([data-home-results="tour"], [data-home-results="hotel"]) .action {
+    grid-column:1/-1; min-height:48px; margin:0; padding:10px 12px; box-sizing:border-box;
+    border-radius:12px; background:var(--navy); color:var(--surface); font-size:14px; font-weight:650;
+  }
+  .section:is([data-home-results="tour"], [data-home-results="hotel"]) .card:active { border-color:var(--pink); }
+  .section:is([data-home-results="tour"], [data-home-results="hotel"]) .card:focus-visible { outline:3px solid var(--pink); outline-offset:-3px; }
+}

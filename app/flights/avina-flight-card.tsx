@@ -1,10 +1,8 @@
 "use client";
 
 import { CompanyLogo } from "@/components/company-logo";
-import { flightDate, type AvinaFlightLeg, type AvinaFlightOffer } from "@/lib/flights";
-import { FlightDialog } from "./flight-dialog";
+import { flightDate, type AvinaFlightLeg } from "@/lib/flights";
 import { FlightIcon } from "./flight-browser";
-import { avinaMoney } from "@/lib/avina-order-view";
 import styles from "./flights.module.css";
 
 export function AvinaLeg({ leg, returning = false }: { leg: AvinaFlightLeg; returning?: boolean }) {
@@ -38,34 +36,4 @@ export function AvinaLeg({ leg, returning = false }: { leg: AvinaFlightLeg; retu
       {leg.luggage !== null && <span><FlightIcon kind="bag" />{leg.luggage.toLocaleString("fa-IR")} کیلوگرم بار</span>}
     </div>
   </section>;
-}
-
-export function AvinaFlightCard({ offer, canOrder, onDetails }: { offer: AvinaFlightOffer; canOrder: boolean; onDetails: () => void }) {
-  return <article id={`flight-offer-${offer.id}`} tabIndex={-1} className={styles.card} aria-label={offer.title}>
-    <div className={styles.cardMain}>
-      <div className={styles.flightInfo}>
-        <div className={styles.carrierRow}><h3>{offer.title}</h3><span className={styles.tripBadge}>{offer.inbound ? "رفت‌وبرگشت" : "یک‌طرفه"}</span></div>
-        <AvinaLeg leg={offer.outbound} />
-        {offer.inbound && <AvinaLeg leg={offer.inbound} returning />}
-      </div>
-      <div className={styles.payment}>
-        <small>نرخ هر بزرگسال</small><strong>{avinaMoney(offer.amount, offer.currency)}</strong>
-        <small>{offer.capacity.toLocaleString("fa-IR")} صندلی</small>
-      </div>
-    </div>
-    <button className={styles.cardDetails} type="button" aria-haspopup="dialog" onClick={onDetails}>
-      {canOrder ? "مشاهده و خرید بلیت" : "جزئیات پرواز"}
-    </button>
-  </article>;
-}
-
-export function AvinaFlightDetails({ offer, onClose, onSelect }: { offer: AvinaFlightOffer; onClose: () => void; onSelect?: () => void }) {
-  return <FlightDialog wide title={offer.title} eyebrow="جزئیات پرواز" onClose={onClose}>
-    <AvinaLeg leg={offer.outbound} />
-    {offer.inbound && <AvinaLeg leg={offer.inbound} returning />}
-    <p>ساعت‌ها به وقت تهران است.</p>
-    <p>نرخ هر بزرگسال {offer.inbound ? "برای رفت‌وبرگشت" : "برای مسیر رفت"} <strong>{avinaMoney(offer.amount, offer.currency)}</strong></p>
-    {!onSelect && <p>ثبت سفارش آنلاین این پرواز در حال حاضر در دسترس نیست.</p>}
-    <footer className={styles.dialogFooter}><button className={styles.primary} onClick={onSelect || onClose}>{onSelect ? "انتخاب بلیت و ادامه" : "بازگشت به نتایج"}</button></footer>
-  </FlightDialog>;
 }

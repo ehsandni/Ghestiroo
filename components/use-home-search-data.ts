@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { HomeService } from "@/lib/home-discovery";
 import type { HomeServiceSearchData } from "@/lib/home-service-search";
 
@@ -8,6 +8,9 @@ export function useHomeSearchData(service: HomeService | "smart", enabled: boole
   const [data, setData] = useState<Partial<HomeServiceSearchData>>(initial || {});
   const [errors, setErrors] = useState<Partial<Record<HomeService, string>>>({});
   const [attempt, setAttempt] = useState(0);
+  const refreshStay = useCallback((options: Partial<Pick<HomeServiceSearchData, "tour" | "hotel">>) => {
+    setData(previous => ({ ...previous, ...options }));
+  }, []);
   const loaded = service === "smart" ? true : Boolean(data[service]);
   useEffect(() => {
     if (!enabled || service === "smart" || loaded) return;
@@ -27,7 +30,7 @@ export function useHomeSearchData(service: HomeService | "smart", enabled: boole
           const result = await response.json();
           if (!active) return;
           if (!response.ok || !result[service]) throw new Error(result.error || "دریافت گزینه‌های جست‌وجو انجام نشد.");
-          setData(previous => ({ ...previous, [service]: result[service] }));
+          setData(previous => previous[service] ? previous : { ...previous, [service]: result[service] });
           return;
         } catch (reason) {
           if (!active) return;
@@ -45,6 +48,6 @@ export function useHomeSearchData(service: HomeService | "smart", enabled: boole
     void load();
     return () => { active = false; current?.abort(); };
   }, [service, enabled, loaded, attempt]);
-  const error = service === "smart" ? "" : errors[service] || "";
-  return { data, error, pending: enabled && !loaded && !error, retry: () => setAttempt(value => value + 1) };
+  const error = service === "smart" || loaded ? "" : errors[service] || "";
+  return { data, refreshStay, error, pending: enabled && !loaded && !error, retry: () => setAttempt(value => value + 1) };
 }

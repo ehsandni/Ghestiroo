@@ -4,6 +4,7 @@ import m from "./magazine.module.css";
 import { useState } from "react";
 import Link from "next/link";
 import type { MagazineEntry } from "@/lib/magazine";
+import { catalogImage } from "@/lib/catalog-image";
 import { usePhoneLayout } from "@/components/use-phone-layout";
 import styles from "@/components/travel-directory.module.css";
 
@@ -23,7 +24,7 @@ export function ArticleDirectory({ articles }: { articles: MagazineEntry[] }) {
     <div role="status">{term && <h2>{matches.length.toLocaleString("fa-IR")} مقاله برای «{query}»</h2>}</div>
     {!matches.length && <div className={m.empty}>{term ? <>مقاله‌ای پیدا نشد.<button type="button" onClick={()=>setQuery("")}>نمایش همهٔ مقاله‌ها</button></> : "هنوز مقاله‌ای منتشر نشده است."}</div>}
     {matches.map((article,index) => <article key={article.slug} className={m.story}>
-      {!term && index===0 && <div className={m.cover}><span>تازه‌ترین مقاله</span></div>}
+      {!term && index===0 && <div className={m.cover} style={article.image ? { backgroundImage: "url(" + catalogImage(article.image, 960) + ")" } : undefined}><span>تازه‌ترین مقاله</span></div>}
       <div className={m.copy}>
         {Number.isFinite(Date.parse(article.updatedAt)) && <time dateTime={article.updatedAt}>{date.format(new Date(article.updatedAt))}</time>}
         <h2><Link href={`/articles/${encodeURIComponent(article.slug)}`}>{article.title}</Link></h2>

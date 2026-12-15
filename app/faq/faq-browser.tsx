@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRef, useState, useSyncExternalStore } from "react";
-import { faqCategories, matchesFaq } from "./faq-content";
+import { matchesFaq, publishedFaq } from "./faq-content";
+import type { EditorialItem } from "@/lib/editorial";
 import { FaqIcon } from "./faq-icon";
 import styles from "./faq.module.css";
 
@@ -10,9 +11,10 @@ const subscribe = () => () => {};
 const clientReady = () => true;
 const serverReady = () => false;
 const number = new Intl.NumberFormat("fa-IR");
-const total = faqCategories.reduce((count, category) => count + category.questions.length, 0);
 
-export function FaqBrowser() {
+export function FaqBrowser({ items = [] }: { items?: EditorialItem[] }) {
+  const faqCategories = publishedFaq(items);
+  const total = faqCategories.reduce((count, category) => count + category.questions.length, 0);
   const ready = useSyncExternalStore(subscribe, clientReady, serverReady);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("all");
@@ -126,7 +128,7 @@ export function FaqBrowser() {
                     <details id={`faq-${item.id}`} key={item.id} open={Boolean(query.trim()) || item.id === "where-to-start"}>
                       <summary>{item.question}<span className={styles.plus} aria-hidden="true" /></summary>
                       <div className={styles.answer}>
-                        {item.answer.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                        {item.answer.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
                         {item.link && (item.link.href.startsWith("https://")
                           ? <a className={styles.answerLink} href={item.link.href}>{item.link.label}<FaqIcon name="arrow" /></a>
                           : <Link className={styles.answerLink} href={item.link.href}>{item.link.label}<FaqIcon name="arrow" /></Link>)}

@@ -3,10 +3,51 @@ import "server-only";
 import { cache } from "react";
 import { hotelListing } from "@/lib/hotel-listing";
 import { readPublicCatalog } from "@/lib/public-catalog";
-import { readAvinaHotel } from "../tours/avina-tour-data";
+import { readAvinaHotel, readAvinaTours } from "../tours/avina-tour-data";
+import type { AvinaHotel, AvinaTour } from "../tours/avina-tour-model";
 import { hotelToday, type HotelCatalog, type HotelContent, type HotelSearch } from "./hotel-model";
 
+function hotelFromProfile(id: string, profile: AvinaHotel, version: number): HotelCatalog["items"][number] {
+  return {
+    id, title: profile.title, version,
+    latin_title: profile.latinTitle, scope: /^(?:IR|IRN|ایران)$/i.test(profile.countryCode || profile.country) ? "domestic" : "international",
+    country: profile.country, province: "", city: profile.city, district: "", address: profile.address,
+    stars: profile.stars, summary: profile.description, body: profile.description, rules: profile.rules,
+    refund_rules: profile.refund, amenities: profile.amenities, image: profile.images[0] || "",
+    alt: profile.title, gallery: profile.images.slice(1), check_in: "", check_out: "", local_charges: "",
+    entry_requirements: "", passport_notes: "", reception_documents: "", rooms: [],
+  };
+}
+
+export function publishedTourHotels(tours: AvinaTour[]) {
+  const profiles = new Map<string, HotelCatalog["items"][number]>();
+  for (const tour of tours) {
+    const versions = tour.periods.filter(period => !period.preview).map(period => period.version);
+    if (!versions.length) continue;
+    const version = Math.max(...versions);
+    for (const hotel of tour.hotels) {
+      // Matched profiles already have their own hotel record. The other statuses
+      // (ambiguous, incomplete or permission required) cannot publish a hotel.
+      const id = hotel.profileId;
+      if (hotel.profileStatus !== "published" || !id?.startsWith("avina-") || !hotel.city || !hotel.country) continue;
+      if ((profiles.get(id)?.version ?? -1) < version) profiles.set(id, hotelFromProfile(id, hotel, version));
+    }
+  }
+  return [...profiles.values()];
+}
+
 export async function loadHotels(query: HotelSearch, recordId = ""): Promise<HotelCatalog> {
+  const [catalog, tours] = await Promise.all([
+    loadHotelInventory(query, recordId), recordId ? [] : readAvinaTours().catch(() => null),
+  ]);
+  if (recordId || catalog.error) return catalog;
+  const items = new Map(catalog.items.map(item => [item.id, item]));
+  for (const hotel of publishedTourHotels(tours ?? [])) if (!items.has(hotel.id)) items.set(hotel.id, hotel);
+  if (!items.size) return tours === null ? { ...catalog, unavailable: true } : catalog;
+  return hotelListing({ ...catalog, unavailable: false, items: [...items.values()] });
+}
+
+async function loadHotelInventory(query: HotelSearch, recordId: string): Promise<HotelCatalog> {
   const empty: HotelCatalog = { items: [], today: hotelToday(), stay: { checkin: query.date || "", checkout: query.until || "", rooms: Number(query.rooms || 1), guests: Number(query.travelers || 2), nights: 1 } };
   const origin = process.env.ADMIN_API_ORIGIN;
   if (!origin) return { ...empty, unavailable: true };
@@ -22,10 +63,22 @@ export async function loadHotels(query: HotelSearch, recordId = ""): Promise<Hot
       throw new Error("HOTELS_UNAVAILABLE");
     }
     const catalog = await response.json() as HotelCatalog;
+    if (!Array.isArray(catalog?.items)) throw new Error("HOTELS_INVALID");
+    const rows = catalog.items;
+    catalog.items = rows.filter(hotel => hotel?.id && typeof hotel.title === "string" && hotel.title.trim()
+      && (hotel.scope === "domestic" || hotel.scope === "international")).map(hotel => ({
+      ...hotel, city: hotel.city || "", country: hotel.country || "", province: hotel.province || "",
+      district: hotel.district || "", latin_title: hotel.latin_title || "",
+      ...(hotel.amenities == null ? {} : { amenities: typeof hotel.amenities === "string" ? hotel.amenities : "" }),
+      stars: Number.isInteger(hotel.stars) && hotel.stars > 0 && hotel.stars <= 5 ? hotel.stars : 0,
+      ...(hotel.extra_fields == null ? {} : { extra_fields: Array.isArray(hotel.extra_fields) ? hotel.extra_fields.filter(field => field?.key) : [] }),
+      rooms: Array.isArray(hotel.rooms) ? hotel.rooms.filter(room => room?.currency && Array.isArray(room.plans)) : [],
+    }));
+    if (rows.length && !catalog.items.length) throw new Error("HOTELS_INVALID");
     catalog.stay.roomGuests = readHotelRoomGuests(query.room_guests,catalog.stay.rooms,catalog.stay.guests);
     return recordId
       ? { ...catalog, items: catalog.items.filter(hotel => hotel.id === recordId) }
-      : hotelListing(catalog);
+      : catalog;
   } catch { return { ...empty, unavailable: true }; }
 }
 export const loadHotelProfile = cache(async (id: string) => {
@@ -42,15 +95,7 @@ export const loadAvinaProfile = cache(async (id: string) => {
   const item = await readAvinaHotel(id);
   if (!item) return undefined;
   const { profile, data } = item;
-  const hotel: HotelCatalog["items"][number] = {
-    id, title: profile.title, version: Math.max(1, ...data.flatMap(tour => tour.periods.map(period => period.version))),
-    latin_title: profile.latinTitle, scope: /^(?:IR|IRN)$/i.test(profile.countryCode) ? "domestic" : "international",
-    country: profile.country, province: "", city: profile.city, district: "", address: profile.address,
-    stars: profile.stars, summary: profile.description, body: profile.description, rules: profile.rules,
-    refund_rules: profile.refund, amenities: profile.amenities, image: profile.images[0] || "",
-    alt: profile.title, gallery: profile.images.slice(1), check_in: "", check_out: "", local_charges: "",
-    entry_requirements: "", passport_notes: "", reception_documents: "", rooms: [],
-  };
+  const hotel = hotelFromProfile(id, profile, Math.max(1, ...data.flatMap(tour => tour.periods.map(period => period.version))));
   return { hotel, tours: [...new Map(data.map(({ id: tourId, title, englishName }) => [tourId, { id: tourId, title, englishName }])).values()] };
 });
 export async function loadHotelContent(): Promise<HotelContent[]> {
