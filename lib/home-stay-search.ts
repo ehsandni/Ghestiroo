@@ -12,8 +12,11 @@ export type HotelSearchOptions = { regions: HotelDestinationOption[]; cities: Ho
 export function allHotelSearchOptions(options: Record<HotelScope, HotelSearchOptions>, preferred: HotelScope): HotelSearchOptions {
   const scopes: HotelScope[] = [preferred, preferred === "domestic" ? "international" : "domestic"];
   function combine(key: keyof HotelSearchOptions) {
-    const choices = scopes.flatMap(scope => options[scope][key].map(option => ({ ...option, scope })));
-    return choices.filter((choice, index) => choices.findIndex(option => option.value === choice.value) === index);
+    const choices = new Map<string, HotelDestinationOption>();
+    for (const scope of scopes) for (const option of options[scope][key]) {
+      if (!choices.has(option.value)) choices.set(option.value, { ...option, scope });
+    }
+    return [...choices.values()];
   }
   return { regions: combine("regions"), cities: combine("cities") };
 }
@@ -28,17 +31,30 @@ export type HomeHotelSearchData = {
   unavailable: boolean;
 };
 
-export type HomeTourSearchItem = Pick<TourItem, "scope" | "destination" | "origin" | "carrier">;
+// Hotels have a single destination picker, with no separate scope switch.
+export function homeHotelScope(data?: HomeHotelSearchData): HotelScope {
+  const options = data?.optionsByScope;
+  const hasPlaces = (items: HotelSearchOptions) => items.regions.length || items.cities.length;
+  return options && !hasPlaces(options.international) && hasPlaces(options.domestic) ? "domestic" : "international";
+}
+
+export type HomeTourSearchItem = Pick<TourItem, "scope" | "destination" | "origin" | "carrier" | "avina">;
 export type HomeHotelSearchCatalog = Pick<HotelCatalog, "today" | "stay" | "unavailable" | "error"> & {
   items: Pick<Hotel, "scope" | "city" | "province" | "country">[];
 };
 
-export function homeTourSearchData(items: HomeTourSearchItem[], today: string, unavailable = false): HomeTourSearchData {
-  const options = (scope: Scope): TourSearchOptions => {
-    const scoped = items.filter(item => item.scope === scope);
-    const unique = (key: "destination" | "origin" | "carrier") => [...new Set(scoped.map(item => item[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fa"));
-    return { destinations: unique("destination"), origins: unique("origin"), carriers: unique("carrier") };
+export function tourSearchOptions(items: HomeTourSearchItem[]): TourSearchOptions {
+  const unique = (names: string[]) => [...new Set(names.filter(Boolean))].sort((a, b) => a.localeCompare(b, "fa"));
+  const variants = items.flatMap(item => item.avina?.periods ?? []);
+  return {
+    destinations: unique(items.map(item => item.destination)),
+    origins: unique([...items.map(item => item.origin), ...variants.map(period => period.origin)]),
+    carriers: unique([...items.map(item => item.carrier), ...variants.flatMap(period => period.carriers)]),
   };
+}
+
+export function homeTourSearchData(items: HomeTourSearchItem[], today: string, unavailable = false): HomeTourSearchData {
+  const options = (scope: Scope) => tourSearchOptions(items.filter(item => item.scope === scope));
   return { optionsByScope: { domestic: options("domestic"), international: options("international") }, today, unavailable };
 }
 

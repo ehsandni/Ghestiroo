@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { CompanyLogo } from "@/components/company-logo";
 import { PaymentEstimate } from "@/components/payment-choice";
+import { appConfig } from "@/lib/config";
 import styles from "@/app/flights/flights.module.css";
 
 type Stop = { time?: string; city: string; station: string; note?: string };
@@ -17,7 +18,7 @@ type Props = {
   duration: string;
   facts: string[];
   payment: { cash?: number; interestBps?: number; currency?: string; months: number; upfront: number; cashLabel?: string };
-  action: { label: string; disabled: boolean; select: () => void };
+  action: { label: string; disabled: boolean; select: () => void; inquiryOnly?: boolean };
   details: { label: string; open: () => void };
 };
 
@@ -49,7 +50,9 @@ export function GroundTicketCard({ id, label, highlighted, carrier, icon, status
       <div className={styles.payment}>
         {payment.cashLabel && <small className={styles.cashFare}>{payment.cashLabel}</small>}
         <PaymentEstimate cash={payment.cash} interestBps={payment.interestBps} currency={payment.currency} months={payment.months} upfront={payment.upfront} variant="ticket"
-          action={<button type="button" className={styles.primary} disabled={action.disabled} onClick={action.select}>{action.label}</button>} />
+          action={action.inquiryOnly
+            ? <a className={styles.primary} href={"tel:" + appConfig.supportPhoneE164}>تماس برای استعلام</a>
+            : <button type="button" className={styles.primary} disabled={action.disabled} onClick={action.select}>{action.label}</button>} />
       </div>
     </div>
     <button className={styles.cardDetails} type="button" aria-haspopup="dialog" onClick={details.open}>

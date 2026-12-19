@@ -44,7 +44,7 @@ export function BusBrowser({ catalog, initial, today, unavailable, directory = e
   const [selectedRegionId, setRegionId] = useState(initial.region || "");
   const regionId = management.isShown("destination") ? selectedRegionId : "";
   const [returnSelected,setReturnSelected]=useState<BusOffer|null>(null);
-  const outbound=filters.trip === "round" ? catalog.offers.find(o=>o.id===filters.outbound && matchesRoute(o,filters) && !["closed","sold_out"].includes(o.availability)) : undefined;
+  const outbound=filters.trip === "round" ? catalog.offers.find(o=>!o.inquiry && o.id===filters.outbound && matchesRoute(o,filters) && !["closed","sold_out"].includes(o.availability)) : undefined;
   const results=useRef<HTMLHeadingElement>(null);
   const lastService=useRef("");
   const [serviceChanged,setServiceChanged]=useState(false);
@@ -55,6 +55,7 @@ export function BusBrowser({ catalog, initial, today, unavailable, directory = e
     if (view.destination) void recordTravelView(view);
   }
   function selectService(offer:BusOffer) {
+    if (offer.inquiry) { setDetails(offer); return; }
     const limit=Math.min(20,offer.max_passengers,outbound?.max_passengers || 20);
     if(Number(filters.travelers)>limit){setError(`سقف مسافران این سرویس ${limit.toLocaleString("fa-IR")} نفر است؛ تعداد را تغییر دهید یا سرویس دیگری انتخاب کنید.`);return;}
     if (filters.trip === "round") {
@@ -72,8 +73,8 @@ export function BusBrowser({ catalog, initial, today, unavailable, directory = e
     void run(() => { setServiceChanged(!!lastService.current && lastService.current!==first.id); lastService.current=first.id; setDetails(null);setReturnSelected(outbound?offer:null);setSelected(first); }, { returnTo: `/buses?${query}` });
   }
   useEffect(() => {
-    const offer = catalog.offers.find(o => o.id === initial.service && !["closed", "sold_out"].includes(o.availability));
-    const back=catalog.offers.find(o=>o.id===initial.return_service);
+    const offer = catalog.offers.find(o => !o.inquiry && o.id === initial.service && !["closed", "sold_out"].includes(o.availability));
+    const back=catalog.offers.find(o=>!o.inquiry && o.id===initial.return_service);
     if (offer && (filters.trip !== "round" || back)) selectService(back || offer);
     // Resume the selected service once on return from account completion, not on filter changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps

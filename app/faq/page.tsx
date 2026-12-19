@@ -1,4 +1,6 @@
 import { publicPageMetadata } from "@/lib/seo";
+import { connection } from "next/server";
+import { readEditorial } from "@/lib/editorial";
 import Link from "next/link";
 import { FaqBrowser } from "./faq-browser";
 import { FaqIcon } from "./faq-icon";
@@ -6,7 +8,9 @@ import styles from "./faq.module.css";
 
 export const metadata = publicPageMetadata("faq");
 
-export default function FaqPage() {
+export default async function FaqPage() {
+  await connection();
+  const items = await readEditorial("faq");
   return (
     <div className={styles.page} id="faq-top">
       <div className={styles.container}>
@@ -23,7 +27,7 @@ export default function FaqPage() {
           </svg>
           <p>از انتخاب مقصد تا شناخت شرایط پرداخت؛<br className={styles.mobileBreak} /> پاسخ‌ها را ساده و روشن پیدا کنید.</p>
         </header>
-        <FaqBrowser />
+        <FaqBrowser items={items} />
         <section className={styles.support} aria-labelledby="faq-support-title">
           <span className={styles.supportIcon}><FaqIcon name="chat" /></span>
           <div className={styles.supportCopy}>

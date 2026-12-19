@@ -1,7 +1,9 @@
 "use client";
 
+import { fetchHomeResults } from "@/lib/home-request";
+
 import Image from "next/image";
-import { avinaMoney } from "@/lib/avina-order-view";
+import { homeMoney } from "@/lib/home-discovery";
 import { catalogImage } from "@/lib/catalog-image";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
@@ -24,7 +26,7 @@ function RoutePhoto({ src, service }: { src: string; service: PickService }) {
 export function HomeTransportPicks({ scope, service }: { scope: FlightScope; service: PickService }) {
   const label = labels[service];
   const phone = usePhoneLayout();
-  const pickScope = phone && service === "flight" ? "all" : scope;
+  const pickScope = phone || service !== "flight" ? "all" : scope;
   const heading = useId(), cards = useId();
   const [data, setData] = useState<Picks | null>(null);
   const [error, setError] = useState("");
@@ -33,7 +35,7 @@ export function HomeTransportPicks({ scope, service }: { scope: FlightScope; ser
   useEffect(() => {
     const controller = new AbortController();
     setData(null); setError(""); setExpanded(false);
-    fetch(`/api/home/${service}-picks?scope=${pickScope}`, { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) }).then(async response => {
+    fetchHomeResults(`/api/home/${service}-picks?scope=${pickScope}`, controller.signal).then(async response => {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || `دریافت مسیرهای ${label} انجام نشد.`);
       if (!controller.signal.aborted) setData(result);
@@ -51,8 +53,8 @@ export function HomeTransportPicks({ scope, service }: { scope: FlightScope; ser
       : !groups.length ? <div className={s.empty} role="status"><HomeSearchIcon name={service} /><h3>هنوز مسیر منتخبی در این بخش تعریف نشده است</h3><p>هنوز مسیری برای نمایش ثبت نشده است.</p></div>
       : <><div className={s.grid} id={cards}>{(expanded ? groups : groups.slice(0, 3)).map(group => <article key={group.id} className={s.card} aria-label={service === "flight" ? `${label} از ${group.origin} به ${group.title}` : `${label} از ${group.origin}`}>
         <div className={s.photo}><RoutePhoto key={group.image} src={group.image} service={service} /><div className={s.shade} />{group.code && <span className={s.code} dir="ltr">{group.code}</span>}<div className={s.origin}><h3>{group.title}</h3>{group.subtitle && <p>{group.subtitle}</p>}</div></div>
-        <ul className={s.routes}>{group.routes.map(route => <li key={`${route.destination}-${route.currency}`}>{route.href && route.amount ? <Link className={s.route} href={route.href} prefetch={false} aria-label={`${group.origin} به ${route.destination}، ${route.detail ? route.detail + "، " : ""}از ${avinaMoney(String(route.amount), route.currency)}، ${flightDate(route.date || "")}`}>
-          <span className={s.routeName}><HomeSearchIcon name={service} /><span><strong>{service === "flight" ? `از ${group.origin}` : route.destination}</strong><small>{flightDate(route.date || "")}</small></span></span>{route.detail && <span className={s.routeDetail} data-kind={service}><HomeSearchIcon name={service} />{route.detail}</span>}<span className={s.price}>از <b>{avinaMoney(String(route.amount), route.currency)}</b></span><span className={s.arrow} aria-hidden="true">←</span>
+        <ul className={s.routes}>{group.routes.map(route => <li key={`${route.destination}-${route.currency}`}>{route.href && route.amount ? <Link className={s.route} href={route.href} prefetch={false} aria-label={`${group.origin} به ${route.destination}، ${route.detail ? route.detail + "، " : ""}از ${homeMoney({ amount: route.amount, currency: route.currency })}، ${flightDate(route.date || "")}`}>
+          <span className={s.routeName}><HomeSearchIcon name={service} /><span><strong>{service === "flight" ? `از ${group.origin}` : route.destination}</strong><small>{flightDate(route.date || "")}</small></span></span>{route.detail && <span className={s.routeDetail} data-kind={service}><HomeSearchIcon name={service} />{route.detail}</span>}<span className={s.price}>از <b>{homeMoney({ amount: route.amount, currency: route.currency })}</b></span><span className={s.arrow} aria-hidden="true">←</span>
         </Link> : <div className={`${s.route} ${s.unavailable}`} aria-disabled="true"><span className={s.routeName}><HomeSearchIcon name={service} /><strong>{service === "flight" ? `از ${group.origin}` : route.destination}</strong></span><small>فعلاً بلیط دارای ظرفیت ندارد</small></div>}</li>)}</ul>
         {group.footer && <p className={s.footer}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="3" y="6" width="18" height="15" rx="3" /><path d="m5 6 12-3v3m-1 6h5v5h-5a2.5 2.5 0 0 1 0-5Z" /></svg>{group.footer}</p>}
       </article>)}</div>{groups.length > 3 && <button className={s.more} type="button" aria-expanded={expanded} aria-controls={cards} onClick={() => setExpanded(value => !value)}>{expanded ? "نمایش موارد کمتر" : `نمایش موارد بیشتر (${(groups.length - 3).toLocaleString("fa-IR")})`}<span aria-hidden="true">{expanded ? "⌃" : "⌄"}</span></button>}</>}

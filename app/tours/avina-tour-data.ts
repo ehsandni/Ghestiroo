@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import type { AvinaHotel, AvinaTour } from "./avina-tour-model";
+import { publicHotel, publicTours } from "./avina-public";
 
 function avinaRequest(origin: string, path: string) {
   return fetch(new URL(path, origin), { cache: "no-store", signal: AbortSignal.timeout(8000) });
@@ -12,9 +12,7 @@ export const readAvinaTours = cache(async (recordId = "") => {
   const params = new URLSearchParams(recordId ? { record_id: recordId } : {});
   const result = await avinaRequest(origin, "/internal/avina/tours?" + params);
   if (!result.ok) throw new Error("AVINA_TOURS_UNAVAILABLE");
-  const data = ((await result.json()) as { data?: unknown }).data;
-  if (!Array.isArray(data)) throw new Error("AVINA_TOURS_INVALID_RESPONSE");
-  return data as AvinaTour[];
+  return publicTours((await result.json())?.data);
 });
 
 export const readAvinaHotel = cache(async (id: string) => {
@@ -23,5 +21,7 @@ export const readAvinaHotel = cache(async (id: string) => {
   const result = await avinaRequest(origin, "/internal/avina/hotels/" + id);
   if (result.status === 404) return undefined;
   if (!result.ok) throw new Error("AVINA_HOTEL_UNAVAILABLE");
-  return await result.json() as { profile: AvinaHotel; data: AvinaTour[] };
+  const response = await result.json();
+  const profile = publicHotel(response?.profile, id);
+  return profile ? { profile, data: publicTours(response.data) } : undefined;
 });

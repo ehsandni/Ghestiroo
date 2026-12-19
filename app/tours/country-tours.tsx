@@ -28,7 +28,7 @@ export function ListingRow({ item, travelers, ageQuery, first }: { first: boolea
       return {
         label: persianDate(departure.date) + (departure.returnDate ? ` تا ${persianDate(departure.returnDate)}` : ""),
         duration: nights(duration),
-        carrier: period?.carriers.join("، ") || route(item),
+        carrier: period?.carriers.filter(Boolean).join("، ") || route(item),
         price: period?.startingPrice?.length ? <>از {formattedTourPrice(period.startingPrice, mixedMoney)}</> : price,
         href: `${href}&date=${encodeURIComponent(departure.date)}`,
       };

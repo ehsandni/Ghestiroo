@@ -29,9 +29,11 @@ beforeEach(() => {
 describe("home destination inventory", () => {
   it("starts only the selected inventory before a slow directory finishes", async () => {
     let release!: (value: typeof emptyTravelDirectory) => void;
-    mocks.directory.mockReturnValue(new Promise(resolve => { release = resolve; }));
+    const discoveryDirectory = new Promise<typeof emptyTravelDirectory>(resolve => { release = resolve; });
+    mocks.directory.mockReturnValue(discoveryDirectory);
     const result = loadHomeDiscovery("tour", "international", {}, false);
-    expect(mocks.tours).toHaveBeenCalledExactlyOnceWith({ includeContent: false });
+    expect(mocks.tours).toHaveBeenCalledExactlyOnceWith({ includeContent: false, discoveryDirectory });
+    expect(mocks.directory).toHaveBeenCalledTimes(1);
     expect(mocks.hotels).not.toHaveBeenCalled();
     expect(mocks.trains).not.toHaveBeenCalled();
     expect(mocks.buses).not.toHaveBeenCalled();
@@ -40,7 +42,6 @@ describe("home destination inventory", () => {
   });
 
   it("does not fetch inventory or the directory for unsupported service scopes", async () => {
-    await loadHomeDiscovery("train", "international", {}, false);
     await loadHomeDiscovery("visa", "domestic", {}, false);
     expect(mocks.directory).not.toHaveBeenCalled();
     expect(mocks.trains).not.toHaveBeenCalled();
@@ -95,7 +96,8 @@ describe("home destination inventory", () => {
     expect(mocks.hotels).toHaveBeenCalledWith(expect.objectContaining({ date: "2030-01-10", until: "2030-01-13", travelers: "4", rooms: "2", scope: "international" }));
   });
 
-  it("returns an empty international rail catalog instead of leaking domestic offers", async () => {
+  it("keeps domestic-only trains out of international ticket results", async () => {
+    mocks.trains.mockResolvedValue({ offers: [{ id: "local", availability: "available" }], today: "2030-01-01", default_months: 6 });
     expect(await loadHomeDiscovery("train", "international", {}, false)).toMatchObject({ inventory: 0, cards: [], destinations: [] });
   });
 

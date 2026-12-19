@@ -14,6 +14,18 @@ function item(details: Record<string, unknown> = {}) {
       dated_starting_price: [{ currency: "EUR", amount: "400" }, { currency: "IRT", amount: "42000000" }], ...details } }], fields: [] }, [], "2030-01-01")[0];
 }
 
+it("labels the tour action by published options instead of promising an unavailable plan", () => {
+  const action = (details: Record<string, unknown> = {}) =>
+    renderToStaticMarkup(createElement(TourCard, { item: item(details) }));
+  expect(action()).toContain("مشاهده تاریخ و هتل‌ها");
+  const inquiry = action({ dated_starting_price: [], price_mode: "inquiry" });
+  expect(inquiry).toContain("مشاهده جزئیات تور");
+  expect(inquiry).not.toContain("انتخاب تاریخ، هتل و اقساط");
+  const plans = action({ dated_starting_price: [], price_mode: "configurable", price_basis: "هر نفر",
+    price_valid_until: "2030-12-01", starting_plan: { down_payment: 120, monthly_installment: 10, price: 240 } });
+  expect(plans).toContain("انتخاب تاریخ، هتل و اقساط");
+});
+
 it("hides the results summary by default without deleting it from tour data", () => {
   const tour = item();
   expect(tour.summary).toBe("توضیح قابل کنترل مدیر");

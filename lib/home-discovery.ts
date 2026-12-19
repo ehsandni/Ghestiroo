@@ -7,8 +7,8 @@ export const homeServicePaths: Record<HomeService, string> = { tour: "/tours", h
 export type HomeAmount = { amount: number; currency: string };
 export type HomeOffer = DiscoveryOffer & { amounts: HomeAmount[]; down?: string; monthly?: string; months?: number; visaType?: string };
 export type HomeDestination = { id: string; name: string; image: string; imageAlt?: string; flagImage?: string; cities: string[]; count: number; starting: HomeAmount[] };
-export type HomeDiscovery = { destinations: HomeDestination[]; cards: HomeOffer[]; total: number; inventory: number; page: number; pages: number; error?: string };
-export const homeMoney = ({ amount, currency }: HomeAmount) => `${amount.toLocaleString("fa-IR")} ${{ IRT: "تومان", USD: "دلار", EUR: "یورو", TRY: "لیر" }[currency] || currency}`;
+export type HomeDiscovery = { destinations: HomeDestination[]; cards: HomeOffer[]; total: number; inventory: number; page: number; pages: number; error?: string; searchOptions?: Partial<Pick<import("./home-service-search").HomeServiceSearchData, "tour" | "hotel">> };
+export const homeMoney = ({ amount, currency }: HomeAmount) => `${amount.toLocaleString("fa-IR", { maximumFractionDigits: 7 })} ${{ IRT: "تومان", IRR: "ریال", USD: "دلار", EUR: "یورو", TRY: "لیر" }[currency] || currency}`;
 
 export function homeDestinations(offers: HomeOffer[], directory: TravelDirectory, scope: TravelScope, prebuilt?: TravelRegion[]): HomeDestination[] {
   const scoped = offers.filter(item => item.scope === scope);

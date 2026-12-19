@@ -1,5 +1,7 @@
 "use client";
 
+import { fetchHomeResults } from "@/lib/home-request";
+
 import Image from "next/image";
 import { catalogImage } from "@/lib/catalog-image";
 import Link from "next/link";
@@ -17,7 +19,8 @@ function Photo({ src, service }: { src?: string; service: HomeService }) {
   return <Image src={catalogImage(!failed && src || fallback,640)} onError={() => setFailed(true)} alt="" fill loading="lazy" unoptimized sizes="(max-width: 640px) 100vw, (max-width: 1000px) 48vw, 350px" />;
 }
 
-export function HomeServiceResults({ service, scope, search, onSearch, visaSelection }: {
+export function HomeServiceResults({ service, scope, search, onSearch, visaSelection, onStaySearch }: {
+  onStaySearch?: (data: NonNullable<HomeDiscovery["searchOptions"]>) => void;
   service: HomeService; scope: "domestic" | "international"; search?: string; visaSelection?: { country: string }; onSearch: (href?: string) => void;
 }) {
   const heading = useId();
@@ -39,15 +42,17 @@ export function HomeServiceResults({ service, scope, search, onSearch, visaSelec
     const request = ++currentRequest.current;
     const controller = new AbortController();
     setResult(null); setError(""); setExpanded(false);
-    fetch(`/api/home/discovery?${requestKey}`, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]), cache: "no-store" }).then(async response => {
+    fetchHomeResults(`/api/home/discovery?${requestKey}`, controller.signal).then(async response => {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "دریافت اطلاعات انجام نشد.");
-      if (request === currentRequest.current && !controller.signal.aborted) setResult(data as HomeDiscovery);
+      if (request !== currentRequest.current || controller.signal.aborted) return;
+      setResult(data as HomeDiscovery);
+      if (data.searchOptions) onStaySearch?.(data.searchOptions);
     }).catch(reason => {
       if (!controller.signal.aborted && request === currentRequest.current) setError(reason?.name === "TimeoutError" ? "دریافت اطلاعات بیش از حد طول کشید. دوباره تلاش کنید." : reason instanceof Error ? reason.message : "خطا در دریافت اطلاعات");
     });
     return () => controller.abort();
-  }, [requestKey, retry]);
+  }, [requestKey, retry, onStaySearch]);
   function choose(region: string) {
     const params = new URLSearchParams({ [service === "tour" ? "type" : "scope"]: scope, region, results: "1" });
     if (service === "visa") {

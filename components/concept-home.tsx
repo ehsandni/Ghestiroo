@@ -1,4 +1,6 @@
 import Image from "next/image";
+import { Suspense } from "react";
+import { readEditorial } from "@/lib/editorial";
 import Link from "next/link";
 import { FooterContent } from "./site-footer";
 import { hotelSamples, travelServices } from "@/lib/travel-content";
@@ -33,6 +35,20 @@ const faqs = [
   ["آیا شرایط اقساط برای همهٔ تورها یکسان است؟", "خیر. پیش‌پرداخت، تعداد اقساط و مبلغ نهایی برای هر پکیج به‌صورت مستقل و شفاف نمایش داده می‌شود."],
   ["برای انتخاب تور می‌توانم مشاوره بگیرم؟", "بله. کارشناس سفر می‌تواند در انتخاب مقصد، هتل و ساختار پرداخت مناسب به شما کمک کند."]
 ] as const;
+
+function HomeQuestions({ questions = faqs }: { questions?: readonly (readonly [string, string])[] }) {
+  return <div className={styles.faqList}>{questions.map(([question, answer]) => <details key={question}>
+    <summary>{question}</summary><p>{answer}</p>
+  </details>)}</div>;
+}
+
+async function PublishedQuestions() {
+  const items = await readEditorial("faq");
+  const questions = new Map<string, string>();
+  for (const item of items) if (!questions.has(item.title)) questions.set(item.title, item.body || item.summary);
+  for (const [title, answer] of faqs) if (!questions.has(title)) questions.set(title, answer);
+  return <HomeQuestions questions={[...questions].slice(0, faqs.length)} />;
+}
 
 function SectionTitle({ eyebrow, title, description }: { eyebrow: string; title?: string; description?: string }) {
   return <div className={styles.sectionTitle}><span>{eyebrow}</span>{title ? <h2>{title}</h2> : null}{description ? <p>{description}</p> : null}</div>;
@@ -132,7 +148,9 @@ export function ConceptHome({ variant, preview = true, serviceSearch, lazySearch
         </> : null}
 
         <section className={`${styles.section} ${styles.faqSection}`}>
-          <div className={`${styles.container} ${styles.faqLayout}`}><SectionTitle eyebrow="سؤال‌های رایج" title="جواب‌ها، قبل از شروع روشن‌اند" description="هر اطلاعاتی که روی مبلغ یا تصمیم شما اثر دارد، باید پیش از رزرو قابل مشاهده باشد." /><div className={styles.faqList}>{faqs.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}</div></div>
+          <div className={`${styles.container} ${styles.faqLayout}`}><SectionTitle eyebrow="سؤال‌های رایج" title="جواب‌ها، قبل از شروع روشن‌اند" description="هر اطلاعاتی که روی مبلغ یا تصمیم شما اثر دارد، باید پیش از رزرو قابل مشاهده باشد." />
+            {preview ? <HomeQuestions /> : <Suspense fallback={<HomeQuestions />}><PublishedQuestions /></Suspense>}
+          </div>
         </section>
       </div>
 

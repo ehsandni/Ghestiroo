@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const item = await publishedArticle((await params).slug);
   if (!item) notFound();
   const metadata = detailMetadata(`/articles/${encodeURIComponent(item.slug)}`, item.metaTitle || item.title, item.metaDescription || item.summary);
-  return { ...metadata, openGraph: { ...metadata.openGraph, type: "article", authors: [item.author], modifiedTime: item.updatedAt } };
+  return { ...metadata, openGraph: { ...metadata.openGraph, type: "article", authors: item.author ? [item.author] : undefined, modifiedTime: item.updatedAt || undefined } };
 }
 
 export default async function ArticlePage({ params }: Props) {
@@ -26,7 +26,7 @@ export default async function ArticlePage({ params }: Props) {
         <Link className={styles.eyebrow} href="/articles">مجلهٔ سفر قسطی‌رو</Link>
         <h1>{item.title}</h1>
         {item.summary && <p>{item.summary}</p>}
-        <span>{item.author}</span>
+        {item.author && <span>{item.author}</span>}
       </div></header>
       <div className={articleStyles.body}>
         <MagazineBody body={item.body} />

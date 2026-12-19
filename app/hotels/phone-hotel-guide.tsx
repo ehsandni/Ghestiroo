@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { HotelContent } from "./hotel-model";
 import type {TravelRegion} from "@/lib/travel-discovery";
 import s from "./phone-hotel-guide.module.css";
 
@@ -8,7 +9,10 @@ const topics = [
   ["شرایط اقامت را پیش از رزرو بخوان", "تاریخ ورود و خروج، مبلغ نهایی، خدمات شامل نرخ و قوانین لغو را بررسی کن. برای موارد اعلام‌نشده از کارشناس سفر بپرس."]
 ];
 
-export function PhoneHotelGuide({region}:{region?:TravelRegion}){
+export function PhoneHotelGuide({ region, items = [] }: { region?: TravelRegion; items?: HotelContent[] }) {
+  const entries = items.length ? items.map(item => ({
+    id: item.id, title: item.title, text: [item.summary, item.body].filter(Boolean).join("\n"),
+  })) : topics.map(([title, text]) => ({ id: title, title, text }));
   return <section className={s.guide} aria-labelledby="phone-hotel-guide-title">
     <header className={s.header}>
       <div><h2 id="phone-hotel-guide-title">{region ? "راهنمای اقامت در "+region.name : "راهنمای انتخاب هتل"}</h2>
@@ -30,7 +34,7 @@ export function PhoneHotelGuide({region}:{region?:TravelRegion}){
           : <p key={i}>{line}</p>
         )}</div>
       </details>}
-      <div className={s.topics}>{topics.map(([title,text],i)=><details key={title} open={i===0}>
+      <div className={s.topics}>{entries.map(({id,title,text},i)=><details key={id} open={i===0}>
         <summary><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
           <path d={i===0?"M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0":i===1?"M3 19V5m0 11h18v3M3 12h18v4M7 12V8h13v4":"M8 4H5v17h14V4h-3M8 2h8v5H8ZM8 12h8M8 16h6"}/>
         </svg><h3>{title}</h3><span aria-hidden="true">+</span></summary><p>{text}</p>

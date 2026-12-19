@@ -1,15 +1,25 @@
 import { publicPageMetadata } from "@/lib/seo";
+import { connection } from "next/server";
+import { readEditorial } from "@/lib/editorial";
+import { Fragment } from "react";
 import Link from "next/link";
 import styles from "./about.module.css";
 
 export const metadata = publicPageMetadata("about");
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  await connection();
+  const items = await readEditorial("about");
   return (
     <div className={styles.page}>
       <article className={styles.content} aria-labelledby="about-title">
         <h1 id="about-title">دربارهٔ قسطی رو</h1>
 
+        {items.length ? items.map(item => <Fragment key={item.id}>
+          <h2>{item.title}</h2>
+          {item.summary && <p>{item.summary}</p>}
+          {item.body.split(/\r?\n/).filter(Boolean).map((text, index) => <p key={index}>{text}</p>)}
+        </Fragment>) : <>
         <p>
           قسطی رو با هدف ساده‌تر کردن انتخاب سفر و برنامه‌ریزی هزینه‌های آن شکل گرفته است.
           در این سایت می‌توانید اطلاعات سفرهای داخلی و خارجی را بررسی کنید و گزینه‌ای متناسب با زمان، سلیقه و بودجهٔ خود پیدا کنید.
@@ -26,6 +36,7 @@ export default function AboutPage() {
           قیمت‌ها و پیشنهادهای فعلی سایت نمونه‌اند و شرایط نهایی هر سفر نیاز به استعلام و تأیید دارد.
         </p>
 
+        </>}
         <h2>برای انتخاب سفر از کجا شروع کنید؟</h2>
         <ul>
           <li>از بخش پیشنهاد هوشمند برای یافتن تورهای نزدیک به سلیقه و بودجهٔ خود استفاده کنید.</li>

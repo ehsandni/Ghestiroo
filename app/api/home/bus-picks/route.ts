@@ -3,7 +3,8 @@ import { loadHomeGroundPicks } from "@/lib/home-ground-picks-data";
 
 export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
-  const scope = new URL(request.url).searchParams.get("scope") === "domestic" ? "domestic" : "international";
+  const area = new URL(request.url).searchParams.get("scope");
+  const scope = area === "all" || area === "domestic" ? area : "international";
   try {
     return NextResponse.json(await loadHomeGroundPicks("bus", scope), { headers: { "Cache-Control": "no-store" } });
   } catch {

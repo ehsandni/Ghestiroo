@@ -1,4 +1,5 @@
 import type { FaqIconName } from "./faq-icon";
+import type { EditorialItem } from "@/lib/editorial";
 import { installmentDurationLabel } from "@/lib/installment-options";
 
 export type FaqQuestion = {
@@ -184,4 +185,24 @@ export function normalizeFaqSearch(value: string): string {
 export function matchesFaq(question: FaqQuestion, query: string): boolean {
   const haystack = normalizeFaqSearch([question.question, ...question.answer, question.keywords ?? ""].join(" "));
   return query.trim().split(/\s+/).map(normalizeFaqSearch).filter(Boolean).every((word) => haystack.includes(word));
+}
+
+export function publishedFaq(items: EditorialItem[]): FaqCategory[] {
+  if (!items.length) return faqCategories;
+  const additions = new Map<string, FaqQuestion>();
+  for (const { id, title, body, summary } of items) {
+    const key = normalizeFaqSearch(title);
+    if (!key || additions.has(key)) continue;
+    const answer = (body || summary).split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    additions.set(key, { id: "published-" + id, question: title, answer, keywords: summary });
+  }
+  const groups = faqCategories.map(group => ({ ...group, questions: group.questions.map(question => {
+    const key = normalizeFaqSearch(question.question);
+    const replacement = additions.get(key);
+    if (!replacement) return question;
+    additions.delete(key);
+    return { ...question, answer: replacement.answer };
+  }) }));
+  if (additions.size) groups.push({ id: "more", title: "پرسش‌های بیشتر", description: "راهنمای خدمات سفر", icon: "chat", questions: [...additions.values()] });
+  return groups;
 }

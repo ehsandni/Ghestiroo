@@ -125,8 +125,10 @@ it("never substitutes sample tours on a configured API failure", async () => {
 });
 it("keeps an empty published catalog empty", async () => {
   vi.stubEnv("ADMIN_API_ORIGIN", "http://admin.test");
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ items: [], fields: [] })));
-  expect(await loadTours()).toMatchObject({ items: [], preview: false, unavailable: false });
+  vi.stubGlobal("fetch", vi.fn(async (url: URL) => Response.json(
+    url.pathname === "/internal/avina/tours" ? { data: [] } : { items: [], fields: [] },
+  )));
+  expect(await loadTours()).toMatchObject({ items: [], preview: false, unavailable: false, incomplete: false });
 });
 it("applies dates, hotel class and airline to the same Avina departure", () => {
   const item = {

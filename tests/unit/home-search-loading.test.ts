@@ -5,6 +5,7 @@ vi.mock("@/app/trains/train-data", () => ({ readTrains: vi.fn() }));
 vi.mock("@/app/buses/data", () => ({ readBuses: vi.fn() }));
 vi.mock("@/lib/visa-search-data", () => ({ loadVisaSearch: vi.fn() }));
 
+import { homeHotelScope } from "@/lib/home-stay-search";
 import { readPublicCatalog } from "@/lib/public-catalog";
 import { readTrains } from "@/app/trains/train-data";
 import { readBuses } from "@/app/buses/data";
@@ -42,6 +43,12 @@ describe("home requests only the selected service", () => {
     const data = await loadHomeServiceSearchData("hotel");
     expect(data.hotel?.optionsByScope.domestic.cities).toEqual([{ name: "مشهد", value: "city:مشهد", count: 2 }]);
     expect(data.hotel?.stay).toEqual(stay);
+    expect(homeHotelScope(data.hotel)).toBe("domestic");
+    expect(homeHotelScope()).toBe("international");
+    const domestic = data.hotel!.optionsByScope.domestic;
+    expect(homeHotelScope({ ...data.hotel!, optionsByScope: { domestic, international: { regions: [], cities: [
+      { name: "پاریس", value: "city:پاریس", count: 1 },
+    ] } } })).toBe("international");
     expect(Object.keys(data)).toEqual(["hotel"]);
     expect(fetcher).toHaveBeenCalledTimes(1);
   });

@@ -142,7 +142,12 @@ export function groupAvinaTours(items: AvinaTour[], destinationNames: string[]):
     periods.push(...tour.periods.map(period => ({ source: tour, period })));
     groups.set(tour.id, periods);
   }
-  const canon = (name: string) => destinationNames.find(value => normalizePersian(value) === normalizePersian(name)) || name;
+  const names = new Map<string, string>();
+  for (const name of destinationNames) {
+    const key = normalizePersian(name);
+    if (!names.has(key)) names.set(key, name);
+  }
+  const canon = (name: string) => names.get(normalizePersian(name)) || name;
   return [...groups.entries()].flatMap(([id, periods]) => {
     periods.sort((a, b) => (a.period.start || "9999").localeCompare(b.period.start || "9999"));
     const first = periods[0];

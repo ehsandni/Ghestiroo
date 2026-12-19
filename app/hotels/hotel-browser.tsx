@@ -36,7 +36,7 @@ export function HotelBrowser({ catalog, content, initial, directory = emptyTrave
   const regionId = management.isShown("destination") ? searchParams.get("region") || "" : "";
   const allHotels = searchParams.get("view") === "all" && !initial.destination && !regionId;
   const showResults = allHotels || submitted || hasTravelSearch(initial);
-  const discoveryOffers = catalog.items.map(hotel => ({ id: hotel.id, title: hotel.title, cardImage: discoveryImage(hotel.discovery_image), featured: hotel.featured, city: hotel.city, country: hotel.country, province: hotel.province, scope: hotel.scope, image: hotel.image ? (/^https?:\/\//i.test(hotel.image) ? hotel.image : `/api/catalog/media/${encodeURIComponent(hotel.image)}`) : "", href: `${recordPath("hotels", hotel.id, hotel.title, hotel.latin_title)}?${hotelQuery(filters, catalog.stay)}`, description: hotel.summary }));
+  const discoveryOffers = catalog.items.map(hotel => ({ id: hotel.id, title: hotel.title, cardImage: discoveryImage(hotel.discovery_image), featured: hotel.featured, city: hotel.city, country: hotel.country, province: hotel.province, scope: hotel.scope, image: /^https?:\/\//i.test(hotel.image) ? hotel.image : discoveryImage(hotel.image), href: `${recordPath("hotels", hotel.id, hotel.title, hotel.latin_title)}?${hotelQuery(filters, catalog.stay)}`, description: hotel.summary }));
   const destinationRegions = buildTravelRegions(discoveryOffers, directory);
   const activeRegion = destinationRegions.find(region => region.id === regionId && region.scope === filters.scope);
   const scoped = catalog.items.filter(hotel => allHotels || hotel.scope === filters.scope);
@@ -58,6 +58,7 @@ export function HotelBrowser({ catalog, content, initial, directory = emptyTrave
   const flagSrc = flag ? (/^(https?:\/\/|\/)/.test(flag) ? flag : "/api/catalog/media/"+encodeURIComponent(flag)) : "";
   const searchFilters = {...filters,destination: filters.destination || (activeRegion ? activeRegion.kind+":"+activeRegion.name : "")};
   const visibleContent = content.filter(item => !item.scope || item.scope === filters.scope);
+  const guides = visibleContent.filter(item => item.placement === "guide" || !item.placement);
   const intro = visibleContent.find(item => item.placement === "intro" && item.scope === filters.scope) || visibleContent.find(item => item.placement === "intro");
   const currencies = [...new Set(scoped.flatMap(hotel => hotel.rooms.filter(room => room.plans.length > 0).map(room => room.currency)))];
   const set = <K extends keyof HotelFilters>(key: K, value: HotelFilters[K]) => setFilters(current => ({ ...current, [key]: value }));
@@ -100,14 +101,14 @@ export function HotelBrowser({ catalog, content, initial, directory = emptyTrave
           {catalog.unavailable || catalog.error ? <CatalogError message={catalog.error} retry={() => catalog.error ? router.push("/hotels") : router.refresh()} /> : results.length ? phone ? <PhoneHotelResults byCountry={allHotels} hotels={results} filters={filters} stay={catalog.stay} /> : <div className={styles.hotelGrid}>{results.map(hotel => <HotelCard key={hotel.id} hotel={hotel} filters={filters} stay={catalog.stay} />)}</div> : <div className={styles.empty}><HotelIcon /><h3>{scoped.length ? "هتلی مطابق این انتخاب پیدا نشد" : "هنوز هتلی در این بخش قرار نگرفته"}</h3><p>{scoped.length ? "مقصد یا فیلترها را تغییر بده و دوباره بررسی کن." : "برای اقامت در مقصد دلخواهت با کارشناس سفر در ارتباط باش."}</p>{scoped.length > 0 && <button type="button" className={styles.primary} onClick={() => {select({key,value:emptyFilters});scope(filters.scope)}}>نمایش همه هتل‌های این بخش</button>}<Link className={styles.textLink} href="/contact?product=hotel">مشاوره اقامت <HotelIcon kind="arrow" /></Link></div>}
         </div></div>
       </section>}
-      {phone ? <PhoneHotelGuide region={activeRegion} /> : <DestinationGuide service="hotels" region={activeRegion} />}
-      {visibleContent.some(item => item.placement === "guide" || !item.placement) && <section className={styles.guides} aria-label="راهنمای اقامت">{visibleContent.filter(item => item.placement === "guide" || !item.placement).map(item => <article key={item.id}><h2>{item.title}</h2><p>{item.summary}</p><p>{item.body}</p></article>)}</section>}
+      {phone ? <PhoneHotelGuide region={activeRegion} items={guides} /> : <DestinationGuide service="hotels" region={activeRegion} />}
+      {!phone && guides.length > 0 && <section className={styles.guides} aria-label="راهنمای اقامت">{guides.map(item => <article key={item.id}><h2>{item.title}</h2><p>{item.summary}</p><p>{item.body}</p></article>)}</section>}
       {visibleContent.some(item => item.placement === "faq") && <section className={styles.faq} aria-label="پرسش‌های متداول هتل">{visibleContent.filter(item => item.placement === "faq").map(item => <details key={item.id}><summary>{item.title}</summary><p>{item.summary}</p><p>{item.body}</p></details>)}</section>}
     </div>
   </div>;
 }
 
-function HotelCard({ hotel, filters, stay }: { hotel: Hotel; filters: HotelFilters; stay: HotelStay }) {
+export function HotelCard({ hotel, filters, stay }: { hotel: Hotel; filters: HotelFilters; stay: HotelStay }) {
   const href = `${recordPath("hotels", hotel.id, hotel.title, hotel.latin_title)}?${hotelQuery(filters, stay)}`;
   const rating = hotel.extra_fields?.find(field => /^(rating|review_score|guest_rating)$/.test(field.key));
   const reviewCount = hotel.extra_fields?.find(field => /^(review_count|reviews_count)$/.test(field.key));
