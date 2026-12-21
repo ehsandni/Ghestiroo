@@ -1,0 +1,11 @@
+{
+  "minimum_image_age_days": 7,
+  "versions_per_repository": 3,
+  "max_image_deletions": 100,
+  "cache_age_hours": 72,
+  "cache_max_bytes": 2147483648,
+  "pressure_percent": 80,
+  "pressure_cache_age_hours": 24,
+  "pressure_cache_max_bytes": 1073741824,
+  "pinned_images": ["ghestiroo-build-node:22-cached"]
+}

@@ -1,0 +1,12 @@
+[Unit]
+Description=Check Docker retention every six hours independently of owner computer
+
+[Timer]
+OnCalendar=*-*-* 00,06,12,18:30:00 UTC
+OnBootSec=20min
+RandomizedDelaySec=15min
+Persistent=true
+Unit=server-docker-retention.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,28 @@
+[Unit]
+Description=Conservative retention of unused Docker images and build cache
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/ghestiroo-operations/docker_retention.py --apply
+Environment=DOCKER_HOST=unix:///var/run/docker.sock
+Environment=DOCKER_CONFIG=/var/lib/server-docker-retention/docker-client
+User=root
+UMask=0077
+TimeoutStartSec=45min
+TimeoutStopSec=30s
+Nice=15
+IOSchedulingClass=idle
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ReadWritePaths=/var/lib/server-docker-retention
+StateDirectory=server-docker-retention
+StateDirectoryMode=0700
+StandardOutput=journal
+StandardError=journal
+
