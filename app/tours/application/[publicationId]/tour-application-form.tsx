@@ -1,5 +1,6 @@
 "use client";
 
+import { CouponEntry, type Coupon } from "@/components/coupon-entry";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
@@ -18,26 +19,30 @@ export function TourApplicationForm({ offer, buyer }: { offer: TourOffer; buyer:
   const [travelerCount, setTravelerCount] = useState(1);
   const [roomCount, setRoomCount] = useState(1);
   const [passports, setPassports] = useState<Record<number, boolean>>({});
-  const [quote, setQuote] = useState<(TourQuote & { quoteToken: string }) | null>(null);
+  const [quote, setQuote] = useState<(TourQuote & { quoteToken: string; coupon?:Coupon }) | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const form=useRef<HTMLFormElement>(null);
   const pending = useRef(false);
   const keyRef = useRef("");
   const travelers = Array.from({ length: travelerCount }, (_, index) => index);
   const rooms = Array.from({ length: roomCount }, (_, index) => index);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (pending.current) return;
-    const data = new FormData(event.currentTarget);
+  function selection(element:HTMLFormElement,code?:string) {
+    const data = new FormData(element);
     const value = (key: string) => String(data.get(key) || "").trim();
-    const payload = { publicationId: offer.publicationId,
+    return { ...(code?{couponCode:code}:{}), publicationId: offer.publicationId,
       passengers: travelers.map(index => Object.fromEntries(travelerFields.map(field => {
         const entered = value(`${field}_${index}`);
         return [field, field.startsWith("latin_") ? entered.toUpperCase() : entered];
       }))),
       rooms: rooms.map(index => ({ roomId: value(`room_${index}`), passengerIndexes: travelers.filter(i => value(`room_choice_${i}`) === String(index)) })),
     };
+  }
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending.current) return;
+    const payload = selection(event.currentTarget,quote?.coupon?.code);
     pending.current = true;
     setBusy(true);
     setError("");
@@ -67,7 +72,7 @@ export function TourApplicationForm({ offer, buyer }: { offer: TourOffer; buyer:
       <dl className={styles.grid}><div><dt>نام و نام خانوادگی</dt><dd>{buyer.name}</dd></div>
         <div><dt>شماره همراه</dt><dd><bdi>{buyer.phone}</bdi></dd></div><div><dt>نشانی</dt><dd>{buyer.address}</dd></div>
         <div><dt>کد پستی</dt><dd><bdi>{buyer.postalCode}</bdi></dd></div></dl><Link href="/account">ویرایش اطلاعات حساب</Link></section>
-    <form className={styles.form} onSubmit={submit} onChange={() => setQuote(null)}>
+    <form ref={form} className={styles.form} onSubmit={submit} onChange={() => setQuote(null)}>
       <fieldset className={styles.formFields} disabled={busy}>
         <fieldset className={styles.person}>
           <legend>اتاق و تعداد مسافران</legend>
@@ -113,6 +118,16 @@ export function TourApplicationForm({ offer, buyer }: { offer: TourOffer; buyer:
           <h2>مرور درخواست تور</h2><p>{number(quote.passengerCount)} مسافر · {number(quote.roomCount)} اتاق</p>
           <ul>{quote.rooms.map((room, index) => <li key={`${room.id}-${index}`}>{room.hotel} · {room.room} · {room.prices.map(tourAmount).join(" + ")}</li>)}</ul>
           <p><strong>مبلغ برآوردشده</strong> {quote.totals.map(tourAmount).join(" + ")}</p>
+          {quote.totals.every(t=>t.currency==="IRR") && <CouponEntry applied={quote.coupon} busy={busy} change={async code=>{
+            if(!form.current || pending.current)return;
+            pending.current=true;setBusy(true);setError("");
+            try {
+              const res=await fetch("/api/tours/avina-application/review",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(selection(form.current,code))});
+              const result=await res.json();
+              if(!res.ok)throw Error(result.detail||"بررسی تخفیف انجام نشد.");
+              keyRef.current="";setQuote(result);
+            }finally{pending.current=false;setBusy(false)}
+          }}/>}
           <p>هنگام ثبت پیش‌فاکتور، هویت مسافران در آوینا بررسی می‌شود.</p>
         </section>}
         {error && <p role="alert">{error}</p>}

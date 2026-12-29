@@ -35,6 +35,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     try { input = JSON.parse(Buffer.concat(chunks, bytes).toString("utf8")); }
     catch { return json({ detail: "اطلاعات درخواست معتبر نیست." }, 422); }
     const allowedFields = action === "confirm" ? ["publicationId", "passengers", "rooms", "key", "quoteToken"] : ["publicationId", "passengers", "rooms"];
+    allowedFields.push("couponCode");
     if (!input || typeof input !== "object" || Array.isArray(input) || Object.keys(input).some(key => !allowedFields.includes(key))) {
       return json({ detail: "اطلاعات درخواست معتبر نیست." }, 422);
     }
