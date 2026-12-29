@@ -50,6 +50,7 @@ class Counts(BaseModel):
 
 
 class Selection(BaseModel):
+    couponCode: str | None = Field(default=None, pattern=r'^[A-Z0-9_-]{4,32}$')
     model_config = ConfigDict(strict=True, extra='forbid')
     offerId: str = Field(pattern=r'^avina-[a-f0-9]{32}$')
     counts: Counts
@@ -114,6 +115,14 @@ class Avina:
             raise HTTPException(503, 'پاسخ آوینا کامل نشد. همین سفارش را دوباره پیگیری کن.') from error
         if missing_ok and response.status_code == 404:
             return None
+        if path == "coupons/preview" and response.status_code in {400, 409, 422}:
+            try:
+                reason = response.json()["error"]["message"]
+            except (ValueError, KeyError, TypeError):
+                reason = None
+            if isinstance(reason, str) and len(reason) < 160 and any(word in reason for word in ("تخفیف", "این کد", "سهمیه")):
+                raise HTTPException(409, reason)
+            raise HTTPException(409, "این کد برای خرید انتخاب‌شده معتبر نیست.")
         if path == 'flight-quote' and response.status_code == 409:
             try:
                 reason = response.json()['error']['message']
@@ -374,12 +383,37 @@ async def confirmation_body(request: Request):
     return await parse(request, Confirmation)
 
 
+def apply_coupon(erp, customer, code, result, service):
+    from .models import WebsiteUser
+    with SessionLocal() as db:
+        phone = db.scalar(select(WebsiteUser.phone).where(WebsiteUser.id == customer))
+    if not phone:
+        raise HTTPException(422, "برای استفاده از تخفیف شماره همراه حساب را کامل کنید.")
+    totals = result['totals']
+    if not totals or any(line['currency'] != 'IRR' for line in totals):
+        raise HTTPException(409, "این کد فقط برای خرید ریالی قابل استفاده است.")
+    gross = sum(Decimal(line['amount']) for line in totals)
+    if gross != int(gross):
+        raise HTTPException(409, "مبلغ ریالی معتبر نیست.")
+    data = erp.call('POST', 'coupons/preview', {'code': code, 'service': service, 'phone': phone, 'gross': str(int(gross))})
+    try:
+        if (data['code'] != code or data['gross'] != str(int(gross)) or not 0 < int(data['discount']) < gross
+                or int(data['net']) != gross - int(data['discount'])):
+            raise ValueError()
+    except (ValueError, KeyError, TypeError) as error:
+        raise HTTPException(502, "مبلغ تخفیف تأیید نشد.") from error
+    result['coupon'] = {k: data[k] for k in ('code','gross','discount','net')}
+    return {'code': code, 'phone': phone, 'discount': data['discount']}
+
+
 @router.post('/review')
 def review(request: Request, selection: Selection = Depends(selection_body)):
     customer = bridge_customer(request)
     flight, passengers = load_selection(selection)
     with Avina() as erp:
         _, result = quote(erp, flight, passengers)
+        if selection.couponCode:
+            apply_coupon(erp, customer, selection.couponCode, result, 'FLIGHT')
         check_passengers(erp, passengers)
     result['quoteToken'] = fingerprint([customer, flight, passengers, result])
     return result
@@ -389,7 +423,7 @@ def review(request: Request, selection: Selection = Depends(selection_body)):
 def confirm(request: Request, selection: Confirmation = Depends(confirmation_body)):
     customer = bridge_customer(request)
     key = selection.key
-    identity = fingerprint([customer, selection.offerId, selection.counts.model_dump(), selection.passengers])
+    identity = fingerprint([customer, selection.offerId, selection.counts.model_dump(), selection.passengers] + ([selection.couponCode] if selection.couponCode else []))
     with SessionLocal() as db:
         previous = db.get(Draft, key)
         if previous and (previous.buyer_id != customer or previous.fingerprint != identity):
@@ -398,11 +432,14 @@ def confirm(request: Request, selection: Confirmation = Depends(confirmation_bod
         if not previous:
             flight, passengers = load_selection(selection)
             prices, result = quote(erp, flight, passengers)
+            coupon = apply_coupon(erp, customer, selection.couponCode, result, 'FLIGHT') if selection.couponCode else None
             if not hmac.compare_digest(selection.quoteToken, fingerprint([customer, flight, passengers, result])):
                 raise HTTPException(409, 'نرخ یا مشخصات پرواز تغییر کرده است. نرخ جدید را دوباره تأیید کن.')
             check_passengers(erp, passengers)
             external = external_id(customer, key)
             prepared = prepare(erp, customer, selection.buyer.model_dump(), flight, passengers, prices, result['totals'])
+            if coupon:
+                prepared['salesCoupon'] = coupon
             route = f"{flight['outbound']['origin']} به {flight['outbound']['destination']}"
             with SessionLocal.begin() as db:
                 insert = sqlite_insert if db.get_bind().dialect.name == 'sqlite' else postgres_insert

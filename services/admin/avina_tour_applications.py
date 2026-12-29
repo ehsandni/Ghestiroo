@@ -20,7 +20,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from .avina_catalog import decimal_text
 from .avina_expiry import TEHRAN, timestamp
-from .avina_orders import Avina, Buyer, KEY, buyer_profile, check_passengers, fingerprint, open_order, parse, person_payload, seal_order
+from .avina_orders import Avina, Buyer, KEY, apply_coupon, buyer_profile, check_passengers, fingerprint, open_order, parse, person_payload, seal_order
 from .db import Base, SessionLocal
 from .flight_intake import calendar, validate_flight_passengers
 from .security import bridge_customer
@@ -70,6 +70,7 @@ class RoomAssignment(BaseModel):
 
 
 class Selection(BaseModel):
+    couponCode: str | None = Field(default=None, pattern=r'^[A-Z0-9_-]{4,32}$')
     model_config = ConfigDict(strict=True, extra='forbid')
     publicationId: str = Field(pattern=PUBLICATION)
     buyer: TourBuyer
@@ -239,6 +240,9 @@ def quote_selection(selection, buyer_id):
               'totals': [{'currency': currency, 'amount': format(amount, 'f')} for currency, amount in sorted(totals.items())]}
     prepared = {'quote': public, 'catalogVersions': versions, 'buyer': selection.buyer.model_dump(),
                 'passengers': people, 'rooms': matched}
+    if selection.couponCode:
+        with Avina() as erp:
+            prepared['salesCoupon'] = apply_coupon(erp, buyer_id, selection.couponCode, public, 'TOUR')
     return public, prepared, fingerprint(['tour-review', buyer_id, prepared])
 
 
@@ -272,6 +276,7 @@ def register_contract(erp, external, account_id, prepared):
     if len({traveler['customerId'] for traveler in travelers}) != len(travelers):
         raise HTTPException(422, 'مسافر تکراری مجاز نیست.')
     return erp.call('POST', f'dated-tour-orders/{external}', {
+        **({'salesCoupon': prepared['salesCoupon']} if 'salesCoupon' in prepared else {}),
         'publicationId': prepared['quote']['publicationId'],
         'customerId': payer['id'],
         'buyerContact': {**{key: buyer[key] for key in ('address', 'phone', 'postalCode')}, 'name': full_name},
@@ -314,7 +319,7 @@ def review(request: Request, selection: Selection = Depends(selection_body)):
 @router.post('/confirm')
 def confirm(request: Request, selection: Confirmation = Depends(confirmation_body)):
     customer = bridge_customer(request)
-    identity = fingerprint(['tour-application', customer, selection.model_dump(exclude={'key', 'quoteToken'})])
+    identity = fingerprint(['tour-application', customer, selection.model_dump(exclude={'key', 'quoteToken'} if selection.couponCode else {'key', 'quoteToken','couponCode'})])
     query = select(TourApplication).where(TourApplication.buyer_id == customer, TourApplication.request_key == selection.key)
 
     def receipt(row):

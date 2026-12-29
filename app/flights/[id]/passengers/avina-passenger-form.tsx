@@ -1,5 +1,6 @@
 "use client";
 
+import { CouponEntry, type Coupon } from "@/components/coupon-entry";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { PassengerDateField } from "@/components/passenger-date-field";
@@ -13,7 +14,7 @@ const fields = ["first_name", "last_name", "gender", "nationality", "birth_date"
 const categoryLabels = { ADT: "بزرگسال", CHD: "کودک", INF: "نوزاد" };
 type Price = { amount: string; currency: string };
 type Quote = {
-  quoteToken: string; totals: Price[];
+  quoteToken: string; coupon?: Coupon; totals: Price[];
   passengerFares: (Price & { category: keyof typeof categoryLabels })[];
 };
 
@@ -54,7 +55,7 @@ export function AvinaPassengerForm({ offer, group, back }: { offer: AvinaFlightO
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending.current) return;
-    const selection = data(event.currentTarget);
+    const selection = { ...data(event.currentTarget), ...(quote?.coupon ? {couponCode: quote.coupon.code} : {}) };
     pending.current = true;
     setBusy(true);
     setError("");
@@ -138,6 +139,12 @@ export function AvinaPassengerForm({ offer, group, back }: { offer: AvinaFlightO
           <h2>نرخ نهایی آوینا</h2>
           <ul>{quote.passengerFares.map(line => <li key={line.category + line.currency}>{categoryLabels[line.category]} · {avinaMoney(line.amount, line.currency)}</li>)}</ul>
           {quote.totals.map(line => <p key={line.currency}>جمع سفارش <strong>{avinaMoney(line.amount, line.currency)}</strong></p>)}
+          {quote.totals.every(t=>t.currency==="IRR") && <CouponEntry applied={quote.coupon} locked={!!attempt} busy={busy} change={async code=>{
+            if(!form.current || pending.current)return;
+            pending.current=true;setBusy(true);setError("");
+            try {setQuote(await call<Quote>("review",{...data(form.current),...(code?{couponCode:code}:{})}))}
+            finally{pending.current=false;setBusy(false)}
+          }}/>}
           <p>این تأیید فقط پیش‌نویس سفارش را ثبت می‌کند. پرداخت آنلاین غیرفعال است.</p>
         </section>}
       </fieldset>

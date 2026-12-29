@@ -57,7 +57,7 @@ async function handle(request: Request, context: Context) {
       try { input = JSON.parse(Buffer.concat(chunks, bytes).toString("utf8")); }
       catch { return json({ detail: "اطلاعات سفارش معتبر نیست." }, 422); }
       if (!input || typeof input !== "object" || Array.isArray(input)) return json({ detail: "اطلاعات سفارش معتبر نیست." }, 422);
-      const selection = { offerId: input.offerId, counts: input.counts, passengers: input.passengers };
+      const selection = { ...(input.couponCode !== undefined ? {couponCode:input.couponCode} : {}), offerId: input.offerId, counts: input.counts, passengers: input.passengers };
       body = JSON.stringify(path === "review" ? selection : {
         ...selection, key: input.key, quoteToken: input.quoteToken,
         buyer: { firstName: user.firstName, lastName: user.lastName, birthDate: birthDate.toISOString().slice(0, 10), nationalId: profile.nationalId },
